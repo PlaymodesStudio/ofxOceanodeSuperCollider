@@ -61,7 +61,8 @@ scSpectralFilterBox::scSpectralFilterBox() : scNode("SpectralFilterBox") {
                   "contrast, blur, steps, invert, dB range) and the per-bin attack / release / hold are in the "
                   "inspector. Custom UGen PV_MaskFilter, about 0.5% CPU per channel. Mode Bandpass: the same "
                   "filter from a bank of bandpasses, without the FFT's latency (64 or 128 bands); "
-                  "Resonance narrows its bands (0: the flat bank, 1: 16x the Q, ringing peaks).";
+                  "Resonance narrows its bands (0: the flat bank, 1: 16x the Q, ringing peaks). "
+                  "LPF Cut: a 24 dB/oct lowpass on the output against high-frequency aliasing; at 20000 it is off.";
 }
 
 scSpectralFilterBox::~scSpectralFilterBox(){
@@ -84,6 +85,7 @@ void scSpectralFilterBox::setup(){
     addParameter(resonance.set("Resonance", 0.0f, 0.0f, 1.0f));   // Bandpass only: 0 = the flat bank, unchanged
     addParameter(gainDb.set("Gain dB", 0.0f, -24.0f, 36.0f));
     addParameter(mix.set("Mix", 1.0f, 0.0f, 1.0f));
+    addParameter(lpfCut.set("LPF Cut", 12000.0f, 200.0f, 20000.0f));   // output lowpass (Hz); 20000 = off, the unfiltered output
     addCustomRegion(
         ofParameter<std::function<void()>>().set("Mask Preview", [this](){ drawPreview(); }),
         ofParameter<std::function<void()>>().set("Mask Preview", [this](){ drawPreview(); }));
@@ -118,6 +120,7 @@ void scSpectralFilterBox::setup(){
     listeners.push(scroll.newListener([this](float& s){ if(s == 0.0f) scrollOffset = 0; }));   // Scroll back at 0: the mask recentres
     listeners.push(gainDb.newListener([this](float& g){ sendScalar("gain", std::pow(10.0f, g / 20.0f)); }));
     listeners.push(mix.newListener([this](float& m){ sendScalar("mix", m); }));
+    listeners.push(lpfCut.newListener([this](float& f){ sendScalar("lpfcut", f); }));
     listeners.push(resonance.newListener([this](float& r){ sendScalar("reso", r); }));   // the FFT defs have no reso: ignored there
     listeners.push(lowFreq.newListener([this](float& f){ sendScalar("lowfreq", f); }));
     listeners.push(highFreq.newListener([this](float& f){ sendScalar("highfreq", f); }));
@@ -314,6 +317,7 @@ void scSpectralFilterBox::sendAll(ofxSCSynth* synth){
         updates.set("reso", resonance.get());
         updates.set("gain", std::pow(10.0f, gainDb.get() / 20.0f));
         updates.set("mix", mix.get());
+        updates.set("lpfcut", lpfCut.get());
         updates.send();return;
     }
     updates.set("mask", shaped);
@@ -321,6 +325,7 @@ void scSpectralFilterBox::sendAll(ofxSCSynth* synth){
     updates.set("transpose", sentTransposes);
     updates.set("gain", std::pow(10.0f, gainDb.get() / 20.0f));
     updates.set("mix", mix.get());
+    updates.set("lpfcut", lpfCut.get());
     updates.set("lowfreq", lowFreq.get());
     updates.set("highfreq", highFreq.get());
     updates.set("wrap", wrap ? 1.0f : 0.0f);

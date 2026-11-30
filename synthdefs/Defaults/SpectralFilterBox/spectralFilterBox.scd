@@ -22,6 +22,10 @@
 //                          0: its edge values hold
 //   attack release hold    per-bin smoothing of the levels (s); hold freezes them
 //   gain mix               makeup (linear), dry .. wet
+//   lpfcut                 Hz: a 4th-order lowpass on the output (after the
+//                          mix), against the high-frequency aliasing a moving
+//                          mask leaves. 20000 or above: no filter at all, the
+//                          output exactly as before the control existed.
 //   Bandpass mode only:
 //   gains[n * k]           each channel's band gains (the node reads the shaped
 //                          mask at the bands' frequencies and smooths it)
@@ -37,6 +41,13 @@
 
 (
 var d, maxChannels = 16, maskSize = 256, fftSizes = [2048, 4096];
+// The output lowpass (lpfcut): two 2-pole Butterworths in series, -6 dB at the
+// cutoff, 24 dB per octave. At 20 kHz or above the unfiltered signal is taken.
+var outputLpf = { |sig|
+    var cut = NamedControl.kr(\lpfcut, 12000, 1/30, fixedLag: true);
+    var f = cut.clip(20, SampleRate.ir * 0.45);
+    Select.ar(cut >= 20000, [LPF.ar(LPF.ar(sig, f), f), sig])
+};
 if(thisProcess.nowExecutingPath.notNil) {
     d = thisProcess.nowExecutingPath.dirname +/+ "CompiledSynthdefs";
 } {
@@ -61,7 +72,7 @@ fftSizes.do { |fft|
                 chain = PV_MaskFilter(chain, mask, transpose[c], low, high, wrap, attack, release, hold);
                 IFFT(chain, 0)
             };
-            Out.ar(\out.kr(0), Sanitize.ar(dry + (((wet * gain) - dry) * mix)));
+            Out.ar(\out.kr(0), Sanitize.ar(outputLpf.(dry + (((wet * gain) - dry) * mix))));
         }).writeDefFile(d +/+ "SpectralFilterBox");
     };
 };
@@ -103,7 +114,7 @@ fftSizes.do { |fft|
                     x * gains[(c * k) + b] * (if(b.odd, -1, 1))
                 }.sum * (1 / 1.056)
             };
-            Out.ar(\out.kr(0), Sanitize.ar(sig + (((wet * gain) - sig) * mix)));
+            Out.ar(\out.kr(0), Sanitize.ar(outputLpf.(sig + (((wet * gain) - sig) * mix))));
         }).writeDefFile(d +/+ "SpectralFilterBox");
     };
 };

@@ -25,6 +25,9 @@
 //    at 0, the flat-summing bank exactly as before, up to x16 at 1): the
 //    peaks keep their gain, the bank stops summing flat and rings. Nothing
 //    in FFT mode.
+//  • LPF Cut (both modes): a 24 dB/oct lowpass on the output, after the mix,
+//    against the high-frequency aliasing a moving mask leaves. 12 kHz by
+//    default; at 20000 the filter is out and the output is the unfiltered one.
 //  • Node: the main controls and a preview of the shaped mask where it sits
 //    now; the rest is in the inspector.
 //
@@ -86,7 +89,7 @@ private:
     ofParameter<int> numChannels, fftSize;            // fftSize: 0 = 2048, 1 = 4096
     ofParameter<int> modeP, bandsP;                   // 0 FFT, 1 Bandpass; bands: 0 = 64, 1 = 128
     ofParameter<std::vector<float>> mask;
-    ofParameter<float> circularXFade, transpose, scroll, spread, depth, resonance, gainDb, mix;   // resonance: Bandpass only
+    ofParameter<float> circularXFade, transpose, scroll, spread, depth, resonance, gainDb, mix, lpfCut;   // resonance: Bandpass only
     // ── Inspector ────────────────────────────────────────────────────────────
     ofParameter<int> interp;                          // 0 Linear, 1 Smooth, 2 Steps
     ofParameter<float> contrast, rangeDb, blur, lowFreq, highFreq, attack, release;
