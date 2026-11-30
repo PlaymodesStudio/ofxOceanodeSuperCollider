@@ -21,6 +21,8 @@
 #include <cstdlib>
 #include <fstream>
 #include <filesystem>
+#include <iomanip>
+#include <sstream>
 #if !defined(_WIN32)
     #include <cerrno>
     #include <fcntl.h>
@@ -1251,6 +1253,102 @@ void serverManager::releaseGraphBusses(){
     busses.clear(); outputBussesRefToNode.clear();
 }
 
+std::string serverManager::reportAudioBusExhaustion(const std::vector<scNode*>& current, const std::vector<scNode*>& wanted,
+                                                    scNode* starved, int starvedOutput, int reservedNow){
+    // A refused rebuild can be asked for again within moments: one report per burst.
+    const uint64_t now = std::max<uint64_t>(1, ofGetElapsedTimeMillis());
+    if(lastBusReportMs != 0 && now - lastBusReportMs < 30000) return {};
+    lastBusReportMs = now;
+
+    const auto in = [](const std::vector<scNode*>& list, scNode* node){ return std::find(list.begin(), list.end(), node) != list.end(); };
+    const auto name = [](scNode* node){ return node->nodeName() + " " + ofToString(node->getNumIdentifier()); };
+    const auto row = [](std::ostringstream& out, const std::string& label, long value, const std::string& note = {}){
+        out << "  " << std::left << std::setw(40) << label << std::right << std::setw(8) << value;
+        if(!note.empty()) out << "   " << note;
+        out << "\n";
+    };
+
+    const auto* pool = server->allocatorBusAudio;
+    const auto usage = pool->usage();
+    const int hardware = std::max(0, configuredNumInputBusChannels) + std::max(0, configuredNumOutputBusChannels);
+
+    std::ostringstream out;
+    out << "SuperCollider audio bus pool exhausted\n"
+        << "======================================\n"
+        << "When:    " << ofGetTimestampString("%Y-%m-%d %H:%M:%S") << "\n"
+        << "Server:  port " << preferences.udpPort << "\n"
+        << "Preset:  " << ofxOceanodeShared::getCurrentPresetPath() << "\n"
+        << "Failed:  reserving " << MAX_NODE_CHANNELS << " channels for output " << starvedOutput
+        << " of " << (starved ? name(starved) : std::string("?")) << "\n\n";
+
+    out << "Pool (channels)\n";
+    row(out, "capacity", pool->capacity);
+    row(out, "hardware inputs and outputs", hardware, "never handed out");
+    row(out, "carved out so far", pool->pos - hardware, "only a server reboot gives these back");
+    row(out, "never carved out", pool->capacity - pool->pos);
+
+    // A freed range goes back to a list of its own size and is handed out
+    // again only to a request of that size: a size with many ranges in use, or
+    // many free ones nobody asks for again, is where the pool went.
+    out << "\nBy range size (a freed range is reused only by a request of the same size)\n"
+        << "    size   ranges   in use     free   channels in use   channels free\n";
+    long channelsInUse = 0, channelsFree = 0;
+    for(const auto& entry : usage){
+        const int size = entry.first, used = entry.second.ranges - entry.second.free;
+        channelsInUse += long(used) * size; channelsFree += long(entry.second.free) * size;
+        out << std::right << std::setw(8) << size << std::setw(9) << entry.second.ranges << std::setw(9) << used
+            << std::setw(9) << entry.second.free << std::setw(18) << long(used) * size
+            << std::setw(16) << long(entry.second.free) * size << "\n";
+    }
+    out << std::right << std::setw(8) << "total" << std::setw(27) << "" << std::setw(18) << channelsInUse << std::setw(16) << channelsFree << "\n";
+
+    // The graph's own share: one range of MAX_NODE_CHANNELS per node output.
+    // A key of `busses` can be a node destroyed since the last rebuild, so only
+    // the nodes of the two lists (all alive) are ever dereferenced.
+    int running = 0, joining = 0, gone = 0;
+    for(const auto& entry : busses){
+        const int ports = int(entry.second.size());
+        if(in(current, entry.first)) running += ports;
+        else if(in(wanted, entry.first)) joining += ports;
+        else gone += ports;
+    }
+    const auto graphSize = usage.find(MAX_NODE_CHANNELS);
+    const int graphSizeInUse = graphSize == usage.end() ? 0 : graphSize->second.ranges - graphSize->second.free;
+    const int silent = busFromSilent && busFromSilent->index >= 0 ? 1 : 0;
+    out << "\nRanges of " << MAX_NODE_CHANNELS << " channels in use, by holder\n";
+    row(out, "silent bus", silent);
+    row(out, "ports of the graph running now", running);
+    row(out, "ports of nodes joining the graph", joining);
+    row(out, "ports of nodes gone from the graph", gone, "released by the next rebuild that succeeds");
+    row(out, "held by something else", graphSizeInUse - silent - running - joining - gone, "a node's private bus, or never given back");
+    row(out, "reserved by the refused rebuild", reservedNow, "counted above; released again now");
+
+    const auto list = [&](const std::string& title, const std::vector<scNode*>& nodes, const std::vector<scNode*>& other, const char* mark){
+        out << "\n" << title << " (" << nodes.size() << " nodes)\n";
+        for(auto* node : nodes){
+            const auto held = busses.find(node);
+            out << "  " << std::left << std::setw(40) << name(node) << std::right << std::setw(3) << node->getNumOutputs() << " outputs"
+                << std::setw(5) << (held == busses.end() ? 0 : int(held->second.size())) << " ports held"
+                << (in(other, node) ? "" : mark) << "\n";
+        }
+    };
+    list("Graph running now", current, wanted, "   leaving");
+    list("Graph asked for", wanted, current, "   new");
+
+    std::filesystem::path folder(ofToDataPath("Supercollider/Reports", true));
+    std::error_code error;
+    std::filesystem::create_directories(folder, error);
+    const auto path = folder / ("audio-bus-exhausted_" + ofGetTimestampString("%Y-%m-%d_%H-%M-%S") + "_port" + ofToString(preferences.udpPort) + ".txt");
+    std::ofstream file(path);
+    if(!file){
+        // No file: the report still reaches the log.
+        ofLogError("serverManager") << "Could not write " << path.string() << "\n" << out.str();
+        return {};
+    }
+    file << out.str();
+    return path.string();
+}
+
 void serverManager::watchMixerGraphSync(){
     mixerGraphSyncListener=server->newFeedbackMessage.newListener([this](ofxOscMessage& message){
         if(message.getAddress()!="/synced" || message.getNumArgs()!=1
@@ -1404,9 +1502,52 @@ void serverManager::recomputeGraph(){
             }
         }
         clearFoldedWaveforms();
+        // The buses of nodes leaving the graph in this rebuild (and of ports a
+        // node no longer has) go back to the pool. Only the nodes of the new
+        // list are dereferenced: a key of `busses` may be a destroyed node.
+        const auto releaseLeavingBusses=[&](bool release) {
+            int count=0;
+            for(auto b=busses.begin();b!=busses.end();) {
+                const bool retained=std::find(newNodesList.begin(),newNodesList.end(),b->first)!=newNodesList.end();
+                for(auto port=b->second.begin();port!=b->second.end();) {
+                    if(!retained || port->first>=b->first->getNumOutputs()) {
+                        ++count;
+                        if(release) { port->second->free(); port=b->second.erase(port); continue; }
+                    }
+                    ++port;
+                }
+                if(release && b->second.empty()) b=busses.erase(b); else ++b;
+            }
+            return count;
+        };
+        // The pool can be short of what the old and the new graph hold together
+        // and still have room for the new one alone (a source replaced by
+        // another of its size). The leaving nodes' buses are then handed to the
+        // new ones: released here instead of after the reservation. Releasing
+        // is bookkeeping only, nothing is sent, and every leaving synth is
+        // freed below before a new one is created, so no two synths ever write
+        // one bus. With room in the pool nothing changes: the new nodes get
+        // buses of their own and the old ones go afterwards, as before.
+        {
+            int needed=0;
+            for(auto* node:newNodesList) {
+                const auto held=busses.find(node);
+                for(int output=0;output<node->getNumOutputs();++output)
+                    if(held==busses.end() || !held->second.count(output)) ++needed;
+            }
+            const int freeNow=server->allocatorBusAudio->available(MAX_NODE_CHANNELS);
+            // Short even with them: nothing is released, and the reservation
+            // below refuses the rebuild with the running graph untouched.
+            if(needed>freeNow && needed<=freeNow+releaseLeavingBusses(false)) {
+                const int reused=releaseLeavingBusses(true);
+                ofLogNotice("serverManager") << "Audio buses on the server at port " << preferences.udpPort << ": " << needed
+                    << " needed, " << freeNow << " free; reusing " << reused << " of nodes leaving the graph";
+            }
+        }
         // Reserve all additional buses before touching running synths/routing.
         std::vector<std::pair<scNode*,int>> reserved;
         bool busesAvailable=true;
+        scNode* starved=nullptr; int starvedOutput=-1; // The port the pool had no room for.
         for(auto* node:newNodesList) {
             for(int output=0;output<node->getNumOutputs();++output) {
                 if(busses[node].count(output)) continue;
@@ -1415,7 +1556,7 @@ void serverManager::recomputeGraph(){
                 // Graph allocation is serialized here on the host update thread;
                 // the allocator's free list returns this exact slot next.
                 const int reservation=server->allocatorBusAudio->alloc(MAX_NODE_CHANNELS);
-                if(reservation<0) { busesAvailable=false; break; }
+                if(reservation<0) { busesAvailable=false; starved=node; starvedOutput=output; break; }
                 server->allocatorBusAudio->free(reservation);
                 auto bus=std::make_unique<ofxSCBus>(RATE_AUDIO,MAX_NODE_CHANNELS,server);
                 busses[node][output]=std::move(bus); reserved.emplace_back(node,output);
@@ -1423,10 +1564,13 @@ void serverManager::recomputeGraph(){
             if(!busesAvailable) break;
         }
         if(!busesAvailable) {
+            // Written before the rollback: the pool as it stood when it ran out.
+            const std::string report=reportAudioBusExhaustion(previousNodes,newNodesList,starved,starvedOutput,int(reserved.size()));
             for(const auto& item:reserved) { busses[item.first][item.second]->free(); busses[item.first].erase(item.second); }
             for(auto* node:newNodesList) node->graphDidRebuild(server,false);
             nodesList=previousNodes; nodesListChanged=true;
-            ofLogError("serverManager") << "Not enough audio buses; existing graph retained";
+            ofLogError("serverManager") << "Not enough audio buses on the server at port " << preferences.udpPort
+                << "; existing graph retained" << (report.empty() ? std::string() : ". Report: "+report);
             return;
         }
         nodesListChanged = false;
@@ -1434,14 +1578,7 @@ void serverManager::recomputeGraph(){
         if(audioMixer) for(auto* node:newNodesList) node->graphWillRebuild(server);
         outputBussesRefToNode.clear();
         server->setBLatency(true);
-        for(auto b=busses.begin();b!=busses.end();) {
-            const bool retained=std::find(newNodesList.begin(),newNodesList.end(),b->first)!=newNodesList.end();
-            for(auto port=b->second.begin();port!=b->second.end();) {
-                if(!retained || port->first>=b->first->getNumOutputs()) { port->second->free(); port=b->second.erase(port); }
-                else ++port;
-            }
-            if(b->second.empty()) b=busses.erase(b); else ++b;
-        }
+        releaseLeavingBusses(true); // (Nothing left to release when they were reused above.)
         for(auto node : nodesList){
             if(node == nullptr) continue;
             // Leaving the graph: it must not come back paused
