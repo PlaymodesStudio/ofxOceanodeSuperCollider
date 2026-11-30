@@ -840,7 +840,7 @@ float scAliasingBox::stageOn(int s) const {
 }
 
 std::string scAliasingBox::stageDef(int s) const {
-    static const char* names[NumStages] = {"mixerProSat", "mixerProEQ", "mixerProEcho", "boxMicroSpace"};
+    static const char* names[NumStages] = {"mixerProSat", "mixerProEQ", "mixerProEcho", "mixerProRvb"};
     return names[s] + ofToString(channels.get());
 }
 

@@ -1169,7 +1169,7 @@ float scAnalogBox::stageOn(int s) const {
 }
 
 std::string scAnalogBox::stageDef(int s) const {
-    static const char* names[NumStages] = {"ABFxShaper", "mixerProSat", "ABFxRing", "ABFxShift", "ABFxChorus", "mixerProEQ", "mixerProEcho", "boxMicroSpace"};
+    static const char* names[NumStages] = {"ABFxShaper", "mixerProSat", "ABFxRing", "ABFxShift", "ABFxChorus", "mixerProEQ", "mixerProEcho", "mixerProRvb"};
     return names[s] + ofToString(outChannels.get());
 }
 

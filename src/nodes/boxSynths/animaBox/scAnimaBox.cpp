@@ -664,7 +664,7 @@ float scAnimaBox::stageOn(int s) const {
     }
 }
 std::string scAnimaBox::stageDef(int s) const {
-    static const char* names[NumStages] = {"mixerProSat", "mixerProEQ", "AnimaDelay", "AnimaMetaVerb", "boxMicroSpace"};
+    static const char* names[NumStages] = {"mixerProSat", "mixerProEQ", "AnimaDelay", "AnimaMetaVerb", "mixerProRvb"};
     return names[s] + ofToString(channels.get());
 }
 float scAnimaBox::stageTail(int s) const {

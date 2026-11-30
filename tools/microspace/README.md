@@ -4,13 +4,11 @@
 `synthdefs/Oceanode/oceanodeMicroSpace.sc`. The standalone MicroSpace keeps
 its native six controls and original DSP behavior.
 
-AnalogBox, AliasingBox, FMBox, SteamPipeBox, SlicerBox, EchoBox, PhysicalBox,
-GrainBox and AdditiveBox use `boxMicroSpace<N>` (compiled by
-`Defaults/MixerPro/mixerpro.scd`). SampleBox uses the same adapter inside its
-in-place `SampleBoxReverb_N`, preserving its latest-voice Reverb Mix modulation.
-PhysicalBox's additional Space stage and its WIP prototype also use the core.
-Boxes with no reverb stage need no change. MixerPro's strips use `boxMicroSpace<N>`
-too (since 2026-11-04); its old `mixerProRvb<N>` is still compiled for the render tests.
+Since 2026-11-30 no Box uses it as its reverb stage: the Boxes and MixerPro's
+strips use SpaceMaster (`mixerProRvb<N>`), and SampleBox has the same tank inside
+its in-place `SampleBoxReverb_N`. `boxMicroSpace<N>` is still compiled by
+`Defaults/MixerPro/mixerpro.scd` for the tests here. PhysicalBox's additional
+Space stage, its WIP prototype and SynthPercBox still use the core.
 
 Existing parameter names and preset data remain usable. The adapter maps Size
 0–60 to MicroSpace 0–100, retains the separate Decay RT60 override and the

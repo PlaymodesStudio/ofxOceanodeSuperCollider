@@ -32,7 +32,7 @@ float hash01(int salt, int k){
     h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16;
     return (h & 0xFFFFFF) / float(0x1000000);
 }
-const char* fxDefBase[3] = {"mixerProEQ", "mixerProEcho", "boxMicroSpace"};   // the Box family's
+const char* fxDefBase[3] = {"mixerProEQ", "mixerProEcho", "mixerProRvb"};   // the Box family's
 const char* eqBandNames[5] = {"Low", "LoMid", "Mid", "HiMid", "High"};
 
 // Vowel formants (male voice): F1..F3 in Hz, levels in dB, bandwidths in Hz
@@ -3561,7 +3561,7 @@ void scAdditiveBox::drawFxPanel(){
     if(!fxOn[FX_ECHO]) ImGui::EndDisabled();
 
     ImGui::TableNextColumn();
-    header(FX_REVERB, "Reverb (MicroSpace)");
+    header(FX_REVERB, "Reverb (SpaceMaster)");
     if(!fxOn[FX_REVERB]) ImGui::BeginDisabled();
     sliderFloat(revSize, "%.1f");
     sliderFloat(revDecay, "%.2f s", true);

@@ -17,7 +17,7 @@ pads = [
         [\charon, 1, \drivetype, 0, \drive, 8], [\level, 0.9], nil],
     [\clap, [[\DKNoise, [\noisefilter, 1, \noisecut, 1500, \noisereso, 0.35, \bursts, 5, \burstspace, 0.014, \noisedecay, 0.5,
                          \noisecurve, -5, \noisewidth, 1, \noisefenv, 0.5, \noisefdecay, 0.03]]],
-        [], [\level, 0.6, \duckamt, 0.4], [\boxMicroSpace2, [\mix, 0.3, \decay, 2.2, \size, 30, \predelay, 15, \lowpass, 9000, \position, 0.8, \spread, 0.15]]],
+        [], [\level, 0.6, \duckamt, 0.4], [\mixerProRvb2, [\mix, 0.3, \decay, 2.2, \size, 30, \predelay, 15, \lowpass, 9000, \position, 0.8, \spread, 0.15]]],
     [\chat, [[\DKMetal, [\metalfreq, 410, \metaltone, 10000, \metalreso, 0.3, \metalhp, 7000, \metaldecay, 0.05, \metalcurve, -6, \metalcolor, 0.2, \metallevel, -8]],
              [\DKNoise, [\noisefilter, 2, \noisecut, 7500, \noisedecay, 0.06, \noiselevel, -3, \noisewidth, 0.3]]],
         [\pan, -0.2], [\level, 0.45, \duckamt, 0.5], nil],

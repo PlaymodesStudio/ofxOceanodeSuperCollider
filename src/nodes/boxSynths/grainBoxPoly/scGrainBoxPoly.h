@@ -546,7 +546,7 @@ private:
     static bool synthIsFiltered(ofxSCSynth* s);
 
     // ── Global FX chain: Compressor → EQ → Blur → Echo → Reverb, PolyComb's
-    // stages (MixerPro's compressor / EQ / echo, PCBlur, boxMicroSpace) ────────
+    // stages (MixerPro's compressor / EQ / echo, PCBlur, mixerProRvb) ────────
     // All off: playheads write straight to the output bus (no extra synths).
     // Otherwise playheads write to a private bus and the enabled stages chain
     // private buses → output bus, right after playhead 1's synth.
@@ -573,7 +573,7 @@ private:
     ofParameter<float> echoPingPongP;    // mixerProEcho \pingpong
     ofParameter<float> revSizeP, revDecayP, revPredelayP, revLowpassP, revMixP;
     ofParameter<float> revPositionP, revSpreadP;   // early/late balance, stereo spread
-    ofParameter<float> revHiDampP, revLoDampP, revModRateP, revSpinP, revWanderP;   // MicroSpace's tank
+    ofParameter<float> revHiDampP, revLoDampP, revModRateP, revSpinP, revWanderP;   // SpaceMaster's tank
     struct FxState {
         int channels = 0;
         std::vector<int>       plan;                 // enabled + loaded stages, in order

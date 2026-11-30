@@ -49,7 +49,7 @@ void dropBus(ofxSCServer* s, ofxSCBus*& b, int rate) {
 }
 const char* layerDefs[] = {"DKBody", "DKClick", "DKNoise", "DKMetal", "DKSample"};
 // the Box family's effects, and drumkitbox.scd's echo with drift and granular delay
-const char* stageDefs[] = {"mixerProEQ", "mixerProComp", "mixerProSat", "boxEchoDrift_", "boxGrainDelay_", "boxMicroSpace", "mixerProWidth"};
+const char* stageDefs[] = {"mixerProEQ", "mixerProComp", "mixerProSat", "boxEchoDrift_", "boxGrainDelay_", "mixerProRvb", "mixerProWidth"};
 // which synths a sound section's controls go to: a layer, or the voice
 constexpr int VOICE = 1 << scDrumKitBox::L_COUNT;
 int soundTargets(const std::string& section) {
