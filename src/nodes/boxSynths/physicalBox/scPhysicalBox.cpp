@@ -785,7 +785,7 @@ float scPhysicalBox::stageOn(int s) const {
     }
 }
 std::string scPhysicalBox::stageDef(int s) const {
-    static const char* names[NumStages] = {"mixerProSat", "mixerProEQ", "mixerProEcho", "boxMicroSpace", "PhysicalBoxSpace"};
+    static const char* names[NumStages] = {"mixerProSat", "mixerProEQ", "mixerProEcho", "mixerProRvb", "PhysicalBoxSpace"};
     return names[s] + ofToString(channels.get());
 }
 float scPhysicalBox::echoDelaySec() const {

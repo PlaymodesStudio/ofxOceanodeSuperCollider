@@ -83,7 +83,7 @@ std::string beatsLabel(float beats) {
 scEchoBox::scEchoBox(std::vector<serverManager*> s) : scNode("EchoBox"), servers(std::move(s)) {
     description = "Multi-tap echo: each tap with its own time (ms or beats), feedback, filter, diffusion that grows "
                   "with every repeat, saturation, shimmer, ping-pong across the channels, wow and freeze; then "
-                  "MicroSpace reverb on the echoes and ducking. Show opens the editor with the echo map; "
+                  "SpaceMaster reverb on the echoes and ducking. Show opens the editor with the echo map; "
                   "right-click a control there to publish it to the node.";
 }
 
@@ -438,7 +438,7 @@ void scEchoBox::updateReverb(ofxSCServer* server, ServerState& st) {
     if(snaps.morph.activation(rvbOn) > 0){
         if(!st.rvb && !scFxDefinitionsReady(servers, server)) { routeWet(st); return; }
         if(!st.rvb && st.mix){
-            st.rvb = new ofxSCSynth("boxMicroSpace" + ofToString(n()), server);
+            st.rvb = new ofxSCSynth("mixerProRvb" + ofToString(n()), server);
             st.rvbSent.clear();
             sendRvb(st.rvb);
             st.rvb->set("in", st.wetA ? st.wetA->index : 0);
@@ -517,7 +517,7 @@ void scEchoBox::rebuildChannels() {
                 s->set("in", st.inBus); s->set("out", st.wetA ? st.wetA->index : 0);
                 s->set("vis", st.vis ? st.vis->index + t : 0); sendTap(s, t); setModArgs(server, st, s, t);
             }, runsOn(server));
-        replace(st.rvb, "boxMicroSpace" + ofToString(n()), [&](ofxSCSynth* s){
+        replace(st.rvb, "mixerProRvb" + ofToString(n()), [&](ofxSCSynth* s){
             s->set("in", st.wetA ? st.wetA->index : 0); s->set("out", st.wetB ? st.wetB->index : 0); sendRvb(s);
         }, runsOn(server) && st.rvbRunning);
         replace(st.mix, "EchoBoxMix" + ofToString(n()), [&](ofxSCSynth* s){

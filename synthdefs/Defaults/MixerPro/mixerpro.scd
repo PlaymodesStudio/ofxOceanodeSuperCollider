@@ -31,7 +31,8 @@
 //                      it. Gain reduction (dB) is written to grBus
 //                      (= vuBus + N + 4).
 //   mixerProRvbN    -- per-channel insert: SpaceMaster reverb (pairwise
-//                      cross-feedback tank). \on gates the tank input only:
+//                      cross-feedback tank), also the reverb stage of the
+//                      Box synths. \on gates the tank input only:
 //                      switching it off lets the tail ring out, then the node
 //                      pauses it.
 //   mixerProHPN     -- per-channel insert: high-pass, 12 / 24 dB/oct
@@ -224,7 +225,7 @@ channelCounts.do({|numChannels|
         Out.ar(out, LinXFade2.ar(sig, sig * gain, (mix * on) * 2 - 1));
     }).writeDefFile(dir);
 
-    // ---- Reverb insert (SpaceMaster) ----
+    // ---- Reverb insert (SpaceMaster): MixerPro's strips and the Box synths ----
     // See SYNTHDEFS/Effect/Time/Reverb/spaceMaster.scd for the reconstruction
     // notes. Strip version: one value per control (no per-channel vectors),
     // buffers sized to what the controls can reach, interpolated reads on the
@@ -313,7 +314,8 @@ channelCounts.do({|numChannels|
         Out.ar(out, results.collect(_[0]));
     }).writeDefFile(dir);
 
-    // Box nodes use MicroSpace; MixerPro's own reverb remains independent.
+    // MicroSpace behind SpaceMaster's controls. No node uses it since 2026-11-30
+    // (the Boxes went back to mixerProRvb); kept for tools/microspace tests.
     SynthDef(("boxMicroSpace" ++ numChannels).asSymbol, {
         var input = In.ar(\in.kr(0), numChannels).asArray;
         Out.ar(\out.kr(0), OceanodeMicroSpace.box(input,

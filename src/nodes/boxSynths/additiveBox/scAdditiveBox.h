@@ -345,7 +345,7 @@ private:
     void controlMenuItems(const std::string& key, const char* title = nullptr);
     bool notInPresets(const std::string& key) const;
 
-    // ── FX: EQ -> Echo -> Reverb (mixerProEQ<O>, mixerProEcho<O>, boxMicroSpace<O>,
+    // ── FX: EQ -> Echo -> Reverb (mixerProEQ<O>, mixerProEcho<O>, mixerProRvb<O>,
     // the Box family's synths) between the voices and the output
     // synth; a stage that is off runs no synth ──────────────────────────────
     std::string fxDefName(int stage) const;

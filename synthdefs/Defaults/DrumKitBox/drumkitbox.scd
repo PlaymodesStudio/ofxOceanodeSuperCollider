@@ -46,7 +46,7 @@
 //                     Gated VCA, level, pan / width into the piece's bus
 //                     (N channels); its level for side-chain ducking
 //   its effects, chained by the node: MixerPro's mixerProEQ, mixerProComp,
-//   mixerProSat, boxMicroSpace, mixerProWidth, and two of this file:
+//   mixerProSat, mixerProRvb, mixerProWidth, and two of this file:
 //   boxEchoDrift_N (mixerProEcho plus Pitch per repeat and Drift) and
 //   boxGrainDelay_N (a granular delay)
 //   DKStrip_N         level, mute, ducking, into the node's Out and the

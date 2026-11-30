@@ -23,7 +23,7 @@ pieces = [
 ];
 
 // The whole chain of two pads, as scDrumKitBox wires it: a kick, and a clap
-// through boxMicroSpace (MixerPro's) into its strip, ducked by the kick's key.
+// through mixerProRvb (SpaceMaster) into its strip, ducked by the kick's key.
 // Out 0-1: the mix; 2-3: the clap's own output. Hits: kick + clap at 0.1,
 // the clap alone at 1.1.
 chain = { |cond|
@@ -35,7 +35,7 @@ chain = { |cond|
         [0.01, [\s_new, \DKTrig, 1100, 1, 0, \hitbus, 50, \vis, -1, \gatebus, 91, \velbus, 302, \rndbus, 303]],
         [0.01, [\s_new, \DKNoise, 1101, 1, 0, \hitbus, 50, \out, 60, \modbus, 200, \bursts, 4, \noisecut, 1200, \noisedecay, 0.2]],
         [0.01, [\s_new, \DKVoice_2, 1102, 1, 0, \raw, 60, \hitbus, 50, \out, 70, \modbus, 200, \keybus, 401]],
-        [0.01, [\s_new, \boxMicroSpace2, 1103, 1, 0, \in, 70, \out, 80, \mix, 0.4, \decay, 2.0]],
+        [0.01, [\s_new, \mixerProRvb2, 1103, 1, 0, \in, 70, \out, 80, \mix, 0.4, \decay, 2.0]],
         [0.01, [\s_new, \DKStrip_2, 1104, 1, 0, \bus, 80, \mix, 0, \padout, 2, \meterbus, 311, \master, 1,
             \duckbus, 400, \duckamt, 1, \duckrel, 0.3]],
         [0.1, [\n_set, 1000, \gate, 1, \fire, 1], [\n_set, 1100, \gate, 1, \fire, 1]],

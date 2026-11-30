@@ -58,7 +58,7 @@ class Box { public:
     struct Param { int get() { return 2; } } channels,outChannels;
     bool on[NumStages]={false,false,false,false};
     float stageOn(int s) {return on[s];}
-    std::string stageDef(int) {return "boxMicroSpace2";}
+    std::string stageDef(int) {return "mixerProRvb2";}
     float stageTail(int) {return 3;}
     bool getActive() {return true;}
     bool liveBus(ofxSCServer*,ofxSCBus* b,bool) {return b;}

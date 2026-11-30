@@ -2853,7 +2853,7 @@ void scGrainBoxPoly::sendMixParams() {
 // Global FX chain: PolyComb's stages (Defaults/MixerPro + PCBlur)
 // ════════════════════════════════════════════════════════════════════════════
 //
-// mixerProComp -> mixerProEQ -> PCBlur -> mixerProEcho -> boxMicroSpace, the
+// mixerProComp -> mixerProEQ -> PCBlur -> mixerProEcho -> mixerProRvb, the
 // Box family's SynthDefs (PolyComb's). Each effect folder is required before creating
 // its stage.
 
@@ -2883,7 +2883,7 @@ std::string gbpFindSynthdefFolder(const std::string& name) {
     cache[name] = found;
     return found;
 }
-const char* kFxDefBase[5] = {"mixerProComp", "mixerProEQ", "PCBlur", "mixerProEcho", "boxMicroSpace"};
+const char* kFxDefBase[5] = {"mixerProComp", "mixerProEQ", "PCBlur", "mixerProEcho", "mixerProRvb"};
 
 } // namespace
 
@@ -2905,7 +2905,7 @@ bool scGrainBoxPoly::fxStageReady(int /*stage*/, ofxSCServer* srv) const {
     return true;
 }
 
-// mixerProComp / EQ / Echo, PCBlur and boxMicroSpace:
+// mixerProComp / EQ / Echo, PCBlur and mixerProRvb:
 // ask every serverManager to load their folders (idempotent).
 void scGrainBoxPoly::requireFxSynthdefs() {
     // GrainBoxPoly's own folder (CompiledSynthdefs/GrainBoxPoly), wherever it
@@ -3013,7 +3013,7 @@ void scGrainBoxPoly::sendFxParams(int stage, ofxSCSynth* s) {
             c.set("on",         snaps.morph.activation(fxOnP[stage]));
             break;
         case FX_REVERB:
-            // boxMicroSpace (the Boxes' reverb): \on gates the input
+            // mixerProRvb (the Boxes' reverb): \on gates the input
             c.set("size",     revSizeP.get());
             c.set("decay",    std::max(0.05f, revDecayP.get()));
             c.set("predelay", ofClamp(revPredelayP.get(), 0.0f, 500.0f));

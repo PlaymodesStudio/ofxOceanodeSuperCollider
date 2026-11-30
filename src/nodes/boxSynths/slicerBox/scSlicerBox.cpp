@@ -826,7 +826,7 @@ float scSlicerBox::stageOn(int stage) const {
 }
 
 const char* scSlicerBox::stageDef(int stage){
-    static const char* defs[NumStages] = {"mixerProEQ2", "SlicerBoxFilter", "mixerProComp2", "mixerProSat2", "mixerProEcho2", "boxMicroSpace2"};
+    static const char* defs[NumStages] = {"mixerProEQ2", "SlicerBoxFilter", "mixerProComp2", "mixerProSat2", "mixerProEcho2", "mixerProRvb2"};
     return defs[stage];
 }
 

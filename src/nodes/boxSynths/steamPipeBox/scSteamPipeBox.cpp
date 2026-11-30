@@ -50,7 +50,7 @@ ofJson blend(const ofJson& a, const ofJson& b, float t, bool sw, bool discrete) 
 
 scSteamPipeBox::scSteamPipeBox(std::vector<serverManager*> s) : scNode("steampipeBox"), servers(std::move(s)) {
     description = "SteamPipe physical modelling: steam exciter, tuned pipe feedback, diffuser, "
-                  "MW filters and MicroSpace reverb. Includes the recovered Reaktor snapshots, "
+                  "MW filters and SpaceMaster reverb. Includes the recovered Reaktor snapshots, "
                   "dynamic envelopes, LFOs, routing and box effects. Pulse plays the voices by itself, "
                   "from a clock to a Geiger counter. Right-click controls to publish or automate.";
 }
@@ -868,7 +868,7 @@ float scSteamPipeBox::stageOn(int s) const {
 }
 
 std::string scSteamPipeBox::stageDef(int s) const {
-    static const char* names[NumStages] = {"mixerProSat", "mixerProEQ", "mixerProEcho", "boxMicroSpace"};
+    static const char* names[NumStages] = {"mixerProSat", "mixerProEQ", "mixerProEcho", "mixerProRvb"};
     return names[s] + ofToString(channels.get());
 }
 
