@@ -8,6 +8,7 @@
 #include "../../scNode.h"
 #include "ofxOceanodeTimeline.h"
 #include "ofxOceanodeContainer.h"
+#include "ofxOceanodeTime.h"
 #include "ofxSuperCollider.h"
 #include "../../serverManager.h"
 
@@ -122,6 +123,15 @@ public:
         states[makeKey(trackId, clipId)].timestretch = timestretch;
     }
 
+    // Arrives before the clip's updateWaveClip: its track's filter.
+    void setWaveClipFilter(const std::string& trackId, const std::string& clipId,
+                           int type, float cutoffHz, float resonance) override {
+        DesiredState& state = states[makeKey(trackId, clipId)];
+        state.filterType = type;
+        state.filterFreq = cutoffHz;
+        state.filterRes = resonance;
+    }
+
     void updateWaveClip(const std::string& trackId, const std::string& clipId,
                         const std::string& filePath, float gain, float trackVolume,
                         int numChannels, double sourceBeat, double contentDurationBeats,
@@ -173,6 +183,11 @@ public:
         }
     }
 
+    // "Show source in canvas" on a Wave clip: this node, when it plays that track.
+    ofxOceanodeAbstractParameter* waveTrackCanvasParameter(const std::string& trackId) override {
+        return selectedTrack(trackId) ? trackSelectorParameter.get() : nullptr;
+    }
+
 private:
     struct DesiredState {
         std::string filePath;
@@ -192,6 +207,10 @@ private:
         // Stretched in time by grains (the pitch stays) instead of read at
         // another speed: a synthdef of its own, waveTrackStretchPlayerN.
         bool timestretch = false;
+        // The track's filter (0 off, 1 low-pass, 2 high-pass, 3 band-pass).
+        int filterType = 0;
+        float filterFreq = 20000.0f;
+        float filterRes = 0.0f;
         bool playing = false;
         bool transportPlaying = false;
         bool audible = false;
@@ -416,8 +435,13 @@ private:
 
     void applyState(Voice& voice, const DesiredState& state) {
         if(voice.synth == nullptr) return;
-        const double now = ofGetElapsedTimeMillis() / 1000.0;
-        const double dt = voice.lastUpdateTime < 0.0 ? 1.0 / 60.0 : std::max(0.0, now - voice.lastUpdateTime);
+        // An offline capture is frame-stepped: its frames come faster (or
+        // slower) than the time they stand for, so everything timed here
+        // goes by the capture's clock, as the transport does.
+        const double now = voice.server != nullptr && voice.server->isNRTCapturing()
+            ? ofxOceanodeTime::getInstance()->getGlobalTimeState().time
+            : ofGetElapsedTimeMillis() / 1000.0;
+        const double dt = voice.lastUpdateTime < 0.0 || now < voice.lastUpdateTime ? 1.0 / 60.0 : now - voice.lastUpdateTime;
         voice.lastUpdateTime = now;
         const double sourceBeatsPerSecond =
             std::max(1e-6, static_cast<double>(state.clipPlaybackRate)) * state.bpm / 60.0;
@@ -456,6 +480,8 @@ private:
                 {"playbackRate", state.playbackRate},
                 {"reverse", state.reverse ? 1.0f : 0.0f},
                 {"gain", state.gain},
+                // (Not the filter: an idle clip under a filter curve would
+                // resend every frame; it arrives with the next active message.)
                 {"play", 0.0f}
             };
             bool same = voice.inactiveSent.size() == params.size();
@@ -527,6 +553,9 @@ private:
             {"playbackRate", state.playbackRate},
             {"reverse", state.reverse ? 1.0f : 0.0f},
             {"gain", state.gain},
+            {"filterType", static_cast<float>(state.filterType)},
+            {"filterFreq", state.filterFreq},
+            {"filterRes", state.filterRes},
             {"beatTransport", static_cast<float>(resetSourceBeat)},
             {"jump", static_cast<float>(voice.jumpCounter)},
             {"play", 1.0f}

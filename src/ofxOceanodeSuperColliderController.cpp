@@ -22,6 +22,7 @@
 #include "ofxOceanodeTime.h"
 #include "ofxOceanodeColors.h"
 #include "ofxOceanodeShared.h"
+#include "ofxOceanodeAppConfig.h"
 #if __has_include("ofxOceanodeTimelineRender.h")
 #include "ofxOceanodeTimelineRender.h"
 #define SC_HAS_TIMELINE_RENDER 1
@@ -427,9 +428,21 @@ bool ofxOceanodeSuperColliderController::armNRTRecording(int serverIndex, int ou
     // that was silent when arming and plays now, which the render would miss.
     for(auto manager : outputServers){
         if(manager == nullptr) continue;
-        nrtGraphListeners.push(manager->graphComputed.newListener([this](){
+        nrtGraphListeners.push(manager->graphComputed.newListener([this, manager](){
             if(nrtSelfRebuild) return;
             if(nrtArmState == NRTArmState::Disarmed || nrtCaptureActive) return;
+            // While settling, a captured server's graph is still being built
+            // into the score: the capture's own rebuild does not always finish
+            // inside beginNRTCapture (SynthDefs loading put it off a frame; a
+            // graph with a mixer is announced when the server answers /synced,
+            // and may be announced again as its routing completes). That was
+            // taken for a patch change, and no patch with a mixer could arm.
+            // Whatever else changes the graph meanwhile is captured with it.
+            // Once armed the score is closed, and any rebuild makes it stale;
+            // so does one on a server that is not being captured.
+            const bool captured = std::any_of(nrtServers.begin(), nrtServers.end(),
+                [&](int index){ return outputServers[index] == manager; });
+            if(nrtArmState == NRTArmState::Settling && captured) return;
             ofLogWarning("ofxOceanodeSuperColliderController")
                 << "NRT: the patch changed after arming; disarming";
             disarmNRTRecording();
@@ -477,6 +490,18 @@ void ofxOceanodeSuperColliderController::updateNRTArming(){
     // score time zero when recording starts.
     if(syncPending && !timedOut){
         nrtStatus = "Arming: loading SynthDefs";
+        return;
+    }
+    // The graph itself may still be on its way to the score (a rebuild put
+    // off a frame, or waiting for /synced: see the graphComputed listener in
+    // armNRTRecording): armed before it, the capture is suspended and the
+    // render has no synths.
+    bool rebuildPending = false;
+    for(int index : nrtServers){
+        if(outputServers[index] != nullptr && outputServers[index]->isGraphRebuildPending()) rebuildPending = true;
+    }
+    if(rebuildPending && !timedOut){
+        nrtStatus = "Arming: building the graph";
         return;
     }
     if(syncPending){
@@ -1983,6 +2008,7 @@ void ofxOceanodeSuperColliderController::startTimelineRender(){
 
     // Before arming: the timelines schedule ahead, across a loop's wrap too.
     host.suspendLoops(true);
+    timelineRenderArmedAt = ofGetElapsedTimeMillis();
     timelineRenderState = TimelineRenderState::Arming;
     timelineRenderMessage.clear();
     timelineRenderFailed = false;
@@ -1999,17 +2025,32 @@ void ofxOceanodeSuperColliderController::updateTimelineRender(){
             finishTimelineRender(false, "The patch changed while the render was being prepared");
             return;
         }
-        // The capture starts at the transport's start: beat 0 at time 0.
+        // The capture starts at the transport's start, beat 0 at time 0, or
+        // a pre-roll before In, that beat at time 0.
+        auto& renderHost = ofxOceanodeTimelineRender::host();
+        timelineRenderStartBeat = 0.0;
+#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
+        if(!timelineRenderRun.fromStart && renderHost.seekGlobalBeat)
+            timelineRenderStartBeat = std::max(0.0, timelineRenderRun.inBeat -
+                std::max(0.0f, timelineRenderRun.prerollBars) * std::max(0.25, timelineRenderRun.beatsPerBar));
+#endif
         timelineRenderPrevTime = 0.0;
-        timelineRenderPrevBeat = 0.0;
-        timelineRenderInTime = timelineRenderRun.inBeat <= 1e-9 ? 0.0 : -1.0;
+        timelineRenderPrevBeat = timelineRenderStartBeat;
+        timelineRenderInTime = timelineRenderRun.inBeat <= timelineRenderStartBeat + 1e-9 ? 0.0 : -1.0;
         timelineRenderOutTime = -1.0;
         timelineRenderLastMoveTime = 0.0;
         timelineRenderState = TimelineRenderState::Capturing;
+        timelineRenderCaptureAt = ofGetElapsedTimeMillis();
         if(!beginNRTRecording(0, timelineRenderRun.channels, timelineRenderTempPath, true)){
             disarmNRTRecording();
             finishTimelineRender(false, nrtStatus.empty() ? "Could not start the capture" : nrtStatus);
+            return;
         }
+#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
+        // After the reset to the start that begins a capture.
+        if(timelineRenderStartBeat > 0.0) renderHost.seekGlobalBeat(timelineRenderStartBeat);
+#endif
+        setTimelineRenderUnthrottled(timelineRenderRun.fastCapture);
         return;
     }
     if(timelineRenderState != TimelineRenderState::Capturing) return;
@@ -2042,6 +2083,8 @@ void ofxOceanodeSuperColliderController::updateTimelineRender(){
 
     if(timelineRenderOutTime >= 0.0 && time >= timelineRenderOutTime + timelineRenderRun.tailSeconds + 0.05){
         endNRTRecording(false);
+        setTimelineRenderUnthrottled(false);
+        timelineRenderScsynthAt = ofGetElapsedTimeMillis();
         if(nrtRenderThread.joinable()) timelineRenderState = TimelineRenderState::Rendering;
         else finishTimelineRender(false, nrtStatus.empty() ? "Nothing was rendered" : nrtStatus);
         return;
@@ -2097,7 +2140,37 @@ void ofxOceanodeSuperColliderController::completeTimelineRender(){
     ofLogNotice("ofxOceanodeSuperColliderController") << "Render Audio: In at " << timelineRenderInTime
         << " s (" << timelineRenderRun.inBeat * secondsPerBeat << " s at the starting tempo), Out at "
         << timelineRenderOutTime << " s (" << timelineRenderRun.outBeat * secondsPerBeat << " s)";
+    // Where the time went: arming, the capture, scsynth.
+    {
+        const uint64_t now = ofGetElapsedTimeMillis();
+        char stages[112];
+        std::snprintf(stages, sizeof(stages), ". Took %.1f s: %.1f preparing, %.1f capturing, %.1f in scsynth",
+                      (now - timelineRenderArmedAt) / 1000.0,
+                      (timelineRenderCaptureAt - timelineRenderArmedAt) / 1000.0,
+                      (timelineRenderScsynthAt - timelineRenderCaptureAt) / 1000.0,
+                      (now - timelineRenderScsynthAt) / 1000.0);
+        message += stages;
+    }
     finishTimelineRender(true, message);
+}
+
+void ofxOceanodeSuperColliderController::setTimelineRenderUnthrottled(bool unthrottled){
+    if(unthrottled == timelineRenderUnthrottled) return;
+    timelineRenderUnthrottled = unthrottled;
+    if(unthrottled){
+        // The frame-stepped clock advances 1 / target rate per frame, and
+        // the target stays what it was: only the wait for it is lifted.
+        timelineRenderSavedFrameRate = ofGetTargetFrameRate();
+        ofSetFrameRate(0);
+        ofSetVerticalSync(false);
+    }else{
+        if(timelineRenderSavedFrameRate > 0.0f) ofSetFrameRate((int)std::lround(timelineRenderSavedFrameRate));
+#ifdef OFXOCEANODE_APP_CONFIG_HAS_VSYNC
+        ofSetVerticalSync(ofxOceanodeAppConfig::getVerticalSync());
+#else
+        ofSetVerticalSync(true);
+#endif
+    }
 }
 
 void ofxOceanodeSuperColliderController::finishTimelineRender(bool ok, const std::string& message){
@@ -2109,6 +2182,7 @@ void ofxOceanodeSuperColliderController::finishTimelineRender(bool ok, const std
 #if SC_HAS_TIMELINE_RENDER
     if(ofxOceanodeTimelineRender::host().suspendLoops) ofxOceanodeTimelineRender::host().suspendLoops(false);
 #endif
+    setTimelineRenderUnthrottled(false);
     timelineRenderState = TimelineRenderState::Idle;
     timelineRenderMessage = message;
     timelineRenderFailed = !ok;
@@ -2189,10 +2263,29 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
         ImGui::Checkbox("Remove DC", &s.removeDC);
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("A 3.5 Hz DC blocker over the render (LeakDC-style)");
 
-        ImGui::TextDisabled("Offline, frame by frame from the start of the project, so everything\n"
-                            "reaches In as it would playing: the capture takes about as long as\n"
-                            "bar 1 to Out plays (longer if the app runs below its frame rate).\n"
-                            "32-bit float WAV of the master, after the master volume.");
+#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
+        ImGui::Checkbox("From the start of the project", &s.fromStart);
+        if(ImGui::IsItemHovered())
+            ImGui::SetTooltip("On: the project plays from bar 1, so everything reaches In as it would\n"
+                              "playing; a late In takes as long to get to. Off: it plays from a pre-roll\n"
+                              "before In, much quicker, but what was set or started before the pre-roll\n"
+                              "(a held note, a free LFO's phase, a long reverb) is not in the render.");
+        if(!s.fromStart){
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(em * 7.0f);
+            ImGui::InputFloat("Pre-roll (bars)", &s.prerollBars, 1.0f, 4.0f, "%.1f");
+            s.prerollBars = std::max(0.0f, std::min(999.0f, s.prerollBars));
+        }
+#endif
+        ImGui::Checkbox("Capture as fast as possible", &s.fastCapture);
+        if(ImGui::IsItemHovered())
+            ImGui::SetTooltip("On: frames are not held to the display or the frame rate while capturing\n"
+                              "(each still steps the clock by one frame), so the capture runs as fast as\n"
+                              "the app can update and draw. Off: at the app's frame rate, as it plays.\n"
+                              "Turn it off if a node that times things by the wall clock renders differently.");
+        ImGui::TextDisabled("Offline, frame by frame, then rendered by scsynth. Every track is\n"
+                            "rendered, heard or not. 32-bit float WAV of the master, after the\n"
+                            "master volume.");
         bool blocked = false;
         if(!s.onGlobalClock){
             ImGui::TextColored(warn, "This timeline runs on a clock of its own (Free, or placed on\n"
@@ -2215,7 +2308,7 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
         if(ImGui::Button("Render")) startTimelineRender();
         ImGui::EndDisabled();
     }else{
-        const double total = std::max(1e-6, timelineRenderRun.outBeat);
+        const double total = std::max(1e-6, timelineRenderRun.outBeat - timelineRenderStartBeat);
         float fraction = 0.0f;
         std::string stage;
         if(timelineRenderState == TimelineRenderState::Arming){
@@ -2224,7 +2317,7 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
             const double beat = ofxOceanodeTimelineRender::host().globalBeat
                 ? ofxOceanodeTimelineRender::host().globalBeat() : 0.0;
             const double bpb = std::max(0.25, timelineRenderRun.beatsPerBar);
-            fraction = (float)std::min(1.0, std::max(0.0, beat / total));
+            fraction = (float)std::min(1.0, std::max(0.0, (beat - timelineRenderStartBeat) / total));
             char text[96];
             if(timelineRenderOutTime < 0.0)
                 std::snprintf(text, sizeof(text), "Capturing: bar %.1f of %.1f%s", beat / bpb + 1.0,

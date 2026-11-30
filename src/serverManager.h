@@ -166,6 +166,10 @@ public:
     // inputs) then costs one rebuild, and sources that are disconnected and
     // reconnected within the same frame are not freed and recreated.
     void requestRecomputeGraph(){ recomputePending = true; }
+    // A rebuild that was asked for and has not announced itself yet: put off
+    // to the next update (SynthDefs still loading), or sent and waiting for
+    // the server's /synced (a graph with a mixer). graphComputed follows.
+    bool isGraphRebuildPending() const { return recomputePending || mixerGraphSyncID >= 0; }
 
     // ── Graph suspension (SC Mixer Pro: "Mute Pauses Sources") ──────────────
     // A node whose audio only ever reaches silenced mixer strips is paused on

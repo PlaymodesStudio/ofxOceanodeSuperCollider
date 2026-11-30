@@ -28,9 +28,15 @@ File.mkdir(waveTrackDir);
         var sourceFileDurationBeats = \sourceFileDurationBeats.kr(4).max(1 / 1024);
         var playbackRate = \playbackRate.kr(1).max(0);
         var reverse = \reverse.kr(0);
+        // The track's filter: 0 off, 1 low-pass, 2 high-pass, 3 band-pass;
+        // its cutoff in Hz and its resonance (0..1).
+        var filterType = \filterType.kr(0);
+        var filterFreqIn = \filterFreq.kr(20000);
+        var filterRes = \filterRes.kr(0);
 
         var clipDurSec, phaseRate, correctPhase, resetTrig, startPhase, phase;
         var sourcePhase, bufferPhase, inRange, playEnv, endFade, sig, gainSmooth;
+        var filterFreq, filterRq;
 
         // Seconds needed to traverse the whole clip content at rate 1.
         // clipLenBeats, sourceStartBeat and sourceFileDurationBeats are all
@@ -91,6 +97,20 @@ File.mkdir(waveTrackDir);
         // moments after a reset (a clip starting, a seek, a loop wrap) it is
         // taken as sent, so an attack is never faded in from a stale value.
         gainSmooth = Select.kr(Trig1.kr(resetTrig, 0.04), [Lag.kr(gain, 0.03), gain]);
+
+        // The filter, before the gain and the gates (they still close on
+        // silence). Its cutoff and resonance arrive once per GUI frame, like
+        // the gain, and are smoothed the same way.
+        filterFreq = Select.kr(Trig1.kr(resetTrig, 0.04), [Lag.kr(filterFreqIn, 0.03), filterFreqIn]).clip(20, 20000);
+        filterRq = (1 - Lag.kr(filterRes, 0.03).clip(0, 0.97)).max(0.03);
+        sig = sig.collect({|chan|
+            Select.ar(filterType.round.clip(0, 3), [
+                chan,
+                RLPF.ar(chan, filterFreq, filterRq),
+                RHPF.ar(chan, filterFreq, filterRq),
+                BPF.ar(chan, filterFreq, filterRq)
+            ]);
+        });
 
         sig = sig * gainSmooth * playEnv * endFade;
 

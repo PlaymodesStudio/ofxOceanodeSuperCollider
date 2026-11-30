@@ -242,6 +242,15 @@ private:
         // reverbs ringing out; off, the project plays on through the tail.
         bool stopAtOut = true;
         bool onGlobalClock = true;
+        // Capture from the top of the project, so everything reaches In as
+        // it would playing (true), or from prerollBars before In: far less
+        // to capture and render, but whatever was set or started earlier
+        // (a held note, a free LFO's phase, a long reverb) is not there.
+        bool fromStart = true;
+        float prerollBars = 1.0f;
+        // Capture without waiting for the display or the frame rate: each
+        // frame still steps the clock by 1 / frame rate.
+        bool fastCapture = true;
         std::string path;   // absolute .wav
     };
     void openTimelineRender(const TimelineRenderSettings& settings);
@@ -360,6 +369,15 @@ private:
     double timelineRenderInTime = -1.0, timelineRenderOutTime = -1.0;
     // Capture time the transport last moved at: a stalled one fails the render.
     double timelineRenderLastMoveTime = 0.0;
+    // The beat the capture starts at (0, or the pre-roll before In).
+    double timelineRenderStartBeat = 0.0;
+    // While capturing, frames are not held to the display or the frame rate:
+    // each steps the clock by the same amount however fast it comes.
+    bool timelineRenderUnthrottled = false;
+    float timelineRenderSavedFrameRate = 60.0f;
+    void setTimelineRenderUnthrottled(bool unthrottled);
+    // When each stage began (ms), for the report.
+    uint64_t timelineRenderArmedAt = 0, timelineRenderCaptureAt = 0, timelineRenderScsynthAt = 0;
     // The recorder's choices, put back when the render ends.
     std::vector<std::string> timelineRenderSavedSourceLabels;
     bool timelineRenderSavedRecordStems = false, timelineRenderSavedServerMasters = false,
