@@ -309,6 +309,13 @@ private:
     // not renumber the origin's or an unrelated graph's audio buses.
     std::map<scNode*,std::map<int,std::unique_ptr<ofxSCBus>>> busses;
     void releaseGraphBusses();
+    // The audio bus pool ran out while reserving a graph rebuild: writes what
+    // the pool holds, by range size, and who the graph's share belongs to, to
+    // Supercollider/Reports in the data folder. Returns the file's path, or
+    // empty when a report of this burst of failures was already written.
+    std::string reportAudioBusExhaustion(const std::vector<scNode*>& current, const std::vector<scNode*>& wanted,
+                                         scNode* starved, int starvedOutput, int reservedNow);
+    uint64_t lastBusReportMs = 0;
     void watchMixerGraphSync();
     ofEventListener mixerGraphSyncListener;
     int mixerGraphSyncID=-1;
