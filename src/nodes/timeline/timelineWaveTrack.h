@@ -28,11 +28,10 @@ public:
     }
 
     ~timelineWaveTrack() override {
-        // Only the registered instance steps down: with two Wave Track nodes,
-        // deleting one used to unregister the survivor (its clips never played again)
-        if(getHostContainer() != nullptr && getHostContainer()->getAutomationExtension()
-           && getHostContainer()->getTimelineManager().getWaveAudioProvider() == this)
-            getHostContainer()->getTimelineManager().setWaveAudioProvider(nullptr);
+        // Only this node steps down: the timeline keeps reporting its clips
+        // to the other Wave Track nodes.
+        if(getHostContainer() != nullptr && getHostContainer()->getAutomationExtension())
+            getHostContainer()->getTimelineManager().removeWaveAudioProvider(this);
         for(auto& serverVoices : voices) {
             for(auto& entry : serverVoices.second) freeVoice(entry.second);
         }
@@ -46,7 +45,7 @@ public:
         addParameter(volume.set("Volume", 1.0f, 0.0f, 4.0f));
         addParameter(playbackRate.set("Playback Rate", 1.0f, 0.1f, 4.0f));
         if(getHostContainer() != nullptr && getHostContainer()->getAutomationExtension())
-            getHostContainer()->getTimelineManager().setWaveAudioProvider(this);
+            getHostContainer()->getTimelineManager().addWaveAudioProvider(this);
     }
 
     void update(ofEventArgs&) override {
