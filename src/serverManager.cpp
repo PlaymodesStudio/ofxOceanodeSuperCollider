@@ -336,6 +336,7 @@ void serverManager::allocateTransposeBus(){
         synth->set("in", glideSourceBus->index + slot * scGlobalPitch::ScopeSize);
         synth->set("out", transposeBus->index + slot * scGlobalPitch::ScopeSize);
         synth->set("glide", scGlobalPitch::glide(slot));
+        synth->set("shiftGlide", scGlobalPitch::shiftGlide(slot));
         synth->create(0, 0);   // head of the root group
         glideNodes.push_back(synth->nodeID);
         glideSynths.push_back(std::move(synth));

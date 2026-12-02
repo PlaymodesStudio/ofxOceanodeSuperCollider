@@ -36,9 +36,9 @@
 //  Glide: when the server runs GlobalPitchGlide (Defaults/Core/globalPitchGlide.scd,
 //  started by serverManager at the head of the root group), the values are
 //  written into a second, hidden block instead, and that synth copies them into
-//  the block the synths read, gliding the transpose and the scale offsets over
-//  Glide seconds; a held note slides to its new pitch. One GlobalPitchGlide
-//  synth runs per scope, with that scope's Glide. Without it they are
+//  the block the synths read, gliding the transpose over Glide seconds and the
+//  scale offsets over Shift Glide seconds; a held note slides to its new pitch.
+//  One GlobalPitchGlide synth runs per scope, with that scope's glides. Without it they are
 //  written straight into the block the synths read (no glide).
 //
 //    setup():      scGlobalPitch::follow(this, true, [this]{ resend gtrbus to the live synths });
@@ -119,6 +119,8 @@ private:
             g.addIntArg(b.glideNodes[slot]);
             g.addStringArg("glide");
             g.addFloatArg(glide(slot));
+            g.addStringArg("shiftGlide");
+            g.addFloatArg(shiftGlide(slot));
             server->sendMsg(g);
         }
         ofxOscMessage m;
