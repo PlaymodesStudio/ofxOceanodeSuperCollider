@@ -117,6 +117,8 @@ public:
 
     // ── Preset serialization ──────────────────────────────────────────────────
     void presetSave(ofJson& j)                          override;
+    // A legacy key of a parameter a cable or the timeline sets is no edit ("Save changes?")
+    bool shouldReviewPresetSaveField(const std::string& field, const ofJson& current) const override;
     void macroSave(ofJson& j, std::string path)         override;
     void presetRecallBeforeSettingParameters(ofJson& j) override;
     void presetRecallAfterSettingParameters(ofJson& j)  override;

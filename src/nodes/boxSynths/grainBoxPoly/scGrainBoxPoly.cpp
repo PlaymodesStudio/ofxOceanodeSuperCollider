@@ -4389,6 +4389,31 @@ void scGrainBoxPoly::presetSave(ofJson& j) {
     for(auto& ph : playheads) ph->mod->save(j, "gbpMod" + ph->sfx);
 }
 
+// The legacy keys presetSave writes repeat a parameter of playhead 1 under a
+// second name ("levels" for Levels). While a cable or a timeline track sets
+// that parameter, the copy is what is playing and not an edit of the preset:
+// the unsaved-changes check leaves it out. (Set by hand, it is still compared.)
+bool scGrainBoxPoly::shouldReviewPresetSaveField(const std::string& field, const ofJson&) const {
+    if(playheads.empty()) return true;
+    const Playhead& p0 = *playheads[0];
+    const std::pair<const char*, const ofAbstractParameter*> legacy[] = {
+        {"amp", &p0.amp}, {"pitch", &p0.pitch}, {"duration", &p0.duration}, {"position", &p0.position},
+        {"panaz", &p0.panAz}, {"chance", &p0.chance}, {"interval", &p0.autoTrigBeatDiv}, {"trigphase", &p0.trigPhase},
+        {"posjit", &p0.posJit}, {"pitchjit", &p0.pitchJit}, {"durjit", &p0.durJit}, {"ampjit", &p0.ampJit},
+        {"panazjit", &p0.panAzJit}, {"levels", &p0.levels}, {"inpoint", &p0.inPoint}, {"outpoint", &p0.outPoint},
+        {"envAttack", &p0.envAttack}, {"envRelease", &p0.envRelease}, {"envTension", &p0.envTension}};
+    for(const auto& [key, p] : legacy) {
+        if(field != key) continue;
+        // (Its node parameter, when the control is in the node at all.)
+        auto& group = const_cast<scGrainBoxPoly*>(this)->getParameterGroup();
+        const std::string name = p->getEscapedName();
+        if(!group.contains(name)) return true;
+        auto* parameter = dynamic_cast<ofxOceanodeAbstractParameter*>(&group.get(name));
+        return parameter == nullptr || !(parameter->hasInConnection() || parameter->isTimelined());
+    }
+    return true;
+}
+
 // Every node save calls presetSave and then macroSave with its folder: the
 // samples are embedded here, and not for a copy/paste (see saveRoot).
 void scGrainBoxPoly::macroSave(ofJson& j, std::string path) {
