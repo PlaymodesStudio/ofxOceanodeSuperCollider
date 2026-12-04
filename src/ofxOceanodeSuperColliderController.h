@@ -236,7 +236,14 @@ private:
         double beatsPerBar = 4.0;
         float bpm = 120.0f;
         float tailSeconds = 2.0f;
+        // As many as the project plays (the servers' Output Channels) until
+        // the window's Channels is set to fewer.
         int channels = 2;
+        bool channelsFollowProject = true;
+        // The master and every stem as stereo files: the output synth's
+        // StereoMix over those channels. Off, the channels as they are. The
+        // controller's own StereoMix is not followed either way.
+        bool stereoDownmix = false;
         bool removeDC = false;
         // Stop the transport at Out, so the tail is only releases and
         // reverbs ringing out; off, the project plays on through the tail.
@@ -252,6 +259,13 @@ private:
         // frame still steps the clock by 1 / frame rate.
         bool fastCapture = true;
         std::string path;   // absolute .wav
+        // Stems beside the master: one Source label per server, by server
+        // index, as in getNRTSourceNames() ("" or "None": no stems from that
+        // server). They are cut to In..Out like the master and written as
+        // <name>_<stem>.wav. Without the master only when stems are picked
+        // and withMaster is off.
+        std::vector<std::string> stemSources;
+        bool withMaster = true;
     };
     void openTimelineRender(const TimelineRenderSettings& settings);
     bool isTimelineRendering() const { return timelineRenderState != TimelineRenderState::Idle; }
@@ -315,6 +329,10 @@ private:
     // Filled on the GUI thread before the workers start and never written
     // again, so the workers only ever read it.
     std::vector<std::string> nrtRenderOutputs;
+    // What the last capture set out to write, as the jobs were built: the
+    // stems' files, and whether the master (the requested path) is one.
+    std::vector<std::string> nrtLastStemOutputs;
+    bool nrtLastMasterWritten = false;
     // Bumped by whichever worker finishes a file, read by the GUI.
     std::atomic<int> nrtRenderJobsDone{0};
     std::atomic<long long> nrtRenderExpectedBytes{0};
@@ -376,6 +394,8 @@ private:
     bool timelineRenderUnthrottled = false;
     float timelineRenderSavedFrameRate = 60.0f;
     void setTimelineRenderUnthrottled(bool unthrottled);
+    bool timelineRenderStereoMixApplied = false;
+    void setTimelineRenderStereoMix(bool forRender);
     // When each stage began (ms), for the report.
     uint64_t timelineRenderArmedAt = 0, timelineRenderCaptureAt = 0, timelineRenderScsynthAt = 0;
     // The recorder's choices, put back when the render ends.
@@ -383,6 +403,11 @@ private:
     bool timelineRenderSavedRecordStems = false, timelineRenderSavedServerMasters = false,
          timelineRenderSavedRemoveDC = false;
     float timelineRenderSavedDuration = 10.0f;
+    // The window's Source lists, one per server, refreshed while idle (the
+    // list walks the graph), and the file Show in Finder points at.
+    std::vector<std::vector<std::string>> timelineRenderSourceNames;
+    uint64_t timelineRenderSourcesAt = 0;
+    std::string timelineRenderShowPath;
     void drawTimelineRenderWindow();
     void startTimelineRender();
     void updateTimelineRender();

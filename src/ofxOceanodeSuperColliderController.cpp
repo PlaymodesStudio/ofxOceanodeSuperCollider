@@ -77,8 +77,8 @@ ofxOceanodeSuperColliderController::ofxOceanodeSuperColliderController() : ofxOc
             }
         }
         if(ImGui::IsItemHovered())
-            ImGui::SetTooltip("Render the SuperCollider master to a WAV, offline,\n"
-                              "between this timeline's In and Out (its loop range)");
+            ImGui::SetTooltip("Render the SuperCollider master, and stems if wanted, to WAV,\n"
+                              "offline, between this timeline's In and Out (its loop range)");
     };
 #endif
 }
@@ -680,6 +680,9 @@ void ofxOceanodeSuperColliderController::completeNRTCapture(bool cancelled, doub
         return;
     }
 
+    nrtLastStemOutputs.clear();
+    nrtLastMasterWritten = false;
+
     if(bakeState == BakeState::Capturing){
         // One file: the node's bus, tapped raw (serverManager::writeNRTBakeScore)
         if(bakeManager == nullptr || bakeBus < 0){
@@ -828,6 +831,8 @@ void ofxOceanodeSuperColliderController::completeNRTCapture(bool cancelled, doub
         nrtStatus = "Nothing to render";
         return;
     }
+    for(const auto& job : stemJobs) nrtLastStemOutputs.push_back(job.output);
+    nrtLastMasterWritten = withMaster;
     launchNRTRenderJobs(jobs, outputChannels, duration,
                         outputServers[captured.front()]->preferences.hardwareSampleRate,
                         mixInto, serverMasters, keepServerMasters);
@@ -1972,7 +1977,8 @@ void ofxOceanodeSuperColliderController::openTimelineRender(const TimelineRender
     timelineRenderWindowOpen = true;
     if(isTimelineRendering()) return;
     timelineRender = settings;
-    timelineRender.channels = std::max(1, std::min(timelineRender.channels, maxNRTChannels()));
+    timelineRender.channels = timelineRender.channelsFollowProject ? maxNRTChannels()
+        : std::max(1, std::min(timelineRender.channels, maxNRTChannels()));
     timelineRenderMessage.clear();
     timelineRenderFailed = false;
 }
@@ -1991,18 +1997,27 @@ void ofxOceanodeSuperColliderController::startTimelineRender(){
 
     timelineRenderRun = s;
     timelineRenderRun.channels = std::max(1, std::min(s.channels, maxNRTChannels()));
+    // Folding needs more than two channels to fold
+    timelineRenderRun.stereoDownmix = s.stereoDownmix && timelineRenderRun.channels > 2;
+    const int fileChannels = timelineRenderRun.stereoDownmix ? 2 : timelineRenderRun.channels;
     ofDirectory::createDirectory(ofFilePath::getEnclosingDirectory(timelineRenderRun.path, false), false, true);
     timelineRenderTempPath = ofFilePath::removeExt(timelineRenderRun.path) + "_fullrender.wav";
 
-    // The recorder's choices would add stems and server masters: set aside.
+    // The recorder's own choices are set aside for the window's.
     timelineRenderSavedSourceLabels = nrtSourceLabels;
     timelineRenderSavedRecordStems = nrtRecordStems;
     timelineRenderSavedServerMasters = nrtServerMasters;
     timelineRenderSavedRemoveDC = nrtRemoveDC;
     timelineRenderSavedDuration = nrtDuration;
-    nrtSourceLabels.clear();
-    nrtRecordStems = false;
+    // One label per server, by server index; the master unless stems alone
+    // were asked for (it is still written if none of them is found).
+    nrtSourceLabels = timelineRenderRun.stemSources;
+    nrtSourceLabels.resize(outputServers.size());
+    nrtRecordStems = timelineRenderRun.withMaster;
     nrtServerMasters = false;
+    // A stems-only render does not write this file, and one left by a
+    // failed cut would be taken for this render's master.
+    std::remove(timelineRenderTempPath.c_str());
     // Over the whole render, before the cut: the filter has settled by In.
     nrtRemoveDC = timelineRenderRun.removeDC;
 
@@ -2012,7 +2027,9 @@ void ofxOceanodeSuperColliderController::startTimelineRender(){
     timelineRenderState = TimelineRenderState::Arming;
     timelineRenderMessage.clear();
     timelineRenderFailed = false;
-    if(!armNRTRecording(0, timelineRenderRun.channels, timelineRenderTempPath))
+    // Before arming, which builds the output synths the score is made of.
+    setTimelineRenderStereoMix(true);
+    if(!armNRTRecording(0, fileChannels, timelineRenderTempPath))
         finishTimelineRender(false, nrtStatus.empty() ? "Could not prepare the render" : nrtStatus);
 #endif
 }
@@ -2041,7 +2058,8 @@ void ofxOceanodeSuperColliderController::updateTimelineRender(){
         timelineRenderLastMoveTime = 0.0;
         timelineRenderState = TimelineRenderState::Capturing;
         timelineRenderCaptureAt = ofGetElapsedTimeMillis();
-        if(!beginNRTRecording(0, timelineRenderRun.channels, timelineRenderTempPath, true)){
+        if(!beginNRTRecording(0, timelineRenderRun.stereoDownmix ? 2 : timelineRenderRun.channels,
+                              timelineRenderTempPath, true)){
             disarmNRTRecording();
             finishTimelineRender(false, nrtStatus.empty() ? "Could not start the capture" : nrtStatus);
             return;
@@ -2083,6 +2101,8 @@ void ofxOceanodeSuperColliderController::updateTimelineRender(){
 
     if(timelineRenderOutTime >= 0.0 && time >= timelineRenderOutTime + timelineRenderRun.tailSeconds + 0.05){
         endNRTRecording(false);
+        // The scores are written: what is heard goes back to the controller's.
+        setTimelineRenderStereoMix(false);
         setTimelineRenderUnthrottled(false);
         timelineRenderScsynthAt = ofGetElapsedTimeMillis();
         if(nrtRenderThread.joinable()) timelineRenderState = TimelineRenderState::Rendering;
@@ -2100,40 +2120,95 @@ void ofxOceanodeSuperColliderController::updateTimelineRender(){
 
 void ofxOceanodeSuperColliderController::completeTimelineRender(){
     // scsynth can crash on its way out (VSTPlugin loaded twice) with the
-    // file already complete: judge the file, not the exit code.
+    // file already complete: judge the files, not the exit code.
     const long long expected = nrtRenderExpectedBytes.load();
-    long long size = -1;
-    {
-        std::ifstream in(timelineRenderTempPath, std::ios::binary | std::ios::ate);
-        if(in) size = (long long)in.tellg();
-    }
-    if(size < 0 || size < expected - 64 * 1024){
-        finishTimelineRender(false, "scsynth could not render (see the .log beside " +
-                             ofFilePath::getFileName(timelineRenderTempPath) + ")");
-        return;
-    }
+    auto complete = [&](const std::string& path){
+        std::ifstream in(path, std::ios::binary | std::ios::ate);
+        return in && (long long)in.tellg() >= expected - 64 * 1024;
+    };
+    const bool master = nrtLastMasterWritten;
+    const std::vector<std::string> stems = nrtLastStemOutputs;
+    const bool stemsAsked = std::any_of(timelineRenderRun.stemSources.begin(), timelineRenderRun.stemSources.end(),
+                                        [](const std::string& label){ return !label.empty() && label != "None"; });
     const double start = std::max(0.0, timelineRenderInTime);
     const double length = timelineRenderOutTime + timelineRenderRun.tailSeconds - start;
-    double peak = 0.0;
-    if(timelineRenderInTime < 0.0 || length <= 0.0 ||
-       !trimFloatWav(timelineRenderTempPath, timelineRenderRun.path, start, length, peak)){
+    if(timelineRenderInTime < 0.0 || length <= 0.0){
         finishTimelineRender(false, "Could not cut the render to In..Out; the whole render is in " +
-                             timelineRenderTempPath);
+                             (master ? timelineRenderTempPath : ofFilePath::getEnclosingDirectory(timelineRenderTempPath, false)));
         return;
     }
-    std::remove(timelineRenderTempPath.c_str());
+    // A master that failed does not take the stems with it: they are cut
+    // first, and the failure is reported with what was written.
+    double peak = 0.0;
+    std::string masterError;
+    if(master){
+        if(!complete(timelineRenderTempPath))
+            masterError = "scsynth could not render the master (see the .log beside " +
+                          ofFilePath::getFileName(timelineRenderTempPath) + ")";
+        else if(!trimFloatWav(timelineRenderTempPath, timelineRenderRun.path, start, length, peak))
+            masterError = "Could not cut the master to In..Out; the whole render is in " + timelineRenderTempPath;
+        else std::remove(timelineRenderTempPath.c_str());
+    }
     std::remove((timelineRenderTempPath + ".osc").c_str());
     // With several servers, each rendered its own master from its own score
     for(std::size_t i = 0; i < outputServers.size(); i++)
         std::remove((ofFilePath::removeExt(timelineRenderTempPath) + "_S" + ofToString((int)i) + "_MasterMix.wav.osc").c_str());
-    std::string message = "Rendered " + clockText(length) + " to " + timelineRenderRun.path;
+
+    // The stems: <temp>_<stem>.wav, cut the same and named after the file.
+    // One that failed keeps its whole render and does not take the others.
+    const std::string tempBase = ofFilePath::removeExt(timelineRenderTempPath);
+    const std::string finalBase = ofFilePath::removeExt(timelineRenderRun.path);
+    int stemsDone = 0;
+    double stemPeak = 0.0;
+    std::string firstStem;
+    std::vector<std::string> failedStems;
+    for(const auto& rendered : stems){
+        std::remove((rendered + ".osc").c_str());
+        const std::string target = rendered.compare(0, tempBase.size(), tempBase) == 0
+            ? finalBase + rendered.substr(tempBase.size()) : rendered;
+        double thisPeak = 0.0;
+        if(target == rendered || !complete(rendered) || !trimFloatWav(rendered, target, start, length, thisPeak)){
+            failedStems.push_back(ofFilePath::getFileName(rendered));
+            continue;
+        }
+        std::remove(rendered.c_str());
+        stemPeak = std::max(stemPeak, thisPeak);
+        if(firstStem.empty()) firstStem = target;
+        stemsDone++;
+    }
+    if(!masterError.empty()){
+        if(stemsDone > 0) masterError += ". " + ofToString(stemsDone) + (stemsDone == 1 ? " stem was" : " stems were") +
+                                         " written beside it";
+        finishTimelineRender(false, masterError);
+        return;
+    }
+    if(!master && stemsDone == 0){
+        finishTimelineRender(false, "scsynth could not render the stems (see the .log files beside " +
+                             ofFilePath::getFileName(timelineRenderTempPath) + ")");
+        return;
+    }
+    timelineRenderShowPath = master ? timelineRenderRun.path : firstStem;
+
+    std::string message = "Rendered " + clockText(length);
+    if(master) message += " to " + timelineRenderRun.path;
+    if(stemsDone > 0){
+        message += std::string(master ? " and " : " as ") + ofToString(stemsDone) + (stemsDone == 1 ? " stem" : " stems") +
+                   " beside it (" + ofFilePath::getBaseName(timelineRenderRun.path) + "_<stem>.wav)";
+    }else if(stemsAsked && stems.empty()){
+        message += " -- the stems chosen are not in the patch any more, so only the master was written";
+    }
+    if(!master) peak = stemPeak;
     if(peak > 0.0){
-        char db[48];
-        std::snprintf(db, sizeof(db), ", peak %.1f dBFS", 20.0 * std::log10(peak));
+        char db[64];
+        std::snprintf(db, sizeof(db), ", %speak %.1f dBFS", master ? "" : "loudest stem's ", 20.0 * std::log10(peak));
         message += db;
         if(peak > 1.0) message += " (32-bit float keeps it; fixed point would clip)";
     }else{
         message += " -- it is silent";
+    }
+    if(!failedStems.empty()){
+        message += ". Not rendered or not cut (left whole beside it): ";
+        for(std::size_t i = 0; i < failedStems.size(); i++) message += (i ? ", " : "") + failedStems[i];
     }
     // In and Out as measured, beside where the starting tempo would put them
     const double secondsPerBeat = 60.0 / std::max(1.0f, timelineRenderRun.bpm);
@@ -2152,6 +2227,24 @@ void ofxOceanodeSuperColliderController::completeTimelineRender(){
         message += stages;
     }
     finishTimelineRender(true, message);
+}
+
+void ofxOceanodeSuperColliderController::setTimelineRenderStereoMix(bool forRender){
+    // The controller's StereoMix is a monitoring choice, and it lives in the
+    // output synth every file is rendered through: left alone, a render of
+    // the project's channels would be that stereo mix in the first two and
+    // silence in the rest. So a render sets it itself -- off for the
+    // channels as they are, on over all of them for the stereo downmix --
+    // and puts the controller's back afterwards.
+    if(forRender == timelineRenderStereoMixApplied) return;
+    timelineRenderStereoMixApplied = forRender;
+    const bool mix = forRender ? timelineRenderRun.stereoDownmix : stereomix;
+    const int size = forRender && timelineRenderRun.stereoDownmix ? timelineRenderRun.channels : stereomixSize;
+    for(auto server : outputServers){
+        if(server == nullptr) continue;
+        server->setStereoMix(mix);
+        server->setStereoMixSize(size);
+    }
 }
 
 void ofxOceanodeSuperColliderController::setTimelineRenderUnthrottled(bool unthrottled){
@@ -2182,6 +2275,7 @@ void ofxOceanodeSuperColliderController::finishTimelineRender(bool ok, const std
 #if SC_HAS_TIMELINE_RENDER
     if(ofxOceanodeTimelineRender::host().suspendLoops) ofxOceanodeTimelineRender::host().suspendLoops(false);
 #endif
+    setTimelineRenderStereoMix(false);
     setTimelineRenderUnthrottled(false);
     timelineRenderState = TimelineRenderState::Idle;
     timelineRenderMessage = message;
@@ -2233,9 +2327,25 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
         ImGui::InputFloat("Tail (s)", &s.tailSeconds, 0.5f, 2.0f, "%.1f");
         s.tailSeconds = std::max(0.0f, std::min(120.0f, s.tailSeconds));
         ImGui::SameLine();
-        ImGui::InputInt("Channels", &s.channels);
-        s.channels = std::max(1, std::min(s.channels, maxNRTChannels()));
+        {
+            // The project's width unless fewer are asked for
+            const int projectChannels = maxNRTChannels();
+            if(s.channelsFollowProject) s.channels = projectChannels;
+            if(ImGui::InputInt("Channels", &s.channels)) s.channelsFollowProject = s.channels >= projectChannels;
+            s.channels = std::max(1, std::min(s.channels, projectChannels));
+            if(ImGui::IsItemHovered())
+                ImGui::SetTooltip("How many of the project's %d output channels are rendered,\n"
+                                  "from the first. All of them unless set to fewer.", projectChannels);
+        }
         ImGui::PopItemWidth();
+        if(s.channels > 2){
+            ImGui::Checkbox("Stereo downmix", &s.stereoDownmix);
+            if(ImGui::IsItemHovered())
+                ImGui::SetTooltip("The master and every stem as a stereo file: the %d channels spread from\n"
+                                  "left to right, as the controller's StereoMix does over that many.\n"
+                                  "Off: the channels as they are. Either way the render does not follow\n"
+                                  "the controller's own StereoMix, which is for listening.", s.channels);
+        }
         const double secondsPerBeat = 60.0 / std::max(1.0f, s.bpm);
         ImGui::TextDisabled("%s to %s at %.1f BPM (a tempo curve is followed as it plays)",
                             clockText(s.inBeat * secondsPerBeat).c_str(),
@@ -2253,8 +2363,6 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
                 if(ofToLower(ofFilePath::getFileExt(s.path)) != "wav") s.path += ".wav";
             }
         }
-        if(!s.path.empty() && ofFile::doesFileExist(s.path, false))
-            ImGui::TextColored(warn, "The file exists and will be replaced.");
         ImGui::Checkbox("Stop at Out", &s.stopAtOut);
         if(ImGui::IsItemHovered())
             ImGui::SetTooltip("On: the transport stops at Out and the tail is only releases and\n"
@@ -2277,16 +2385,64 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
             s.prerollBars = std::max(0.0f, std::min(999.0f, s.prerollBars));
         }
 #endif
+        // Stems: one Source per server that has any (every connected input
+        // of a mixer or an Output), the lists as in SC NRT Recorder.
+        {
+            const uint64_t nowMs = ofGetElapsedTimeMillis();
+            if(timelineRenderSourceNames.size() != outputServers.size() || nowMs - timelineRenderSourcesAt > 250){
+                timelineRenderSourcesAt = nowMs;
+                timelineRenderSourceNames.resize(outputServers.size());
+                for(std::size_t i = 0; i < outputServers.size(); i++)
+                    timelineRenderSourceNames[i] = getNRTSourceNames((int)i);
+            }
+            s.stemSources.resize(outputServers.size());
+        }
+        bool anyStems = false, missingStems = false;
+        for(std::size_t i = 0; i < outputServers.size(); i++){
+            const auto& names = timelineRenderSourceNames[i];
+            std::string& chosen = s.stemSources[i];
+            if(chosen.empty()) chosen = "None";
+            const bool known = std::find(names.begin(), names.end(), chosen) != names.end();
+            if(names.size() <= 1 && chosen == "None") continue;   // nothing to pick on this server
+            const std::string label = outputServers.size() > 1 ? "Stems (server " + ofToString((int)i) + ")" : std::string("Stems");
+            ImGui::SetNextItemWidth(em * 16.0f);
+            if(ImGui::BeginCombo(label.c_str(), known ? chosen.c_str() : (chosen + " (missing)").c_str())){
+                for(const auto& name : names){
+                    if(ImGui::Selectable(name.c_str(), name == chosen)) chosen = name;
+                }
+                ImGui::EndCombo();
+            }
+            if(ImGui::IsItemHovered())
+                ImGui::SetTooltip("Also render the inputs of a mixer or an Output each to a file of its own,\n"
+                                  "cut to In..Out like the master and written beside it as <name>_<stem>.wav.\n"
+                                  "Stems are taken before the mixer's faders, so they do not add up to the master.");
+            if(chosen != "None"){
+                anyStems = true;
+                if(!known) missingStems = true;
+            }
+        }
+        if(anyStems){
+            ImGui::SameLine();
+            ImGui::Checkbox("With Master", &s.withMaster);
+            if(ImGui::IsItemHovered()) ImGui::SetTooltip("Off: only the stems are written");
+            if(missingStems)
+                ImGui::TextColored(warn, "A chosen stem source is not in the patch any more: pick another.");
+        }
         ImGui::Checkbox("Capture as fast as possible", &s.fastCapture);
         if(ImGui::IsItemHovered())
             ImGui::SetTooltip("On: frames are not held to the display or the frame rate while capturing\n"
                               "(each still steps the clock by one frame), so the capture runs as fast as\n"
                               "the app can update and draw. Off: at the app's frame rate, as it plays.\n"
                               "Turn it off if a node that times things by the wall clock renders differently.");
+        const bool writesMaster = !anyStems || s.withMaster;
+        if(writesMaster && !s.path.empty() && ofFile::doesFileExist(s.path, false))
+            ImGui::TextColored(warn, "The file exists and will be replaced.");
+        if(anyStems)
+            ImGui::TextColored(warn, "Stem files of the same names beside it are replaced.");
         ImGui::TextDisabled("Offline, frame by frame, then rendered by scsynth. Every track is\n"
-                            "rendered, heard or not. 32-bit float WAV of the master, after the\n"
-                            "master volume.");
-        bool blocked = false;
+                            "rendered, heard or not. 32-bit float WAV, the master after the\n"
+                            "master volume%s", anyStems ? ", the stems before their mixer's faders." : ".");
+        bool blocked = missingStems;
         if(!s.onGlobalClock){
             ImGui::TextColored(warn, "This timeline runs on a clock of its own (Free, or placed on\n"
                                      "another timeline). Render from a timeline on the global transport.");
@@ -2338,10 +2494,10 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
         if(timelineRenderFailed) ImGui::TextColored(warn, "%s", timelineRenderMessage.c_str());
         else ImGui::TextWrapped("%s", timelineRenderMessage.c_str());
 #ifdef TARGET_OSX
-        if(!timelineRenderFailed && idle && ofFile::doesFileExist(timelineRenderRun.path, false) &&
-           ImGui::Button("Show in Finder")){
+        if(!timelineRenderFailed && idle && !timelineRenderShowPath.empty() &&
+           ofFile::doesFileExist(timelineRenderShowPath, false) && ImGui::Button("Show in Finder")){
             std::string quoted = "'";
-            for(char c : timelineRenderRun.path){
+            for(char c : timelineRenderShowPath){
                 if(c == '\'') quoted += "'\\''";
                 else quoted += c;
             }
