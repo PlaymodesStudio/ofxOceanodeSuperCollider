@@ -74,6 +74,14 @@ counterpart in `ofxOceanodeOnlineRadio/sc/`.
 
 ## Own UGens
 
+### OceanodeAbyss (`OceanodeAbyss/`)
+
+`AbyssVoice`, `AbyssDrive`, `AbyssDelays`, `AbyssReverb` (December 2026): the sound engine of
+[ABYSS](https://github.com/Tentacletunes/abyss) (GPL-3.0-only, and so is this
+port), for the SC AbyssBox node and the AbyssReverb effect (`synthdefs/Effect/Time/Reverb/abyssreverb.scd`). `AbyssKernel.h` is the voice alone, tested on
+the host against the original (`tools/abyssbox/render_test.py`). See
+`synthdefs/Defaults/AbyssBox/README.md`.
+
 ### OceanodeSpectral (`OceanodeSpectral/`)
 
 `PV_MaskFilter` (October 2026): a spectral filter drawn by an array of gains,

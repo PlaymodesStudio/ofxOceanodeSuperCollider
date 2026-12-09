@@ -562,7 +562,7 @@ LFO/envelope/Routing module; specialized processing may exist independently.
 
 | Nodes | Shared snapshots | Shared modulation | Piano | Instrument descriptor |
 | --- | --- | --- | --- | --- |
-| AdditiveBox, AliasingBox, AnalogBox, FMBox, PhysicalBox, PulsarBox, SteamPipeBox | Yes | Yes | Yes | Yes |
+| AbyssBox, AdditiveBox, AliasingBox, AnalogBox, FMBox, PhysicalBox, PulsarBox, SteamPipeBox | Yes | Yes | Yes | Yes |
 | AnimaBox | Yes | Yes (voices = bands) | Yes (one note: Body gate, bank transposition) | Yes, 1 voice |
 | GrainBox | Yes | Per engine | Per engine | First engine, MIDI pitch mode |
 | GrainFxBox | Yes | Per engine | Per engine | As GrainBox; its Gate also drives Wet Mode Gated and Gate Motion |
