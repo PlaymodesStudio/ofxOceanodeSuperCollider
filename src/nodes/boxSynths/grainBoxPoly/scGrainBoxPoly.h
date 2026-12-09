@@ -721,6 +721,11 @@ private:
                                      float frameWidth = -1.0f,
                                      bool checkbox = false) const;
     void drawPublishedCurrentItemUnderline(const std::string& key) const;
+    // The control's modulation drawn over its slider or multislider (ImGui's
+    // last item), from the engine whose sources its menu offers.
+    scModulation* modulationOf(const std::string& key) const;
+    void drawModulationOverlay(const std::string& key, float value, float low, float high, bool logarithmic = false) const;
+    void drawModulationBars(const std::string& key, const std::vector<float>& values, float low, float high) const;
     // focusValue: focus the typed-value field when the menu opens; title
     // replaces its "Value" label (EQ band menus show three of them)
     void drawNodePublishMenuItems(const std::string& key, bool focusValue = true,

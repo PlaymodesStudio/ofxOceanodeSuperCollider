@@ -4250,6 +4250,23 @@ void scGrainBoxPoly::drawNodePublishContextMenu(const std::string& key,
     ImGui::EndPopup();
 }
 
+// A modulation target of its engine, or any other control: its engine's
+// sources (global ones: engine 1's), as the control's menu chooses.
+scModulation* scGrainBoxPoly::modulationOf(const std::string& key) const {
+    for(auto& ph : playheads) if(ph->mod && ph->mod->targetOfKey.count(key)) return ph->mod.get();
+    const EditorPublishAction* action = findPublishableEditorParameter(key);
+    if(action && action->playhead >= 0 && action->playhead < (int)playheads.size()) return playheads[action->playhead]->mod.get();
+    return nullptr;
+}
+
+void scGrainBoxPoly::drawModulationOverlay(const std::string& key, float value, float low, float high, bool logarithmic) const {
+    if(scModulation* m = modulationOf(key)) m->drawOverlay(key, value, low, high, logarithmic);
+}
+
+void scGrainBoxPoly::drawModulationBars(const std::string& key, const std::vector<float>& values, float low, float high) const {
+    if(scModulation* m = modulationOf(key)) m->drawBarsOverlay(key, values, low, high);
+}
+
 void scGrainBoxPoly::drawNodePublishMenuItems(const std::string& key, bool focusValue, const char* title) {
     const EditorPublishAction* action = findPublishableEditorParameter(key);
     ImGui::PushID(key.c_str());   // several parameters can share one menu (EQ bands)
@@ -5879,6 +5896,7 @@ void scGrainBoxPoly::drawGlobalPanel(float w) {
         ImGui::SetNextItemWidth(std::max(40.0f * zoom, width - lw - m));
         float v = p.get();
         if(gbpSliderFloat(id, &v, p.getMin(), p.getMax(), fmt, flags, &p == &transposeP)) p.set(v);
+        drawModulationOverlay(key, v, p.getMin(), p.getMax(), (flags & ImGuiSliderFlags_Logarithmic) != 0);
         drawNodePublishContextMenu(key);
     };
 
@@ -6439,6 +6457,7 @@ void scGrainBoxPoly::drawFxPanel(float w) {
         }
         float v = p.get();
         if(gbpSliderFloat(id, &v, p.getMin(), p.getMax(), fmt, flags)) p.set(v);
+        drawModulationOverlay(key, v, p.getMin(), p.getMax(), (flags & ImGuiSliderFlags_Logarithmic) != 0);
         drawNodePublishContextMenu(key);
     };
     // Status of a stage on the first server: active, waiting for its defs
@@ -6788,6 +6807,7 @@ void scGrainBoxPoly::drawEnvelopePanel(Playhead& ph, float w, float h) {
         ImGui::SetNextItemWidth(sw - envLblW);
         float v = p.get();
         if(gbpSliderFloat(id, &v, mn, mx)) p.set(v);
+        drawModulationOverlay(key, v, mn, mx);
         drawNodePublishContextMenu(key);
     };
 
@@ -6848,8 +6868,10 @@ void scGrainBoxPoly::drawControlsPanel(Playhead& ph, float w, float h) {
         if(n > 1 && hasInputConnection(p.getName())) {
             std::vector<float> vv = expandF(p.get(), n);
             if(gbpMultiSlider(id, vv, mn, mx, timeP ? timeFmt() : "%.3f")) p.set(vv);
-        } else if(gbpSliderFloat(id, &v, mn, mx, timeP ? timeFmt() : "%.3f", 0, semi)) {
-            setAllF(p, v);
+            drawModulationBars(key, vv, mn, mx);
+        } else {
+            if(gbpSliderFloat(id, &v, mn, mx, timeP ? timeFmt() : "%.3f", 0, semi)) setAllF(p, v);
+            drawModulationOverlay(key, v, mn, mx);
         }
         drawNodePublishContextMenu(key);
     };
@@ -6865,6 +6887,7 @@ void scGrainBoxPoly::drawControlsPanel(Playhead& ph, float w, float h) {
         const bool timeP = &p == &ph.inPoint || &p == &ph.outPoint;
         if(timeP) { mn = p.getMin(); mx = p.getMax(); }
         if(gbpSliderFloat(id, &v, mn, mx, timeP ? timeFmt() : "%.3f")) p.set(v);
+        drawModulationOverlay(key, v, mn, mx);
         drawNodePublishContextMenu(key);
     };
     auto toggle = [&](const char* label, ofParameter<bool>& p) {

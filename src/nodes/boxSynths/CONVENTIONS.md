@@ -202,6 +202,15 @@ automatically audio-rate modulation. Scalar voice controls can register with
 shared base while applying different values to each voice. Shared effects and
 structural controls remain shared unless explicitly handled otherwise.
 
+A modulated control shows its modulation on its own slider: a pale band for
+the range its routes reach and a bright line per voice where it is now. Call
+`drawOverlay(key, value, low, high, logarithmic)` right after the control's
+slider item, in every slider helper that draws a control by key. A control
+drawn as bars, one per voice, calls `drawBarsOverlay(key, values, low, high)`
+after its bars instead: one pale ribbon across the bars and a bright line
+tracing the modulated values. Both only draw; engine targets and "Modulate
+with" controls are both covered.
+
 Keep target indices stable: append new targets so saved matrices retain their
 meaning. Save route amounts and bases, then use the shared load/after-load hooks.
 

@@ -7,6 +7,7 @@
 #include "scSnapshots.h"
 #include "scMorphPolicies.h"
 #include "ofxOceanodeNodeModel.h"
+#include "ofxOceanodeModulationGui.h"
 #include "../../../audio/scSynthStartup.h"
 #include "../../../audio/scSynthControlBatch.h"
 #include "../../../audio/scControlBusBatch.h"
@@ -1833,6 +1834,110 @@ void scModulation::scrollToNewCard(int source) {
 }
 
 // Inside a control's right-click menu: route sources to it
+int scModulation::overlayRoutes(const std::string& key, int voices, float& reachLow, float& reachHigh,
+                                std::vector<float>& offset, const ParamTarget*& pt) {
+    reachLow = reachHigh = 0.0f;
+    offset.assign(std::max(1, voices), 0.0f);
+    pt = nullptr;
+    // How far a route reaches, in amounts (1: the control's whole range)
+    const auto reach = [&](int s, float a, bool bipolar){
+        const bool around = (s < MAX_LFOS && bipolar) || (s >= SRC_RND && s < NUM_SOURCES);
+        if(around){ reachLow -= std::abs(a) * 0.5f; reachHigh += std::abs(a) * 0.5f; }
+        else{ reachLow += std::min(0.0f, a); reachHigh += std::max(0.0f, a); }
+    };
+    const int nv = std::max(1, n());
+    const auto target = targetOfKey.find(key);
+    if(target != targetOfKey.end()){
+        const int t = target->second;
+        const bool haveLive = liveHook || hasLiveValues();
+        bool any = false;
+        for(int s = 0; s < sourceCount(); s++){
+            const size_t cell = (size_t)s * T() + t;
+            if(cell >= matrix.size() || std::abs(matrix[cell]) <= 1e-4f || !sourceUsed(s)) continue;
+            any = true;
+            const bool bipolar = cellBipolar(s, t);
+            reach(s, matrix[cell], bipolar);
+            if(haveLive) for(size_t v = 0; v < offset.size(); v++) offset[v] += matrix[cell] * paramSource(s, (int)(v % nv), bipolar);
+        }
+        return any ? 1 : 0;
+    }
+    if(const ParamTarget* found = findParam(key)){
+        bool any = false;
+        for(int s = 0; s < sourceCount(); s++){
+            if(std::abs(found->amount[s]) <= 1e-4f || !sourceUsed(s)) continue;
+            any = true;
+            reach(s, found->amount[s], found->bipolar[s]);
+        }
+        if(!any || found->base.empty()) return 0;
+        pt = found;
+        return 2;
+    }
+    return 0;
+}
+
+void scModulation::drawOverlay(const std::string& key, float value, float low, float high, bool logarithmic) {
+    if(!(high > low)) return;
+    // ImGui's logarithmic slider through zero has no simple mapping: no overlay.
+    if(logarithmic && low <= 0.0f) return;
+    const auto travel = [&](float x){
+        x = ofClamp(x, low, high);
+        return logarithmic ? std::log(x / low) / std::log(high / low) : (x - low) / (high - low);
+    };
+    float reachLow = 0.0f, reachHigh = 0.0f, from = 0.0f, to = 0.0f;
+    std::vector<float> offset, positions;
+    const ParamTarget* pt = nullptr;
+    const int kind = overlayRoutes(key, std::min(n(), 32), reachLow, reachHigh, offset, pt);
+    if(kind == 0) return;
+    if(kind == 1){
+        // An engine target: the control holds the user's value, the server
+        // adds the routes. Amount 1 is the control's whole range, so the
+        // routes are drawn as shares of the slider's travel.
+        const float at = travel(value);
+        from = at + reachLow; to = at + reachHigh;
+        if(liveHook || hasLiveValues()) for(float o : offset) positions.push_back(at + o);
+    }else{
+        // "Modulate with...": the control itself holds base + modulation.
+        const float span = pt->hi - pt->lo;
+        const auto ends = std::minmax_element(pt->base.begin(), pt->base.end());
+        from = travel(*ends.first + reachLow * span); to = travel(*ends.second + reachHigh * span);
+        const auto& now = pt->voiceWritten.empty() ? pt->written : pt->voiceWritten;
+        for(size_t i = 0; i < now.size() && i < 32; i++) positions.push_back(travel(now[i]));
+    }
+    ofxOceanodeModulationGui::drawSliderOverlay01(ImGui::GetWindowDrawList(), ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                                 from, to, positions.data(), (int)positions.size());
+}
+
+void scModulation::drawBarsOverlay(const std::string& key, const std::vector<float>& values, float low, float high, bool logarithmic) {
+    if(values.empty() || !(high > low)) return;
+    if(logarithmic && low <= 0.0f) return;
+    const auto travel = [&](float x){
+        x = ofClamp(x, low, high);
+        return logarithmic ? std::log(x / low) / std::log(high / low) : (x - low) / (high - low);
+    };
+    const int count = (int)values.size();
+    float reachLow = 0.0f, reachHigh = 0.0f;
+    std::vector<float> offset;
+    const ParamTarget* pt = nullptr;
+    const int kind = overlayRoutes(key, count, reachLow, reachHigh, offset, pt);
+    if(kind == 0) return;
+    std::vector<float> ribbonLow(count), ribbonHigh(count), line(count);
+    for(int i = 0; i < count; i++){
+        if(kind == 1){
+            // The bars are the user's values; the routes move around them.
+            const float at = travel(values[i]);
+            ribbonLow[i] = at + reachLow; ribbonHigh[i] = at + reachHigh; line[i] = at + offset[i];
+        }else{
+            // The bars already hold base + modulation: the ribbon sits on the base.
+            const float span = pt->hi - pt->lo;
+            const float base = pt->base[std::min((size_t)i, pt->base.size() - 1)];
+            ribbonLow[i] = travel(base + reachLow * span); ribbonHigh[i] = travel(base + reachHigh * span);
+            line[i] = travel(values[i]);
+        }
+    }
+    ofxOceanodeModulationGui::drawPlotOverlay01(ImGui::GetWindowDrawList(), ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                               ribbonLow.data(), ribbonHigh.data(), line.data(), count, ImVec2(0.0f, 0.0f));
+}
+
 void scModulation::modulateMenu(const std::string& key) {
     if(cellParams.count(key)){ drawCellMenuItems(key); return; }   // a Routing cell: its own entries
     auto it = targetOfKey.find(key);

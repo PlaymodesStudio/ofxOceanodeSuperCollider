@@ -3139,6 +3139,7 @@ bool scAdditiveBox::sliderVector(ofParameter<std::vector<float>>& p, const char*
     ImGui::SetNextItemWidth(-FLT_MIN);
     const bool changed = ImGui::SliderFloat(("##" + p.getEscapedName()).c_str(), &v, lo, hi, label.c_str(),
                                             logarithmic ? ImGuiSliderFlags_Logarithmic : 0);
+    mod.drawOverlay(p.getEscapedName(), v, lo, hi, logarithmic);
     if(changed) p = std::vector<float>{v};
     if(ImGui::IsItemHovered() && values.size() > 1) ImGui::SetTooltip("%s", toText(values).c_str());
     controlMenu(p.getEscapedName());
@@ -3191,6 +3192,7 @@ bool scAdditiveBox::sliderFloat(ofParameter<float>& p, const char* format, bool 
     ImGui::SetNextItemWidth(-FLT_MIN);
     const bool changed = ImGui::SliderFloat(("##" + p.getEscapedName()).c_str(), &v, p.getMin(), p.getMax(), label.c_str(),
                                             logarithmic ? ImGuiSliderFlags_Logarithmic : 0);
+    mod.drawOverlay(p.getEscapedName(), v, p.getMin(), p.getMax(), logarithmic);
     if(changed) p = v;
     controlMenu(p.getEscapedName());
     return changed;

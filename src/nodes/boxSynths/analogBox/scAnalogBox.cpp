@@ -1579,6 +1579,7 @@ void scAnalogBox::slider(ofParameter<float>& p, const char* label, float w, cons
     ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
     float v = p.get();
     if(ImGui::SliderFloat("##v", &v, p.getMin(), p.getMax(), fmt, log ? ImGuiSliderFlags_Logarithmic : 0)) p.set(v);
+    modulation.drawOverlay(key, v, p.getMin(), p.getMax(), log);
     publishMenu(key);
     ImGui::PopID();
 }
@@ -1612,11 +1613,13 @@ void scAnalogBox::sliderVec(ofParameter<std::vector<float>>& p, const char* labe
             const float t = ofClamp((ImGui::GetMousePos().x - a.x) / size.x, 0.0f, 1.0f);
             p.set({lo + t * (hi - lo)});
         }
+        modulation.drawBarsOverlay(key, values, lo, hi);
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("%d values, one per voice (from a connection)\nDrag: one value for every voice", (int)values.size());
     }else{
         ImGui::SetNextItemWidth(sw);
         float v = first(values, lo);
         if(ImGui::SliderFloat("##v", &v, lo, hi, fmt, log ? ImGuiSliderFlags_Logarithmic : 0)) p.set({v});
+        modulation.drawOverlay(key, v, lo, hi, log);
     }
     publishMenu(key);
     ImGui::PopID();

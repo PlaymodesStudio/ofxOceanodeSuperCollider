@@ -731,6 +731,7 @@ void scAbyssBox::slider(ofParameter<float>& p, const char* label, float w, const
     ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
     float v = p.get();
     if(ImGui::SliderFloat("##v", &v, p.getMin(), p.getMax(), fmt, log ? ImGuiSliderFlags_Logarithmic : 0)) p.set(v);
+    mod.drawOverlay(key, v, p.getMin(), p.getMax(), log);
     menu(key);
     ImGui::PopID();
 }
@@ -1012,11 +1013,13 @@ void scAbyssBox::sliderVec(ofParameter<std::vector<float>>& p, const char* label
             dl->AddRectFilled(ImVec2(a.x + i * bw + 1, a.y + size.y * (1 - t)), ImVec2(a.x + (i + 1) * bw - 1, a.y + size.y), pal::accent);
         }
         if(ImGui::IsItemActive()) p.set({ofClamp((ImGui::GetMousePos().x - a.x) / size.x, 0.0f, 1.0f)});
+        mod.drawBarsOverlay(key, values, 0.0f, 1.0f);
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("%d values, one per voice\nDrag: one value for every voice", int(values.size()));
     } else {
         ImGui::SetNextItemWidth(sw);
         float v = first(values, 0, 0.5f);
         if(ImGui::SliderFloat("##v", &v, 0, 1, fmt)) p.set({v});
+        mod.drawOverlay(key, v, 0.0f, 1.0f);
     }
     menu(key);
     ImGui::PopID();

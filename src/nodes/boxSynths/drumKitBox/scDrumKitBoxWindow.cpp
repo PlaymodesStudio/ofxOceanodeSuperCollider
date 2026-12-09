@@ -114,6 +114,11 @@ void scDrumKitBox::slider(ofParameter<float>& p, const char* label, float w, con
     float v = p.get();
     if(ImGui::SliderFloat("##v", &v, p.getMin(), p.getMax(), fmt,
                           logarithmic ? ImGuiSliderFlags_Logarithmic : ImGuiSliderFlags_None)) p.set(v);
+    // The pad that owns the control, as in the control's menu.
+    if(Control* c = findControl(key); c && c->pad >= 0 && c->pad < (int)pads.size())
+        pads[c->pad]->mod.drawOverlay(key, v, p.getMin(), p.getMax(), logarithmic);
+    else if(!pads.empty())
+        pads[std::clamp(selected, 0, (int)pads.size() - 1)]->mod.drawOverlay(key, v, p.getMin(), p.getMax(), logarithmic);
     if(tip && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip("%s", tip);
     drawPublishMenu(key);
     ImGui::PopID();

@@ -779,6 +779,7 @@ void scAliasingBox::slider(ofParameter<float>& p, const char* label, float w, co
     ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
     float v = p.get();
     if(ImGui::SliderFloat("##v", &v, p.getMin(), p.getMax(), fmt, log ? ImGuiSliderFlags_Logarithmic : 0)) p.set(v);
+    mod.drawOverlay(key, v, p.getMin(), p.getMax(), log);
     menu(key);
     ImGui::PopID();
 }

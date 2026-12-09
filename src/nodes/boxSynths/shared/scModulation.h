@@ -214,6 +214,15 @@ public:
     static bool savedWithFullSpans(const ofJson& params);
     void sendMatrix();
     void modulateMenu(const std::string& key);                // inside a control's right-click menu
+    // A modulated control's slider (ImGui's last item) shows it in place: a
+    // pale band for the range its routes reach, a bright line per voice where
+    // it is now. value: what the slider shows; low/high: its ends. Display
+    // only: nothing about the modulation changes. Call it after the slider.
+    void drawOverlay(const std::string& key, float value, float low, float high, bool logarithmic = false);
+    // The same for a control drawn as bars, one per voice (the last item, bars
+    // from its bottom to its top with no padding): one pale ribbon across the
+    // bars and a bright line tracing the modulated values.
+    void drawBarsOverlay(const std::string& key, const std::vector<float>& values, float low, float high, bool logarithmic = false);
     // "New modulation source" (that menu): an envelope, LFO, random LFO or
     // ramp is made, routed to the control, and the window jumps to its editor.
     // Hosts pass jumpFlags to the BeginTabItem of the tab that draws the
@@ -311,6 +320,11 @@ private:
     std::vector<float> readParam(const ParamTarget& pt) const;
     void writeParam(ParamTarget& pt, const std::vector<float>& v);
     ParamTarget* findParam(const std::string& key);
+    // What drawOverlay / drawBarsOverlay need of a control's routes. Returns 0
+    // not modulated, 1 an engine target (offset: each voice's share of the
+    // range now), 2 a "Modulate with" control (pt). reach: in amounts.
+    int overlayRoutes(const std::string& key, int voices, float& reachLow, float& reachHigh,
+                      std::vector<float>& offset, const ParamTarget*& pt);
     void applyParams();
     float paramSource(int s, int voice, bool bipolar) const;   // a source's value as it moves a control
     // The built-in matrix cells' polarity (sources x targets): 1 an LFO swings

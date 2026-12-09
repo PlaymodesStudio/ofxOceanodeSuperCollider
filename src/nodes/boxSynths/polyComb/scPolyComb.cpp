@@ -1981,6 +1981,7 @@ void scPolyComb::slider(ofParameter<float>& p, const char* label, float w, const
     if(key=="Osc_Map_Fine_Tune" || key=="Comb_Map_Fine_Tune" || key=="Sub_Fine_Tune")flags|=ImGuiSliderFlags_NoRoundToFormat;
     const bool changed=step>0?scwidgets::quantizedSlider("##v",v,p.getMin(),p.getMax(),step,fmt)
         :ImGui::SliderFloat("##v",&v,p.getMin(),p.getMax(),fmt,flags);
+    modulation.drawOverlay(key, v, p.getMin(), p.getMax(), log);
     if(changed)p.set(v);
     publishMenu(key);
     ImGui::PopID();
@@ -2017,6 +2018,7 @@ void scPolyComb::sliderVec(ofParameter<std::vector<float>>& p, const char* label
             if(std::string(label)=="Transpose")value=std::round(value*4.f)*.25f;
             p.set({value});
         }
+        modulation.drawBarsOverlay(key, values, lo, hi);
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("%d values, one per voice (from a connection)\nDrag: one value for every voice", (int)values.size());
     }else{
         ImGui::SetNextItemWidth(sw);
@@ -2024,6 +2026,7 @@ void scPolyComb::sliderVec(ofParameter<std::vector<float>>& p, const char* label
         const float step=pccontrol::step(key);
         const bool changed=step>0?scwidgets::quantizedSlider("##v",v,lo,hi,step,fmt)
             :ImGui::SliderFloat("##v",&v,lo,hi,fmt,log?ImGuiSliderFlags_Logarithmic:0);
+        modulation.drawOverlay(key, v, lo, hi, log);
         if(changed)p.set({v});
     }
     publishMenu(key);

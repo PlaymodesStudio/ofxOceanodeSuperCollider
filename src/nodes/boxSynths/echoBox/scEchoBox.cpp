@@ -909,6 +909,7 @@ void scEchoBox::slider(ofParameter<float>& p, const char* label, float w, const 
     ImGui::SetNextItemWidth(std::max(40.0f * z, w - labelW * z));
     float v = p.get();
     if(ImGui::SliderFloat("##v", &v, p.getMin(), p.getMax(), fmt, log ? ImGuiSliderFlags_Logarithmic : 0)) p.set(v);
+    modulation.drawOverlay(key, v, p.getMin(), p.getMax(), log);
     publishMenu(key);
     ImGui::PopID();
 }

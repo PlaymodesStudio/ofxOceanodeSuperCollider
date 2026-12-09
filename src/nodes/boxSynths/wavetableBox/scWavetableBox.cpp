@@ -1982,6 +1982,7 @@ bool scWavetableBox::sliderVector(ofParameter<std::vector<float>>& p, const char
     std::string label = p.getName() + (values.size() > 1 ? " [" + ofToString(values.size()) + "]" : "") + "  " + format;
     ImGui::SetNextItemWidth(-FLT_MIN);
     const bool changed = ImGui::SliderFloat(("##" + p.getEscapedName()).c_str(), &v, lo, hi, label.c_str());
+    modulation.drawOverlay(p.getEscapedName(), v, lo, hi);
     if(changed) p = std::vector<float>{v};
     if(ImGui::IsItemHovered() && values.size() > 1) ImGui::SetTooltip("%s", toText(values).c_str());
     controlMenu(p.getEscapedName());
