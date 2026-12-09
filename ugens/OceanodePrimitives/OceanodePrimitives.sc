@@ -11,6 +11,12 @@ CompensatedSVF : UGen {
     }
     checkInputs { ^this.checkValidInputs }
 }
+ZdfSVF : UGen {
+    *ar { arg in=0, freq=1000, q=0.7071, type=0;
+        ^this.multiNew('audio', in, freq, q, type)
+    }
+    checkInputs { ^this.checkValidInputs }
+}
 FilteredFeedbackDelay : UGen {
     *ar { arg in=0, time=8, feedback=0.874, freq=4000, res=0.14, type=0, mix=1;
         ^this.multiNew('audio', in, time, feedback, freq, res, type, mix)

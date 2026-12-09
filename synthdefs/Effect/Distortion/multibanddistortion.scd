@@ -33,10 +33,12 @@
 	mid = LPF.ar(LPF.ar(signals, highFreq), highFreq);
 	high = signals - mid;  // What remains are the high frequencies
 
-	// Apply tanh distortion to each band
-	distortedLow = low.tanh * lowDrive;
-	distortedMid = mid.tanh * midDrive;
-	distortedHigh = high.tanh * highDrive;
+	// Drive each band into the tanh. (Until 2026-12-09 the drive multiplied the band AFTER the
+	// tanh: it was a second gain and nothing distorted more. Quiet bands sound as before, since
+	// tanh(x * drive) = x * drive for small x; loud ones now saturate at 1 instead of at drive.)
+	distortedLow = (low * lowDrive).tanh;
+	distortedMid = (mid * midDrive).tanh;
+	distortedHigh = (high * highDrive).tanh;
 
 	// Apply gain correction to each band
 	distortedLow = distortedLow * lowGain;

@@ -1,3 +1,14 @@
+// SuperSaw — seven detuned saws (JP-8000 detune and mix curves).
+// Start phase: by default every saw starts at a random phase and runs free, as it always did.
+//  * \reset      when it rises from 0 (a value or an audio cable, e.g. the note's gate at any
+//                level) the seven saws restart on that sample.
+//  * \phasemode  Random: each restart draws new phases, so every note begins differently.
+//                Fixed: each restart begins at the same phases, so every note is identical
+//                (the attack and the beating repeat exactly: what a reese bass needs).
+//  * \phasespread  Fixed mode only: 1 = the seven saws start spread around the cycle (no peak),
+//                0 = all start together (one hard edge at the note's start).
+// The saws are Phasors reset by the trigger plus a start offset; with \reset untouched the
+// output is LFSaw's, to rounding (tools/reesebass/supersaw_test.py).
 ~synthCreator.value("SuperSaw", {|n|
     // Parameters with OceanodeParameter system
     var pitch = OceanodeParameterLag.ar(\pitch, 36, n, 0, 127, "vf", 1/30, true),
@@ -10,10 +21,15 @@
         tremAmount = OceanodeParameterLag.kr(\trema, 0, n, 0, 1, "vf", 1/30, true),
         vibRate = OceanodeParameterLag.kr(\vibf, 0, n, 0, 8, "vf", 1/30, true),
         vibAmount = OceanodeParameterLag.kr(\viba, 0, n, 0, 1, "vf", 1/30, true),
+        // Start phase
+        reset = OceanodeParameter.ar(\reset, 0, n, 0, 1, "vf").asArray,
+        phaseMode = OceanodeParameterDropdown.kr(\phasemode, 0, n, "Random:Fixed").asArray,
+        phaseSpread = OceanodeParameter.kr(\phasespread, 1, n, 0, 1, "vf").asArray,
         // Processing variables
         trem, vib, freq, signals, detuneFactor, center,
         freqs1, freqs2, freqs3, freqs4, freqs5, freqs6, side, sig;
     var detuneCurve, centerGain, sideGain;
+    var rst, saw, fixedPhases = [0, 0.618, 1.236, 1.854, 0.472, 1.09, 1.708];   // golden-ratio steps of the 0..2 cycle
 
     // Apply vibrato and tremolo
     trem = 1 - ((SinOsc.ar(tremRate, 0, 1, 1) / 2) * tremAmount);
@@ -43,8 +59,20 @@
     // Calculate detuning
     detuneFactor = freq * detuneCurve.(detune);
 
-    // Generate random phases for each channel
-    center = LFSaw.ar(freq, {Rand(0,2)}.dup(n));
+    // One saw per channel: a Phasor the trigger resets, plus its start phase (0..2, as LFSaw's).
+    // The start phase is a control-rate value: it only matters on the sample of a reset.
+    rst = reset > 0.001;
+    saw = { |freqs, k|
+        freqs = freqs.asArray;
+        n.collect { |c|
+            var random = TRand.kr(0, 2, T2K.kr(rst[c]));   // drawn at start and at each reset
+            var fixed = fixedPhases[k] * phaseSpread[c];
+            var start = (random * (1 - phaseMode[c])) + (fixed * phaseMode[c]);
+            (Phasor.ar(rst[c], freqs[c] * (2 * SampleDur.ir), 0, 2, 0) + start).wrap(-1, 1)
+        }
+    };
+
+    center = saw.(freq, 0);
 
     // Calculate detuned frequencies
     freqs1 = freq - (detuneFactor * 0.11002313);
@@ -54,14 +82,7 @@
     freqs5 = freq + (detuneFactor * 0.06216538);
     freqs6 = freq + (detuneFactor * 0.10745242);
 
-    // Create side oscillators with unique random phases per channel
-    side =
-        LFSaw.ar(freqs1, {Rand(0,2)}.dup(n)) +
-        LFSaw.ar(freqs2, {Rand(0,2)}.dup(n)) +
-        LFSaw.ar(freqs3, {Rand(0,2)}.dup(n)) +
-        LFSaw.ar(freqs4, {Rand(0,2)}.dup(n)) +
-        LFSaw.ar(freqs5, {Rand(0,2)}.dup(n)) +
-        LFSaw.ar(freqs6, {Rand(0,2)}.dup(n));
+    side = saw.(freqs1, 1) + saw.(freqs2, 2) + saw.(freqs3, 3) + saw.(freqs4, 4) + saw.(freqs5, 5) + saw.(freqs6, 6);
 
     sig = (center * centerGain.(mix)) + (side * sideGain.(mix));
     signals = HPF.ar(sig, freq);
@@ -70,6 +91,6 @@
     // Output the signals
     Out.ar(OceanodeOutput.kr(\out), signals);
 },
-description: "Rich detuned supersaw with vibrato and tremolo modulation",
+description: "Rich detuned supersaw with vibrato and tremolo modulation; a Reset trigger restarts the saws at random or fixed phases",
 category: "Source/Analog"
 );

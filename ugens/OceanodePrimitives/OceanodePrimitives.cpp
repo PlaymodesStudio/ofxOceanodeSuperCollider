@@ -77,9 +77,32 @@ static void CongruentialRandomKernel_Ctor(CongruentialRandomKernel* unit) {
  unit->state=randomSeed(IN0(1));unit->seedPrevious=IN0(1);unit->previous=unit->resetPrevious=unit->value=0;
  SETCALC(Random_next);OUT0(0)=0;
 }
+// ZdfSVF: linear trapezoidal (zero-delay feedback) state variable filter, Simper's form.
+// in, freq Hz, q, type 0 LP / 1 BP (0 dB at freq) / 2 HP / 3 notch. Every input may be audio rate.
+// Its state is the two integrators' charge, so it stays bounded when freq and q move at any
+// speed (a direct-form biquad does not). tan() is recomputed only when freq changes.
+struct ZdfSVF:Unit {double ic1,ic2,lastHz,g;};
+static void ZdfSVF_next(ZdfSVF* unit,int n) {
+ float* out=OUT(0); const double sr=SAMPLERATE; const int type=std::clamp(int(IN0(3)),0,3);
+ double ic1=unit->ic1,ic2=unit->ic2,g=unit->g,lastHz=unit->lastHz;
+ for(int i=0;i<n;++i) {
+  const double x=get(unit,0,i);
+  const double hz=std::clamp(double(get(unit,1,i)),5.0,sr*.49);
+  if(hz!=lastHz) {lastHz=hz; g=std::tan(3.141592653589793*hz/sr);}
+  const double k=1.0/std::clamp(double(get(unit,2,i)),0.05,500.0);
+  const double a1=1.0/(1.0+g*(g+k)),a2=g*a1,a3=g*a2;
+  const double v3=x-ic2, v1=a1*ic1+a2*v3, v2=ic2+a2*ic1+a3*v3;
+  ic1=2.0*v1-ic1; ic2=2.0*v2-ic2;
+  out[i]=float(type==0?v2:type==1?k*v1:type==2?x-k*v1-v2:x-k*v1);
+ }
+ if(!std::isfinite(ic1)||!std::isfinite(ic2)) ic1=ic2=0;
+ unit->ic1=ic1;unit->ic2=ic2;unit->g=g;unit->lastHz=lastHz;
+}
+static void ZdfSVF_Ctor(ZdfSVF* unit) {unit->ic1=unit->ic2=0;unit->lastHz=-1;unit->g=0;SETCALC(ZdfSVF_next);ZdfSVF_next(unit,1);unit->ic1=unit->ic2=0;}
 PluginLoad(OceanodePrimitives) {
  ft=inTable;
  DefineSimpleUnit(CompensatedSVF);
+ DefineSimpleUnit(ZdfSVF);
  DefineSimpleUnit(AsymmetricFollower);
  DefineSimpleUnit(CongruentialRandomKernel);
  DefineDtorUnit(FilteredFeedbackDelay);

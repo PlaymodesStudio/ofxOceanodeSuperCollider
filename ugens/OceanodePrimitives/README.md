@@ -6,6 +6,9 @@ Install the `.sc` and `.scx` together. Requires no third-party runtime.
 
 - `CompensatedSVF`: input, Hz, resonance 0..1, type HP/BP/LP. Two integrators
   with frequency/damping compensation and FIR input correction.
+- `ZdfSVF`: input, Hz, Q, type LP/BP/HP/notch (note: not CompensatedSVF's order).
+  Linear trapezoidal SVF (Simper), double state; BP is 0 dB at its centre, the
+  notch is input minus that BP. Safe under audio-rate frequency and Q changes.
 - `FilteredFeedbackDelay`: input, milliseconds, signed feedback, filter Hz,
   resonance, HP/BP/LP, wet fraction. Four-point interpolation and one-sample
   filtered feedback. Allocates a two-second buffer at creation, never in `next`.
