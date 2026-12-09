@@ -2532,7 +2532,7 @@ void scAnalogBox::drawFxTab(float w) {
 
 // ── The factory collection: each one the defaults plus its own settings
 //    (control names as in the window), its routes [source, target, amount]
-//    (Env 1 -> Amp is each one's VCA; sources: LFO 0-7, Env 8-11, Velocity 12, Random 13; targets: Pitch 0,
+//    (Env 1 -> Amp is each one's VCA; sources: LFO 0-7, Env 8-11, Velocity 12, Random 13, Ext 14-21; targets: Pitch 0,
 //    Slave Pitch 1, Width 2, Skew 3, Round 4, FM 5, Noise 6, Cutoff 7, Reso 8,
 //    Drive 9, Filter Fb 10, Amp 11, Pan 12, F2 Cutoff 13, F2 Reso 14, F3 Cutoff 15,
 //    F3 Reso 16, F4 Cutoff 17, F4 Reso 18) and counts ──
@@ -2554,7 +2554,8 @@ std::vector<ofJson> scAnalogBox::factorySnapshots() const {
  {"name": "Hollow Comb Drone", "lfos": 2, "envs": 1, "routes": [[0, 7, 0.08], [1, 13, 0.1], [8, 11, 1.0]], "set": {"Oscillators": 2, "Osc1 Skew": 1, "Osc1 Round": 0, "Osc2 Skew": 1, "Osc2 Round": 0, "Osc2 Semi": 0, "Osc2 Fine": 7, "Filter Mode": 4, "Filter Type": 1, "Cutoff": 72, "Key Track": 1, "Resonance": 0.85, "Filter Feedback": 0.5, "Filters": 2, "F2 Mode": 3, "F2 Type": 0, "F2 Cutoff": 90, "F2 Resonance": 0.3, "Filter Routing": 0, "LFO1 Sync": false, "LFO1 Hz": 0.07, "LFO2 Sync": false, "LFO2 Hz": 0.11, "Env1 Attack": 1.5, "Env1 Sustain": 1, "Env1 Release": 3, "Drift": 0.4, "Freq Shift On": true, "Freq Shift": 0.3, "Freq Shift Spread": 0.6, "Freq Shift Mix": 0.5, "Reverb On": true, "Reverb Mix": 0.4, "Reverb Decay": 8}},
  {"name": "Parallel Formants", "lfos": 1, "envs": 1, "routes": [[0, 7, 0.06], [0, 13, -0.06], [8, 11, 1.0]], "set": {"Oscillators": 2, "Osc1 Skew": 1, "Osc1 Round": 0, "Osc2 Skew": 1, "Osc2 Round": 0, "Osc2 Semi": 0, "Osc2 Fine": -6, "Filters": 3, "Filter Routing": 1, "Filter Mode": 0, "Filter Type": 1, "Cutoff": 74, "Resonance": 0.75, "Key Track": 0, "F2 Mode": 0, "F2 Type": 1, "F2 Cutoff": 86, "F2 Resonance": 0.75, "F2 Key Track": 0, "F2 Level": 0.8, "F3 Mode": 0, "F3 Type": 1, "F3 Cutoff": 98, "F3 Resonance": 0.7, "F3 Key Track": 0, "F3 Level": 0.5, "LFO1 Sync": false, "LFO1 Hz": 0.2, "Env1 Attack": 0.15, "Env1 Sustain": 1, "Env1 Release": 0.6, "Vib Amount": 0.12, "Chorus On": true, "Reverb On": true, "Reverb Mix": 0.3}},
  {"name": "Shifted Bells", "lfos": 1, "envs": 1, "routes": [[8, 11, 1.0]], "set": {"Oscillators": 2, "Osc1 Skew": 0, "Osc1 Round": 0.5, "Osc2 Skew": 0, "Osc2 Round": 0.5, "Osc2 Semi": 19, "Osc2 Fine": 0, "Osc2 Level": 0.3, "Filter On": false, "Env1 Attack": 0.001, "Env1 Decay": 2.2, "Env1 Sustain": 0.0, "Env1 Release": 1.8, "Freq Shift On": true, "Freq Shift": 137, "Freq Shift Spread": 4, "Freq Shift Feedback": 0.5, "Freq Shift Delay": 0.18, "Freq Shift Tone": 7000, "Freq Shift Mix": 0.6, "Reverb On": true, "Reverb Mix": 0.3, "Reverb Decay": 5}},
- {"name": "Sub Pad", "lfos": 2, "envs": 2, "routes": [[0, 4, 0.4], [1, 3, 0.3], [9, 7, 0.2], [8, 11, 1.0]], "set": {"Oscillators": 3, "Osc1 Round": 0.2, "Osc1 Skew": 0.3, "Osc2 Round": 0.6, "Osc2 Skew": -0.3, "Osc2 Semi": 0, "Osc2 Fine": -8, "Osc3 Octave": -1, "Osc3 Round": 0.5, "Osc3 Skew": 0, "Osc3 Level": 0.45, "LFO1 Sync": false, "LFO1 Hz": 0.13, "LFO1 Spread": 1, "LFO2 Sync": false, "LFO2 Hz": 0.07, "LFO2 Spread": 1, "Cutoff": 74, "Resonance": 0.2, "Filter Mode": 3, "Env1 Attack": 1.2, "Env1 Decay": 1.5, "Env1 Sustain": 0.9, "Env1 Release": 2.5, "Detune": 0.1, "Drift": 0.4, "Chorus On": true, "Chorus Mix": 0.5, "Reverb On": true, "Reverb Mix": 0.4, "Reverb Decay": 6}}
+ {"name": "Sub Pad", "lfos": 2, "envs": 2, "routes": [[0, 4, 0.4], [1, 3, 0.3], [9, 7, 0.2], [8, 11, 1.0]], "set": {"Oscillators": 3, "Osc1 Round": 0.2, "Osc1 Skew": 0.3, "Osc2 Round": 0.6, "Osc2 Skew": -0.3, "Osc2 Semi": 0, "Osc2 Fine": -8, "Osc3 Octave": -1, "Osc3 Round": 0.5, "Osc3 Skew": 0, "Osc3 Level": 0.45, "LFO1 Sync": false, "LFO1 Hz": 0.13, "LFO1 Spread": 1, "LFO2 Sync": false, "LFO2 Hz": 0.07, "LFO2 Spread": 1, "Cutoff": 74, "Resonance": 0.2, "Filter Mode": 3, "Env1 Attack": 1.2, "Env1 Decay": 1.5, "Env1 Sustain": 0.9, "Env1 Release": 2.5, "Detune": 0.1, "Drift": 0.4, "Chorus On": true, "Chorus Mix": 0.5, "Reverb On": true, "Reverb Mix": 0.4, "Reverb Decay": 6}},
+ {"name": "Blade Runner Brass", "lfos": 1, "envs": 2, "exts": 1, "routes": [[9, 7, 0.9], [12, 7, 0.3], [14, 7, 0.4], [8, 11, 1.0]], "set": {"Oscillators": 2, "Osc1 Skew": 1, "Osc1 Round": 0, "Osc1 Fine": -5, "Osc1 Level": 0.5, "Osc2 Skew": 1, "Osc2 Round": 0, "Osc2 Semi": 0, "Osc2 Fine": 6, "Osc2 Level": 0.5, "Filter Mode": 0, "Filter Type": 0, "Cutoff": 54, "Resonance": 0.12, "Key Track": 0.5, "HPF": 60, "Filter Saturation": 0.2, "Env2 Attack": 0.12, "Env2 Attack Curve": -1, "Env2 Decay": 1.8, "Env2 Sustain": 0.55, "Env2 Release": 1.6, "Env1 Attack": 0.04, "Env1 Decay": 1.0, "Env1 Sustain": 0.9, "Env1 Release": 1.8, "Vel Sens": 0.6, "Vib Amount": 0.06, "Vib Rate": 5.5, "Vib Rate Random": 0.3, "Detune": 0.08, "Drift": 0.35, "Reverb On": true, "Reverb Mix": 0.4, "Reverb Decay": 5.5, "Reverb Size": 45, "Reverb Predelay": 40, "Reverb Lowpass": 6000, "Reverb Hi Damp": 9}}
 ])JSON";
     std::vector<ofJson> out;
     ofJson list;
@@ -2590,7 +2591,7 @@ std::vector<ofJson> scAnalogBox::factorySnapshots() const {
         s["matrix"] = m;
         s["lfos"] = f.value("lfos", 1);
         s["envs"] = f.value("envs", 1);
-        s["exts"] = defaultSnap.value("exts", 0);
+        s["exts"] = f.value("exts", defaultSnap.value("exts", 0));
         s["name"] = f["name"];
         out.push_back(s);
     }
