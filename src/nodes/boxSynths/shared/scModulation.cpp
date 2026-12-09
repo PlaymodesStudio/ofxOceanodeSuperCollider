@@ -1764,6 +1764,74 @@ void scModulation::toggle(ofParameter<bool>& p, const char* label) {
     if(host.publishMenu) host.publishMenu(p.getEscapedName());
 }
 
+// A new LFO in the next free slot (-1: none left), as the "+ Add" buttons make them
+int scModulation::addLfo(int kind) {
+    if(lfoCount >= std::min((int)MAX_LFOS, maxLfos)) return -1;
+    const int slot = lfoCount++;
+    lfoRamp[slot] = kind == NewRamp;
+    if(kind == NewRamp) lfoTrigger[slot] = 2;
+    else if(kind == NewRandomLfo || kind == NewLfo){
+        // a slot used before keeps its settings: the kind asked for, explicitly
+        const bool rnd = kind == NewRandomLfo;
+        if(unifiedLfoModels) lfoModel[slot] = rnd ? 3 : 1;
+        else{ lfoRndType[slot] = rnd ? 1 : 0; lfoNoise[slot] = false; }
+    }
+    forStates([this](ofxSCServer* sv, ServerState& st){ updateSources(sv, st); syncRoutes(sv, st); });
+    notify();
+    return slot;
+}
+
+int scModulation::addEnvelope() {
+    if(envCount >= std::min((int)MAX_ENVS, maxEnvs)) return -1;
+    const int slot = envCount++;
+    forStates([this](ofxSCServer* sv, ServerState& st){ updateSources(sv, st); syncRoutes(sv, st); });
+    return SRC_ENV + slot;
+}
+
+// "New modulation source" in a control's right-click menu: the kind chosen is
+// created and the window asked to show its editor (jumpFlags, the card
+// scrolled into view). Returns the new source, -1 while nothing was chosen.
+int scModulation::newSourceMenu() {
+    const bool lfoRoom = lfoCount < std::min((int)MAX_LFOS, maxLfos);
+    const bool envRoom = envCount < std::min((int)MAX_ENVS, maxEnvs);
+    if(!lfoRoom && !envRoom) return -1;
+    int made = -1;
+    if(ImGui::BeginMenu("New modulation source")){
+        if(envRoom && ImGui::MenuItem("Envelope")) made = addEnvelope();
+        if(lfoRoom){
+            if(ImGui::MenuItem("LFO")) made = addLfo(NewLfo);
+            if(ImGui::MenuItem("Random LFO")) made = addLfo(NewRandomLfo);
+            if(ImGui::IsItemHovered()) ImGui::SetTooltip("An LFO drawing a new random value every cycle");
+            if(ImGui::MenuItem("Ramp")) made = addLfo(NewRamp);
+        }
+        ImGui::EndMenu();
+    }
+    if(made >= 0){
+        jumpTab = made < MAX_LFOS ? JumpLfos : JumpEnvelopes;
+        jumpFrame = ImGui::GetFrameCount();
+        scrollSource = made;
+        scrollFrames = 2;
+    }
+    return made;
+}
+
+// The flags of a host's tab holding the envelopes and / or the LFOs: selected
+// once when a source was just made from a control's menu
+ImGuiTabItemFlags scModulation::jumpFlags(int tabs) {
+    if(!jumpTab) return 0;
+    if(!jumpPending()){ jumpTab = 0; return 0; }   // its window is not showing this module
+    if(!(jumpTab & tabs)) return 0;
+    jumpTab = 0;
+    return ImGuiTabItemFlags_SetSelected;
+}
+
+// At the top of a source's card: scrolled into view when it was just made
+void scModulation::scrollToNewCard(int source) {
+    if(scrollSource != source) return;
+    ImGui::SetScrollHereY(0.15f);
+    if(--scrollFrames <= 0) scrollSource = -1;
+}
+
 // Inside a control's right-click menu: route sources to it
 void scModulation::modulateMenu(const std::string& key) {
     if(cellParams.count(key)){ drawCellMenuItems(key); return; }   // a Routing cell: its own entries
@@ -1784,7 +1852,8 @@ void scModulation::modulateMenu(const std::string& key) {
                 sendMatrix();
             }
         }
-        ImGui::TextDisabled(any ? "(amounts: the Routing tab)" : "(add LFOs or envelopes first)");
+        if(const int made = newSourceMenu(); made >= 0){ matrix[made * T() + t] = 0.5f; sendMatrix(); }
+        if(any) ImGui::TextDisabled("(amounts: the Routing tab)");
         if(random && sourceUsed(SRC_RND)){
             if(ImGui::MenuItem("Random: one value for every control", nullptr, randomShared)){ randomShared = !randomShared; sendMatrix(); }
             if(ImGui::IsItemHovered()) ImGui::SetTooltip("Off: each control routed to Random gets its own random value per note\n"
@@ -1812,6 +1881,11 @@ void scModulation::modulateMenu(const std::string& key) {
             notify();
         }
     }
+    if(const int made = newSourceMenu(); made >= 0){
+        if(!pt){ params.push_back(probe); pt = &params.back(); pt->base = readParam(*pt); }
+        pt->amount[made] = 0.25f;
+        notify();
+    }
     if(random && sourceUsed(SRC_RND)){
         if(ImGui::MenuItem("Random: one value for every control", nullptr, randomShared)){ randomShared = !randomShared; sendMatrix(); }
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("Off: each control routed to Random gets its own random value per note\n"
@@ -1821,7 +1895,7 @@ void scModulation::modulateMenu(const std::string& key) {
         for(size_t i = 0; i < params.size(); i++) if(params[i].key == key){ removeParam(i); break; }
         notify();
     }
-    ImGui::TextDisabled(any ? "(amounts: the Routing tab)" : "(add LFOs or envelopes first)");
+    if(any) ImGui::TextDisabled("(amounts: the Routing tab)");
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -1830,6 +1904,7 @@ void scModulation::modulateMenu(const std::string& key) {
 
 void scModulation::drawEnvCard(int e, float w) {
     const float z = zoom();
+    scrollToNewCard(SRC_ENV + e);
     ImGui::PushID(e + 100);
     ImGui::BeginGroup();
     const ImU32 col = pal::env[e];
@@ -1935,10 +2010,7 @@ void scModulation::drawEnvelopeCards(float w, const std::vector<std::function<vo
         if(c - first < envCount) drawEnvCard(c - first, cw);
         else{
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.13f, 0.15f, 1.0f));
-            if(ImGui::Button("+  Add envelope", ImVec2(cw, 140 * z))){
-                envCount++;
-                forStates([this](ofxSCServer* sv, ServerState& st){ updateSources(sv, st); syncRoutes(sv, st); });
-            }
+            if(ImGui::Button("+  Add envelope", ImVec2(cw, 140 * z))) addEnvelope();
             ImGui::PopStyleColor();
             if(ImGui::IsItemHovered()) ImGui::SetTooltip("A new envelope, triggered by each voice's gate;\nroute it to anything in Routing");
         }
@@ -2022,6 +2094,7 @@ void scModulation::drawRampCard(int li,float w) {
 void scModulation::drawLfoCard(int li, float w) {
     const float z = zoom();
     const int nv = n();
+    scrollToNewCard(li);
     if(lfoRamp[li].get()){drawRampCard(li,w);return;}
     ImGui::PushID(li + 200);
     ImGui::BeginGroup();
@@ -2309,18 +2382,11 @@ void scModulation::drawLfos(float w) {
     }
     ImGui::Spacing();
     if(lfoCount < std::min((int)MAX_LFOS, maxLfos)){
-        if(ImGui::Button("+  Add LFO", ImVec2(160 * z, 0))){
-            const int slot=lfoCount++;lfoRamp[slot]=false;
-            forStates([this](ofxSCServer* sv, ServerState& st){ updateSources(sv, st); syncRoutes(sv, st); });
-            notify();
-        }
+        if(ImGui::Button("+  Add LFO", ImVec2(160 * z, 0))) addLfo(NewLfoAsLeft);
         ImGui::SameLine();
     }
     if(lfoCount < std::min((int)MAX_LFOS,maxLfos)) {
-        if(ImGui::Button("+ Add Ramp",ImVec2(160*z,0))) {
-            const int slot=lfoCount++;lfoRamp[slot]=true;lfoTrigger[slot]=2;
-            forStates([this](ofxSCServer* sv,ServerState& st){updateSources(sv,st);syncRoutes(sv,st);});notify();
-        }
+        if(ImGui::Button("+ Add Ramp",ImVec2(160*z,0))) addLfo(NewRamp);
         ImGui::SameLine();
     }
     if(lfoCount > 0 && ImGui::Button(("Remove " + sourceName(lfoCount-1)).c_str())){

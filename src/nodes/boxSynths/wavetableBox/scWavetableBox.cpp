@@ -1758,8 +1758,8 @@ void scWavetableBox::drawWindow(){
                 ImGui::EndTabItem();
             }
             const float modWidth = std::max(1.0f, ImGui::GetContentRegionAvail().x);
-            if(ImGui::BeginTabItem("Envelopes")) { modulation.drawEnvelopes(modWidth); ImGui::EndTabItem(); }
-            if(ImGui::BeginTabItem("LFOs")) { modulation.drawLfos(modWidth); ImGui::EndTabItem(); }
+            if(ImGui::BeginTabItem("Envelopes", nullptr, modulation.jumpFlags(scModulation::JumpEnvelopes))) { modulation.drawEnvelopes(modWidth); ImGui::EndTabItem(); }
+            if(ImGui::BeginTabItem("LFOs", nullptr, modulation.jumpFlags(scModulation::JumpLfos))) { modulation.drawLfos(modWidth); ImGui::EndTabItem(); }
             if(ImGui::BeginTabItem("Routing")) { modulation.drawRouting(modWidth); ImGui::EndTabItem(); }
             if(ImGui::BeginTabItem("Panning")) { drawPanning(); ImGui::EndTabItem(); }
             if(ImGui::BeginTabItem("Effects")) { ImGui::BeginChild("##fxscroll"); drawEffects(); ImGui::EndChild(); ImGui::EndTabItem(); }

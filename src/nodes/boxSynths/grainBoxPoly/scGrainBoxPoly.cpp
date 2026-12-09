@@ -4934,9 +4934,16 @@ void scGrainBoxPoly::drawGrainBoxWindow() {
 
     // ── Function tabs (PolyComb's): the engine's, then the node-wide ones ──
     static const char* kTabs[TAB_COUNT] = {"Grains", "Envelopes", "Modulators", "Routing", "Panning", "Mixer", "Effects"};
+    // a source just made from a control's menu (New modulation source): its
+    // engine's Envelopes / Modulators tab
+    scModulation* jumper = nullptr;
+    for(size_t i = 0; i < playheads.size() && !jumper; i++)
+        if(playheads[i]->mod && playheads[i]->mod->jumpPending()) { jumper = playheads[i]->mod.get(); activePlayhead = (int)i; }
     if(ImGui::BeginTabBar("##gbpTabs")) {
         for(int t = 0; t < TAB_COUNT; t++) {
-            const ImGuiTabItemFlags f = (!tabsInitialized && t == windowTab) ? ImGuiTabItemFlags_SetSelected : 0;
+            ImGuiTabItemFlags f = (!tabsInitialized && t == windowTab) ? ImGuiTabItemFlags_SetSelected : 0;
+            if(jumper && t == TAB_ENVELOPES) f |= jumper->jumpFlags(scModulation::JumpEnvelopes);
+            if(jumper && t == TAB_LFOS) f |= jumper->jumpFlags(scModulation::JumpLfos);
             if(!ImGui::BeginTabItem(kTabs[t], nullptr, f)) continue;
             windowTab = t;
             ImGui::BeginChild((std::string("##gbpTab") + kTabs[t]).c_str(), ImVec2(0, 0), false);

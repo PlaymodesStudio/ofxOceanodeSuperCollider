@@ -2021,8 +2021,8 @@ void scAnalogBox::drawWindow() {
     snaps.drawBar(w);
 
     if(ImGui::BeginTabBar("##abTabs")){
-        auto tab = [&](const char* name, std::function<void(float)> body){
-            if(!ImGui::BeginTabItem(name)) return;
+        auto tab = [&](const char* name, std::function<void(float)> body, ImGuiTabItemFlags flags = 0){
+            if(!ImGui::BeginTabItem(name, nullptr, flags)) return;
             ImGui::BeginChild((std::string("##abTab") + name).c_str(), ImVec2(0, 0), false);
             ImGui::Spacing();
             const float tw = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;
@@ -2036,8 +2036,8 @@ void scAnalogBox::drawWindow() {
         tab("Envelopes", [this](float tw){
             if(!vcaOn()) ImGui::TextColored(ImColor(pal::envMod), "No envelope on Amp: the voices drone. Route an envelope to Amp (Routing) to shape them.");
             modulation.drawEnvelopes(tw);
-        });
-        tab("LFOs", [this](float tw){ modulation.drawLfos(tw); });
+        }, modulation.jumpFlags(scModulation::JumpEnvelopes));
+        tab("LFOs", [this](float tw){ modulation.drawLfos(tw); }, modulation.jumpFlags(scModulation::JumpLfos));
         tab("Routing", [this](float tw){ modulation.drawRouting(tw); });
         tab("Panning", [this](float tw){ drawPanTab(tw); });
         tab("Effects", [this](float tw){ drawFxTab(tw); });

@@ -2169,8 +2169,8 @@ void scPolyComb::drawWindow() {
     snaps.drawBar(w);
 
     if(ImGui::BeginTabBar("##pcTabs")){
-        auto tab = [&](const char* name, std::function<void(float)> body){
-            if(!ImGui::BeginTabItem(name)) return;
+        auto tab = [&](const char* name, std::function<void(float)> body, ImGuiTabItemFlags flags = 0){
+            if(!ImGui::BeginTabItem(name, nullptr, flags)) return;
             ImGui::BeginChild((std::string("##pcTab") + name).c_str(), ImVec2(0, 0), false);
             ImGui::Spacing();
             const float tw = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;
@@ -2186,7 +2186,7 @@ void scPolyComb::drawWindow() {
         tab("Oscillators", [this](float tw){ drawOscTab(tw); });
         tab("Pitch & Harmony", [this](float tw){ drawPitchTab(tw); });
         tab("Filters", [this, gap](float tw){ drawFilterTab(tw); gap(); drawResonatorTab(tw); });
-        tab("Modulation", [this, gap](float tw){ drawEnvTab(tw); gap(); modulation.drawLfos(tw); drawDeltaCard(tw); gap(); modulation.drawRouting(tw); });
+        tab("Modulation", [this, gap](float tw){ drawEnvTab(tw); gap(); modulation.drawLfos(tw); drawDeltaCard(tw); gap(); modulation.drawRouting(tw); }, modulation.jumpFlags(scModulation::JumpBoth));
         tab("Effects", [this, gap](float tw){ drawPanTab(tw); gap(); drawFxTab(tw); });
         ImGui::EndTabBar();
     }

@@ -894,8 +894,8 @@ void scFMBox::drawWindow() {
     snaps.drawBar(w);
     ImGui::Spacing();
     if(ImGui::BeginTabBar("##fmTabs")) {
-        auto tab=[&](const char* name,std::function<void(float)> body) {
-            if(!ImGui::BeginTabItem(name)) return;
+        auto tab=[&](const char* name,std::function<void(float)> body, ImGuiTabItemFlags flags = 0) {
+            if(!ImGui::BeginTabItem(name, nullptr, flags)) return;
             ImGui::BeginChild((std::string("##fmTab")+name).c_str(),ImVec2(0,0),false);
             ImGui::Spacing();
             const float tw=ImGui::GetContentRegionAvail().x-ImGui::GetStyle().ScrollbarSize;
@@ -918,9 +918,9 @@ void scFMBox::drawWindow() {
             drawSoundTab(tw);
             gap();
             mod.drawEnvelopeCards(tw,{});
-        });
+        },mod.jumpFlags(scModulation::JumpEnvelopes));
         tab("Matrix",[this,gap](float tw){drawMatrix(tw);gap();drawDX7Global(tw);});
-        tab("Modulation",[this,gap](float tw){mod.drawLfos(tw);gap();mod.drawRouting(tw);});
+        tab("Modulation",[this,gap](float tw){mod.drawLfos(tw);gap();mod.drawRouting(tw);},mod.jumpFlags(scModulation::JumpLfos));
         tab("Effects",[this,gap](float tw){drawPanTab(tw);gap();drawFxTab(tw);});
         ImGui::EndTabBar();
     }

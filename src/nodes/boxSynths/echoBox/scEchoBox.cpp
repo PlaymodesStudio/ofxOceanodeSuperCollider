@@ -1056,7 +1056,7 @@ void scEchoBox::drawWindow() {
         }
         selectTabNext = -1;
         // the modulation: LFOs (one oscillator per tap) and the routing
-        if(ImGui::BeginTabItem("LFOs###ebLfos")){
+        if(ImGui::BeginTabItem("LFOs###ebLfos", nullptr, modulation.jumpFlags(scModulation::JumpLfos))){
             ImGui::Spacing();
             modulation.drawLfos(w);
             ImGui::TextDisabled("Each LFO runs one oscillator per channel (Spread / Invert / Rand... give each channel its own "

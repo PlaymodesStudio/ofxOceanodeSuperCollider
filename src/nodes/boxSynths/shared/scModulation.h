@@ -214,6 +214,17 @@ public:
     static bool savedWithFullSpans(const ofJson& params);
     void sendMatrix();
     void modulateMenu(const std::string& key);                // inside a control's right-click menu
+    // "New modulation source" (that menu): an envelope, LFO, random LFO or
+    // ramp is made, routed to the control, and the window jumps to its editor.
+    // Hosts pass jumpFlags to the BeginTabItem of the tab that draws the
+    // envelopes (JumpEnvelopes), the LFOs (JumpLfos) or both (JumpBoth).
+    enum { JumpEnvelopes = 1, JumpLfos = 2, JumpBoth = 3 };
+    ImGuiTabItemFlags jumpFlags(int tabs);
+    bool jumpPending() const { return jumpTab != 0 && ImGui::GetFrameCount() - jumpFrame <= 4; }
+    // NewLfoAsLeft: the "+ Add LFO" button (the slot's last waveform / random setting kept)
+    enum { NewLfo, NewRandomLfo, NewRamp, NewLfoAsLeft };
+    int addLfo(int kind);                                     // the new source, -1 none left
+    int addEnvelope();
     // the mod envelopes (cards, 4 per row); lead: a card of the node's own first (PolyComb's amp envelope)
     void drawEnvelopeCards(float w, const std::vector<std::function<void(float)>>& leads);
     void drawEnvelopes(float w, const std::function<void(float)>& lead = nullptr);
@@ -461,6 +472,10 @@ private:
     void setCellAmount(int source, int column, float v);
     bool cellIsBipolar(int source, int column) const;
     void setCellBipolar(int source, int column, bool b);
+
+    int newSourceMenu();
+    void scrollToNewCard(int source);
+    int jumpTab = 0, jumpFrame = 0, scrollSource = -1, scrollFrames = 0;
 
     // widgets (GrainBox's look)
     float labelW = 70.0f;

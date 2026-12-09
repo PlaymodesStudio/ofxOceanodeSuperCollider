@@ -1515,11 +1515,11 @@ private:
                     drawSpaceTab();
                     ImGui::EndTabItem();
                 }
-                if(ImGui::BeginTabItem("Envelopes")){
+                if(ImGui::BeginTabItem("Envelopes", nullptr, mod.jumpFlags(scModulation::JumpEnvelopes))){
                     mod.drawEnvelopes(tw, [this](float cw){ drawAmpCard(cw); });
                     ImGui::EndTabItem();
                 }
-                if(ImGui::BeginTabItem("Modulation")){
+                if(ImGui::BeginTabItem("Modulation", nullptr, mod.jumpFlags(scModulation::JumpLfos))){
                     mod.drawLfos(tw);
                     ImGui::Spacing();
                     mod.drawRouting(tw);

@@ -2799,8 +2799,8 @@ void scAdditiveBox::drawWindow(){
 
         ImGui::Spacing();
         if(ImGui::BeginTabBar("##abtabs")){
-            auto tab = [&](const char* name, std::function<void()> body){
-                if(!ImGui::BeginTabItem(name)) return;
+            auto tab = [&](const char* name, std::function<void()> body, ImGuiTabItemFlags flags = 0){
+                if(!ImGui::BeginTabItem(name, nullptr, flags)) return;
                 if(ImGui::BeginChild((std::string("##abtab") + name).c_str(), ImVec2(0, 0), false)) body();
                 ImGui::EndChild();
                 ImGui::EndTabItem();
@@ -2809,13 +2809,13 @@ void scAdditiveBox::drawWindow(){
             tab("Source", [this](){ drawSourceTab(); });
             tab("Filters", [this](){ drawFiltersTab(); });
             tab("Sweep", [this](){ drawSweepTab(); });
-            auto modTab = [&](const char* name, std::function<void(float)> body){
+            auto modTab = [&](const char* name, std::function<void(float)> body, ImGuiTabItemFlags flags = 0){
                 tab(name, [this, body](){
                     ImGui::Spacing();
                     body(ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize);
-                });
+                }, flags);
             };
-            modTab("Envelopes", [this](float w){ mod.drawEnvelopes(w); });
+            modTab("Envelopes", [this](float w){ mod.drawEnvelopes(w); }, mod.jumpFlags(scModulation::JumpEnvelopes));
             modTab("LFOs", [this](float w){
                 mod.drawLfos(w);
                 ImGui::Spacing();
@@ -2829,7 +2829,7 @@ void scAdditiveBox::drawWindow(){
                 if(routed > MAX_LANES)
                     ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.3f, 1.0f), "Only the first %d LFOs routed to per-partial targets run (%d are)",
                                        MAX_LANES, routed);
-            });
+            }, mod.jumpFlags(scModulation::JumpLfos));
             modTab("Routing", [this](float w){ mod.drawRouting(w); });
             tab("FX", [this](){ drawFxPanel(); });
             ImGui::EndTabBar();

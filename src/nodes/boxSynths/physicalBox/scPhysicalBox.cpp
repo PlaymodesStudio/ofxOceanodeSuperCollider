@@ -1073,8 +1073,8 @@ void scPhysicalBox::drawWindow() {
     if(pulsing()) pulse.drawPanel(w);
     ImGui::Spacing();
     if(ImGui::BeginTabBar("##physTabs")) {
-        auto tab = [&](const char* name, std::function<void(float)> body) {
-            if(!ImGui::BeginTabItem(name)) return;
+        auto tab = [&](const char* name, std::function<void(float)> body, ImGuiTabItemFlags flags = 0) {
+            if(!ImGui::BeginTabItem(name, nullptr, flags)) return;
             ImGui::BeginChild((std::string("##physTab") + name).c_str(), ImVec2(0, 0), false);
             ImGui::Spacing();
             const float tw = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;
@@ -1084,7 +1084,7 @@ void scPhysicalBox::drawWindow() {
             ImGui::EndTabItem();
         };
         tab("Sound", [this](float tw){ drawSoundTab(tw); });
-        tab("Modulation", [this](float tw){ mod.drawEnvelopeCards(tw, {}); ImGui::Spacing(); mod.drawLfos(tw); });
+        tab("Modulation", [this](float tw){ mod.drawEnvelopeCards(tw, {}); ImGui::Spacing(); mod.drawLfos(tw); }, mod.jumpFlags(scModulation::JumpBoth));
         tab("Routing", [this](float tw){ mod.drawRouting(tw); });
         tab("Panning", [this](float tw){ drawPanTab(tw); });
         tab("Effects", [this](float tw){ drawFxTab(tw); });

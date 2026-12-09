@@ -902,8 +902,8 @@ void scAnimaBox::drawWindow() {
     snaps.drawBar(w);
     ImGui::Spacing();
     if(ImGui::BeginTabBar("##animaTabs")) {
-        auto tab = [&](const char* name, std::function<void(float)> body) {
-            if(!ImGui::BeginTabItem(name)) return;
+        auto tab = [&](const char* name, std::function<void(float)> body, ImGuiTabItemFlags flags = 0) {
+            if(!ImGui::BeginTabItem(name, nullptr, flags)) return;
             ImGui::BeginChild((std::string("##animaTab") + name).c_str(), ImVec2(0, 0), false);
             ImGui::Spacing();
             const float tw = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;
@@ -912,8 +912,8 @@ void scAnimaBox::drawWindow() {
         };
         tab("Sound", [this](float tw){ drawSoundTab(tw); });
         tab("Bands", [this](float tw){ drawBandsTab(tw); });
-        tab("LFOs", [this](float tw){ mod.drawLfos(tw); });
-        tab("Envelopes", [this](float tw){ mod.drawEnvelopes(tw); });
+        tab("LFOs", [this](float tw){ mod.drawLfos(tw); }, mod.jumpFlags(scModulation::JumpLfos));
+        tab("Envelopes", [this](float tw){ mod.drawEnvelopes(tw); }, mod.jumpFlags(scModulation::JumpEnvelopes));
         tab("Routing", [this](float tw){ mod.drawRouting(tw); });
         tab("Effects", [this](float tw){ drawFxTab(tw); });
         ImGui::EndTabBar();

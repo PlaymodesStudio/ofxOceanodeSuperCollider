@@ -665,8 +665,8 @@ void scAbyssBox::drawWindow() {
     if(pulsing()) pulse.drawPanel(w);
     ImGui::Spacing();
     if(ImGui::BeginTabBar("##abyssTabs")) {
-        auto tab=[&](const char* name,std::function<void(float)> body) {
-            if(!ImGui::BeginTabItem(name)) return;
+        auto tab=[&](const char* name,std::function<void(float)> body, ImGuiTabItemFlags flags = 0) {
+            if(!ImGui::BeginTabItem(name, nullptr, flags)) return;
             ImGui::BeginChild((std::string("##abyssTab")+name).c_str(),ImVec2(0,0),false);
             ImGui::Spacing();
             const float tw=ImGui::GetContentRegionAvail().x-ImGui::GetStyle().ScrollbarSize;
@@ -678,8 +678,8 @@ void scAbyssBox::drawWindow() {
         tab("Sound",[this](float tw){drawSoundTab(tw);});
         tab("Envelopes",[this](float tw){
             mod.drawEnvelopeCards(tw,{});
-        });
-        tab("LFOs",[this](float tw){mod.drawLfos(tw);});
+        },mod.jumpFlags(scModulation::JumpEnvelopes));
+        tab("LFOs",[this](float tw){mod.drawLfos(tw);},mod.jumpFlags(scModulation::JumpLfos));
         tab("Routing",[this](float tw){mod.drawRouting(tw);});
         tab("Panning",[this](float tw){drawPanTab(tw);});
         tab("Effects",[this](float tw){drawFxTab(tw);});

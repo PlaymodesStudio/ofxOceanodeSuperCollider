@@ -342,6 +342,8 @@ void scDrumKitBox::drawWindow() {
     const float totalW = ImGui::GetContentRegionAvail().x;
     const float totalH = ImGui::GetContentRegionAvail().y;
     if(totalW < 200.0f * z || totalH < 80.0f * z) { browser.stopPreview(); scKeyboardPiano::endContent(); ImGui::End(); return; }
+    // a source just made from another pad's control (the Mixer's strips): that pad, so its editor shows
+    for(size_t i = 0; i < pads.size(); i++) if(pads[i]->mod.jumpPending()) { selected = (int)i; break; }
     Pad& p = *pads[selected];
 
     // ── Left: the pads, the sample browser below; the splitter ──────────────
@@ -375,7 +377,7 @@ void scDrumKitBox::drawWindow() {
     if(ImGui::BeginTabBar("##dkTabs")) {
         if(ImGui::BeginTabItem("Layers")) { ImGui::Spacing(); drawLayersTab(p, w); ImGui::EndTabItem(); }
         if(ImGui::BeginTabItem("Voice")) { ImGui::Spacing(); drawVoiceTab(p, w); ImGui::EndTabItem(); }
-        if(ImGui::BeginTabItem("Modulation")) {
+        if(ImGui::BeginTabItem("Modulation", nullptr, p.mod.jumpFlags(scModulation::JumpBoth))) {
             ImGui::Spacing();
             p.mod.drawEnvelopes(w);
             ImGui::Spacing();

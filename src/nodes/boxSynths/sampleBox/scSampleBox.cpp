@@ -1913,6 +1913,8 @@ void scSampleBox::drawWindow() {
     const float totalH = ImGui::GetContentRegionAvail().y;
     if(totalW < 200.0f * z || totalH < 80.0f * z || pads.empty()) { browser.stopPreview(); scKeyboardPiano::endContent(); ImGui::End(); return; }
     selected = std::clamp(selected, 0, (int)pads.size() - 1);
+    // a source just made from another pad's control (the Mixer's strips): that pad, so its editor shows
+    for(size_t i = 0; i < pads.size(); i++) if(pads[i]->mod.jumpPending()) { selected = (int)i; break; }
     Pad& p = *pads[selected];
 
     // ── Left: the pads, the browser below; the splitter ─────────────────────
@@ -1947,8 +1949,8 @@ void scSampleBox::drawWindow() {
     ImGui::Spacing();
     if(ImGui::BeginTabBar("##sbTabs")) {
         if(ImGui::BeginTabItem("Sound")) { ImGui::Spacing(); drawSoundTab(p, w); ImGui::EndTabItem(); }
-        if(ImGui::BeginTabItem("Envelopes")) { ImGui::Spacing(); p.mod.drawEnvelopes(w); ImGui::EndTabItem(); }
-        if(ImGui::BeginTabItem("LFOs")) { ImGui::Spacing(); p.mod.drawLfos(w); ImGui::EndTabItem(); }
+        if(ImGui::BeginTabItem("Envelopes", nullptr, p.mod.jumpFlags(scModulation::JumpEnvelopes))) { ImGui::Spacing(); p.mod.drawEnvelopes(w); ImGui::EndTabItem(); }
+        if(ImGui::BeginTabItem("LFOs", nullptr, p.mod.jumpFlags(scModulation::JumpLfos))) { ImGui::Spacing(); p.mod.drawLfos(w); ImGui::EndTabItem(); }
         if(ImGui::BeginTabItem("Routing")) { ImGui::Spacing(); p.mod.drawRouting(w); ImGui::EndTabItem(); }
         if(ImGui::BeginTabItem("Mixer")) { ImGui::Spacing(); drawMixerTab(w); ImGui::EndTabItem(); }
         ImGui::EndTabBar();
