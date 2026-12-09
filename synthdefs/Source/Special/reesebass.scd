@@ -101,7 +101,7 @@
 
 	Out.ar(OceanodeOutput.kr(\out), n.collect { |c|
 		var g = gate[c];
-		var up = g > Delay1.ar(g);
+		var up = g > (Delay1.ar(g) * (1 - Impulse.ar(0)));        // rising; a gate already up when the synth starts counts
 		var trig = Delay1.ar(up) * (1 - up) * (g > 0.001);       // the sample where the gate stops rising
 		var level = Latch.ar(g, trig);
 		var open = SetResetFF.ar(trig, g <= 0.001);               // from the reset to the gate's fall

@@ -28,6 +28,11 @@ for cable in (0, 1):
     a, b = seg(x, T1 + 0.2, 0.7), seg(x, T2 + 0.2, 0.7)
     print('gate by %s: note rms %.1f dB, peak %.2f, before %.1e, 0.4 s after the release %.1e' % ('cable' if cable else 'value', db(rms(a)), np.max(np.abs(x)), np.max(np.abs(x[:4000])), np.max(np.abs(seg(x, T2 + 1.4, 0.15)))))
     ok &= bool(np.all(np.isfinite(x))) and rms(a) > 0.05 and np.max(np.abs(x)) <= 0.501 and np.max(np.abs(x[:4000])) < 1e-6 and np.max(np.abs(seg(x, T2 + 1.4, 0.15))) < 1e-3
+# created with the gate already up (a loaded preset): the note starts with the synth
+s = Score().load(H, D[1]).new(0, 'ReeseBass1', 1000, out=0, gate=1, levels=1).set(1.0, 1000, gate=0)
+x = s.render(work / 'rb.wav', 1.6, 1)[0]
+print('created with gate 1: rms %.1f dB in the first second, %.1e 0.5 s after the release' % (db(rms(x[SR // 10:SR])), np.max(np.abs(x[int(1.5 * SR):]))))
+ok &= rms(x[SR // 10:SR]) > 0.05 and np.max(np.abs(x[int(1.5 * SR):])) < 1e-3
 x1, x3 = notes(1), notes(1, glevel=0.3)
 print('gate level 0.3: %.1f dB under level 1 (expected -10.5)' % (db(rms(seg(x3, T1 + 0.2, 0.7))) - db(rms(seg(x1, T1 + 0.2, 0.7)))))
 ok &= abs(db(rms(seg(x3, T1 + 0.2, 0.7))) - db(rms(seg(x1, T1 + 0.2, 0.7))) + 10.46) < 0.3
