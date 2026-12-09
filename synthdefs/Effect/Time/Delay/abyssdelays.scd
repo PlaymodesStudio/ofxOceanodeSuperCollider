@@ -3,60 +3,63 @@
 // GPL-3.0-only; this is a port of it and carries the same licence). Requires
 // the OceanodeAbyss extension (ugens/OceanodeAbyss).
 //
-// Two PT2399-style lines, one network for all the channels:
-//   - stored at half the sample rate: dark and lo-fi;
+// Multichannel: every channel has its own pair of PT2399-style lines, with its
+// own settings (each parameter is a vector), and keeps its place:
+//   - Lo-Fi On (ABYSS): stored at half the sample rate, dark, nothing above a
+//     quarter of it; Off: at the full rate, the same times and behaviour;
 //   - Time 20 ms .. 1.4 s; the read position glides (about 50 ms), so moving a
 //     Time bends the pitch;
 //   - Feedback up to 1.1. Its path is low-passed (Tone), DC-blocked and soft
 //     clipped: over 1 the line runs away into a bounded roar, and decays once
 //     the feedback comes down;
-//   - Wobble: a slow sine and a flutter on the time (up to about +-29 %);
+//   - Wobble: a slow sine and a flutter on the time (up to about +-29 %), each
+//     channel's its own, which widens the image;
 //   - Routing Series (line 1 into line 2) or Parallel (both take the input);
-//     Cross Feedback sends each line into the other;
-//   - Pan places each line's output across the channels (-1 the first, 1 the last).
-// The lines are fed by the mean of the channels, or by their sum with Input
-// Sum (for a mono source spread over the channels: it arrives at its own
-// level, as in AbyssBox). Mix:
-// 0 dry, 0.5 both in full, 1 only the delays. Output Clip adds ABYSS's own
-// output stage, a cubic soft clip.
+//     Cross Feedback sends each line into the other.
+// Spread moves line 2's output towards the next channel (the last one's to the
+// first): 0 both lines on their own channel, 1 line 2 on its neighbour, a
+// ping-pong between a channel's two lines. Mix: 0 dry, 0.5 both in full, 1
+// only the delays. Output Clip adds ABYSS's own output stage, a cubic soft clip.
+// (ABYSS itself feeds one pair of lines in mono and pans their outputs: that is
+// AbyssBox's delay stage.)
 (
 ~synthCreator.value("AbyssDelays", {|n|
-    var source, taps, sig, mx, dryG, wetG, pans, clip, sum, level;
-    var time1, time2, fb1, fb2, wob1, wob2, xfb, tone, routing;
+    var source, taps, sig, mx, clip, level, spread;
+    var time1, time2, fb1, fb2, wob1, wob2, xfb, tone, routing, lofi;
+    var each = { |p| p.asArray };
 
-    time1   = OceanodeParameter.kr(\time1, 0.21, 1, 0.02, 1.4, "vf");
-    fb1     = OceanodeParameterLag.kr(\feedback1, 0.35, 1, 0.0, 1.1, "vf", 1/30, true);
-    wob1    = OceanodeParameterLag.kr(\wobble1, 0.1, 1, 0.0, 1.0, "vf", 1/30, true);
-    time2   = OceanodeParameter.kr(\time2, 0.38, 1, 0.02, 1.4, "vf");
-    fb2     = OceanodeParameterLag.kr(\feedback2, 0.35, 1, 0.0, 1.1, "vf", 1/30, true);
-    wob2    = OceanodeParameterLag.kr(\wobble2, 0.1, 1, 0.0, 1.0, "vf", 1/30, true);
-    pans    = [OceanodeParameterLag.kr(\pan1, -0.5, 1, -1.0, 1.0, "vf", 1/30, true),
-               OceanodeParameterLag.kr(\pan2, 0.5, 1, -1.0, 1.0, "vf", 1/30, true)].collect { |p| p.asArray[0] };
-    routing = OceanodeParameterDropdown.kr(\routing, 0, 1, "Series:Parallel");
-    xfb     = OceanodeParameterLag.kr(\crossfeedback, 0.0, 1, 0.0, 1.0, "vf", 1/30, true);
-    tone    = OceanodeParameterLag.kr(\tone, 3900, 1, 400, 18000, "vf", 1/30, true);
-    sum     = OceanodeParameterDropdown.kr(\input, 0, 1, "Mean:Sum");
-    level   = OceanodeParameterLag.kr(\inputlevel, 1.0, 1, 0.0, 4.0, "vf", 1/30, true);
-    clip    = OceanodeParameterDropdown.kr(\outputclip, 0, 1, "Off:On");
-    mx      = OceanodeParameterLag.kr(\mix, 0.3, n, 0.0, 1.0, "vf", 1/30, true).asArray;
+    time1   = each.(OceanodeParameter.kr(\time1, 0.21, n, 0.02, 1.4, "vf"));
+    fb1     = each.(OceanodeParameterLag.kr(\feedback1, 0.35, n, 0.0, 1.1, "vf", 1/30, true));
+    wob1    = each.(OceanodeParameterLag.kr(\wobble1, 0.1, n, 0.0, 1.0, "vf", 1/30, true));
+    time2   = each.(OceanodeParameter.kr(\time2, 0.38, n, 0.02, 1.4, "vf"));
+    fb2     = each.(OceanodeParameterLag.kr(\feedback2, 0.35, n, 0.0, 1.1, "vf", 1/30, true));
+    wob2    = each.(OceanodeParameterLag.kr(\wobble2, 0.1, n, 0.0, 1.0, "vf", 1/30, true));
+    routing = each.(OceanodeParameterDropdown.kr(\routing, 0, n, "Series:Parallel"));
+    xfb     = each.(OceanodeParameterLag.kr(\crossfeedback, 0.0, n, 0.0, 1.0, "vf", 1/30, true));
+    tone    = each.(OceanodeParameterLag.kr(\tone, 3900, n, 400, 18000, "vf", 1/30, true));
+    lofi    = each.(OceanodeParameterDropdown.kr(\lofi, 1, n, "Off:On"));
+    spread  = each.(OceanodeParameterLag.kr(\spread, 0.0, n, 0.0, 1.0, "vf", 1/30, true));
+    level   = each.(OceanodeParameterLag.kr(\inputlevel, 1.0, n, 0.0, 4.0, "vf", 1/30, true));
+    clip    = each.(OceanodeParameterDropdown.kr(\outputclip, 0, n, "Off:On"));
+    mx      = each.(OceanodeParameterLag.kr(\mix, 0.3, n, 0.0, 1.0, "vf", 1/30, true));
 
     source = In.ar(OceanodeInput.kr(\in), n).asArray;
 
-    taps = AbyssDelays.ar(Mix(source) * Select.kr(sum.asArray[0], [1 / n, 1]) * level.asArray[0],
-        time1.asArray[0], fb1.asArray[0], wob1.asArray[0], time2.asArray[0], fb2.asArray[0], wob2.asArray[0],
-        xfb.asArray[0], tone.asArray[0], routing.asArray[0]);
+    // per channel: [line 1, line 2]
+    taps = n.collect { |ch|
+        AbyssDelays.ar(source[ch] * level[ch], time1[ch], fb1[ch], wob1[ch], time2[ch], fb2[ch], wob2[ch],
+            xfb[ch], tone[ch], routing[ch], lofi[ch])
+    };
 
     sig = n.collect { |ch|
-        var wet = 2.collect { |q|
-            var g = if(n == 1, { 0.5 }, { (1 - (((pans[q] + 1) * 0.5 * (n - 1)) - ch).abs).max(0) });
-            taps[q] * g
-        }.sum;
-        var y = (source[ch] * ((1 - mx[ch]) * 2).min(1)) + (wet * (mx[ch] * 2).min(1));
+        var before = (ch - 1).wrap(0, n - 1);   // the channel whose line 2 spreads onto this one
+        var wet = taps[ch][0] + (taps[ch][1] * (1 - spread[ch])) + (taps[before][1] * spread[before]);
+        var y = (source[ch] * ((1 - mx[ch]) * 2).min(1)) + (wet * 0.5 * (mx[ch] * 2).min(1));
         var q = y.clip(-1.5, 1.5);
-        Select.ar(clip.asArray[0], [y, q - (q.cubed * 0.148163)])
+        Select.ar(clip[ch], [y, q - (q.cubed * 0.148163)])
     };
 
     Out.ar(OceanodeOutput.kr(\out), sig);
 
-}, description: "ABYSS's two lo-fi feedback delays: series or parallel, cross feedback, wobble, self-oscillation over 1", category: "Effect/Time/Delay");
+}, description: "ABYSS's two feedback delays per channel, lo-fi or full rate: series or parallel, cross feedback, wobble, self-oscillation over 1", category: "Effect/Time/Delay");
 )

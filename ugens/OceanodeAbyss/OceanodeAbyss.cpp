@@ -12,7 +12,7 @@
 //               source's block); pitch may be an audio cable.
 //  AbyssDrive   the six drives (soft, hard, fold, fuzz, crush, decimate), tone
 //               and mix.
-//  AbyssDelays  the two PT2399-style lines: stored at half rate, the time
+//  AbyssDelays  the two PT2399-style lines: stored at half rate (or, lofi 0, at full rate), the time
 //               glides (turning it bends the pitch), wobble, feedback to 110 %
 //               through a tone filter, a DC blocker and a soft clipper, cross
 //               feedback, in series or side by side. Outputs the two taps.
@@ -127,10 +127,11 @@ void AbyssDrive_Ctor(AbyssDrive* unit)
 }
 
 // ── AbyssDelays ───────────────────────────────────────────────────────────────
-enum { L_IN, L_TIME1, L_FB1, L_WOB1, L_TIME2, L_FB2, L_WOB2, L_XFB, L_TONE, L_MODE };
+enum { L_IN, L_TIME1, L_FB1, L_WOB1, L_TIME2, L_FB2, L_WOB2, L_XFB, L_TONE, L_MODE, L_LOFI };
 struct AbyssDelays : public Unit {
     float* buf[2];
-    uint32_t size, mask;          // half-rate samples
+    uint32_t size, mask;          // half-rate samples (the buffers hold twice that: the full-rate mode)
+    bool lofi;
     uint32_t wc;
     float acc[2], ftone[2], dc[2], wobRnd[2];
     double cur[2], wobPh[2];
@@ -159,6 +160,16 @@ void AbyssDelays_next(AbyssDelays* unit, int inNumSamples)
     const float fc = abyss::Voice::clampf(finite(IN0(L_TONE), 4000.0f), 20.0f, 18000.0f);
     const float tk = fc >= 17999.0f ? 1.0f : 1.0f - std::exp(-2.0f * (float)M_PI * fc / (float)sr);
     const bool series = IN0(L_MODE) < 0.5f;
+    // lofi 1 (ABYSS, and SynthDefs built before the input existed): the lines store every other sample.
+    // 0: every sample, the same times. A change of mode empties the lines (their contents are at the other rate)
+    const bool lofi = unit->mNumInputs > L_LOFI ? IN0(L_LOFI) > 0.5f : true;
+    if (lofi != unit->lofi) {
+        unit->lofi = lofi;
+        memset(unit->buf[0], 0, 2u * unit->size * sizeof(float));
+        memset(unit->buf[1], 0, 2u * unit->size * sizeof(float));
+        unit->acc[0] = unit->acc[1] = 0;
+    }
+    const uint32_t mask = lofi ? unit->mask : 2u * unit->size - 1u;
     const float glide = (float)std::min(1.0, rate / 2048.0), dck = (float)std::min(1.0, rate / 1024.0);
     for (int i = 0; i < inNumSamples; i++) {
         if (unit->tickAt <= 0) {                 // the times: TIME, with WOBBLE's slow sine and flutter
@@ -180,10 +191,10 @@ void AbyssDelays_next(AbyssDelays* unit, int inNumSamples)
         float wv[2], inq[2];
         for (int q = 0; q < 2; q++) {
             unit->cur[q] += (unit->target[q] - unit->cur[q]) * glide;   // the time glides: the PT2399 pitch bend
-            double rp = (double)unit->wc * 0.5 - unit->cur[q];
+            double rp = lofi ? (double)unit->wc * 0.5 - unit->cur[q] : (double)unit->wc - 2.0 * unit->cur[q];
             const double fl = std::floor(rp);
-            const uint32_t idx = (uint32_t)(int64_t)fl & unit->mask;
-            const float fr = (float)(rp - fl), a = unit->buf[q][idx], b = unit->buf[q][(idx + 1u) & unit->mask];
+            const uint32_t idx = (uint32_t)(int64_t)fl & mask;
+            const float fr = (float)(rp - fl), a = unit->buf[q][idx], b = unit->buf[q][(idx + 1u) & mask];
             wv[q] = a + (b - a) * fr;
         }
         inq[0] = x + wv[0] * fb[0] + wv[1] * xfb;
@@ -193,6 +204,10 @@ void AbyssDelays_next(AbyssDelays* unit, int inNumSamples)
             unit->ftone[q] += (v - unit->ftone[q]) * tk;
             v = unit->ftone[q] - unit->dc[q];
             unit->dc[q] += (unit->ftone[q] - unit->dc[q]) * dck;
+            if (!lofi) {
+                unit->buf[q][unit->wc & mask] = zapgremlins(abyss::Voice::clampf(abyss::softClip(v), -1.0f, 1.0f));
+                continue;
+            }
             unit->acc[q] += abyss::softClip(v);
             if (unit->wc & 1u) {
                 unit->buf[q][(unit->wc >> 1) & unit->mask] = zapgremlins(abyss::Voice::clampf(unit->acc[q] * 0.5f, -1.0f, 1.0f));
@@ -212,17 +227,18 @@ void AbyssDelays_Ctor(AbyssDelays* unit)
     uint32_t size = 32768;                       // 1.49 s at half the original rate
     while (size < 0.75 * sr) size <<= 1;
     unit->size = size; unit->mask = size - 1u;
-    unit->buf[0] = (float*)RTAlloc(unit->mWorld, size * sizeof(float));
-    unit->buf[1] = unit->buf[0] ? (float*)RTAlloc(unit->mWorld, size * sizeof(float)) : nullptr;
+    unit->buf[0] = (float*)RTAlloc(unit->mWorld, 2u * size * sizeof(float));
+    unit->buf[1] = unit->buf[0] ? (float*)RTAlloc(unit->mWorld, 2u * size * sizeof(float)) : nullptr;
     if (!unit->buf[1]) {
         if (unit->buf[0]) RTFree(unit->mWorld, unit->buf[0]);
         unit->buf[0] = nullptr;
         Print("AbyssDelays: no memory for the delay lines\n");
     } else {
-        memset(unit->buf[0], 0, size * sizeof(float));
-        memset(unit->buf[1], 0, size * sizeof(float));
+        memset(unit->buf[0], 0, 2u * size * sizeof(float));
+        memset(unit->buf[1], 0, 2u * size * sizeof(float));
     }
     unit->wc = 0;
+    unit->lofi = true;
     for (int q = 0; q < 2; q++) { unit->acc[q] = unit->ftone[q] = unit->dc[q] = unit->wobRnd[q] = 0; unit->cur[q] = 0; unit->wobPh[q] = 0; unit->target[q] = 0; }
     unit->tickLen = std::max(1, (int)std::lround(32.0 * sr / abyss::kOrigRate));
     unit->tickAt = 0;

@@ -22,11 +22,12 @@ AbyssDrive : UGen {
     checkInputs { ^this.checkValidInputs }
 }
 // Two feedback delays. times in seconds (0.02 .. 1.4), fb 0..1.1, wobble 0..1,
-// xfb 0..1, tone Hz, mode 0 series (1 into 2) / 1 parallel. Outputs [tap 1, tap 2].
+// xfb 0..1, tone Hz, mode 0 series (1 into 2) / 1 parallel. lofi 1: the lines store every other
+// sample, as ABYSS (dark); 0: every sample. Outputs [tap 1, tap 2].
 AbyssDelays : MultiOutUGen {
     *ar { arg in = 0, time1 = 0.21, fb1 = 0.35, wobble1 = 0.1, time2 = 0.38, fb2 = 0.35, wobble2 = 0.1,
-            xfb = 0, tone = 3900, mode = 0;
-        ^this.multiNew('audio', in, time1, fb1, wobble1, time2, fb2, wobble2, xfb, tone, mode)
+            xfb = 0, tone = 3900, mode = 0, lofi = 1;
+        ^this.multiNew('audio', in, time1, fb1, wobble1, time2, fb2, wobble2, xfb, tone, mode, lofi)
     }
     init { arg ... theInputs;
         inputs = theInputs;
