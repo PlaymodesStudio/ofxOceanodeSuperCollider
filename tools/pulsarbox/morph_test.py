@@ -3,13 +3,15 @@
 from pathlib import Path
 import subprocess,tempfile
 ROOT=Path(__file__).resolve().parents[2]
-source=(ROOT/'src/nodes/boxSynths/pulsarBox/scPulsarBox.h').read_text()
+source=(ROOT/'src/nodes/boxSynths/pulsarBox/scPulsarBox.cpp').read_text()
 def block(signature):
  start=source.index(signature);i=source.index('{',start)+1;depth=1
  while depth:
   depth+=(source[i]=='{')-(source[i]=='}');i+=1
  return source[start:i]
-methods='\n'.join(block(x) for x in ['static void clearBanks(', 'void applyStructure()'])
+# The definitions are spliced into a stand-in struct: drop the class qualifier.
+methods='\n'.join(block(x) for x in ['void scPulsarBox::clearBanks(', 'void scPulsarBox::applyStructure()']).replace('scPulsarBox::','')
+methods=methods.replace('void clearBanks(','static void clearBanks(',1)
 cpp=r'''
 #include "nodes/boxSynths/shared/scConfigurationMorph.h"
 #include <cassert>

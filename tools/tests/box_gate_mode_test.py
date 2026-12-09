@@ -220,7 +220,7 @@ native.CASES=cases
 SC=ROOT.parent/'ofxSuperCollider'; OSC=ROOT.parent/'ofxOsc'
 sources=[str(native.ROOT/'src/Managers/ofxOceanodeScheduling.cpp')]
 sources += [str(ROOT/'src'/p) for p in ('scNode.cpp','serverManager.cpp','ui/scTimelineMenu.cpp','nodes/boxSynths/shared/scModulation.cpp')]
-sources += [str(ROOT/f'src/nodes/boxSynths/{folder}/{cls}.cpp') for folder,cls in hosts.items() if folder!='pulsarBox']
+sources += [str(ROOT/f'src/nodes/boxSynths/{folder}/{cls}.cpp') for folder,cls in hosts.items()]
 sources += [str(p) for p in sorted((SC/'src').glob('*.cpp'))]+[str(p) for p in sorted((OSC/'src').glob('*.cpp'))]
 sources += [str(p) for p in sorted((OSC/'libs/oscpack/src').rglob('*.cpp')) if 'win32' not in str(p)]
 includes=[ROOT/'src',*sorted({p.parent for p in (ROOT/'src').rglob('*.h')}),SC/'src',OSC/'src',OSC/'libs/oscpack/src',*sorted({p.parent for p in (OSC/'libs/oscpack/src').rglob('*.h')})]

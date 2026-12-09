@@ -108,7 +108,7 @@ with tempfile.TemporaryDirectory() as folder:
 
 # Every shared editor exposes and restores pins before cable restoration.
 for name in ['scSteamPipeBox.cpp', 'scPolyComb.cpp', 'scAdditiveBox.cpp', 'scAnalogBox.cpp',
-             'scAliasingBox.cpp', 'scPhysicalBox.cpp', 'scEchoBox.cpp', 'scPulsarBox.h',
+             'scAliasingBox.cpp', 'scPhysicalBox.cpp', 'scEchoBox.cpp', 'scPulsarBox.cpp',
              'scSampleBox.cpp', 'scGrainBoxPoly.cpp', 'scWavetableBox.cpp']:
     text = (ROOT / 'src/nodes/boxSynths' / ('fmBox' if name.startswith('scFMBox') else name[2].lower() + name[3:].split('.')[0]) / name).read_text()
     assert 'h.node = this;' in text, name

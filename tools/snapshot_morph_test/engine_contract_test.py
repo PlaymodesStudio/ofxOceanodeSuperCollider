@@ -151,7 +151,7 @@ int main(int argc,char**argv){
 '''
 SC=ROOT.parent/'ofxSuperCollider';OSC=ROOT.parent/'ofxOsc'
 sources=[str(native.ROOT/'src/Managers/ofxOceanodeScheduling.cpp')]
-sources += [str(ROOT/'src'/p) for p in ['scNode.cpp','serverManager.cpp','ui/scTimelineMenu.cpp','nodes/boxSynths/shared/scModulation.cpp','nodes/boxSynths/additiveBox/scAdditiveBox.cpp','nodes/boxSynths/analogBox/scAnalogBox.cpp','nodes/boxSynths/grainBoxPoly/scGrainBoxPoly.cpp','nodes/boxSynths/wavetableBox/scWavetableBox.cpp','nodes/boxSynths/polyComb/scPolyComb.cpp']]
+sources += [str(ROOT/'src'/p) for p in ['scNode.cpp','serverManager.cpp','ui/scTimelineMenu.cpp','nodes/boxSynths/shared/scModulation.cpp','nodes/boxSynths/additiveBox/scAdditiveBox.cpp','nodes/boxSynths/analogBox/scAnalogBox.cpp','nodes/boxSynths/grainBoxPoly/scGrainBoxPoly.cpp','nodes/boxSynths/wavetableBox/scWavetableBox.cpp','nodes/boxSynths/polyComb/scPolyComb.cpp','nodes/boxSynths/pulsarBox/scPulsarBox.cpp']]
 sources += [str(p) for p in sorted((SC/'src').glob('*.cpp'))]+[str(p) for p in sorted((OSC/'src').glob('*.cpp'))]
 sources += [str(p) for p in sorted((OSC/'libs/oscpack/src').rglob('*.cpp')) if 'win32' not in str(p)]
 includes=[ROOT/'src',*sorted({p.parent for p in (ROOT/'src').rglob('*.h')}),SC/'src',OSC/'src',OSC/'libs/oscpack/src',*sorted({p.parent for p in (OSC/'libs/oscpack/src').rglob('*.h')})]
