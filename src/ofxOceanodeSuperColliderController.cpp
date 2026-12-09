@@ -2141,18 +2141,35 @@ void ofxOceanodeSuperColliderController::completeTimelineRender(){
     // first, and the failure is reported with what was written.
     double peak = 0.0;
     std::string masterError;
-    if(master){
-        if(!complete(timelineRenderTempPath))
-            masterError = "scsynth could not render the master (see the .log beside " +
-                          ofFilePath::getFileName(timelineRenderTempPath) + ")";
-        else if(!trimFloatWav(timelineRenderTempPath, timelineRenderRun.path, start, length, peak))
-            masterError = "Could not cut the master to In..Out; the whole render is in " + timelineRenderTempPath;
-        else std::remove(timelineRenderTempPath.c_str());
-    }
-    std::remove((timelineRenderTempPath + ".osc").c_str());
     // With several servers, each rendered its own master from its own score
-    for(std::size_t i = 0; i < outputServers.size(); i++)
-        std::remove((ofFilePath::removeExt(timelineRenderTempPath) + "_S" + ofToString((int)i) + "_MasterMix.wav.osc").c_str());
+    // and they were summed: one that stopped short is the one to look at.
+    const std::string tempStem = ofFilePath::removeExt(timelineRenderTempPath);
+    auto serverMaster = [&](std::size_t i){ return tempStem + "_S" + ofToString((int)i) + "_MasterMix.wav"; };
+    if(master){
+        if(!complete(timelineRenderTempPath)){
+            std::string which;
+            for(std::size_t i = 0; i < outputServers.size(); i++){
+                const std::string path = serverMaster(i);
+                if(!ofFile::doesFileExist(path, false) || complete(path)) continue;
+                which += (which.empty() ? "" : ", ") + ofFilePath::getFileName(path) + ".log";
+            }
+            masterError = which.empty()
+                ? "scsynth could not render the master (see the .log beside " +
+                  ofFilePath::getFileName(timelineRenderTempPath) + "; its score, .osc, is kept there too)"
+                : "scsynth stopped before the end on a server: see " + which + " beside the file (the scores, "
+                  ".osc, are kept there too)";
+        }else if(!trimFloatWav(timelineRenderTempPath, timelineRenderRun.path, start, length, peak)){
+            masterError = "Could not cut the master to In..Out; the whole render is in " + timelineRenderTempPath;
+        }else{
+            std::remove(timelineRenderTempPath.c_str());
+        }
+    }
+    // The scores go once their render is good; a failed one is what there
+    // is to find out why from.
+    if(masterError.empty()){
+        std::remove((timelineRenderTempPath + ".osc").c_str());
+        for(std::size_t i = 0; i < outputServers.size(); i++) std::remove((serverMaster(i) + ".osc").c_str());
+    }
 
     // The stems: <temp>_<stem>.wav, cut the same and named after the file.
     // One that failed keeps its whole render and does not take the others.
@@ -2163,7 +2180,6 @@ void ofxOceanodeSuperColliderController::completeTimelineRender(){
     std::string firstStem;
     std::vector<std::string> failedStems;
     for(const auto& rendered : stems){
-        std::remove((rendered + ".osc").c_str());
         const std::string target = rendered.compare(0, tempBase.size(), tempBase) == 0
             ? finalBase + rendered.substr(tempBase.size()) : rendered;
         double thisPeak = 0.0;
@@ -2172,6 +2188,7 @@ void ofxOceanodeSuperColliderController::completeTimelineRender(){
             continue;
         }
         std::remove(rendered.c_str());
+        std::remove((rendered + ".osc").c_str());
         stemPeak = std::max(stemPeak, thisPeak);
         if(firstStem.empty()) firstStem = target;
         stemsDone++;
