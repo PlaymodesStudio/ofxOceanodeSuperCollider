@@ -19,15 +19,23 @@
 //   \voicefree  its "voice" units are what gives the node its Voice Mode
 //
 // MdaPiano reads pitch, velocity and the touch settings once, when its gate
-// rises. The gate reaches it one control block late, so that values sent at
-// the same instant as the gate, in any order, are the note's. The pitch is
-// not smoothed: a smoothed pitch would still be near the previous note.
+// rises. The gate reaches it late, so that values sent at the same instant as
+// the gate, in any order, are the note's. The pitch is not smoothed: a
+// smoothed pitch would still be near the previous note.
+//
+// MdaPiano must see a gate above 0 when it is made. It sets up its place in
+// the piano samples only when a gate rises, and reads the samples from the
+// first sample on: made with its gate at 0 it reads from wherever the memory
+// it was given points, and that takes scsynth down. So every MdaPiano here
+// starts with a note of velocity 0 (silent) that lasts its first block, and
+// the real gate comes two blocks late: one for the silent note, one of gate 0
+// so that the real note is a rise.
 ~synthCreator.value("MDAPiano", {|numChannels, variables|
 	var voices = variables[0] >= 2, linear = variables[0] == 3;
 	var n = if(voices) { 1 } { numChannels };   // a voice is one note
 	var pitch, gate, decay, release, random;
 	var sustain, hard, velhard, muffle, velmuff;
-	var velcurve, tune, levels, signals, done;
+	var velcurve, tune, levels, signals, done, prime;
 	var voicefree = \voicefree.kr(0, spec: ControlSpec(0, 1, default: 0, units: "voice"));
 	var pan = \voicepan.kr(0), width = \voicewidth.kr(2);
 
@@ -54,15 +62,18 @@
 	velmuff = OceanodeParameter.kr(\velmuff, 0.8, n, 0, 1, "vf").asArray;
 	velcurve = OceanodeParameter.kr(\velcurve, 0.8, n, 0, 1, "vf").asArray;
 
+	// 1 when the synth is made and in its first block, 0 from the second on
+	prime = Line.kr(1, 0, ControlDur.ir) > 0;
+
 	done = Array.newClear(n);
 	signals = n.collect({ |chan|
-		var late = DelayN.kr(gate[chan], 0.1, ControlDur.ir);
+		var late = DelayN.kr(gate[chan], 0.1, ControlDur.ir * 2);
 		var on = late > 0;
 		var level = Latch.kr(late, on);        // the gate's level when it rose
 		var sig = MdaPiano.ar(
 			pitch[chan].midicps,
-			on,
-			vel: (level * 127).clip(1, 127),
+			(on + prime) > 0,
+			vel: (level * 127).clip(1, 127) * (1 - prime),
 			hard: hard[chan],
 			muffle: muffle[chan],
 			velhard: velhard[chan],

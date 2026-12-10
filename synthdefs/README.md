@@ -92,7 +92,12 @@ panner, not both behind a Select. Builds 2 and 3 must:
   the SynthDef;
 - take values that arrive at the same instant as its creation as the note's.
   A UGen that reads its pitch once, when the gate rises, gets the gate one
-  control block late (`DelayN.kr(gate, 0.1, ControlDur.ir)`).
+  control block late (`DelayN.kr(gate, 0.1, ControlDur.ir)`);
+- never hand a UGen a state it cannot start from. A voice is made with its
+  gate still at 0 (the delay above), in memory other synths have just used.
+  MdaPiano sets itself up only when a gate rises and took scsynth down when
+  made with gate 0: `mdapiano.scd` gives it a silent first note. Check a new
+  voice SynthDef with `tools/synthdef_voices_test/fresh_synth_test.py`.
 
 **Converting an existing SynthDef** (the user's rule, 2026-12-10: old presets
 must sound exactly the same and cost the same; the two pianos are the agreed
