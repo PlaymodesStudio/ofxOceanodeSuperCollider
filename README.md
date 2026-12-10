@@ -1136,7 +1136,7 @@ Compatibility/
 </details>
 
 <details>
-<summary><b>Defaults</b> (67)</summary>
+<summary><b>Defaults</b> (68)</summary>
 
 ```
 Defaults/
@@ -1206,6 +1206,8 @@ Defaults/
 │   └── macromixer.scd
 ├── MetroBox/
 │   └── metroBox.scd
+├── MidiFilePlayer/
+│   └── midiFilePlayer.scd
 ├── MixerPro/
 │   └── mixerpro.scd
 ├── Modulation/
