@@ -215,3 +215,89 @@ OceanodeTransport {
 		^(gate - Delay1.ar(gate)) > 0;
 	}
 }
+
+// Voice Mode for a converted ~synthCreator SynthDef (synthdefs/README.md,
+// "Voice SynthDefs"). The SynthDef's last variable is "Voice": 1 fixed slots,
+// 2 voices panned with PanAz, 3 voices panned with PanX.
+//
+//     ~synthCreator.value("Name", {|numChannels, variables|
+//         var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+//         ...
+//         gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi"));
+//         ...
+//         Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+//     }, ..., variables: ["Voice"], variableDimensions: [3]);
+//
+// Build 1 is the SynthDef as it was: gate and out hand back what they are
+// given, and the only thing added is the \voicefree control, last, whose
+// "voice" units give the node its Voice Mode switch.
+// In builds 2 and 3 the SynthDef is built for one channel (n is 1) and plays
+// one note:
+//   gate  the gate one control block late, never below 0. The node sends the
+//         gate with the synth's creation; late, it is a rise inside the synth
+//         (Trig, Sweep and Latch need one), and values sent at the same
+//         instant are already there.
+//         voice.gate(..., true) for a SynthDef that only reads its gate as
+//         on / off: the SynthDef then gets 0 or 1, as from the integer gate
+//         it was written for, and the level the gate rose to is the note's
+//         velocity, applied to what out is given. Not for a SynthDef that
+//         uses the gate's level itself.
+//   out   the note placed among the numChannels outputs from \voicepan and
+//         \voicewidth. The synth frees itself once the note has stayed
+//         `floor` under its own loudest moment (-60 dB: some envelopes settle
+//         a little above nothing and never reach it) for `hold` seconds, a
+//         note that never sounds too, or 20 ms after its gate goes below 0
+//         (a stolen voice).
+OceanodeVoice {
+	var <voices, <linear, <numChannels, <n, raw, level;
+
+	*new {arg numChannels, variables;
+		^super.new.init(numChannels, variables)
+	}
+
+	init {arg channels, variables;
+		var build = if(variables.isNil or: { variables.isEmpty }) { 1 } { variables.last };
+		numChannels = channels;
+		voices = build >= 2;
+		linear = build == 3;
+		n = if(voices) { 1 } { channels };
+	}
+
+	gate {arg sig, velocity = false;
+		var first, late, held;
+		if(voices.not) { ^sig };
+		first = sig.asArray[0];
+		if(first.rate == \audio) {
+			raw = A2K.kr(first);
+			late = DelayN.ar(sig, 0.1, ControlDur.ir);
+			held = A2K.kr(late.asArray[0]);
+		} {
+			raw = first;
+			late = DelayN.kr(sig, 0.1, ControlDur.ir);
+			held = late.asArray[0];
+		};
+		if(velocity.not) { ^late.max(0) };
+		level = Latch.kr(held, held > 0);
+		^(late > 0)
+	}
+
+	out {arg sig, hold = 0.5, floor = 0.001;
+		var free = \voicefree.kr(0, spec: ControlSpec(0, 1, default: 0, units: "voice"));
+		var mono, stolen, over, peak;
+		if(voices.not) { ^sig };
+		mono = sig.asArray.sum;
+		stolen = if(raw.notNil) { EnvGen.ar(Env([1, 1, 0], [0, 0.02]), raw < 0) } { DC.ar(1) };
+		mono = mono * stolen;
+		if(level.notNil) { mono = mono * level };
+		// against the note's own loudest moment: a quiet SynthDef keeps its tail.
+		// The impulse starts the silence count of a note that never sounds
+		peak = RunningMax.ar(mono.abs).max(0.000000001);
+		over = (A2K.kr(stolen) <= 0) + DetectSilence.ar((mono / peak) + Impulse.ar(0), floor, hold);
+		FreeSelf.kr(over > 0);
+		// pan 0 is the first speaker for both: PanAz's own 0 is between two
+		^if(numChannels > 1) {
+			if(linear) { PanX.ar(numChannels, mono, \voicepan.kr(0), 1, \voicewidth.kr(2)) }
+			{ PanAz.ar(numChannels, mono, \voicepan.kr(0) * 2, 1, \voicewidth.kr(2), 0) }
+		} { [mono] }
+	}
+}

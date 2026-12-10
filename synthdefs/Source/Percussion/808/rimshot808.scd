@@ -1,9 +1,10 @@
 (
-~synthCreator.value("Rimshot808", {|n|
+~synthCreator.value("Rimshot808", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var env, sig, gate, amp, decayTime;
 	
 	// Parameters with appropriate ranges
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
 	decayTime = OceanodeParameter.ar(\decay, 0.07, n, 0.01, 0.5, "vf");
 	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
 	
@@ -30,6 +31,6 @@
 		ch_sig = ch_sig * ch_amp;
 	});
 	
-	Out.ar(OceanodeOutput.kr(\out), sig);
-}, description: "808 style rimshot with triangle pulse and noise components", category: "Source/Percussion/808");
+	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+}, description: "808 style rimshot with triangle pulse and noise components", category: "Source/Percussion/808", variables: ["Voice"], variableDimensions: [3]);
 )

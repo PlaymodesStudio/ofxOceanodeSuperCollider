@@ -1,5 +1,6 @@
 (
-~synthCreator.value("FMPercRnd", {|n|
+~synthCreator.value("FMPercRnd", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
     var a, freq, mFreq, mInd;
     var gate, t_gate, latchedAmp, rnd;
     var pitch;
@@ -10,7 +11,7 @@
     var level;
 
     // Gate / trigger — vi type, carries velocity
-    gate       = OceanodeParameter.kr(\gate,    0, n, 0, 1, "vi");
+    gate       = voice.gate(OceanodeParameter.kr(\gate,    0, n, 0, 1, "vf"), true);
     t_gate     = Trig.kr(gate > 0, 0.001);
     latchedAmp = Latch.kr(gate, t_gate);
 
@@ -68,7 +69,7 @@
 
     a = a * level * latchedAmp;
 
-    Out.ar(OceanodeOutput.kr(\out), a);
+    Out.ar(OceanodeOutput.kr(\out), voice.out(a));
 
-}, description: "Stochastic percussive FM synth — manual or auto-random timbre per hit", category: "Source/Percussion");
+}, description: "Stochastic percussive FM synth — manual or auto-random timbre per hit", category: "Source/Percussion", variables: ["Voice"], variableDimensions: [3]);
 )

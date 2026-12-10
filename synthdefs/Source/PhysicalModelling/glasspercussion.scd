@@ -1,7 +1,8 @@
 //afegir input exciter
 
 (
-~synthCreator.value("GlassPercussion", {|n|
+~synthCreator.value("GlassPercussion", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var freq, levels, pos, size, damping, gate, sig;
 	var exciter, modes, nModes, modeRatios, baseDecay;
 
@@ -11,7 +12,7 @@
 	pos = OceanodeParameter.ar(\pos, 0.3, n, 0, 1, "vf");
 	size = OceanodeParameter.ar(\size, 1.0, n, 0.1, 2, "vf");
 	damping = OceanodeParameter.ar(\damping, 0.5, n, 0, 1, "vf");
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
 
 	// Fixed values
 	nModes = 6;
@@ -49,7 +50,7 @@
 	});
 
 	// Output the signal
-	Out.ar(OceanodeOutput.kr(\out), sig);
+	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
 
-}, description: "Glass percussion physical model with strike position and damping", category: "Source/PhysicalModelling");
+}, description: "Glass percussion physical model with strike position and damping", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
 )

@@ -1,10 +1,11 @@
 (
-~synthCreator.value("Snare808", {|n|
+~synthCreator.value("Snare808", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var amp, gate, env1, env2, sig1, sig2, sig, decayTime, tone, hp;
 	
 	// Parameters with appropriate ranges
 	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
 	decayTime = OceanodeParameter.ar(\decay, 0.3, n, 0.1, 1, "vf");
 	tone = OceanodeParameter.ar(\tone, 0.5, n, 0, 1, "vf");
 	hp = OceanodeParameter.ar(\hp, 1000, n, 0, 20000, "vf");
@@ -27,6 +28,6 @@
 	sig = sig * amp;
 	
 	// Output directly - no need for wrapExtend as multichannel expansion handles this
-	Out.ar(OceanodeOutput.kr(\out), sig);
-}, description: "808 style snare with tone control", category: "Source/Percussion/808");
+	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+}, description: "808 style snare with tone control", category: "Source/Percussion/808", variables: ["Voice"], variableDimensions: [3]);
 )

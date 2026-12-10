@@ -1,9 +1,10 @@
 (
-~synthCreator.value("Clap", {|n|
+~synthCreator.value("Clap", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var env1, env2, snd, noise1, noise2, gate, rel, att, hif, lof, midf, popamp, tailamp, pophi, popmid, amp, trig;
 
 	// Parameters with appropriate ranges - all are arrays with n elements
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
 	rel = OceanodeParameter.ar(\release, 0.5, n, 0.1, 2, "vf");
 	att = OceanodeParameter.ar(\attack, 0.02, n, 0.001, 0.1, "vf");
 	hif = OceanodeParameter.kr(\hifreq, 1000, n, 200, 5000, "vf");
@@ -13,7 +14,7 @@
 	tailamp = OceanodeParameter.ar(\tailamp, 1, n, 0, 2, "vf");
 	pophi = OceanodeParameter.kr(\pophi, 600, n, 100, 2000, "vf");
 	popmid = OceanodeParameter.kr(\popmid, 1620, n, 500, 3000, "vf");
-	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf");
+	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf");   // linear (the user, 2026-12-10); the builds of March 2025 had a curve here
 
 	// Create trigger signals from gate - element-wise
 	 trig = Trig.ar(gate);
@@ -52,6 +53,6 @@
 	snd = snd * 2 * amp;
 	snd = snd.softclip;
 
-	Out.ar(OceanodeOutput.kr(\out), snd);
-}, description: "Clap sound with separate pop and tail components", category: "Source/Percussion");
+	Out.ar(OceanodeOutput.kr(\out), voice.out(snd));
+}, description: "Clap sound with separate pop and tail components", category: "Source/Percussion", variables: ["Voice"], variableDimensions: [3]);
 )

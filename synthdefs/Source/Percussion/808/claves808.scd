@@ -1,10 +1,11 @@
 (
-~synthCreator.value("Claves808", {|n|
+~synthCreator.value("Claves808", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var amp, env, sig, gate, decayTime;
 	
 	// Parameters with appropriate ranges
 	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
 	decayTime = OceanodeParameter.ar(\decay, 0.1, n, 0.01, 1, "vf");
 	
 	// Envelope - using multichannel expansion
@@ -15,6 +16,6 @@
 	sig = SinOsc.ar(2500, pi/2) * env * amp;
 	
 	// Output directly - no need for wrapExtend as multichannel expansion handles this
-	Out.ar(OceanodeOutput.kr(\out), sig);
-}, description: "808 style claves with sine oscillator", category: "Source/Percussion/808");
+	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+}, description: "808 style claves with sine oscillator", category: "Source/Percussion/808", variables: ["Voice"], variableDimensions: [3]);
 )

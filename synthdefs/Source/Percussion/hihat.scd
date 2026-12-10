@@ -1,9 +1,10 @@
 (
-~synthCreator.value("Hihat", {|n|
+~synthCreator.value("Hihat", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var noise, noiseAmp, snd, gate, rel, hi, lo, curve, amp;
 	
 	// Parameters with appropriate ranges
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
 	rel = OceanodeParameter.ar(\release, 0.8, n, 0.1, 2, "vf");
 	hi = OceanodeParameter.kr(\hifreq, 9010, n, 5000, 15000, "vf");
 	lo = OceanodeParameter.kr(\lofreq, 5100, n, 2000, 8000, "vf");
@@ -22,6 +23,6 @@
 	snd = noise * amp;
 	
 	// Output directly - no need for wrapExtend as multichannel expansion handles this
-	Out.ar(OceanodeOutput.kr(\out), snd);
-}, description: "Hihat with filtered noise and adjustable resonance", category: "Source/Percussion");
+	Out.ar(OceanodeOutput.kr(\out), voice.out(snd));
+}, description: "Hihat with filtered noise and adjustable resonance", category: "Source/Percussion", variables: ["Voice"], variableDimensions: [3]);
 )

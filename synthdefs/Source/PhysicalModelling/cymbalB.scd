@@ -1,5 +1,6 @@
 (
-~synthCreator.value("CymbalB", {|n|
+~synthCreator.value("CymbalB", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var gate, trig, atrig, amp;
 	var pitchHi, pitchLo, pitchDecay, hitDecay, noiseDecay, outRelease;
 	var noiseHPF, noiseLPF, resHPF, resLPF, fbHPF;
@@ -10,7 +11,7 @@
 	var baseDelays, pingRatios, fbIn, dispOut, sig;
 
 	// Trigger follows Crash: first gate channel fires one shared hit for all outputs.
-	gate = OceanodeParameter.kr(\gate, 0, n, 0, 1, "vi");
+	gate = voice.gate(OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf"), true);
 	trig = Trig.kr(gate[0], 0.01);
 	atrig = T2A.ar(trig);
 
@@ -149,6 +150,6 @@
 
 	LocalOut.ar(dispOut);
 
-	Out.ar(OceanodeOutput.kr(\out), sig);
-}, description: "Dispersive physical-model cymbal with feedback diffusion and comb resonator bank", category: "Source/PhysicalModelling");
+	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+}, description: "Dispersive physical-model cymbal with feedback diffusion and comb resonator bank", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
 )

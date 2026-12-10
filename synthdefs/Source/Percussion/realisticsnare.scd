@@ -1,12 +1,13 @@
 (
-~synthCreator.value("RealisticSnare", {|n|
+~synthCreator.value("RealisticSnare", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var gate, transp, transpw, transhp, transdec, transdb;
 	var wnoisedec, wnoisedb, wnoisehp;
 	var resohp, resolp, resofreq, resodb, resolength;
 	var finaldec, finaleq, finalhp, amp, sig;
 	
 	// Parameters with appropriate ranges
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
 	transp = OceanodeParameter.kr(\transp, 139, n, 20, 1000, "vf");
 	transpw = OceanodeParameter.ar(\transpw, 0.3, n, 0, 1, "vf");
 	transhp = OceanodeParameter.kr(\transhp, 120, n, 20, 2000, "vf");
@@ -84,6 +85,6 @@
 		ch_sig = Mix(ch_sig * ch_env * ch_amp * -10.dbamp);   // sum the two branches into this channel
 	});
 	
-	Out.ar(OceanodeOutput.kr(\out), sig);
-}, description: "Realistic snare with transient noise and resonance components", category: "Source/Percussion");
+	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+}, description: "Realistic snare with transient noise and resonance components", category: "Source/Percussion", variables: ["Voice"], variableDimensions: [3]);
 )

@@ -1,5 +1,6 @@
 (
-~synthCreator.value("Gamelan", {|n|
+~synthCreator.value("Gamelan", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var freq, levels, thickness, damping, brightness, mallet, strikePos, detune;
 	var pairBalance, gate, sig, chanSig, exciter, modes, pair;
 	var nModes, modeRatios, adjustedRatios, modeDecays, modeAmps;
@@ -14,7 +15,7 @@
 	strikePos = OceanodeParameter.ar(\strikepos, 0.3, n, 0, 1, "vf");
 	detune = OceanodeParameter.ar(\detune, 4.0, n, 0, 10, "vf");
 	pairBalance = OceanodeParameter.ar(\pairbalance, 0.95, n, 0, 1, "vf");
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
 
 	// Fixed values
 	nModes = 12;
@@ -87,7 +88,7 @@
 	});
 
 	// Output the signal
-	Out.ar(OceanodeOutput.kr(\out), sig);
+	Out.ar(OceanodeOutput.kr(\out), voice.out(sig, 0.5, 0.01));
 
-}, description: "Gamelan percussion instrument model with adjustable parameters", category: "Source/PhysicalModelling");
+}, description: "Gamelan percussion instrument model with adjustable parameters", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
 )

@@ -1,11 +1,12 @@
 (
-~synthCreator.value("OpenHihat808", {|n|
+~synthCreator.value("OpenHihat808", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var decay, amp, env1, env2, gate, sum;
 	
 	// Parameters with appropriate ranges
 	decay = OceanodeParameter.ar(\decay, 0.5, n, 0.1, 2, "vf");
 	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
 	
 	// Envelopes - using multichannel expansion
 	env1 = EnvGen.ar(Env.perc(0.1, decay, curve: -3), gate);
@@ -47,6 +48,6 @@
 		ch_sum = ch_sum * ch_amp * 2;
 	});
 	
-	Out.ar(OceanodeOutput.kr(\out), sum);
-}, description: "808 style open hihat with pulse oscillator bank", category: "Source/Percussion/808");
+	Out.ar(OceanodeOutput.kr(\out), voice.out(sum));
+}, description: "808 style open hihat with pulse oscillator bank", category: "Source/Percussion/808", variables: ["Voice"], variableDimensions: [3]);
 )

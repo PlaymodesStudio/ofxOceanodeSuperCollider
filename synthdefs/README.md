@@ -107,6 +107,72 @@ one, no gate delay. Prove it with a null test: render the previous build and
 the new build 1 with the same notes and require a zero difference. A preset
 migration script is the fallback only where a change cannot be avoided.
 
+`OceanodeVoice` (`Oceanode/oceanodeParameter.sc`) does the conversion with
+four edits to the source: the function takes `|numChannels, variables|` and
+starts with `var voice = OceanodeVoice(numChannels, variables), n = voice.n;`,
+the gate parameter goes through `voice.gate(...)`, the signal handed to
+`Out.ar` through `voice.out(...)`, and the creator gets `variables: ["Voice"],
+variableDimensions: [3]`. In build 1 both hand back what they are given and
+only the `\voicefree` control is added; in builds 2 and 3 the SynthDef is
+built for one channel, its gate arrives a control block late, and `out` pans
+the note, frees the synth once it has stayed 60 dB under its own loudest
+moment for half a second, and ends a stolen voice. An integer gate becomes a
+float (`"vi"` to `"vf"`: the units are metadata, the graph of build 1 does
+not change) and goes through `voice.gate(..., true)`: in Voice Mode the
+SynthDef still gets 0 or 1 and the level the gate rose to is the note's
+velocity, on top of the SynthDef's own `amp` or `levels`. Not for a SynthDef
+that reads the gate's level itself (FMDrum). In fixed slots a gate between 0
+and 1 is not a velocity: Kick808 switches its pitch sweep with it.
+Converted so far (2026-12-10): Kickdrumb, Kick808, Kickdrumc, Tom808, Crash,
+Cymbal, CymbalB, Cymbal808, OpenHihat808, Hat808, Hihat, Snare, Snare808,
+RealisticSnare, Clap, Clap808, Rimshot808, Claves808, Cowbell808, Maracas808,
+FMDrum, FMPerc, FMPercRnd, AbstractDrum, StoneModel, Tabla, SteelDrum,
+GlassPercussion, GongAgeng, Celesta, Kalimba, Handpan, Gamelan, Rhodes,
+KickBestia, FrameDrum. Each
+build 1 was compared, at every
+installed channel count, with the build installed in OceanAudio.
+
+What the comparison found, for whoever does the next ones:
+- An installed build can be older than the shared classes. Compiled with the
+  `oceanodeParameter.sc` of its day (git 748016b before Global Pitch, 53cced7
+  with its first version) the source of Tabla, SteelDrum, GlassPercussion,
+  GongAgeng and FrameDrum gives the installed builds line for line: only the
+  Global Pitch code of a pitch cable differs. The kicks, Rhodes and
+  AbstractDrum are the same case (render difference of zero).
+- Three sources had lost something the installed builds have, and were put
+  right from the builds: Snare (rebuilt whole: its noise attack control, the
+  third stage of the pitch sweep, the noise level; it compiled to a short
+  blip): it now compiles to the installed builds exactly. Clap and Clap808
+  had lost the curve of `amp`; the user chose linear for them too
+  (2026-12-10), so they sound as before at full level and louder below it.
+- Snare808's `hp` is newer than most of its installed builds, which filter at
+  a fixed 1000 Hz: the same sound at the default.
+- Celesta, Kalimba, Handpan and Gamelan lost their level curve in the source
+  at some point (Handpan and Gamelan also renamed `amp` to `levels`); the 1
+  and 2 channel builds followed on 2026-10-28, 3 to 16 channels still had the
+  curve. The user chose linear (2026-12-10): all counts are now built from the
+  source, so 3 to 16 channels are louder below full level than they were
+  (about 12 dB at 0.5). Celesta and Gamelan keep a faint noise under their
+  notes and free their voices at a higher floor.
+- Two SynthDefs had a fault that every build had had, put right in every
+  build on 2026-12-10 at the user's choice (so old presets of these two sound
+  different, as their settings say they should):
+  KickBestia's envelopes got audio-rate decay times and misread them (first
+  hit silent, later hits a blip): they now get `A2K.kr` of them. FrameDrum's
+  exciter envelope, triggered by a one-sample pulse, settles at 0.0004 and
+  that noise kept the resonators ringing for good: the exciter is multiplied
+  by `exciter > 0.001`. Rendering FrameDrum at 16 channels offline needs
+  `-w 16384` (the app's setting), or the synth silently does not start.
+- Cymbal's first hit after the synth is made is far louder in fixed slots than
+  any later one (its resonators have not been given their frequencies yet). A
+  voice does not do that. Its noise drivers never stop, so it frees itself at
+  a higher floor (`voice.out(res, 0.5, 0.01)`).
+
+Not converted, and why:
+- the gate is named `trigger`, `trig` or `trigg`, which the node does not
+  take as a gate yet: KickDrum, JunkPerc, PrayerBell, KarplusPluck, Pluck,
+  Sitar. WarDrums has a variable of its own.
+
 A sync installs build 1 for 1 and 2 channels; the voice builds are compiled
 the first time a node asks for them, as any other missing build. PanX is an
 extension UGen (JoshUGens), shipped with the app. In Voice Mode Gate and Pitch

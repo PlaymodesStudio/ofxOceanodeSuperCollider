@@ -1,10 +1,11 @@
 (
-~synthCreator.value("Kick808", {|n|
+~synthCreator.value("Kick808", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var gate, midinote, decay, amp, att, tri;
 	var freq, fenv, env, trienv, sig, sub, punch, pfenv, rel;
 	
 	// Control parameters with appropriate ranges
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");  // Changed from trigger to gate
+	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);  // Changed from trigger to gate
 	midinote = OceanodeParameterLag.ar(\pitch, 36, n, 0, 127, "vf", 1/30, true);
 	decay = OceanodeParameterLag.kr(\decay, 1.5, n, 0.0001, 10, "vf", 1/30, true);
 	att = OceanodeParameterLag.kr(\attack, 0.1, n, 0.0001, 1, "vf", 1/30, true);
@@ -73,6 +74,6 @@
 	sig = sig * OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true);
 	
 	// Output directly - no need for wrapExtend as multichannel expansion handles this
-	Out.ar(OceanodeOutput.kr(\out), sig);
-}, description: "808 style kick drum with tone control", category: "Source/Percussion/808");
+	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+}, description: "808 style kick drum with tone control", category: "Source/Percussion/808", variables: ["Voice"], variableDimensions: [3]);
 )

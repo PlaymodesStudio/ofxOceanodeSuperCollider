@@ -1,10 +1,11 @@
 (
-~synthCreator.value("FrameDrum", {|n|
+~synthCreator.value("FrameDrum", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var t_gateA, freqA, levelsA, attA, decA, relA, crvA, decCoefA, positionA, thumpAmpA, thumpDecA, exBlendA;
 	var sig;
 
 	// Control parameters
-	t_gateA = OceanodeParameter.kr(\gate, 0, n, 0, 1, "vi");
+	t_gateA = voice.gate(OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf"), true);
 	freqA = OceanodeParameterLag.ar(\pitch, 50, n, 12, 130, "vf", 1/30, true).midicps;
 	levelsA = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true);
 	attA = OceanodeParameterLag.ar(\att, 0.0025, n, 0, 0.1, "vf", 1/30, true);
@@ -112,6 +113,12 @@
 			releaseTime: dec,
 			level: 0.05,
 			curve: crv).ar(gate: trig);
+		// Triggered by a one-sample pulse the envelope settles at 0.0004, not
+		// at nothing, and that much noise kept the resonators ringing: after
+		// its first hit the drum rumbled on for good, about 20 dB under the
+		// hit. Every build did that until 2026-12-10 (the user chose to put
+		// it right in the fixed slots too). The exciter is closed here.
+		exciter = exciter * (exciter > 0.001);
 		exciter = XFade2.ar(
 			inA: exciter,
 			inB: BrownNoise.ar(exciter),
@@ -136,6 +143,6 @@
 	};
 
 
-	Out.ar(OceanodeOutput.kr(\out), sig);
-}, description: "Physical model of a frame drum with detailed modal synthesis", category: "Source/PhysicalModelling");
+	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+}, description: "Physical model of a frame drum with detailed modal synthesis", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
 )

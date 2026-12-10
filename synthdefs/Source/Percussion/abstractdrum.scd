@@ -1,10 +1,11 @@
 (
-~synthCreator.value("AbstractDrum", {|n|
+~synthCreator.value("AbstractDrum", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var t_gate, freq, amp, att, dec, rel, position, ampSlope, decCoef, hiFreqSus;
 	var freqarray, amparray, decarray, exciter, snd, env, levels;
 	
 	// Named controls with appropriate parameter types
-	t_gate = OceanodeParameter.kr(\gate, 0, n, 0, 1, "vi");
+	t_gate = voice.gate(OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf"), true);
 	freq = OceanodeParameterLag.ar(\pitch, 60, n, 24, 96, "vf", 1/30, true).midicps;
 	amp = OceanodeParameterLag.kr(\amp, 1, n, 0, 2, "vf", 1/30, true);
 	att = OceanodeParameterLag.kr(\att, 0.001, n, 0, 0.1, "vf", 1/30, true);
@@ -89,6 +90,6 @@
 		ch_snd = ch_snd * ch_levels;
 	});
 	
-	Out.ar(OceanodeOutput.kr(\out), snd);
-}, description: "Physical modeling percussion with modal synthesis", category: "Source/Percussion");
+	Out.ar(OceanodeOutput.kr(\out), voice.out(snd));
+}, description: "Physical modeling percussion with modal synthesis", category: "Source/Percussion", variables: ["Voice"], variableDimensions: [3]);
 )

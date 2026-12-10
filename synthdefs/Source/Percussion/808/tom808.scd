@@ -1,10 +1,11 @@
 (
-~synthCreator.value("Tom808", {|n|
+~synthCreator.value("Tom808", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var sig, baseFreq, gate, amp, tone, decayTime;
 	var freqRange, envTimeRange, ampRange;
 	
 	// Parameters with appropriate ranges
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
 	baseFreq = OceanodeParameterLag.ar(\freq, 120, n, 40, 200, "vf", 1/30, true);
 	tone = OceanodeParameter.ar(\tone, 0.5, n, 0, 1, "vf");
 	decayTime = OceanodeParameter.ar(\decay, 0.5, n, 0.1, 2, "vf");
@@ -57,6 +58,6 @@
 		ch_sig = ch_sig * ch_env * ch_amp * ch_ampRange;
 	});
 	
-	Out.ar(OceanodeOutput.kr(\out), sig);
-}, description: "808 style tom with continuous tone control from low to high", category: "Source/Percussion/808");
+	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+}, description: "808 style tom with continuous tone control from low to high", category: "Source/Percussion/808", variables: ["Voice"], variableDimensions: [3]);
 )
