@@ -1,4 +1,5 @@
-~synthCreator.value("Wavelet", {|n|
+~synthCreator.value("Wavelet", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
     var sig, shape, duration, trigger;
     var phase, wavelet, running;
     var minVal, maxVal, triggerPulse;
@@ -29,7 +30,7 @@
     };
 
     // Parameters
-    trigger = OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi");
+    trigger = voice.gate(OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi"));
     duration = OceanodeParameterLag.ar(\duration, 50, n, 1, 200, "vf", 1/30, true);  // Duration in ms
     shape = OceanodeParameterLag.ar(\shape, 0.5, n, 0, 1, "vf", 1/30, true);         // 0: triangle, 0.5: mixed, 1: sine
     skew = OceanodeParameterLag.ar(\skew, 0.5, n, 0, 1, "vf", 1/30, true).clip(0.001, 0.999);           // Asymmetry control
@@ -75,6 +76,9 @@
 
     // Gate the wavelet so it only outputs during the ramp
     wavelet = wavelet * running;
+    // The sweep runs from the moment the synth is made, trigger or not (a new
+    // node plays one wavelet by itself). A voice waits for its trigger.
+    if(voice.voices) { wavelet = wavelet * (PulseCount.ar(triggerPulse) > 0) };
 
     // Apply level control with natural curve
     sig = wavelet * level;
@@ -83,5 +87,5 @@
     sig = sig.linlin(0, 1, minVal, maxVal);
 
     // Output
-    Out.ar(OceanodeOutput.kr(\out), sig);
-}, description: "Enhanced wavelet generator with morphable shape (triangle/sine/square), skew for asymmetry, power shaping, inversion, quantization, and amplitude range control", category: "Source/Pulsar");
+    Out.ar(OceanodeOutput.kr(\out), voice.out(sig, 0.5, 0.001, minVal));
+}, description: "Enhanced wavelet generator with morphable shape (triangle/sine/square), skew for asymmetry, power shaping, inversion, quantization, and amplitude range control", category: "Source/Pulsar", variables: ["Voice"], variableDimensions: [3]);

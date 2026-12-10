@@ -282,9 +282,9 @@ OceanodeVoice {
 		^if(sig.isArray) { [shaped] } { shaped }
 	}
 
-	out {arg sig, hold = 0.5, floor = 0.001;
+	out {arg sig, hold = 0.5, floor = 0.001, rest = 0;
 		var free = \voicefree.kr(0, spec: ControlSpec(0, 1, default: 0, units: "voice"));
-		var mono, stolen, over, peak;
+		var mono, stolen, over, peak, moving;
 		if(voices.not) { ^sig };
 		mono = sig.asArray.sum;
 		stolen = if(raw.notNil) { EnvGen.ar(Env([1, 1, 0], [0, 0.02]), raw < 0) } { DC.ar(1) };
@@ -292,8 +292,10 @@ OceanodeVoice {
 		if(level.notNil) { mono = mono * level };
 		// against the note's own loudest moment: a quiet SynthDef keeps its tail.
 		// The impulse starts the silence count of a note that never sounds
-		peak = RunningMax.ar(mono.abs).max(0.000000001);
-		over = (A2K.kr(stolen) <= 0) + DetectSilence.ar((mono / peak) + Impulse.ar(0), floor, hold);
+		// (`rest`: what the SynthDef puts out when it is not sounding, if not 0)
+		moving = mono - rest.asArray.sum;
+		peak = RunningMax.ar(moving.abs).max(0.000000001);
+		over = (A2K.kr(stolen) <= 0) + DetectSilence.ar((moving / peak) + Impulse.ar(0), floor, hold);
 		FreeSelf.kr(over > 0);
 		// pan 0 is the first speaker for both: PanAz's own 0 is between two
 		^if(numChannels > 1) {

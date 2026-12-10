@@ -110,7 +110,10 @@ public:
                 auto p = getParameter<std::vector<float>>(paramName);
                 c->read = [p](){ return p.get(); };
                 listeners.push(p.newListener([changed](std::vector<float>&){ changed(); }));
-            }else if(units == "vi" || units.substr(0, 2) == "d:"){
+            }else if(units == "vi" || units.substr(0, 2) == "d:" || units == "buffer"){
+                // a buffer number is a value like any other: each voice takes its lane's
+                // (scSynthdef gives the parameter -1, no buffer, until one is set)
+                if(units == "buffer") c->fallback = -1.0f;
                 auto p = getParameter<std::vector<int>>(paramName);
                 c->read = [p](){ return std::vector<float>(p->begin(), p->end()); };
                 listeners.push(p.newListener([changed](std::vector<int>&){ changed(); }));
@@ -127,7 +130,7 @@ public:
                 c->read = [p](){ return std::vector<float>(1, p.get() ? 1.0f : 0.0f); };
                 listeners.push(p.newListener([changed](bool&){ changed(); }));
             }else{
-                continue;   // buffers and bangs: nothing a voice takes yet
+                continue;   // bangs: nothing a voice takes
             }
             c->index = (int)controls.size();
             c->known = c->read();

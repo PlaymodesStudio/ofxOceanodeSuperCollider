@@ -129,7 +129,8 @@ RealisticSnare, Clap, Clap808, Rimshot808, Claves808, Cowbell808, Maracas808,
 FMDrum, FMPerc, FMPercRnd, AbstractDrum, StoneModel, Tabla, SteelDrum,
 GlassPercussion, GongAgeng, Celesta, Kalimba, Handpan, Gamelan, Rhodes,
 KickBestia, FrameDrum, KickDrum, JunkPerc, PrayerBell, KarplusPluck, Pluck,
-Sitar, WarDrums, MarimbaPro, Twanger, OneShotSampler. Each
+Sitar, WarDrums, MarimbaPro, Twanger, OneShotSampler, Click, BubbleA,
+BubbleB, FMGrain, Wavelet. Each
 build 1 was compared, at every
 installed channel count, with the build installed in OceanAudio.
 
@@ -199,6 +200,18 @@ MarimbaPro, Twanger and OneShotSampler (2026-12-10):
 - OneShotSampler's `bufnum` is an ordinary integer parameter, so each voice
   takes its lane's buffer with no change to the node: overlapping one-shots,
   each from its own sample and at its own place.
+
+Click, BubbleA, BubbleB, FMGrain and Wavelet (2026-12-10): all five compile
+to their installed builds line for line.
+- FMGrain's envelope buffer is a `"buffer"` parameter: the node now hands a
+  voice its lane's buffer number, as any other value.
+- Wavelet puts out Min, not 0, when it is not sounding: `voice.out(sig, 0.5,
+  0.001, minVal)` measures the note against that. Its sweep runs from the
+  moment the synth is made (a new node plays one wavelet by itself); a voice
+  waits for its trigger.
+- BubbleB charges its tube with noise until its first trigger, so the first
+  hit of a fixed slot is far louder than its later ones. A voice has had one
+  control block of that: somewhere in between, and it varies.
 
 A sync installs build 1 for 1 and 2 channels; the voice builds are compiled
 the first time a node asks for them, as any other missing build. PanX is an
