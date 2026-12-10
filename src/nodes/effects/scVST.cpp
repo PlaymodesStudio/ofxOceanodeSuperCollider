@@ -181,6 +181,8 @@ Oceanode presets store the selected plugin path, published controls and complete
 MIDI AND GATES
 Pitch defines the voice count and contains MIDI note numbers. Gate produces note-on and note-off edges. A one-value Gate is applied to every Pitch voice; a Gate vector addresses voices individually. Velocity can likewise be one shared value or one value per voice.
 
+Use Gate (on by default) makes Gate the source of notes. With it off, Gate is ignored and Velocity is the gate: a voice whose Velocity rises above 0 gets a note-on with that velocity, and gets its note-off when Velocity returns to 0. A change between two non-zero velocities does not retrigger the note. The Keyboard Piano keeps using Gate while keys are held. A timeline piano roll ends its notes through Gate, so keep Use Gate on for it.
+
 Instance routes each voice to an actual VST instance and is zero-based: 0 is the first instance, 1 the second, and so on. Use -1 to broadcast that voice to every instance. In mono mode instance indices correspond to channels; in stereo mode they correspond to channel pairs; in Single Instance mode only instance 0 exists.
 
 Note-off is sent back to the same instance that received note-on, even if Instance changes while the gate is held. MIDI Chan selects the MIDI channel. PitchBend, ModWheel and dynamically added MIDI CC controls are broadcast to all instances.
@@ -311,16 +313,22 @@ void scVST::setup(){
 	
 	searchForVSTPlugins();
 	
+	// The long alphabetical dropdown stays a parameter (a cable into it still
+	// chooses a plugin) but is not drawn: the picker button below replaces it.
+	const ofxOceanodeParameterFlags selectorFlags = ofxOceanodeParameterFlags_DisableSavePreset | ofxOceanodeParameterFlags_NoGuiWidget;
 	if (!availablePlugins.empty()) {
-		addParameterDropdown(pluginSelector, "Plugin", 0, availablePlugins,
-							 ofxOceanodeParameterFlags_DisableSavePreset);
+		addParameterDropdown(pluginSelector, "Plugin", 0, availablePlugins, selectorFlags);
 		currentPluginPath = pluginPaths[0]; // Set default to first plugin
 	} else {
 		availablePlugins.push_back("No VST plugins found");
 		pluginPaths.push_back("");
-		addParameterDropdown(pluginSelector, "Plugin", 0, availablePlugins,
-							 ofxOceanodeParameterFlags_DisableSavePreset);
+		addParameterDropdown(pluginSelector, "Plugin", 0, availablePlugins, selectorFlags);
 	}
+	pluginPicker.setPlugins(pluginPaths);
+	addCustomRegion(
+					ofParameter<std::function<void()>>().set("Plugin Picker", [this](){ drawPluginButton(); }),
+					ofParameter<std::function<void()>>().set("Plugin Picker", [this](){ drawPluginButton(); })
+					);
 	
 	
 	// VST control parameters
@@ -349,6 +357,9 @@ void scVST::setup(){
 	addParameter(pitch.set("Pitch", {60}, {0}, {127}));
 	addParameter(velocity.set("Velocity", {0.5}, {0}, {1}));
 	addParameter(gate.set("Gate", {0}, {0}, {1}));
+	// On: Gate opens and closes notes. Off: Velocity does, any value above 0
+	// being a note-on with that velocity.
+	addParameter(useGate.set("Use Gate", true));
 	addParameter(pitchBend.set("PitchBend", 0.5, 0, 1));
 	addParameter(modWheel.set("ModWheel", 0, 0, 1));
 	
@@ -617,6 +628,7 @@ void scVST::setup(){
 		// Normal operation - load the plugin immediately
 		if (selection >= 0 && selection < pluginPaths.size()) {
 			currentPluginPath = pluginPaths[selection];
+			currentPluginKey.clear();   // the dropdown names files only
 			ofLogNotice("scVST") << "🔄 Loading selected plugin: " << currentPluginPath;
 			loadSelectedPlugin();
 		}
@@ -625,6 +637,16 @@ void scVST::setup(){
 	// MIDI gate listener
 	listeners.push(gate.newListener([this](vector<int> &gates){
 		processGates(gates);
+	}));
+
+	// With Use Gate off, Velocity is the gate: its changes make the notes.
+	listeners.push(velocity.newListener([this](vector<float> &){
+		if(velocityIsGate()) { auto g = gate.get(); processGates(g); }
+	}));
+	// Switching re-reads the notes from the other source, so none hangs.
+	listeners.push(useGate.newListener([this](bool &){
+		auto g = gate.get();
+		processGates(g);
 	}));
 	
 	listeners.push(pitchBend.newListener([this](float &val){
@@ -1342,7 +1364,7 @@ void scVST::loadSelectedPlugin() {
 				openMsg.addIntArg(synth->nodeID);
 				openMsg.addIntArg(2);
 				openMsg.addStringArg("/open");
-				openMsg.addStringArg(currentPluginPath);
+				openMsg.addStringArg(pluginOpenTarget());
 				openMsg.addIntArg(1); // Request GUI editor
 				openMsg.addIntArg(enableMultithreading.get() ? 1 : 0);
 				openMsg.addIntArg(0); // Normal mode
@@ -1811,6 +1833,30 @@ void scVST::handleVSTOpen(ofxOscMessage& msg) {
 			}
 		} else {
 			ofLogError("scVST") << "VST Plugin failed to open on node " << nodeID;
+			// Opened by key (a file holding several plugins) and the server did
+			// not know the key: once more by the file itself, as before keys.
+			// Every instance failed alike; the first reply reopens them all.
+			if(!currentPluginKey.empty()) {
+				ofLogWarning("scVST") << "Plugin key '" << currentPluginKey << "' was not accepted; opening the file instead: " << currentPluginPath;
+				currentPluginKey.clear();
+				readyInstances.clear();
+				for(auto& serverInstances : synthInstances) {
+					for(auto synth : serverInstances.second) {
+						if(synth == nullptr) continue;
+						ofxOscMessage openMsg;
+						openMsg.setAddress("/u_cmd");
+						openMsg.addIntArg(synth->nodeID);
+						openMsg.addIntArg(2);
+						openMsg.addStringArg("/open");
+						openMsg.addStringArg(currentPluginPath);
+						openMsg.addIntArg(1);
+						openMsg.addIntArg(enableMultithreading.get() ? 1 : 0);
+						openMsg.addIntArg(0);
+						invalidateSentValues();
+						serverInstances.first->sendMsg(openMsg);
+					}
+				}
+			}
 		}
 	}
 }
@@ -2306,7 +2352,7 @@ void scVST::removeParameterFromGUI(int paramIndex) {
 			// List of fixed parameter names to exclude
 			vector<string> fixedParams = {
 				"In", "Out", "N Chan", "Mix", "Plugin", "Editor", "Add Last", "Propagate",
-				"Program", "Instance", "MIDI Chan", "Pitch", "Velocity", "Gate", "PitchBend",
+				"Program", "Instance", "MIDI Chan", "Pitch", "Velocity", "Gate", "Use Gate", "PitchBend",
 				"ModWheel", "Play", "Position", "Reset", "BPM", "Note Out", "CC Out"
 			};
 			
@@ -3241,6 +3287,8 @@ void scVST::processGates(vector<int> &gates){
 
 	// OPTIMIZATION: Pre-compute scalar/broadcast values
 	const bool gatesBroadcast = (gatesSize == 1);
+	// Use Gate off: a voice sounds while its Velocity is above 0.
+	const bool fromVelocity = velocityIsGate();
 	const bool velocityBroadcast = (velocitySize == 1);
 	const bool instanceBroadcast = (instanceSize == 1);
 	const float scalarVelocity = velocitySize > 0 ? ofClamp(currentVelocity[0], 0.0f, 1.0f) : 0.5f;
@@ -3252,7 +3300,10 @@ void scVST::processGates(vector<int> &gates){
 
 		// OPTIMIZATION: Determine the effective gate value for this voice
 		int currentGate = 0;
-		if (gatesBroadcast) {
+		if (fromVelocity) {
+			if (velocityBroadcast) currentGate = currentVelocity[0] > 0.0f;
+			else if (i < velocitySize) currentGate = currentVelocity[i] > 0.0f;
+		} else if (gatesBroadcast) {
 			currentGate = gates[0];
 		} else if (i < gatesSize) {
 			currentGate = gates[i];
@@ -3279,6 +3330,8 @@ void scVST::processGates(vector<int> &gates){
 								 scalarInstance);
 
 			int midiVelocity = static_cast<int>(vel * 127.0f);
+			// A tiny velocity must still sound: MIDI velocity 0 is a note-off.
+			if (fromVelocity) midiVelocity = std::max(1, midiVelocity);
 
 			sendMidiNoteOn(channelNum, noteNumber, midiVelocity, targetInstance);
 			activeNotes[i] = noteNumber;
@@ -3356,6 +3409,8 @@ void scVST::presetSave(ofJson &json) {
 	
 	// Save metadata
 	nodeJson["currentPluginPath"] = currentPluginPath;
+	// Only where the file holds several plugins; older patches have none
+	if(!currentPluginKey.empty()) nodeJson["currentPluginKey"] = currentPluginKey;
 	nodeJson["enableMultithreading"] = enableMultithreading.get();
 	nodeJson["monoInstancing"] = monoInstancing.get();
 	nodeJson["transportPlay"] = transportPlay.get();
@@ -3659,6 +3714,8 @@ void scVST::loadBeforeConnections(ofJson &json) {
 		
 		// CRITICAL: Set currentPluginPath FIRST - this is the authoritative source from the preset
 		currentPluginPath = savedPluginPath;
+		currentPluginKey = nodeJson.contains("currentPluginKey") && nodeJson["currentPluginKey"].is_string()
+			? nodeJson["currentPluginKey"].get<std::string>() : std::string();
 		
 		// Now find the correct index for GUI display
 		int foundIndex = -1;
@@ -5136,7 +5193,7 @@ void scVST::createSynth(ofxSCServer* server){
 				openMsg.addIntArg(nodeID);
 				openMsg.addIntArg(2); // Keep synthIndex as 2 per Oceanode requirements
 				openMsg.addStringArg("/open");
-				openMsg.addStringArg(currentPluginPath);
+				openMsg.addStringArg(pluginOpenTarget());
 				openMsg.addIntArg(capturing ? 0 : 1); // Request GUI editor
 				// Offline there is no realtime deadline to meet, and VSTPlugin's
 				// worker thread only adds a second clock to a render whose whole
@@ -5458,6 +5515,77 @@ void scVST::handleDynamicParameterChange(int paramIndex, const vector<float>& va
 
 	queueVSTParameterSet(paramIndex, values);
 
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// Plugin picker
+// ════════════════════════════════════════════════════════════════════════════
+
+// On the node, where the dropdown was: the plugin in use; a click opens the picker
+void scVST::drawPluginButton() {
+	const float zoom = ofxOceanodeShared::getZoomLevel();
+	const std::string name = pluginPicker.label(currentPluginPath, currentPluginKey);
+	if(ImGui::Button((name + "###pluginPicker").c_str(), ImVec2(240 * zoom, 0))) pluginPicker.toggle();
+	if(ImGui::IsItemHovered()) ImGui::SetTooltip("Choose the plugin: search, favourites, by maker or tag");
+}
+
+void scVST::draw(ofEventArgs&) {
+	if(!pluginPicker.isOpen()) return;
+	scVSTPluginPicker::Host host;
+	host.load = [this](const std::string& path, const std::string& key){ pickPlugin(path, key); };
+	if(!synthInstances.empty()) {
+		host.scan = [this](){ scanForNewPlugins(); };
+		host.stopScan = [this](){ stopPluginScan(); };
+	}
+	const std::string title = "VST Plugins###vstPicker" + ofToString(getNumIdentifier());
+	pluginPicker.draw(title.c_str(), currentPluginPath, currentPluginKey, host);
+}
+
+// A plugin chosen in the picker. The hidden dropdown follows without firing
+// its listener, which knows files only and would drop the key.
+void scVST::pickPlugin(const std::string& path, const std::string& key) {
+	if(isPresetLoading) return;
+	int index = -1;
+	for(int i = 0; i < (int)pluginPaths.size(); i++) {
+		if(pluginPaths[i] == path) { index = i; break; }
+	}
+	if(index < 0) {
+		ofLogWarning("scVST") << "Picked plugin is not in the list: " << path;
+		return;
+	}
+	pluginSelector.setWithoutEventNotifications(index);
+	currentPluginPath = path;
+	currentPluginKey = key;
+	ofLogNotice("scVST") << "Loading picked plugin: " << pluginOpenTarget();
+	loadSelectedPlugin();
+}
+
+// Has the server probe the plugins its cache does not describe yet, and write
+// the cache; the picker re-reads that file when it changes. One at a time
+// (no 0x4): probing in parallel can make the audio drop out.
+// VSTPlugin black-lists a plugin whose probe fails or outlasts the timeout,
+// and then refuses it until its cache file is removed: hence a long timeout
+// (a sample library or a licence check can be slow), and the picker asks first.
+void scVST::scanForNewPlugins() {
+	if(synthInstances.empty()) return;
+	ofxOscMessage m;
+	m.setAddress("/cmd");
+	m.addStringArg("/vst_search");
+	m.addIntArg(0x2);       // write the results to the cache file
+	m.addIntArg(-1);        // no result buffer or file
+	m.addFloatArg(90.0f);   // seconds before a plugin counts as stuck
+	m.addIntArg(0);         // the standard VST folders
+	m.addIntArg(0);         // nothing excluded
+	synthInstances.begin()->first->sendMsg(m);
+	ofLogNotice("scVST") << "Asked the server to scan for VST plugins it has not probed yet";
+}
+
+void scVST::stopPluginScan() {
+	if(synthInstances.empty()) return;
+	ofxOscMessage m;
+	m.setAddress("/cmd");
+	m.addStringArg("/vst_search_stop");
+	synthInstances.begin()->first->sendMsg(m);
 }
 
 void scVST::drawSeparator() {

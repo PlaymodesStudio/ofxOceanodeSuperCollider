@@ -12,6 +12,7 @@
 #include "ofxOceanodeNodeModel.h"
 #include "../../scNode.h"
 #include "../boxSynths/shared/scGlobalPitch.h"
+#include "scVSTPluginPicker.h"
 #include "ofxOsc.h"
 #include <array>
 #include <mutex>
@@ -139,7 +140,8 @@ public:
         out = {};
         out.gate = &static_cast<ofxOceanodeAbstractParameter&>(parameters.get("Gate"));
         out.pitch = &static_cast<ofxOceanodeAbstractParameter&>(parameters.get("Pitch"));
-        // SCVST uses binary integer gates and a separate normalized velocity.
+        // SCVST uses binary integer gates and a separate normalized velocity
+        // (with Use Gate on; the piano roll needs it on).
         out.velocity = &static_cast<ofxOceanodeAbstractParameter&>(parameters.get("Velocity"));
         // No voice limit of its own: Pitch's size is the voice count, whatever
         // N Chan is, so a piano roll gets a voice per overlapping note. (Its
@@ -218,6 +220,15 @@ private:
 	
 	void searchForVSTPlugins();
 	void loadSelectedPlugin();
+	// The plugin picker: its window, the button on the node, what a pick does
+	void draw(ofEventArgs&) override;
+	void drawPluginButton();
+	void pickPlugin(const std::string& path, const std::string& key);
+	void scanForNewPlugins();
+	void stopPluginScan();
+	// What /open is sent: the file, or the plugin's key where a file holds
+	// several (an instrument and its FX build in one .vst3)
+	const std::string& pluginOpenTarget() const { return currentPluginKey.empty() ? currentPluginPath : currentPluginKey; }
 	void addParameterToGUI(int paramIndex);
 	void removeParameterFromGUI(int paramIndex);
 	void updateParameterValue(int paramIndex, float value);
@@ -400,7 +411,7 @@ private:
 	bool shouldUseCachedFXP() const;
 	void resetVSTModificationTracking();
 		
-	std::string getPluginCacheKey() const { return currentPluginPath; }
+	std::string getPluginCacheKey() const { return currentPluginKey.empty() ? currentPluginPath : currentPluginPath + "|" + currentPluginKey; }
 
 	// Global cache preserves the last state for each node key across instance rebuilds.
 	static std::map<std::string, std::vector<uint8_t>> globalFXPCache;
@@ -469,6 +480,10 @@ private:
 	
 	// MIDI parameters (integrated from scVSTI)
 	ofParameter<vector<int>> gate;
+	ofParameter<bool> useGate;
+	// Notes come from Velocity (> 0 = on) instead of Gate. The keyboard piano
+	// writes Gate, so it keeps Gate in charge while keys are held.
+	bool velocityIsGate() const { return !useGate.get() && !keyboardPlaying; }
 	ofParameter<vector<float>> pitch;
 	ofParameter<vector<float>> velocity;
 	ofParameter<float> pitchBend;
@@ -488,6 +503,8 @@ private:
 	vector<string> availablePlugins;
 	vector<string> pluginPaths;
 	string currentPluginPath;
+	string currentPluginKey;   // empty unless the file holds several plugins
+	scVSTPluginPicker pluginPicker;
 	
 	// Parameter management
 	std::map<int, VSTParameterInfo> parameterInfoMap;
