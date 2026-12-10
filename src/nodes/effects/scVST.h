@@ -141,7 +141,10 @@ public:
         out.pitch = &static_cast<ofxOceanodeAbstractParameter&>(parameters.get("Pitch"));
         // SCVST uses binary integer gates and a separate normalized velocity.
         out.velocity = &static_cast<ofxOceanodeAbstractParameter&>(parameters.get("Velocity"));
-        out.voices = std::max(1, static_cast<int>(pitch.get().size()));
+        // No voice limit of its own: Pitch's size is the voice count, whatever
+        // N Chan is, so a piano roll gets a voice per overlapping note. (Its
+        // current size is no limit: the timeline writes it.)
+        out.voices = 0;
         return true;
     }
 #endif
