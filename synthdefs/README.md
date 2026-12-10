@@ -128,7 +128,8 @@ Cymbal, CymbalB, Cymbal808, OpenHihat808, Hat808, Hihat, Snare, Snare808,
 RealisticSnare, Clap, Clap808, Rimshot808, Claves808, Cowbell808, Maracas808,
 FMDrum, FMPerc, FMPercRnd, AbstractDrum, StoneModel, Tabla, SteelDrum,
 GlassPercussion, GongAgeng, Celesta, Kalimba, Handpan, Gamelan, Rhodes,
-KickBestia, FrameDrum. Each
+KickBestia, FrameDrum, KickDrum, JunkPerc, PrayerBell, KarplusPluck, Pluck,
+Sitar, WarDrums, MarimbaPro, Twanger, OneShotSampler. Each
 build 1 was compared, at every
 installed channel count, with the build installed in OceanAudio.
 
@@ -187,6 +188,17 @@ The trigger-named ones and WarDrums (2026-12-10):
   its voice.
 - KarplusPluck's 3 to 16 channel builds still had the dropped level curve:
   linear now, as the others.
+
+MarimbaPro, Twanger and OneShotSampler (2026-12-10):
+- MarimbaPro and Twanger read the gate's level in their own UGen, so their
+  gate goes through `voice.gate(...)` without `true`. A voice is one note:
+  MarimbaPro's second pipe, which lets a fixed slot's last note ring on, is
+  simply not used. Twanger's output is mono whatever N Chan is in fixed
+  slots (N Chan is its number of notes); as voices N Chan is the number of
+  speakers the notes are placed on, so 1 keeps it mono for TwangerFX.
+- OneShotSampler's `bufnum` is an ordinary integer parameter, so each voice
+  takes its lane's buffer with no change to the node: overlapping one-shots,
+  each from its own sample and at its own place.
 
 A sync installs build 1 for 1 and 2 channels; the voice builds are compiled
 the first time a node asks for them, as any other missing build. PanX is an

@@ -1,11 +1,12 @@
 (
-~synthCreator.value("OneShotSampler", {|n|
+~synthCreator.value("OneShotSampler", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
     var t, k_trig, trigEdge, signal, spd, buf, start, gain, latchSpd;
     var env, attack, decay, sustain, release, curve;
     var latchedBuf, latchedStart, latchedSpd, finalSpd;
 
     // Controls
-    t = OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi");
+    t = voice.gate(OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi"));
     trigEdge = Trig.kr(A2K.kr(t), 0.001);  // Edge detector for latching
 
     gain = OceanodeParameterLag.ar(\levels, 0, n, 0, 1, "vf", 1/30, true);
@@ -63,7 +64,7 @@
     });
 
     // Output
-    Out.ar(OceanodeOutput.kr(\out), signal);
+    Out.ar(OceanodeOutput.kr(\out), voice.out(signal));
 
-}, description: "One-shot sampler with ADSR envelope and latching", category: "Source/Sampler");
+}, description: "One-shot sampler with ADSR envelope and latching", category: "Source/Sampler", variables: ["Voice"], variableDimensions: [3]);
 )
