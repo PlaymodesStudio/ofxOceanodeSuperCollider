@@ -55,6 +55,49 @@ A note control's audio cable gets Global Pitch inside the synth
 changes every synth built with it, but the sync only rebuilds sources that
 changed. After editing it, sync each app with "Compile everything again".
 
+## Voice SynthDefs
+
+A `~synthCreator` SynthDef with a variable called `Voice` (dimension 2) and a
+control of `"voice"` units gets a **Voice Mode** switch in its node's
+inspector (`src/nodes/synthdefs/scSynthdefVoices.h`). The variable is not
+shown as a parameter: the switch is it.
+
+- **Off** (a new node, and every preset saved before): build `<Name><n>_1`,
+  one synth with N Chan fixed slots, as any other SynthDef.
+- **On**: build `<Name><n>_2`. The node starts one synth for every lane of its
+  Gate vector that rises, and each synth frees itself when its note is over:
+  a new note never cuts the one before it, and the Gate / Pitch vectors can be
+  any size. The node gains **Pan** (0..1 across the N Chan speakers) and
+  **Width** (speakers the note spreads over), read per lane when the note
+  starts and kept for that note, and in the inspector **Panner PanX** (off:
+  PanAz, a ring where 1 is the first speaker again; on: PanX, a line where 1
+  is the last speaker) and **Voices** (the most notes at once). Speaker k of
+  n is Pan (k-1)/n with PanAz and (k-1)/(n-1) with PanX.
+
+`Source/PhysicalModelling/oteypiano.scd` and `mdapiano.scd` are the examples.
+Build 2 of the SynthDef must:
+
+- declare `\voicefree.kr(0, spec: ControlSpec(0, 1, default: 0, units: "voice"))`
+  (in both builds: the metadata is made from build 1);
+- play one note and free itself (`FreeSelf`) when it is over. Not `Done.kr`
+  of an envelope that has not started: that counts as done;
+- read `\gate` as a level, the note's velocity: 0 releases the note, a value
+  below 0 ends it in a few milliseconds (a stolen voice);
+- pan its note over the n channels from `\voicepan.kr(0)`,
+  `\voicewidth.kr(2)` and `\voicepanner.kr(0)` (0 PanAz, 1 PanX). These
+  have no spec, so they are not parameters of the SynthDef;
+- take values that arrive at the same instant as its creation as the note's.
+  A UGen that reads its pitch once, when the gate rises, gets the gate one
+  control block late (`DelayN.kr(gate, 0.1, ControlDur.ir)`).
+
+A sync installs build 1 for 1 and 2 channels; the voice builds are compiled
+the first time a node asks for them, as any other missing build. PanX is an
+extension UGen (JoshUGens), shipped with the app. In Voice Mode Gate and Pitch
+take Oceanode values and timeline notes, not audio cables. The rules of which
+note starts, stops and is stolen are `scVoiceEngine.h`, tested by
+`tools/synthdef_voices_test/engine_test.cpp`; `voice_contract_test.py` beside
+it renders the two pianos with the messages the node sends.
+
 A file whose first line is `// @oceanode-no-autocompile` must not be rebuilt
 for new channel counts (no source carries it now: `oteypiano.scd` did until
 2026-12-10, when it was rewritten to match its shipped binaries).

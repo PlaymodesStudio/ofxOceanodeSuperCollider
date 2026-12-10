@@ -142,6 +142,10 @@ void scSynthdef::setup(){
     
     
     for(auto variable : synthDescription.variables){
+        if(!hasVariableParameter(variable.first)){
+            lastVariableValues[variable.first] = variableValue(variable.first);
+            continue;
+        }
         ofParameter<int> var;
         addParameter(var.set(variable.first, 1, 1, variable.second));
         lastVariableValues[variable.first] = var;
@@ -536,10 +540,11 @@ void scSynthdef::setup(){
         // value is not also sent untimed.
         if(parameterReference != nullptr && setScheduledValueToSynths){
             scScheduling::registerParameterTarget(parameterReference.get(), this,
-                [this, setScheduledValueToSynths](uint64_t dueSteadyTimeUs, const std::string& value) -> bool {
-                    if(synths.empty()) return false;
+                [this, toSendName, setScheduledValueToSynths](uint64_t dueSteadyTimeUs, const std::string& value) -> bool {
                     ofxSCServer::ScopedTimetag timetag(
                         ofxSCServer::timetagForSteadyTimeUs(dueSteadyTimeUs));
+                    if(sendScheduledValue(toSendName, value)) return true;
+                    if(synths.empty()) return false;
                     setScheduledValueToSynths(value);
                     return true;
                 });
@@ -616,6 +621,10 @@ void scSynthdef::loadBeforeConnections(ofJson& json){
     };
     restore(numChannels);
     for(const auto& variable : synthDescription.variables){
+        if(!hasVariableParameter(variable.first)){
+            lastVariableValues[variable.first] = variableValue(variable.first);
+            continue;
+        }
         auto& parameter = getParameter<int>(variable.first);
         restore(parameter);
         lastVariableValues[variable.first] = parameter;
@@ -803,7 +812,7 @@ void scSynthdef::revertToBuiltSynthdef(){
     }
     for(auto &[name, value] : builtVariables){
         lastVariableValues[name] = value;
-        getParameter<int>(name).setWithoutEventNotifications(value);
+        setVariableValueSilently(name, value);
     }
     // Replaces the paused synths too: they took parameters sized for the
     // count that was asked for.
@@ -1129,7 +1138,7 @@ synthdefDesc scSynthdef::readAndCreateSynthdef(string file){
 string scSynthdef::getSynthdefFilename(){
     string filename = synthdefName + ofToString(numChannels);
     for(auto variable : synthDescription.variables){
-        filename += "_" + ofToString(getParameter<int>(variable.first));
+        filename += "_" + ofToString(variableValue(variable.first));
     }
     return filename;
 }

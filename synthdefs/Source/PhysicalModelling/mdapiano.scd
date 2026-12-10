@@ -1,43 +1,67 @@
 (
-~synthCreator.value("MDAPiano", {|n|
-	var freq, gate, vel, decay, release, random;
+// MDA Piano (MdaPiano, sc3-plugins).
+//
+// Two builds, chosen by the node's Voice Mode switch (the "Voice" variable):
+//   1  fixed slots: one synth, N Chan notes; a gate plays its own channel and
+//      cuts that channel's last note (how an app built before voices runs it)
+//   2  voices: the node (scSynthdefVoices) starts one synth for every gate
+//      that rises, on whatever lane of the Gate vector, and the synth frees
+//      itself when its note is over. A new note never cuts the one before
+//      it, and the Gate / Pitch vectors can be any size. The note is placed
+//      among the N Chan outputs:
+//        \voicepan     0..1 across the speakers, taken when the note starts
+//        \voicewidth   how many speakers it spreads over (2: the usual pair)
+//        \voicepanner  0 PanAz (a ring: 1 is the first speaker again),
+//                      1 PanX (a line: 1 is the last speaker)
+//   \gate       a level: the note's velocity. 0 releases the note; below 0
+//               ends it at once (a stolen voice)
+//   \voicefree  its "voice" units are what gives the node its Voice Mode
+//
+// MdaPiano reads pitch, velocity and the touch settings once, when its gate
+// rises. The gate reaches it one control block late, so that values sent at
+// the same instant as the gate, in any order, are the note's. The pitch is
+// not smoothed: a smoothed pitch would still be near the previous note.
+~synthCreator.value("MDAPiano", {|numChannels, variables|
+	var voices = variables[0] == 2;
+	var n = if(voices) { 1 } { numChannels };   // a voice is one note
+	var pitch, gate, decay, release, random;
 	var sustain, hard, velhard, muffle, velmuff;
-	var velcurve, tune, levels, signals;
+	var velcurve, tune, levels, signals, done;
+	var voicefree = \voicefree.kr(0, spec: ControlSpec(0, 1, default: 0, units: "voice"));
+	var pan = \voicepan.kr(0), width = \voicewidth.kr(2), panner = \voicepanner.kr(0);
 
-	// Main parameters. MdaPiano reads the pitch once, when the gate rises: a
-	// smoothed pitch set together with the gate was still near the previous
-	// note, so every note played the one before it.
-	freq = OceanodeParameter.ar(\pitch, 36, n, 0, 127, "vf").midicps;
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
-
-	// Amplitude and dynamic parameters
-	vel = OceanodeParameter.ar(\vel, 80, n, 1, 127, "vf");
-	levels = OceanodeParameterLag.ar(\levels, 0.1, n, 0, 1, "vf", 1/30, true);
+	// Main parameters
+	pitch = OceanodeParameter.kr(\pitch, 36, n, 0, 127, "vf").asArray;
+	gate = OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf").asArray;
+	levels = OceanodeParameterLag.kr(\levels, 0.1, n, 0, 1, "vf", 1/30, true).asArray;
 
 	// Decay and release parameters
-	decay = OceanodeParameter.ar(\decay, 0.8, n, 0.1, 1, "vf");
-	release = OceanodeParameter.ar(\release, 0.8, n, 0.1, 1, "vf");
+	decay = OceanodeParameter.kr(\decay, 0.8, n, 0.1, 1, "vf").asArray;
+	release = OceanodeParameter.kr(\release, 0.8, n, 0.1, 1, "vf").asArray;
 
 	// Sustain mode
-	sustain = OceanodeParameter.ar(\sustain, 0, n, 0, 1, "vf");
+	sustain = OceanodeParameter.kr(\sustain, 0, n, 0, 1, "vf").asArray;
 
 	// Tone parameters
-	random = OceanodeParameter.ar(\random, 0.1, n, 0, 1, "vf");
-	tune = OceanodeParameter.ar(\tune, 0.5, n, 0, 1, "vf");
+	random = OceanodeParameter.kr(\random, 0.1, n, 0, 1, "vf").asArray;
+	tune = OceanodeParameter.kr(\tune, 0.5, n, 0, 1, "vf").asArray;
 
 	// Touch response parameters
-	hard = OceanodeParameter.ar(\hard, 0.8, n, 0, 1, "vf");
-	velhard = OceanodeParameter.ar(\velhard, 0.8, n, 0, 1, "vf");
-	muffle = OceanodeParameter.ar(\muffle, 0.8, n, 0, 1, "vf");
-	velmuff = OceanodeParameter.ar(\velmuff, 0.8, n, 0, 1, "vf");
-	velcurve = OceanodeParameter.ar(\velcurve, 0.8, n, 0, 1, "vf");
+	hard = OceanodeParameter.kr(\hard, 0.8, n, 0, 1, "vf").asArray;
+	velhard = OceanodeParameter.kr(\velhard, 0.8, n, 0, 1, "vf").asArray;
+	muffle = OceanodeParameter.kr(\muffle, 0.8, n, 0, 1, "vf").asArray;
+	velmuff = OceanodeParameter.kr(\velmuff, 0.8, n, 0, 1, "vf").asArray;
+	velcurve = OceanodeParameter.kr(\velcurve, 0.8, n, 0, 1, "vf").asArray;
 
-	// Create n independent piano voices
+	done = Array.newClear(n);
 	signals = n.collect({ |chan|
+		var late = DelayN.kr(gate[chan], 0.1, ControlDur.ir);
+		var on = late > 0;
+		var level = Latch.kr(late, on);        // the gate's level when it rose
 		var sig = MdaPiano.ar(
-			freq[chan],
-			gate[chan],
-			vel: vel[chan],
+			pitch[chan].midicps,
+			on,
+			vel: (level * 127).clip(1, 127),
 			hard: hard[chan],
 			muffle: muffle[chan],
 			velhard: velhard[chan],
@@ -50,12 +74,27 @@
 			decay: decay[chan],
 			release: release[chan]
 		);
+		// a stolen voice: out in 20 ms
+		var stolen = EnvGen.ar(Env([1, 1, 0], [0, 0.02]), late < 0);
 		// Sanitize to prevent NaN/inf from corrupting the server audio thread
-		LeakDC.ar(sig.first.sanitize) * levels[chan]
+		sig = LeakDC.ar(sig.asArray.first.sanitize) * stolen;
+		// over: died away (held or let go), or stolen
+		// (not Done.kr: an envelope that has not started yet counts as done)
+		done[chan] = ((A2K.kr(stolen) <= 0) + DetectSilence.ar(sig, 0.00001, 0.3)) > 0;
+		sig * levels[chan]
 	});
 
-	// Output the signal
+	if(voices) {
+		FreeSelf.kr(done[0]);
+		// pan 0 is the first speaker for both: PanAz's own 0 is between two
+		signals = if(numChannels > 1) {
+			Select.ar(panner, [
+				PanAz.ar(numChannels, signals[0], pan * 2, 1, width, 0),
+				PanX.ar(numChannels, signals[0], pan, 1, width)
+			])
+		} { signals };
+	};
 	Out.ar(OceanodeOutput.kr(\out), signals);
 
-}, description: "MDA Piano model with adjustable touch response and tuning", category: "Source/PhysicalModelling");
+}, description: "MDA Piano model with adjustable touch response and tuning, as fixed slots or one voice per gate", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [2]);
 )

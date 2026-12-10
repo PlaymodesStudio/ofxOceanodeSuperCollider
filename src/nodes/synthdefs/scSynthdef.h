@@ -117,13 +117,25 @@ public:
     // compiling first, as when N Chan asks for one.
     static int reloadAll(const std::string& name);
     
-private:
+protected:
+    // (protected, not private: scSynthdefVoices plays the same SynthDefs as
+    // voices and takes over where a node runs something other than one synth)
     static std::set<scSynthdef*>& instances();
     void reloadDefinition();
-    string getSynthdefFilename();
+    virtual string getSynthdefFilename();
     // Replace every synth with one of getSynthdefFilename(), parameters and
     // bus wiring included, in place of the old one.
-    void replaceSynths();
+    virtual void replaceSynths();
+    // A variable of the SynthDef that is not an ordinary node parameter (a
+    // subclass shows it its own way): then the subclass holds its value.
+    virtual bool hasVariableParameter(const std::string& name) const { return true; }
+    virtual int variableValue(const std::string& name) { return getParameter<int>(name); }
+    virtual void setVariableValueSilently(const std::string& name, int value) {
+        getParameter<int>(name).setWithoutEventNotifications(value);
+    }
+    // A timeline value for a control, ahead of its instant: true when a
+    // subclass sent it its own way (inside the instant's ScopedTimetag).
+    virtual bool sendScheduledValue(const std::string& control, const std::string& value) { return false; }
     void resizeAudioInputs();
     // N Chan / a variable asks for a definition with no .scsyndef: keep the
     // current synths paused and ask scSynthdefCompiler for it.

@@ -88,6 +88,10 @@ struct scSynthdef {
     template<class T> ofParameter<T>& getParameter(const string&){return nInputs;}
     string getSynthdefFilename(){return "AudioMerge"+to_string(numChannels.value)+"_"+to_string(nInputs.value);}
     bool isSynthdefCompiled(const string& n)const{return compiled.count(n);}
+    bool hasVariableParameter(const string&)const{return true;}
+    int variableValue(const string& n){return getParameter<int>(n);}
+    void setVariableValueSilently(const string& n,int v){getParameter<int>(n).setWithoutEventNotifications(v);}
+    bool shouldRun(ofxSCServer*){return true;}
     void addInput(string s){inputs.push_back(s);}
     void removeInput(int i){inputs.erase(inputs.begin()+i);}
     void replaceSynths(){++replacements;builtSynthdef=getSynthdefFilename();builtNumChannels=numChannels;builtVariables=lastVariableValues;}
