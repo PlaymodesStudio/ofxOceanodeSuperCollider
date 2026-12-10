@@ -56,8 +56,8 @@ changes every synth built with it, but the sync only rebuilds sources that
 changed. After editing it, sync each app with "Compile everything again".
 
 A file whose first line is `// @oceanode-no-autocompile` must not be rebuilt
-for new channel counts (currently only `Source/PhysicalModelling/oteypiano.scd`,
-whose shipped binaries came from a lost source).
+for new channel counts (no source carries it now: `oteypiano.scd` did until
+2026-12-10, when it was rewritten to match its shipped binaries).
 
 ## Syncing an app ("Sync with SynthDefs Git")
 

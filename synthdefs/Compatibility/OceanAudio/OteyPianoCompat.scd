@@ -37,7 +37,8 @@
 	var htype = OceanodeParameter.kr(\htype, 1, n, 0, 2, "vf");
 
 	// Main parameters
-	pitch = OceanodeParameterLag.kr(\pitch, 60, n, 0, 127, "vf", 1/30, true);
+	// not smoothed: the UGen reads the pitch once, when the gate rises
+	pitch = OceanodeParameter.kr(\pitch, 60, n, 0, 127, "vf");
 	amp = OceanodeParameterLag.kr(\levels, 1, n, 0, 1, "vf", 1/30, true);
 	gate = OceanodeParameter.kr(\gate, 1, n, 0, 1, "vi");
 	vel = OceanodeParameter.kr(\vel, 0.5, n, 0, 1, "vf");

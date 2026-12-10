@@ -4,8 +4,10 @@
 	var sustain, hard, velhard, muffle, velmuff;
 	var velcurve, tune, levels, signals;
 
-	// Main parameters
-	freq = OceanodeParameterLag.ar(\pitch, 36, n, 0, 127, "vf", 1/30, true).midicps;
+	// Main parameters. MdaPiano reads the pitch once, when the gate rises: a
+	// smoothed pitch set together with the gate was still near the previous
+	// note, so every note played the one before it.
+	freq = OceanodeParameter.ar(\pitch, 36, n, 0, 127, "vf").midicps;
 	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
 
 	// Amplitude and dynamic parameters

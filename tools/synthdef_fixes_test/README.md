@@ -42,6 +42,6 @@ No MonoBandPassBank32 references were found in the available app preset/macro
 JSON or the shared preset sources during this cleanup. The migration remains for
 external/older copies. It is an explicit preset migration, not a runtime alias.
 
-OteyPiano remains marked `@oceanode-no-autocompile`. Its shipped binaries are
-protected; recovering a matching source is separate work. These fixes do not
-claim to repair that unreproducible build.
+OteyPiano was marked `@oceanode-no-autocompile` at the time of these fixes:
+its shipped binaries came from a lost source. The source was rewritten to
+match them (and repaired) on 2026-12-10, and the mark removed.
