@@ -3,7 +3,8 @@
 //  ofxOceanodeSuperCollider
 //
 //  The node of a SynthDef that can also be played as voices: a ~synthCreator
-//  SynthDef with a "Voice" variable (1 fixed slots, 2 voices) and a control
+//  SynthDef with a "Voice" variable (1 fixed slots, 2 voices with PanAz,
+//  3 voices with PanX: each its own build) and a control
 //  of "voice" units (see Source/PhysicalModelling/oteypiano.scd and
 //  synthdefs/README.md, "Voice SynthDefs").
 //
@@ -51,13 +52,14 @@
 
 class scSynthdefVoices : public scSynthdef {
 public:
-    // The SynthDef's variable that chooses the build: 1 fixed slots, 2 voices
+    // The SynthDef's variable that chooses the build: 1 fixed slots,
+    // 2 voices panned with PanAz, 3 voices panned with PanX
     static constexpr const char* kVoiceVariable = "Voice";
 
     // A SynthDef asks for this node with a control of "voice" units and that variable
     static bool isVoiceDef(const synthdefDesc& desc){
         bool variable = false;
-        for(const auto& v : desc.variables) if(v.first == kVoiceVariable && v.second >= 2) variable = true;
+        for(const auto& v : desc.variables) if(v.first == kVoiceVariable && v.second >= 3) variable = true;
         if(!variable) return false;
         for(const auto& spec : desc.params){
             const auto units = spec.second.find("units");
@@ -131,6 +133,15 @@ public:
         // after the gate that started the note is still that note's
         listeners.push(pan.newListener([this](std::vector<float>&){ placeNewVoices(); }));
         listeners.push(width.newListener([this](std::vector<float>&){ placeNewVoices(); }));
+
+        // The panner is a build of its own: the next notes use it (the ones
+        // that sound keep theirs), once it is compiled
+        listeners.push(panX.newListener([this](bool&){
+            if(!voiceMode.get()) return;
+            lastVariableValues[kVoiceVariable] = variableValue(kVoiceVariable);
+            variableChanged = true;
+            numChannels = numChannels;
+        }));
 
         listeners.push(voiceMode.newListener([this](bool&){
             syncVoiceParameters();
@@ -254,7 +265,7 @@ protected:
         return name != kVoiceVariable;
     }
     int variableValue(const std::string& name) override {
-        if(name == kVoiceVariable) return voiceMode.get() ? 2 : 1;
+        if(name == kVoiceVariable) return !voiceMode.get() ? 1 : panX.get() ? 3 : 2;
         return scSynthdef::variableValue(name);
     }
     void setVariableValueSilently(const std::string& name, int value) override {
@@ -263,7 +274,8 @@ protected:
             return;
         }
         // (a build that was declined or failed: back to the one that runs)
-        voiceMode.setWithoutEventNotifications(value == 2);
+        voiceMode.setWithoutEventNotifications(value >= 2);
+        if(value >= 2) panX.setWithoutEventNotifications(value == 3);
         syncVoiceParameters();
     }
 
@@ -495,7 +507,6 @@ private:
             // where the note sits, for as long as it sounds
             voice.synth->set("voicepan", (double)panFor(a.lane));
             voice.synth->set("voicewidth", (double)widthFor(a.lane));
-            voice.synth->set("voicepanner", panX.get() ? 1.0 : 0.0);
             for(auto& output : outputs) voice.synth->set(ofToLower(output.getName()), bus);
             const bool wasLatency = server->getBLatency();
             voice.withLatency = wasLatency || now < st.groupReadyTime;

@@ -4,7 +4,7 @@ rendered offline with the messages the node (scSynthdefVoices) sends:
 
   python3 tools/synthdef_voices_test/voice_contract_test.py [work folder]
 
-Compiles builds of OteyPiano and MDAPiano (voices: 1 and 8 channels; fixed slots: 2) with the bundled
+Compiles builds of OteyPiano and MDAPiano (voices: 1 and 8 channels, both panners; fixed slots: 2) with the bundled
 sclang and renders with the installed SuperCollider's scsynth and the UGens of
 OceanAudio's data folder. Per piano it prints: two notes on one lane both
 sounding, a released voice freeing itself, a stolen voice ending in 20 ms, a
@@ -80,12 +80,12 @@ def suite(name,path,vel_hi,extra):
     s=L()+S(0.1,D,1000,gate=0.2,pitch=60,**extra)+F(0.9,1000)+S(1.0,D,1001,gate=1.0,pitch=60,**extra)
     x,sr=go(name+'_level',s,1.9)
     print(' level: gate 0.2 rms %.4f, gate 1.0 rms %.4f'%(rms(x[:,0],sr,0.12,0.5),rms(x[:,0],sr,1.02,1.4)))
-    # 5 pan and width over 8 channels: speaker 6 is pan 5/8 (PanAz, a ring) or 5/7 (PanX, a line)
-    D8=name+'8_2'; L8=sc.bundle(0,[sc.message('/d_load',path.replace(name+'1_2.',name+'8_2.'))])
-    for label,kw in [('PanAz pan 5/8 width 2',dict(voicepan=5/8,voicewidth=2,voicepanner=0)),('PanAz pan 5.5/8 width 2',dict(voicepan=5.5/8,voicewidth=2,voicepanner=0)),
-                     ('PanAz pan 5/8 width 4',dict(voicepan=5/8,voicewidth=4,voicepanner=0)),('PanAz pan 1 (wraps)',dict(voicepan=1,voicewidth=2,voicepanner=0)),
-                     ('PanX pan 5/7 width 2',dict(voicepan=5/7,voicewidth=2,voicepanner=1)),('PanX pan 1 (last)',dict(voicepan=1,voicewidth=2,voicepanner=1)),
-                     ('PanX pan 0 (first)',dict(voicepan=0,voicewidth=2,voicepanner=1))]:
+    # 5 pan and width over 8 channels, each panner its own build: speaker 6 is pan 5/8 (PanAz, a ring) or 5/7 (PanX, a line)
+    for label,build,kw in [('PanAz pan 5/8 width 2',2,dict(voicepan=5/8,voicewidth=2)),('PanAz pan 5.5/8 width 2',2,dict(voicepan=5.5/8,voicewidth=2)),
+                     ('PanAz pan 5/8 width 4',2,dict(voicepan=5/8,voicewidth=4)),('PanAz pan 1 (wraps)',2,dict(voicepan=1,voicewidth=2)),
+                     ('PanX pan 5/7 width 2',3,dict(voicepan=5/7,voicewidth=2)),('PanX pan 1 (last)',3,dict(voicepan=1,voicewidth=2)),
+                     ('PanX pan 0 (first)',3,dict(voicepan=0,voicewidth=2))]:
+        D8='%s8_%d'%(name,build); L8=sc.bundle(0,[sc.message('/d_load',path.replace(name+'1_2.',D8+'.'))])
         x,sr=go(name+'_pan',L8+S(0.1,D8,1000,gate=0.8,pitch=60,**kw,**extra),0.6,8)
         r=[rms(x[:,c],sr,0.1,0.6) for c in range(8)]; m=max(r)
         print(' %-24s'%label,' '.join('%3d'%round(100*v/m) for v in r),' (% of loudest speaker, 1..8)')
@@ -103,5 +103,5 @@ def suite(name,path,vel_hi,extra):
     print(' fixed slots, 2 channels: f0 ch0',[round(f0(x[int((0.36+0.6*i)*sr):int((0.36+0.6*i)*sr)+8192,0],sr),1) for i in range(3)],'ch1',[round(f0(x[int((0.36+0.6*i)*sr):int((0.36+0.6*i)*sr)+8192,1],sr),1) for i in range(3)],'still there at 8 s:',not notfound(1000))
 
 for source, name, extra in [('Source/PhysicalModelling/oteypiano.scd', 'OteyPiano', dict(rel=0.3)), ('Source/PhysicalModelling/mdapiano.scd', 'MDAPiano', dict(levels=1))]:
-    for n, voice in ((1, 2), (8, 2), (2, 1)): defs = compile_exact(source, n, voice)
+    for n, voice in ((1, 2), (8, 2), (8, 3), (2, 1)): defs = compile_exact(source, n, voice)
     suite(name, str(defs / name / (name + '1_2.scsyndef')), 1, extra)

@@ -57,14 +57,14 @@ changed. After editing it, sync each app with "Compile everything again".
 
 ## Voice SynthDefs
 
-A `~synthCreator` SynthDef with a variable called `Voice` (dimension 2) and a
+A `~synthCreator` SynthDef with a variable called `Voice` (dimension 3) and a
 control of `"voice"` units gets a **Voice Mode** switch in its node's
 inspector (`src/nodes/synthdefs/scSynthdefVoices.h`). The variable is not
 shown as a parameter: the switch is it.
 
 - **Off** (a new node, and every preset saved before): build `<Name><n>_1`,
   one synth with N Chan fixed slots, as any other SynthDef.
-- **On**: build `<Name><n>_2`. The node starts one synth for every lane of its
+- **On**: build `<Name><n>_2` (PanAz) or `<Name><n>_3` (PanX). The node starts one synth for every lane of its
   Gate vector that rises, and each synth frees itself when its note is over:
   a new note never cuts the one before it, and the Gate / Pitch vectors can be
   any size. The node gains **Pan** (0..1 across the N Chan speakers) and
@@ -75,7 +75,10 @@ shown as a parameter: the switch is it.
   n is Pan (k-1)/n with PanAz and (k-1)/(n-1) with PanX.
 
 `Source/PhysicalModelling/oteypiano.scd` and `mdapiano.scd` are the examples.
-Build 2 of the SynthDef must:
+Each build is a graph of its own, chosen at compile time from the variable
+(`variables[0]`): scsynth computes every UGen of a graph whether it is used
+or not, so nothing of the voices may be in build 1, and a voice has one
+panner, not both behind a Select. Builds 2 and 3 must:
 
 - declare `\voicefree.kr(0, spec: ControlSpec(0, 1, default: 0, units: "voice"))`
   (in both builds: the metadata is made from build 1);
@@ -83,12 +86,21 @@ Build 2 of the SynthDef must:
   of an envelope that has not started: that counts as done;
 - read `\gate` as a level, the note's velocity: 0 releases the note, a value
   below 0 ends it in a few milliseconds (a stolen voice);
-- pan its note over the n channels from `\voicepan.kr(0)`,
-  `\voicewidth.kr(2)` and `\voicepanner.kr(0)` (0 PanAz, 1 PanX). These
-  have no spec, so they are not parameters of the SynthDef;
+- pan its note over the n channels from `\voicepan.kr(0)` and
+  `\voicewidth.kr(2)`, with PanAz (build 2: position `pan * 2`, orientation
+  0) or PanX (build 3). These have no spec, so they are not parameters of
+  the SynthDef;
 - take values that arrive at the same instant as its creation as the note's.
   A UGen that reads its pitch once, when the gate rises, gets the gate one
   control block late (`DelayN.kr(gate, 0.1, ControlDur.ir)`).
+
+**Converting an existing SynthDef** (the user's rule, 2026-12-10: old presets
+must sound exactly the same and cost the same; the two pianos are the agreed
+exception): build 1 is the old graph with nothing added. Same parameter
+names, defaults and ranges, parameters that take an audio cable keep taking
+one, no gate delay. Prove it with a null test: render the previous build and
+the new build 1 with the same notes and require a zero difference. A preset
+migration script is the fallback only where a change cannot be avoided.
 
 A sync installs build 1 for 1 and 2 channels; the voice builds are compiled
 the first time a node asks for them, as any other missing build. PanX is an
