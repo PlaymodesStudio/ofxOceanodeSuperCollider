@@ -1,12 +1,13 @@
 (
-~synthCreator.value("Pluck", {|n|
+~synthCreator.value("Pluck", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var freq, amp, trig, pos, invDec, highLoss, inharm, preLPF, lpf, att, rel, levels;
 	var env, inp, son;
 
 	// Control parameters
 	freq = OceanodeParameterLag.ar(\pitch, 36, n, 0, 130, "vf", 1/30, true).midicps;
 	amp = OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true);
-	trig = OceanodeParameter.kr(\trigg, 1, n, 0, 1, "vi");
+	trig = voice.gate(OceanodeParameter.kr(\trigg, 1, n, 0, 1, "vi"));
 	pos = OceanodeParameterLag.ar(\pos, 0.1, n, 0, 1, "vf", 1/30, true);
 	invDec = OceanodeParameterLag.ar(\invdec, 1, n, 0, 10, "vf", 1/30, true);
 	highLoss = OceanodeParameterLag.ar(\highloss, 3000, n, 0.1, 3000, "vf", 1/30, true);
@@ -36,6 +37,6 @@
 	son = Sanitize.ar(son);
 
 	// Output the signal
-	Out.ar(OceanodeOutput.kr(\out), son * levels * 0.2);
-}, description: "Physical model of a plucked string instrument", category: "Source/PhysicalModelling");
+	Out.ar(OceanodeOutput.kr(\out), voice.out(son * levels * 0.2));
+}, description: "Physical model of a plucked string instrument", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
 )

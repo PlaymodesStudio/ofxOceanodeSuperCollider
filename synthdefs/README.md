@@ -168,10 +168,25 @@ What the comparison found, for whoever does the next ones:
   voice does not do that. Its noise drivers never stop, so it frees itself at
   a higher floor (`voice.out(res, 0.5, 0.01)`).
 
-Not converted, and why:
-- the gate is named `trigger`, `trig` or `trigg`, which the node does not
-  take as a gate yet: KickDrum, JunkPerc, PrayerBell, KarplusPluck, Pluck,
-  Sitar. WarDrums has a variable of its own.
+The trigger-named ones and WarDrums (2026-12-10):
+- KickDrum, JunkPerc, PrayerBell, KarplusPluck, Pluck and Sitar call their
+  gate `trigger`, `trig` or `trigg`. They keep the name and stay integers (a
+  bang into an integer input is a pulse), go through `voice.gate(...)`
+  without `true`, and the node takes a control of one of those names as the
+  gate when there is no `gate`. No velocity from the gate there: `levels`,
+  `velocity` or `accent`, per note.
+- WarDrums has a variable of its own: `Voice` goes last
+  (`variables: ["MaxPlayers", "Voice"]`), which is where `OceanodeVoice`
+  looks, and its builds are `WarDrums<n>_<players>_<voice>`. Its gate's level
+  is the hit's, read by the drum itself, so no `true` either. It keeps a
+  faint noise under its hits: `voice.out(sig, 0.5, 0.02)`.
+- A voice's audio-rate gate rises over one control block, as a fixed slot's
+  does when its value is set. PrayerBell takes its strike from the gate's
+  first samples: with a gate that jumped to full, its voice was 36 dB louder
+  than its fixed slot. At a low pitch its bell rings for a minute: so does
+  its voice.
+- KarplusPluck's 3 to 16 channel builds still had the dropped level curve:
+  linear now, as the others.
 
 A sync installs build 1 for 1 and 2 channels; the voice builds are compiled
 the first time a node asks for them, as any other missing build. PanX is an

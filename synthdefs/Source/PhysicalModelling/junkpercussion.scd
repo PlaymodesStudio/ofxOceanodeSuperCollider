@@ -1,10 +1,11 @@
 (
-~synthCreator.value("JunkPerc", {|n|
+~synthCreator.value("JunkPerc", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var curv, dev, rndms, attack, decay, snd, freqs, pitches4, pitches4Hz, ratio, velocity, trigger, levels;
 	var ratioHash1, ratioHash2, curveEnv;
 
 	// Main parameters - same as before
-	trigger = OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi");
+	trigger = voice.gate(OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi"));
 	velocity = OceanodeParameter.ar(\velocity, 1, n, 0, 10, "vf");
 	ratio = OceanodeParameter.ar(\ratio, 1, n, 0, 10, "vf");
 	freqs = OceanodeParameterLag.ar(\pitch, 60, n, 0, 130, "vf", 1/30, true).midicps;
@@ -110,6 +111,6 @@
 	});
 
 	// Output the signal - same as before
-	Out.ar(OceanodeOutput.kr(\out), snd);
-}, description: "Complex percussive sounds with tunable randomness and transient behavior", category: "Source/PhysicalModelling");
+	Out.ar(OceanodeOutput.kr(\out), voice.out(snd));
+}, description: "Complex percussive sounds with tunable randomness and transient behavior", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
 )

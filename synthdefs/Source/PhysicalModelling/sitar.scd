@@ -1,5 +1,6 @@
 (
-~synthCreator.value("Sitar", {|n|
+~synthCreator.value("Sitar", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var freq, amp, trig, pos, bw, hc1, hc3, hfreq;
 	var vc1, vc3, vfreq, dry, wet, att, rel;
 	var pluck, jawari, snd, gourd;
@@ -8,7 +9,7 @@
 	// Main parameters with lag for smooth transitions
 	freq = OceanodeParameterLag.ar(\pitch, 36, n, 0, 130, "vf", 1/30, true).midicps;
 	amp = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true);
-	trig = OceanodeParameter.ar(\trigg, 0, n, 0, 1, "vi");
+	trig = voice.gate(OceanodeParameter.ar(\trigg, 0, n, 0, 1, "vi"));
 
 	// String characteristics
 	pos = OceanodeParameterLag.ar(\pos, 0.1, n, 0, 1, "vf", 1/30, true);
@@ -78,7 +79,7 @@
 	// Output the signal
 	LocalOut.ar(fbOuts.asArray.flat);
 
-	Out.ar(OceanodeOutput.kr(\out), snd);
+	Out.ar(OceanodeOutput.kr(\out), voice.out(snd));
 
-}, description: "Digital waveguide sitar model with dual string planes and gourd resonance", category: "Source/PhysicalModelling");
+}, description: "Digital waveguide sitar model with dual string planes and gourd resonance", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
 )

@@ -1,9 +1,10 @@
 (
-~synthCreator.value("KarplusPluck", {|n|
+~synthCreator.value("KarplusPluck", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var trig, sustain, dur, amp, freq, accent, brightness, damping, env, sig;
 
 	// Main parameters with lag for smooth transitions
-	trig = OceanodeParameter.ar(\trig, 0, n, 0, 1, "vi");
+	trig = voice.gate(OceanodeParameter.ar(\trig, 0, n, 0, 1, "vi"));
 	sustain = OceanodeParameter.ar(\sustain, 1, n, 0, 1, "vf");
 	dur = OceanodeParameterLag.ar(\pulsedur, 0.01, n, 0, 1, "vf", 1/30, true);
 	amp = OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true);
@@ -29,7 +30,7 @@
 	});
 
 	// Output the signal
-	Out.ar(OceanodeOutput.kr(\out), sig);
+	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
 
-}, description: "Plucked string physical model with adjustable physics parameters", category: "Source/PhysicalModelling");
+}, description: "Plucked string physical model with adjustable physics parameters", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
 )

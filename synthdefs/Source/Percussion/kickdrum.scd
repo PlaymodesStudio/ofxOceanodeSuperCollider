@@ -1,9 +1,10 @@
 (
-~synthCreator.value("KickDrum", {|n|
+~synthCreator.value("KickDrum", {|numChannels, variables|
+	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
 	var body, bodyFreq, bodyAmp, waves, go, hi, lo, time1, time2, curv, a, s, r, pmp, pmidx;
 
 	// Trigger parameter
-	go = OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi");
+	go = voice.gate(OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi"));
 
 	// Frequency envelope parameters
 	hi = OceanodeParameter.ar(\hifreq, 18000, n, 10, 20000, "vf");
@@ -35,7 +36,7 @@
 	body = body.tanh;
 
 	// Output with level control
-	Out.ar(OceanodeOutput.kr(\out), body);
+	Out.ar(OceanodeOutput.kr(\out), voice.out(body));
 
-}, description: "Kick drum synthesizer with envelope controlled frequency and phase modulation", category: "Source/Percussion");
+}, description: "Kick drum synthesizer with envelope controlled frequency and phase modulation", category: "Source/Percussion", variables: ["Voice"], variableDimensions: [3]);
 )

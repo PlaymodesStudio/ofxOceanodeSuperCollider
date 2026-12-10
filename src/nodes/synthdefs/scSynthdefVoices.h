@@ -56,6 +56,12 @@ public:
     // 2 voices panned with PanAz, 3 voices panned with PanX
     static constexpr const char* kVoiceVariable = "Voice";
 
+    // The control whose rises start the notes. Older SynthDefs call it a
+    // trigger, and keep that name for the presets that hold it.
+    static bool isGateName(const std::string& name){
+        return name == "gate" || name == "trigger" || name == "trig" || name == "trigg";
+    }
+
     // A SynthDef asks for this node with a control of "voice" units and that variable
     static bool isVoiceDef(const synthdefDesc& desc){
         bool variable = false;
@@ -97,7 +103,7 @@ public:
             c->lo = ofToFloat(specMap["minval"]);
             c->hi = ofToFloat(specMap["maxval"]);
             c->fallback = ofToFloat(specMap["default"]);
-            c->isGate = c->name == "gate";
+            c->isGate = isGateName(c->name);
             c->isPitch = scGlobalPitch::isPitchControl(c->name) && (units == "vf" || units == "f");
             auto changed = [this, c](){ parameterChanged(c); };
             if(units == "vf" || units.substr(0, 3) == "df:"){
@@ -126,7 +132,12 @@ public:
             c->index = (int)controls.size();
             c->known = c->read();
             controls.push_back(c);
-            if(c->isGate) gateControl = c;
+            if(c->isGate){
+                // one gate: "gate" itself before a trigger of another name
+                if(!gateControl) gateControl = c;
+                else if(c->name == "gate"){ gateControl->isGate = false; gateControl = c; }
+                else c->isGate = false;
+            }
         }
 
         // Pan and Width belong to the note's onset: a value that arrives just
@@ -479,8 +490,8 @@ private:
         for(const auto& a : actions){
             switch(a.kind){
                 case scVoiceEngine::Action::Start: startVoice(a); break;
-                case scVoiceEngine::Action::Release: sendToVoice(a.id, "gate", 0.0f); break;
-                case scVoiceEngine::Action::Steal: sendToVoice(a.id, "gate", kStealGate); break;
+                case scVoiceEngine::Action::Release: sendToVoice(a.id, gateControl->name, 0.0f); break;
+                case scVoiceEngine::Action::Steal: sendToVoice(a.id, gateControl->name, kStealGate); break;
             }
         }
     }
@@ -503,7 +514,7 @@ private:
                 sent[c->index] = valueFor(*c, a.lane);
                 voice.synth->set(c->name, (double)sent[c->index]);
             }
-            voice.synth->set("gate", (double)a.level);
+            voice.synth->set(gateControl->name, (double)a.level);
             // where the note sits, for as long as it sounds
             voice.synth->set("voicepan", (double)panFor(a.lane));
             voice.synth->set("voicewidth", (double)widthFor(a.lane));

@@ -264,21 +264,22 @@ OceanodeVoice {
 	}
 
 	gate {arg sig, velocity = false;
-		var first, late, held;
+		var first, audio, late, shaped;
 		if(voices.not) { ^sig };
 		first = sig.asArray[0];
-		if(first.rate == \audio) {
-			raw = A2K.kr(first);
-			late = DelayN.ar(sig, 0.1, ControlDur.ir);
-			held = A2K.kr(late.asArray[0]);
-		} {
-			raw = first;
-			late = DelayN.kr(sig, 0.1, ControlDur.ir);
-			held = late.asArray[0];
-		};
-		if(velocity.not) { ^late.max(0) };
-		level = Latch.kr(held, held > 0);
-		^(late > 0)
+		audio = first.rate == \audio;
+		raw = if(audio) { A2K.kr(first) } { first };
+		late = DelayN.kr(raw, 0.1, ControlDur.ir);
+		shaped = if(velocity) {
+			level = Latch.kr(late, late > 0);
+			late > 0
+		} { late.max(0) };
+		// An audio-rate gate rises over one control block, as the fixed slots'
+		// does when its value is set (K2A): a SynthDef that takes its strike
+		// from the gate's first samples (Trig.ar) then plays a voice as loud
+		// as a fixed slot.
+		if(audio) { shaped = K2A.ar(shaped) };
+		^if(sig.isArray) { [shaped] } { shaped }
 	}
 
 	out {arg sig, hold = 0.5, floor = 0.001;
