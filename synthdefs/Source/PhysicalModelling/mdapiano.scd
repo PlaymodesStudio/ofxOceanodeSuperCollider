@@ -35,7 +35,7 @@
 	var n = if(voices) { 1 } { numChannels };   // a voice is one note
 	var pitch, gate, decay, release, random;
 	var sustain, hard, velhard, muffle, velmuff;
-	var velcurve, tune, levels, signals, done, prime;
+	var velcurve, tune, levels, signals, done, trig, begun, prime, audible;
 	var voicefree = \voicefree.kr(0, spec: ControlSpec(0, 1, default: 0, units: "voice"));
 	var pan = \voicepan.kr(0), width = \voicewidth.kr(2);
 
@@ -62,8 +62,19 @@
 	velmuff = OceanodeParameter.kr(\velmuff, 0.8, n, 0, 1, "vf").asArray;
 	velcurve = OceanodeParameter.kr(\velcurve, 0.8, n, 0, 1, "vf").asArray;
 
-	// 1 when the synth is made and in its first block, 0 from the second on
-	prime = Line.kr(1, 0, ControlDur.ir) > 0;
+	// The silent first note: its gate is above 0 while the synth is made and
+	// in its first block, and 0 in the second. What a UGen puts out while the
+	// synth is made differs between UGens and between versions of scsynth
+	// (Line.kr(1, 0, ControlDur.ir) is 1 there in 3.14 and 0 in the 3.13
+	// OceanAudio ships; a trigger control is 0), so this leans on a constant:
+	//   trig     a trigger control: 1 in the first block, 0 after it
+	//   begun    0 until trig has been seen, then 1 for good
+	//   prime    1 - begun, plus trig: above 0 while made, whatever trig is then
+	//   audible  0 for the silent note, 1 from the second block on
+	trig = \prime.tr(1);
+	begun = Integrator.kr(trig, 1) > 0;
+	prime = (1 - begun) + trig;
+	audible = begun * (1 - trig);
 
 	done = Array.newClear(n);
 	signals = n.collect({ |chan|
@@ -73,7 +84,7 @@
 		var sig = MdaPiano.ar(
 			pitch[chan].midicps,
 			(on + prime) > 0,
-			vel: (level * 127).clip(1, 127) * (1 - prime),
+			vel: (level * 127).clip(1, 127) * audible,
 			hard: hard[chan],
 			muffle: muffle[chan],
 			velhard: velhard[chan],

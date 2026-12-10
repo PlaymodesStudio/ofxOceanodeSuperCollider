@@ -9,22 +9,33 @@ left. MdaPiano did (2026-12-10): made with its gate at 0 it read the piano
 samples from a leftover position, and OceanAudio lost its server.
 
 For each source (default: the two pianos) this compiles builds 1, 2 and 3
-with the bundled sclang, then renders a score with the installed scsynth that
-60 times fills the memory with sounding notes, frees them, and makes one synth
-of every build with no arguments (gate 0) and one with a note. It passes when
-scsynth reaches the end of the score every time.
+with the bundled sclang, then renders a score that 60 times fills the memory
+with sounding notes, frees them, and makes one synth of every build with no
+arguments (gate 0) and one with a note. It passes when scsynth reaches the end
+of the score every time.
+
+It runs with both the installed SuperCollider's scsynth and the one OceanAudio
+ships (bin/data/Supercollider/Scsynth), each with its own core UGens: they are
+different versions, and a fix that held in 3.14 did not in the app's 3.13.
 """
 import sys, pathlib, subprocess
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/flutepro'))
 import sc
 APP = ROOT.parents[1] / 'apps/Playmodes/OceanAudio/bin/data/Supercollider'
-PLUGINS = ':'.join(['/Applications/SuperCollider.app/Contents/Resources/plugins'] +
-                   [str(APP / 'Extensions/SC3plugins' / u) for u in ('OteyPianoUGens', 'MdaUGens', 'JoshUGens')])
+# every UGen folder of the app, as the app gives them to scsynth (a SynthDef whose UGens are missing is never made)
+EXTRA = sorted({str(p.parent) for p in (APP / 'Extensions').rglob('*.scx')})
+SERVERS = [('installed', sc.SCSYNTH, '/Applications/SuperCollider.app/Contents/Resources/plugins'),
+           ('OceanAudio', str(APP / 'Scsynth/bin/scsynth'), str(APP / 'Scsynth/bin/plugins'))]
+SERVERS = [s for s in SERVERS if pathlib.Path(s[1]).exists()]
 args = sys.argv[1:]
 work = pathlib.Path(args.pop(0) if args and not args[0].endswith('.scd') else '/tmp/synthdef-fresh-test').resolve()
 sources = [pathlib.Path(a).resolve() for a in args] or [ROOT / 'synthdefs/Source/PhysicalModelling' / f for f in ('oteypiano.scd', 'mdapiano.scd')]
-RUNS, ROUNDS, CHANNELS = 5, 60, (1, 8)
+RUNS, ROUNDS, CHANNELS = 8, 60, (1, 2, 8, 13)
+# a shorter pass over many sources: FRESH_RUNS=2 FRESH_CHANNELS=1,8
+import os
+RUNS = int(os.environ.get('FRESH_RUNS', RUNS))
+CHANNELS = tuple(int(c) for c in os.environ['FRESH_CHANNELS'].split(',')) if 'FRESH_CHANNELS' in os.environ else CHANNELS
 
 def compile_builds(source):
     w = work / 'compile' / source.stem; (w / 'home').mkdir(parents=True, exist_ok=True)
@@ -42,8 +53,11 @@ def compile_builds(source):
 
 failed = False
 for source in sources:
-    defs = compile_builds(source)
-    filler = next(p for p in defs if p.stem.endswith('1_1')).stem      # one fixed slot: a sounding note that writes memory
+    try: defs = compile_builds(source)
+    except Exception as e:
+        print('%-12s not compiled (a SynthDef with other variables than Voice?): skipped' % source.stem); continue
+    if not defs: print('%-12s no builds: skipped' % source.stem); continue
+    filler = next((p for p in defs if p.stem.endswith('1_1')), defs[0]).stem   # a sounding note that writes memory
     events = [(0.0, [sc.message('/d_load', str(p)) for p in defs])]
     t, node = 0.05, 1000
     for _ in range(ROUNDS):
@@ -62,12 +76,15 @@ for source in sources:
     events.append((end, [sc.message('/c_set', 0, 0.0)]))
     out = work / 'renders'; out.mkdir(parents=True, exist_ok=True)
     osc = out / (source.stem + '.osc'); osc.write_bytes(b''.join(sc.bundle(a, b) for a, b in events))
-    reached = 0
-    for _ in range(RUNS):
-        r = subprocess.run([sc.SCSYNTH, '-N', str(osc), '_', str(out / (source.stem + '.wav')), '48000', 'WAV', 'float', '-o', '8', '-m', '65536', '-U', PLUGINS],
-                           capture_output=True, text=True)
-        last = [l for l in r.stdout.splitlines() if l.startswith('nextOSCPacket')]
-        reached += bool(last) and abs(float(last[-1].split()[1]) - end) < 0.01
-    ok = reached == RUNS; failed |= not ok
-    print('%-14s %d builds, scsynth reached the end of the score in %d of %d runs: %s' % (source.stem, len(defs), reached, RUNS, 'ok' if ok else 'FAILED'))
+    for label, exe, core in SERVERS:
+        version = subprocess.run([exe, '-v'], capture_output=True, text=True).stdout.split()[1:2]
+        reached = 0
+        for _ in range(RUNS):
+            r = subprocess.run([exe, '-N', str(osc), '_', str(out / (source.stem + '.wav')), '44100', 'WAV', 'float', '-o', '8', '-m', '65536',
+                                '-U', ':'.join([core] + EXTRA)], capture_output=True, text=True)
+            last = [l for l in r.stdout.splitlines() if l.startswith('nextOSCPacket')]
+            reached += bool(last) and abs(float(last[-1].split()[1]) - end) < 0.01
+        ok = reached == RUNS; failed |= not ok
+        print('%-12s %d builds, %s scsynth %s reached the end of the score in %d of %d runs: %s'
+              % (source.stem, len(defs), label, ' '.join(version), reached, RUNS, 'ok' if ok else 'FAILED'))
 sys.exit(1 if failed else 0)

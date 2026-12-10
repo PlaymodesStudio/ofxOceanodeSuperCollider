@@ -96,8 +96,11 @@ panner, not both behind a Select. Builds 2 and 3 must:
 - never hand a UGen a state it cannot start from. A voice is made with its
   gate still at 0 (the delay above), in memory other synths have just used.
   MdaPiano sets itself up only when a gate rises and took scsynth down when
-  made with gate 0: `mdapiano.scd` gives it a silent first note. Check a new
-  voice SynthDef with `tools/synthdef_voices_test/fresh_synth_test.py`.
+  made with gate 0: `mdapiano.scd` gives it a silent first note whose gate
+  is built on a constant, because what a UGen or a trigger control puts out
+  while the synth is made differs between versions of scsynth. Check a new
+  voice SynthDef with `tools/synthdef_voices_test/fresh_synth_test.py`, which
+  runs both the installed scsynth and the one OceanAudio ships.
 
 **Converting an existing SynthDef** (the user's rule, 2026-12-10: old presets
 must sound exactly the same and cost the same; the two pianos are the agreed
