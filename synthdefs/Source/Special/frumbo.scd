@@ -9,7 +9,7 @@
 	// Basic parameters
 	freq = OceanodeParameterLag.ar(\pitch, 24, n, 12, 96, "vf", 1/30, true).midicps;
 	amp = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true);
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 
 	// Amplitude envelope parameters
 	attack = OceanodeParameter.ar(\attack, 0.01, n, 0.001, 1, "vf");
@@ -81,6 +81,7 @@
 	sig = filteredSig * env * amp;
 
 	// Output
+	OceanodeVoice.mark;
 	Out.ar(OceanodeOutput.kr(\out), sig);
 }, description: "Complex synth with FM pitch and filter envelopes and Squine oscillator", category: "Source/Special");
 )

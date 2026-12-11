@@ -31,6 +31,7 @@
 	sig = RLPF.ar(sig, ctf + (filEnv * env), res) * vol;
 
 	// Output
+	OceanodeVoice.mark(velocity: false);
 	Out.ar(OceanodeOutput.kr(\out), sig);
 }, description: "TB-303 bass synthesizer emulation with acid filter envelope", category: "Source/Special");
 )

@@ -16,7 +16,7 @@
 	hollow = OceanodeParameterLag.ar(\hollow, 0.97, n, 0, 1, "vf",  1/30, true);
 	decay = OceanodeParameterLag.ar(\decay, 1, n, 0.1, 5, "vf", 1/30, true);
 	bright = OceanodeParameterLag.ar(\bright, 0.95, n, 0, 1, "vf", 1/30, true);
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 
 	// Additional parameters for drone and input modes
 	excite = OceanodeParameterLag.ar(\excite, 0.2, n, 0, 1, "vf",  1/30, true);
@@ -132,6 +132,7 @@
 	});
 
 	// Output with limiter for safety
+	OceanodeVoice.mark;
 	Out.ar(OceanodeOutput.kr(\out), Limiter.ar(sig, 0.9));
 }, description: "Physical model of a woodblock with adjustable material properties", category: "Source/PhysicalModelling");
 )

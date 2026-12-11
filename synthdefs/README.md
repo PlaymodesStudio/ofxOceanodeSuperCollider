@@ -139,6 +139,29 @@ Handpan, Gamelan, GongAgeng, GlassPercussion, PrayerBell, MarimbaPro, Twanger,
 KarplusPluck, Pluck, Sitar, OneShotSampler, Click, BubbleA, BubbleB, FMGrain,
 Wavelet, OteyPiano, MDAPiano.
 
+Marked on 2026-12-11: TB303, Frumbo, ReeseBass, FlutePro, FartBox, Marimba,
+Mallet, Membrane, MetalPlate, MetalPercussion, TempleBlock, WoodBlock,
+GrainSampler.
+- Marimba, Mallet, TempleBlock, WoodBlock, MetalPlate, MetalPercussion and
+  Membrane also have an audio input and a drone: as voices only their
+  triggered mode makes sense. A voice gets no input, and a drone never ends
+  (it stays until its voice is stolen). Membrane's default Behavior is
+  Continuous: choose Percussive for voices.
+- TB303 and Marimba only take a trigger above 0.5.
+- Installed by hand in OceanAudio: the metadata and the 1 and 2 channel
+  builds (what a sync builds), which differ from the ones before only in the
+  Global Pitch code of a pitch cable. The 3 to 16 channel builds were left as
+  they were: Voice Mode only plays the 1-channel build. Some of those are
+  older than their sources: TempleBlock, MetalPercussion and MetalPlate at 3
+  to 16 channels still have a control called `amp` where the source has
+  `levels` (MetalPlate also lacks its input), so there the node's Levels does
+  nothing until they are compiled again.
+- Left unmarked on purpose: Bells (a drone, its gate only mutes),
+  BasicSampler (32 players of its own behind a Poly switch: a voice of it
+  would be 32 players; OneShotSampler is the one for voices), the looping
+  samplers (SamplerJump, SamplerSync, CrossLooper, BreakSampler: no end),
+  effects and modulation sources.
+
 What comparing them with the builds installed in OceanAudio found, for
 whoever marks the next ones:
 - An installed build can be older than the shared classes. Compiled with the

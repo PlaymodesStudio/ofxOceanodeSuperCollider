@@ -26,8 +26,8 @@ those messages itself, renders them offline with the app's own scsynth (3.13,
   - the note comes out of the speaker asked for and of no other.
 
 Then the cases one SynthDef each stands for: notes that overlap on different
-buses and a bus used again, the no-panner output by lane, OneShotSampler with
-samples, Wavelet resting away from 0.
+buses and a bus used again, the no-panner output by lane, OneShotSampler and
+GrainSampler with samples, Wavelet resting away from 0.
 
 It compiles the sources and synthdefs/Defaults/VoiceOut with the bundled
 sclang into the work folder (default /tmp/voice-out-test). Nothing installed
@@ -70,7 +70,7 @@ def compile_all(sources):
     vo = work / 'voiceOut.scd'; vo.write_text((ROOT / 'synthdefs/Defaults/VoiceOut/voiceOut.scd').read_text().replace('(1..128)', '[1, 4]'))
     lines += [f'"{vo}".load;', '"COMPILED_OK".postln;', '0.exit;']
     (work / 'run.scd').write_text('\n'.join(lines) + '\n')
-    paths = [ROOT / 'sclang/SCClassLibrary', ROOT / 'synthdefs/Oceanode', ROOT / 'sclang/Extensions/user', ROOT / 'ugens/OceanodeTwanger']
+    paths = [ROOT / 'sclang/SCClassLibrary', ROOT / 'synthdefs/Oceanode', ROOT / 'sclang/Extensions/user'] + OWN_UGENS
     (work / 'config.yaml').write_text('\n'.join(['includePaths:'] + [f'    - {p}' for p in paths] + ['excludePaths: []', 'postInlineWarnings: false', 'excludeDefaultPaths: true']) + '\n')
     try:
         r = subprocess.run([str(ROOT / 'sclang/osx/sclang'), '-l', str(work / 'config.yaml'), str(work / 'run.scd')], capture_output=True, text=True,
@@ -92,6 +92,12 @@ def controls(path):
     for _ in range(count):
         n = b[p]; names.append(b[p + 1:p + 1 + n].decode('latin1')); p += 1 + n + 4
     return names
+
+
+# The addon's own UGen classes that the bundled class library does not have yet
+OWN_UGENS = [f.parent for f in sorted((ROOT / 'ugens').rglob('*.sc')) if not list((ROOT / 'sclang/Extensions/user').rglob(f.name))]
+# Settings a SynthDef needs to play a note that ends (its default is a continuous sound)
+SETTINGS = {'Membrane': {'behavior': 1}}
 
 
 class Voice:
@@ -129,7 +135,7 @@ def gone(log, node): return f'Node {node} not found' in log
 
 sources = sorted(p for p in (ROOT / 'synthdefs/Source').rglob('*.scd') if 'OceanodeVoice.mark' in p.read_text())
 names = {re.search(r'~synthCreator\.value\("([^"]+)"', p.read_text()).group(1): p for p in sources}
-if only: names = {k: v for k, v in names.items() if k in only or k in ('OneShotSampler', 'Wavelet', 'Kickdrumb')}
+if only: names = {k: v for k, v in names.items() if k in only or k in ('OneShotSampler', 'GrainSampler', 'Wavelet', 'Kickdrumb')}
 exact, vodir = compile_all(list(names.values()))
 LOADVO = [M('/d_load', str(p)) for p in sorted(vodir.glob('*.scsyndef'))]
 failed = []
@@ -144,18 +150,20 @@ for name in sorted(names):
     if only and name not in only: continue
     path, ctl, velocity, floor, rest = info[name]
     v = Voice(path.stem, ctl, velocity, floor, rest)
-    if name == 'OneShotSampler': continue            # needs a sample: below
+    if name in ('OneShotSampler', 'GrainSampler'): continue   # need a sample: below
     load = B(0, M('/d_load', str(path)), *LOADVO)
     extra = [x for k in ('levels', 'amp', 'level') if k in ctl for x in (k, 1.0)]
+    SET = SETTINGS.get(name, {})
+    extra += [x for k, val in SET.items() for x in (k, float(val))]
     x, _ = render(load + B(0.05, M('/s_new', path.stem, 900, 0, 0, *extra)) + B(0.3, M('/n_set', 900, v.gate, 1.0)) + B(0.5, M('/n_set', 900, v.gate, 0.0))
                   + B(1.5, M('/n_set', 900, v.gate, 1.0)) + B(1.7, M('/n_set', 900, v.gate, 0.0)), 4.0, 1)
     f1, f2 = rms(x[int(.3 * SR):int(1.3 * SR), 0]), rms(x[int(1.5 * SR):int(2.5 * SR), 0])
     wait = 90.0 if name == 'PrayerBell' else 30.0
-    y, log = render(load + v.start(0.3, 2000, 0) + Voice.let_go(0.5, 2000) + B(wait, M('/n_free', 2000)), wait + 0.3)
+    y, log = render(load + v.start(0.3, 2000, 0, values=SET) + Voice.let_go(0.5, 2000) + B(wait, M('/n_free', 2000)), wait + 0.3)
     one = rms(y[int(.3 * SR):int(1.3 * SR), 1]); freed = gone(log, 2000); leak = float(np.max(np.abs(y[:, [0, 2, 3]])))
-    h, _ = render(load + v.start(0.3, 2000, 0, level=0.5) + Voice.let_go(0.5, 2000), 3.0)
+    h, _ = render(load + v.start(0.3, 2000, 0, level=0.5, values=SET) + Voice.let_go(0.5, 2000), 3.0)
     half = rms(h[int(.3 * SR):int(1.3 * SR), 1])
-    _, log = render(load + v.start(0.3, 2000, 0) + Voice.steal(0.4, 2000) + B(0.5, M('/n_free', 2000)), 0.8)
+    _, log = render(load + v.start(0.3, 2000, 0, values=SET) + Voice.steal(0.4, 2000) + B(0.5, M('/n_free', 2000)), 0.8)
     stolen = gone(log, 2000)
     notes = []
     if not freed: notes.append('NOT FREED')
@@ -197,6 +205,14 @@ if 'OneShotSampler' in info:
     fa, fb = peak(y[int(.36 * SR):int(.36 * SR) + 16384, 0]), peak(y[int(.52 * SR):int(.52 * SR) + 8192, 2])
     ok = gone(log, 2000) and gone(log, 2010) and abs(fa - 220) < 5 and abs(fb - 880) < 10
     print(f'OneShotSampler, two voices each with its buffer ({fa:.0f} Hz, {fb:.0f} Hz):', 'ok' if ok else 'FAILED'); failed += [] if ok else ['OneShotSampler']
+
+if 'GrainSampler' in info:
+    path, ctl, velocity, floor, rest = info['GrainSampler']
+    v = Voice(path.stem, ctl, velocity, floor, rest)
+    load = B(0, M('/d_load', str(path)), *LOADVO, M('/b_allocRead', 10, str(work / 'a.wav')))
+    y, log = render(load + v.start(0.3, 2000, 0, values={'bufnum': 10, 'grainsize': 0.2}) + Voice.let_go(0.35, 2000) + B(6, M('/n_free', 2000)), 6.3)
+    ok = gone(log, 2000) and rms(y[int(.3 * SR):int(.6 * SR), 1]) > 0.01 and float(np.max(np.abs(y[int(1.5 * SR):, 1]))) == 0
+    print('GrainSampler, one grain of a sample per voice:', 'ok' if ok else 'FAILED'); failed += [] if ok else ['GrainSampler']
 
 if 'Wavelet' in info:
     path, ctl, velocity, floor, rest = info['Wavelet']

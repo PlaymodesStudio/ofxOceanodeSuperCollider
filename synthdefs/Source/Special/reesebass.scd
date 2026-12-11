@@ -99,6 +99,7 @@
 	ott     = OceanodeParameterLag.kr(\ott, 0.6, n, 0, 1, "vf", 1/30, true).asArray;
 	levels  = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true).asArray;
 
+	OceanodeVoice.mark(velocity: false);
 	Out.ar(OceanodeOutput.kr(\out), n.collect { |c|
 		var g = gate[c];
 		var up = g > (Delay1.ar(g) * (1 - Impulse.ar(0)));        // rising; a gate already up when the synth starts counts

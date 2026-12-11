@@ -12,7 +12,7 @@
 	levels = OceanodeParameterLag.ar(\levels, 0.125, n, 0, 1, "vf", 1/30, true);
 
 	// Mode-specific parameters
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	excite = OceanodeParameter.ar(\excite, 0.2, n, 0, 1, "vf");
 	lpf = OceanodeParameter.ar(\lpf, 20000, n, 0, 20000, "vf");
 
@@ -58,6 +58,7 @@
 	});
 
 	// Output with limiter for safety
+	OceanodeVoice.mark;
 	Out.ar(OceanodeOutput.kr(\out), Limiter.ar(sig));
 
 }, description: "Resonant mallet percussion with trigger gate drone and input modes", category: "Source/PhysicalModelling");

@@ -135,6 +135,7 @@
 	});
 
 	LocalOut.kr(flows);
+	OceanodeVoice.mark(velocity: false);
 	Out.ar(OceanodeOutput.kr(\out), sig);
 
 }, description: "Physical model of flatulence: a pressure valve, a store of gas, a tube and what is in the way", category: "Source/PhysicalModelling");

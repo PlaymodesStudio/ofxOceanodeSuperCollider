@@ -28,6 +28,7 @@
         maxGrains: 1024
     ) * gain;
 
+    OceanodeVoice.mark(velocity: false);
     Out.ar(OceanodeOutput.kr(\out), signal);
 }, description: "Basic granular sampler with trigger control", category: "Source/Sampler");
 )

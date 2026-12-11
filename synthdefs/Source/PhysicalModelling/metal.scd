@@ -12,7 +12,7 @@
 	var bright = OceanodeParameter.ar(\bright, 0.90, n, 0, 1, "vf");
 	var damp = OceanodeParameter.ar(\damp, 0.1, n, 0, 1, "vf");
 	var amp = OceanodeParameter.ar(\levels, 0.05, n, 0, 1, "vf");
-	var gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	var gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	var maxFreq = OceanodeParameter.ar(\maxfreq, 12000, n, 100, 20000, "vf");
 
 	// Excitation mode selector as dropdown
@@ -77,6 +77,7 @@
 	});
 
 	// Output the signal
+	OceanodeVoice.mark;
 	Out.ar(OceanodeOutput.kr(\out), sig);
 
 }, description: "Metal percussion with harmonicity inharmonicity and decay control", category: "Source/PhysicalModelling");

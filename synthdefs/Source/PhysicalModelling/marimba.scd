@@ -88,6 +88,7 @@
 	});
 
 	// Output with limiter for safety
+	OceanodeVoice.mark(velocity: false);
 	Out.ar(OceanodeOutput.kr(\out), Limiter.ar(snd, 0.95, 0.01));
 
 }, description: "Modal synthesis marimba with triggering drone and input modes", category: "Source/PhysicalModelling");

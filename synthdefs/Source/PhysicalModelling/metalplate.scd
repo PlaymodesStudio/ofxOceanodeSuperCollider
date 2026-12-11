@@ -4,7 +4,7 @@
 	var exciter, freqArray, ampArray, decArray, snd, env, input, exmode;
 
 	// Main parameters
-	t_gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	t_gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	freq = OceanodeParameterLag.ar(\pitch, 60, n, 0, 130, "vf", 1/30, true).midicps;
 	amp = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true);
 
@@ -87,6 +87,7 @@
 	});
 
 	// Output with limiter
+	OceanodeVoice.mark;
 	Out.ar(OceanodeOutput.kr(\out), Limiter.ar(snd));
 
 }, description: "Metal plate simulation with adjustable position and decay characteristics", category: "Source/PhysicalModelling");

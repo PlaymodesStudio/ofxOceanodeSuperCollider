@@ -70,6 +70,7 @@
 	sig = LPF.ar(HPF.ar(sig, lowcut), highcut.min(SampleRate.ir * 0.45));
 	sig = Limiter.ar(sig);
 
+	OceanodeVoice.mark(velocity: false);
 	Out.ar(OceanodeOutput.kr(\out), sig * gain * vel * levels);
 
 }, description: "Flute's sound over the whole keyboard, with gate, ADSR and a playable overblow", category: "Source/PhysicalModelling");

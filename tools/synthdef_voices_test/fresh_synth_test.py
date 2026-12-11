@@ -47,6 +47,8 @@ def compile_builds(source):
         lines += [f'~useExactSynthCreator.({n}, [{values}]);', f'"{source}".load;']
     (w / 'run.scd').write_text(chr(10).join(lines + ['"COMPILED_OK".postln;', '0.exit;']) + chr(10))
     paths = [ROOT / 'sclang/SCClassLibrary', ROOT / 'synthdefs/Oceanode', ROOT / 'sclang/Extensions/user']
+    # the addon's own UGen classes that the bundled class library does not have yet
+    paths += [f.parent for f in sorted((ROOT / 'ugens').rglob('*.sc')) if not list((ROOT / 'sclang/Extensions/user').rglob(f.name))]
     config = ['includePaths:'] + [f'    - {p}' for p in paths] + ['excludePaths: []', 'postInlineWarnings: false', 'excludeDefaultPaths: true']
     (w / 'config.yaml').write_text(chr(10).join(config) + chr(10))
     r = subprocess.run([str(ROOT / 'sclang/osx/sclang'), '-l', str(w / 'config.yaml'), str(w / 'run.scd')], capture_output=True, text=True,

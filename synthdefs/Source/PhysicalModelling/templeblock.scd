@@ -10,7 +10,7 @@
 	// Parameters
 	freq = OceanodeParameterLag.ar(\pitch, 60, n, 24, 96, "vf", 1/30, true).midicps;
 	amp = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true);
-	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 
 	// Additional parameters for drone and input modes
 	excite = OceanodeParameter.ar(\excite, 0.2, n, 0, 1, "vf");
@@ -76,6 +76,7 @@
 	});
 
 	// Output with limiter for safety
+	OceanodeVoice.mark;
 	Out.ar(OceanodeOutput.kr(\out), Limiter.ar(sig, 0.9));
 
 }, description: "Physical model of a temple block with inharmonic resonances", category: "Source/PhysicalModelling");

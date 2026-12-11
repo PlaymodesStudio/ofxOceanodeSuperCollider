@@ -65,6 +65,7 @@
 	});
 
 	// Output the signal
+	OceanodeVoice.mark(velocity: false);
 	Out.ar(OceanodeOutput.kr(\out), signal);
 
 }, description: "Circular membrane physical model with internal or external excitation", category: "Source/PhysicalModelling");
