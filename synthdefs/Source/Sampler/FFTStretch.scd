@@ -39,6 +39,9 @@
 	});
 
 	// silent (not NaN / +389 dB) while the buffer is missing or empty, and NaN-safe
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), Sanitize.ar(chains) * (BufFrames.kr(buf) > 0));
 }, description: "FFT stretch with correct trigger indices; BufIFFT2@2× (Hann) / BufIFFT@4× (Sine)", category: "Source/Sampler");
 )

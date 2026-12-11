@@ -43,6 +43,9 @@
 	finalSig = finalSig * OceanodeParameterLag.ar(\levels, 0, n, 0, 1, "vf", 1/30, true) * trem;
 
 	// Output the signal
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), finalSig);
 
 }, description: "Squine oscillator with optional hardsync", category: "Source/Analog");

@@ -103,13 +103,53 @@ which the node reads from the metadata:
   0.02), or its voices never end.
 - `rest`: the control whose value the SynthDef puts out when it is not
   sounding, if not 0 (Wavelet's `\min`).
+- `envelope` (false): `true` for a SynthDef with no gate, a continuous sound
+  (Analog). See "SynthDefs without a gate" below.
 
 A SynthDef is fit for a mark when it has a gate (named `gate`, `trigger`,
 `trig` or `trigg`), plays a note for it, falls silent afterwards, and can be
 made with its gate at 0 (MdaPiano cannot: `mdapiano.scd` gives it a silent
-first note). One with an audio input, or one that is a continuous sound, is
-not. In Voice Mode Gate and Pitch take Oceanode values and timeline notes,
+first note). A continuous sound with no gate takes the `envelope` mark
+instead. In Voice Mode Gate and Pitch take Oceanode values and timeline notes,
 not audio cables.
+
+**SynthDefs without a gate** (`OceanodeVoice.mark(envelope: true)`): with
+Voice Mode on, the node itself has **Gate**, **Attack**, **Decay**,
+**Sustain** and **Release** (vectors, a value per lane; named `Env ...` if the
+SynthDef has a parameter of that name). A note is then three synths in its
+group: the SynthDef's 1-channel build, `OceanodeVoiceEnv` (in
+`Defaults/VoiceOut`: the envelope, on the instrument's private bus, reading
+the gate bus in the instrument's place), and VoiceOut, which applies the
+gate's level as velocity and frees the note once the release is over. The
+envelope shapes the level only. A voice gets its lane's value of every
+parameter, so a level parameter that defaults to 0 (Analog's Levels) has to be
+turned up. The SynthDef's audio inputs read the first channel of what is
+patched to them, or silence. Voice Mode off, nothing of this exists: the node
+and the builds are what they were.
+`tools/synthdef_voices_test/envelope_voice_test.py` plays these the way the
+node does; with `--installed` it also compares each marked 1-channel build
+with the one installed in the app.
+
+Marked this way (2026-12-11, every Source SynthDef without a gate that a voice
+can play): AliasingSynth, Analog, Blit, Bow, BowedCrystal, Brass, BrushedCymbal,
+BuzzBass, Chaotic, CheapImpulse, CheapPulse, CheapSaw, CheapSin, CheapTri,
+crax, CristalBaschet, CymbalPad, DualFeedback, DWGClarinet, DWGFlute, FbDrone,
+FbDroneMod, FeedbackOsc, FFTStretch, FFTStretchRate, Flute, FluteB, FM2op,
+FMFeedback, FMFormant, FMPulsar, Formants, Geiger, Gendy, GutterSynth,
+HardSync, HardSyncBLPulse, HardSyncBLSaw, HardSyncPulse, IkedaBass, Kontour,
+Lissajous, MorphOSC, Noise, PaulStretch, Perlin, PMod, PMOs, Pulsar, Pulsar_B,
+PulseTrain, Recursive, SamplerStretch, SawOS, SigmoidOSC, SimpleImpulse,
+SimplePulse, SimpleSaw, SimpleSine, SinOs, SinReset, SquareOS, Squine,
+SuperPulse, SuperSaw, SyncSaw, TriOs, VectorSynth, VectorSynthB, Woodwind,
+WTSynth.
+
+Not marked, and why: the Additive family, DynKlang, FormsLegacy,
+InterferenceRhythm and Vectory have array parameters (a value per partial or
+step; a voice takes one value per lane); PhasorSampler only plays what an
+audio phasor patched to it reads; Feedback is an effect; RadioStation is a
+stream. The mark is read from a SynthDef's metadata (`Name.scsyndef` /
+`.txarcmeta`), so marking one needs no build installed again: the builds old
+presets play stay the files they were.
 
 `tools/synthdef_voices_test/voice_out_test.py` plays every marked SynthDef
 with the messages the node sends, on the app's own scsynth, and compares a
@@ -124,6 +164,15 @@ level can be the velocity; an integer trigger stays one, because a bang into
 an integer input is a pulse. Compare the new build with the one installed in
 the app at every installed channel count before replacing it: an installed
 build can be older than its source.
+
+**Voice Allocator** (`src/nodes/sequencing/scVoiceAllocator.h`, node "Voice
+Allocator" in SuperCollider/Sequencing) is the other way to voices, for a
+patch of several nodes that plays its notes in fixed slots: a macro with an
+oscillator, a filter and an envelope per channel. It takes Gate / Pitch / Pan
+/ Aux of any number of lanes and puts them out on Voices slots (set it to the
+patch's N Chan), each new note on the slot that has been free the longest, so
+releases ring on. Nothing is freed: every slot keeps running.
+`tools/synthdef_voices_test/allocator_test.cpp` tests its engine.
 
 History: until 2026-12-10 each of these SynthDefs had three builds (fixed
 slots, voices with PanAz, voices with PanX) chosen by a `Voice` variable, with

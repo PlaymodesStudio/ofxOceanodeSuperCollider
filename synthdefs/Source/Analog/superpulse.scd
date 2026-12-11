@@ -68,6 +68,9 @@
     signals = signals * levels * trem;
 
     // Output the signals
+    // A continuous sound: in Voice Mode the node gives each note a gate and
+    // an envelope of its own
+    OceanodeVoice.mark(envelope: true);
     Out.ar(OceanodeOutput.kr(\out), signals);
 },
 description: "Rich detuned superpulse with pulse width vibrato and tremolo modulation",

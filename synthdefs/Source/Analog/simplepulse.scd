@@ -14,6 +14,9 @@
 	signal = signal * ampControl;
 
 	// Output the signal
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), signal);
 
 }, description: "Simple pulse oscillator with frequency and amplitude control", category: "Source/Analog");

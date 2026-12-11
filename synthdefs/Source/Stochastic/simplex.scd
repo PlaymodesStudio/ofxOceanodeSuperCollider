@@ -39,6 +39,9 @@
     finalSig = finalSig * OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true);
 
     // Output the signal
+    // A continuous sound: in Voice Mode the node gives each note a gate and
+    // an envelope of its own
+    OceanodeVoice.mark(envelope: true);
     Out.ar(OceanodeOutput.kr(\out), finalSig);
 }, description: "Perlin noise oscillator with 3D movement through noise space and click-free looping", category: "Source/Stochastic");
 )

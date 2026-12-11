@@ -87,6 +87,9 @@
 	sig = sig.tanh * 0.5;
 
 	// Output
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), sig);
 
 }, description: "Chaotic oscillators including Lorenz Rossler Chua and others", category: "Source/Chaotic");

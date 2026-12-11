@@ -38,6 +38,14 @@
 //  bundle: the gate feed counts on their starting in the same control block.
 //  The buses come from a pool the node keeps per server.
 //
+//  A SynthDef with no gate, a continuous sound (Analog), can ask for an
+//  envelope with its mark (`envelope: true`). In Voice Mode the node then has
+//  a Gate and Attack / Decay / Sustain / Release of its own, and a note is
+//  the instrument, then OceanodeVoiceEnv (the envelope, which reads the gate
+//  bus in the instrument's place), then VoiceOut. The gate's level is the
+//  note's velocity. The SynthDef's audio inputs read the first channel of
+//  what is patched to them, or silence.
+//
 //  Pan, Width and the voice settings only exist while Voice Mode is on. The
 //  switch is restored before a preset's connections, as N Chan is: it decides
 //  which parameters there are.
@@ -102,6 +110,7 @@ public:
         // What the SynthDef says about itself (OceanodeVoice.mark): each answer
         // is the default of a control of "voice" units
         float markedFloor = 0.001f;
+        bool markedEnvelope = false;
         for(const auto& spec : synthDescription.params){
             auto specMap = spec.second;
             if(specMap["units"] != kVoiceUnits) continue;
@@ -110,6 +119,7 @@ public:
             if(name == "voicevelocity") gateIsVelocity = value > 0;
             else if(name == "voicefloor" && value > 0) markedFloor = value;
             else if(name.rfind("voicerest_", 0) == 0) restControl = name.substr(10);
+            else if(name == "voiceenvelope") markedEnvelope = value > 0;
         }
         endDb.set("Voice End dB", ofClamp(20.0f * std::log10(markedFloor), -100.0f, -12.0f), -100.0f, -12.0f);
 
@@ -124,6 +134,7 @@ public:
             std::string paramName = spec.first;
             paramName[0] = toupper(paramName[0]);
             if(!getParameterGroup().contains(paramName)) continue;
+            c->paramName = paramName;
             c->lo = ofToFloat(specMap["minval"]);
             c->hi = ofToFloat(specMap["maxval"]);
             c->fallback = ofToFloat(specMap["default"]);
@@ -165,6 +176,18 @@ public:
                 else if(c->name == "gate"){ gateControl->isGate = false; gateControl = c; }
                 else c->isGate = false;
             }
+        }
+
+        // No gate in the SynthDef, and it asked for an envelope: the note's
+        // gate and its envelope are the node's own
+        if(markedEnvelope && !gateControl){
+            envelopeVoices = true;
+            gateIsVelocity = true;   // the envelope gets 0 / 1, VoiceOut applies the level
+            ownControl(envGate, "Gate", "gate", 0.0f, 0.0f, 1.0f, VoiceOut, true);
+            ownControl(envAttack, "Attack", "attack", 0.01f, 0.0f, 10.0f, Envelope, false);
+            ownControl(envDecay, "Decay", "decay", 0.1f, 0.0f, 10.0f, Envelope, false);
+            ownControl(envSustain, "Sustain", "sustain", 1.0f, 0.0f, 1.0f, Envelope, false);
+            ownControl(envRelease, "Release", "release", 0.3f, 0.0f, 30.0f, Envelope, false);
         }
 
         // Pan and Width belong to the note's onset: a value that arrives just
@@ -251,6 +274,12 @@ public:
         scSynthdef::free(server);
     }
 
+    // (what an unpatched audio input of a voice reads: serverManager's silence)
+    void resetInputBusses(ofxSCServer* server, int targetBus = 0) override {
+        silentBuses[server] = targetBus;
+        scSynthdef::resetInputBusses(server, targetBus);
+    }
+
     void setOutputBus(ofxSCServer* server, int index, int bus) override {
         scSynthdef::setOutputBus(server, index, bus);   // keeps the bus; sets it on the one synth, if any
         auto it = states.find(server);
@@ -280,10 +309,37 @@ public:
     }
 
 #ifdef OFXOCEANODE_HAS_TIMELINE_INSTRUMENT
-    // In Voice Mode a piano roll's note gets a lane of its own among Voices
+    // A SynthDef that can play as voices is an instrument for the timeline's
+    // piano roll (the node menu's "Add to Timeline as Instrument..."), by the
+    // control its notes start from: "gate", or the trigger of an older
+    // SynthDef. Pitch only when it is in MIDI notes; a drum without one plays
+    // the same sound on every key. In Voice Mode a note gets a lane of its
+    // own among Voices; otherwise one of the N Chan slots.
     bool getTimelineInstrument(ofxOceanodeTimelineInstrument& out) override {
-        if(!scSynthdef::getTimelineInstrument(out)) return false;
-        if(voiceMode.get()) out.voices = maxVoices.get();
+        if(!gateControl) return scSynthdef::getTimelineInstrument(out);
+        // (asked several times a frame: by name, since the parameters are
+        // made again when the SynthDef is)
+        auto find = [this](std::initializer_list<const char*> names) -> ofxOceanodeAbstractParameter* {
+            for(const char* name : names){
+                for(const auto& c : controls){
+                    if(c->name != name) continue;
+                    for(auto& entry : getParameterGroup()){
+                        if(entry->getName() != c->paramName) continue;
+                        auto parameter = std::dynamic_pointer_cast<ofxOceanodeAbstractParameter>(entry);
+                        if(!parameter) continue;
+                        const std::string type = parameter->valueType();
+                        if(type == typeid(float).name() || type == typeid(std::vector<float>).name() ||
+                           type == typeid(int).name() || type == typeid(std::vector<int>).name()) return parameter.get();
+                    }
+                }
+            }
+            return nullptr;
+        };
+        out.gate = find({gateControl->name.c_str()});
+        if(out.gate == nullptr) return scSynthdef::getTimelineInstrument(out);
+        out.pitch = find({"pitch", "note", "midinote"});
+        out.velocity = find({"velocity", "vel"});
+        out.voices = voiceMode.get() ? maxVoices.get() : numChannels.get();
         return true;
     }
 #endif
@@ -379,8 +435,13 @@ protected:
     }
 
 private:
+    // Which of a note's synths a control or a message is for
+    enum Target { Instrument, Envelope, VoiceOut };
+
     struct Control {
         std::string name;                               // the SynthDef's control
+        Target target = Instrument;                     // (Envelope, VoiceOut: the node's own, of an envelope SynthDef)
+        std::string paramName;                          // the node's parameter of it
         int index = 0;
         bool isGate = false;
         bool isPitch = false;
@@ -394,6 +455,7 @@ private:
     struct VoiceNodes {
         ofxSCGroup* group = nullptr;   // the note's own group: its end is the note's
         int instrument = 0;            // node ids
+        int envelope = 0;              // (0: the instrument has its own gate)
         int out = 0;
         int slot = -1;                 // its buses in the server's pool
         bool withLatency = false;      // its bundle went out timetagged by the server's latency
@@ -439,9 +501,46 @@ private:
         return there;
     }
 
+    static bool voiceEnvInstalled(){
+        static const bool there = ofFile::doesFileExist(
+            ofFilePath::join(ofToDataPath(SYNTHDEF_DIRECTORY, true), "Defaults/VoiceOut/OceanodeVoiceEnv.scsyndef"), false);
+        static bool told = false;
+        if(!there && !told){
+            told = true;
+            ofLogError("scSynthdefVoices") << "Voice Mode of a SynthDef without a gate needs Synthdefs/Defaults/VoiceOut/OceanodeVoiceEnv (run Sync with SynthDefs Git)";
+        }
+        return there;
+    }
+
     // Voices are what should run: asked for, and what plays them is there
     bool wantsVoices(){
-        return voiceMode.get() && !waitingForSynthdef && isSynthdefCompiled(getSynthdefFilename()) && voiceOutInstalled();
+        return voiceMode.get() && !waitingForSynthdef && isSynthdefCompiled(getSynthdefFilename()) && voiceOutInstalled()
+            && (!envelopeVoices || voiceEnvInstalled());
+    }
+
+    // A control of the node's own (an envelope SynthDef's Gate and envelope):
+    // a parameter that exists in Voice Mode only, as Pan and Width
+    void ownControl(ofParameter<std::vector<float>>& parameter, const char* label, const char* control,
+                    float value, float lo, float hi, Target target, bool isGate){
+        std::string paramName = label;
+        if(getParameterGroup().contains(paramName)) paramName = std::string("Env ") + label;   // the SynthDef has one of that name
+        parameter.set(paramName, {value}, {lo}, {hi});
+        auto c = std::make_shared<Control>();
+        c->name = control;
+        c->paramName = paramName;
+        c->target = target;
+        c->lo = lo;
+        c->hi = hi;
+        c->fallback = value;
+        c->isGate = isGate;
+        ofParameter<std::vector<float>>* p = &parameter;
+        c->read = [p](){ return p->get(); };
+        listeners.push(parameter.newListener([this, c](std::vector<float>&){ parameterChanged(c); }));
+        c->index = (int)controls.size();
+        c->known = c->read();
+        controls.push_back(c);
+        if(isGate) gateControl = c;
+        ownParameters.push_back(p);
     }
 
     bool anyGroupReady() const {
@@ -514,6 +613,7 @@ private:
         if(on == voiceParametersShown) return;
         voiceParametersShown = on;
         if(on){
+            for(auto* p : ownParameters) addParameter(*p);
             addParameter(pan);
             addParameter(width);
             addInspectorParameter(panX);
@@ -530,6 +630,7 @@ private:
             order.insert(order.end(), last.begin(), last.end());
             getParameterGroup().reorder(order);
         }else{
+            for(auto* p : ownParameters) removeParameter(p->getName());
             removeParameter(pan.getName());
             removeParameter(width.getName());
             removeInspectorParameter(panX.getName());
@@ -614,6 +715,7 @@ private:
             voice.group = new ofxSCGroup(server);
             voice.group->ensureNodeID();
             voice.instrument = ofxSCNode::id_base++;
+            if(envelopeVoices) voice.envelope = ofxSCNode::id_base++;
             voice.out = ofxSCNode::id_base++;
             voice.slot = slot;
             voice.started = now;
@@ -642,20 +744,59 @@ private:
             for(auto& c : controls){
                 if(c->isGate) continue;
                 sent[c->index] = valueFor(*c, a.lane);
+                if(c->target != Instrument) continue;
                 instrument.addStringArg(c->name);
                 instrument.addFloatArg(sent[c->index]);
                 if(c->name == restControl) rest = sent[c->index];
             }
             // its gate comes from the control bus, a block after it is made
-            instrument.addStringArg(gateControl->name);
-            instrument.addFloatArg(0.0f);
+            if(!envelopeVoices){
+                instrument.addStringArg(gateControl->name);
+                instrument.addFloatArg(0.0f);
+            }
+            // an audio input: what is patched to it (its first channel), or
+            // silence. Its own default would be bus 0, the hardware output.
+            {
+                auto silent = silentBuses.find(server);
+                auto patched = inputBuses.find(server);
+                for(auto& input : inputs){
+                    int inputBus = silent == silentBuses.end() ? -1 : silent->second;
+                    if(patched != inputBuses.end()){
+                        auto from = patched->second.find(input->getNodeRef());
+                        if(from != patched->second.end()) inputBus = from->second;
+                    }
+                    if(inputBus < 0) continue;
+                    instrument.addStringArg(ofToLower(input.getName()));
+                    instrument.addIntArg(inputBus);
+                }
+            }
             instrument.addStringArg(ofToLower(outputs[0].getName()));
             instrument.addIntArg(audioBus);
             bundle.addMessage(instrument);
 
+            // What reads the gate bus: the instrument, or the envelope of one
+            // that has no gate
             ofxOscMessage map = message("/n_map");
-            map.addIntArg(voice.instrument);
-            map.addStringArg(gateControl->name);
+            if(envelopeVoices){
+                ofxOscMessage envelope = message("/s_new");
+                envelope.addStringArg("OceanodeVoiceEnv");
+                envelope.addIntArg(voice.envelope);
+                envelope.addIntArg(3);                // after the instrument
+                envelope.addIntArg(voice.instrument);
+                envelope.addStringArg("bus"); envelope.addIntArg(audioBus);
+                envelope.addStringArg("gate"); envelope.addFloatArg(0.0f);
+                for(auto& c : controls){
+                    if(c->target != Envelope) continue;
+                    envelope.addStringArg(c->name);
+                    envelope.addFloatArg(sent[c->index]);
+                }
+                bundle.addMessage(envelope);
+                map.addIntArg(voice.envelope);
+                map.addStringArg("gate");
+            }else{
+                map.addIntArg(voice.instrument);
+                map.addStringArg(gateControl->name);
+            }
             map.addIntArg(gateBus);
             bundle.addMessage(map);
 
@@ -696,9 +837,6 @@ private:
         else engine.ended(a.id);   // Off, unwired, not compiled or no bus: there is no such note
     }
 
-    // Which of a note's two synths a message is for
-    enum Target { Instrument, VoiceOut };
-
     // Straight to the node id, behind the note's own bundle when that one was
     // held back by the latency (a release must not overtake its note)
     void sendToVoice(uint64_t id, Target target, const std::string& control, float value){
@@ -706,7 +844,9 @@ private:
             auto voice = st.voices.find(id);
             if(voice == st.voices.end() || voice->second.group->hasEnded()) continue;
             ofxOscMessage m = message("/n_set");
-            m.addIntArg(target == Instrument ? voice->second.instrument : voice->second.out);
+            const int node = target == Instrument ? voice->second.instrument : target == Envelope ? voice->second.envelope : voice->second.out;
+            if(node == 0) continue;
+            m.addIntArg(node);
             m.addStringArg(control);
             m.addFloatArg(value);
             const bool wasLatency = server->getBLatency();
@@ -734,7 +874,7 @@ private:
             const float value = valueFor(c, v.lane);
             if(sent->second[c.index] == value) continue;
             sent->second[c.index] = value;
-            sendToVoice(v.id, Instrument, c.name, value);
+            sendToVoice(v.id, c.target, c.name, value);
         }
     }
 
@@ -846,6 +986,12 @@ private:
     // From the SynthDef (OceanodeVoice.mark)
     bool gateIsVelocity = false;        // the gate's level is applied by VoiceOut, the instrument gets 0 / 1
     std::string restControl;            // the control whose value the instrument puts out when idle
+    // A SynthDef with no gate that asked for an envelope (`envelope: true`):
+    // the note's gate and envelope are the node's own parameters
+    bool envelopeVoices = false;
+    ofParameter<std::vector<float>> envGate, envAttack, envDecay, envSustain, envRelease;
+    std::vector<ofParameter<std::vector<float>>*> ownParameters;
+    std::map<ofxSCServer*, int> silentBuses;
     float lastPoolWarning = -10.0f;
     bool voiceParametersShown = false;
 

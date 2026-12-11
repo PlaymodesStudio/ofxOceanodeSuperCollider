@@ -133,7 +133,8 @@ def render(score, end, channels=4, name='t'):
 def gone(log, node): return f'Node {node} not found' in log
 
 
-sources = sorted(p for p in (ROOT / 'synthdefs/Source').rglob('*.scd') if 'OceanodeVoice.mark' in p.read_text())
+# (a SynthDef with no gate, marked `envelope: true`, has its own test: envelope_voice_test.py)
+sources = sorted(p for p in (ROOT / 'synthdefs/Source').rglob('*.scd') if 'OceanodeVoice.mark' in p.read_text() and 'envelope: true' not in p.read_text())
 names = {re.search(r'~synthCreator\.value\("([^"]+)"', p.read_text()).group(1): p for p in sources}
 if only: names = {k: v for k, v in names.items() if k in only or k in ('OneShotSampler', 'GrainSampler', 'Wavelet', 'Kickdrumb')}
 exact, vodir = compile_all(list(names.values()))

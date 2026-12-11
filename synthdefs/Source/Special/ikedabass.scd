@@ -30,6 +30,9 @@
 	snd = LeakDC.ar(snd);
 	
 	// Output
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), snd);
 }, description: "Ikeda-style bass synth using phase modulation technique", category: "Source/Special");
 )

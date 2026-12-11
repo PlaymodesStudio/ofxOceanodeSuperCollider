@@ -15,6 +15,9 @@
     sync = slaveOsc * (masterOsc < 0);
     
     // Output
+    // A continuous sound: in Voice Mode the node gives each note a gate and
+    // an envelope of its own
+    OceanodeVoice.mark(envelope: true);
     Out.ar(OceanodeOutput.kr(\out), LeakDC.ar(sync, 0.9995) * amp);   // gating the saw left a DC offset
     
 }, description: "Hard sync oscillator with sawtooth slave", category: "Source/Sync");

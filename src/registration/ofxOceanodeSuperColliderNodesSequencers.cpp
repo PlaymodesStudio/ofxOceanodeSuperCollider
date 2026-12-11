@@ -10,6 +10,7 @@
 #include "ofxOceanode.h"
 #include "../ofxOceanodeSuperColliderController.h"
 #include "../nodes/sequencing/scTonal.h"
+#include "../nodes/sequencing/scVoiceAllocator.h"
 #include "../nodes/boxSynths/metroBox/scMetroBox.h"
 #include "../nodes/boxSynths/euclideanBox/scEuclideanBox.h"
 #include "../nodes/boxSynths/arpeggiatorBox/scArpeggiatorBox.h"
@@ -35,6 +36,7 @@ void registerSequencerNodes(ofxOceanode &o){
 	o.registerModel<scRhythmBox>("SuperCollider/boxSynths", ofxOceanodeNodeRegistrationFlags::NoNodeSnapshots, controller->getServers());
 	o.registerModel<scDataBox>("SuperCollider/boxSynths", controller->getServers());
 	o.registerModel<scMidiFilePlayer>("SuperCollider/Sequencing");
+	o.registerModel<scVoiceAllocator>("SuperCollider/Sequencing");
 
 	// The timeline piano roll's Arpeggiator tool (the ArpeggiatorBox engine as a note writer)
 	scPianoRollArpeggiator::registerTool();

@@ -89,6 +89,9 @@
 	sig = (sig * drive).tanh;
 	sig = Limiter.ar(sig * levels, 0.95);
 
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), sig);
 
 }, description: "Crackle oscillator rebuilt from decoded Reaktor Core Cells, without delay or envelopes", category: "Source/Noise");

@@ -86,6 +86,9 @@
     ]);
 
     // Output
+    // A continuous sound: in Voice Mode the node gives each note a gate and
+    // an envelope of its own
+    OceanodeVoice.mark(envelope: true);
     Out.ar(OceanodeOutput.kr(\out), lfo*lev);
 }, description: "Morphable bipolar oscillator with FM input, bipow shaping, pulse width control, shape morphing, skew, quantization, phase offset, and reset", category: "Source/Analog");
 )

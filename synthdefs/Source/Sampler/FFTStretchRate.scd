@@ -28,6 +28,9 @@
 	});
 
 	// silent (not NaN / +389 dB) while the buffer is missing or empty, and NaN-safe
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), Sanitize.ar(chains) * hasBuf * (BufFrames.kr(buf) > 0));
 }, description: "Legacy FFT stretch player with direct per-channel rate control", category: "Source/Sampler");
 )

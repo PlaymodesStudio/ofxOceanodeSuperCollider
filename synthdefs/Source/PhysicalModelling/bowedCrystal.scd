@@ -61,6 +61,9 @@
 	});
 
 	// Output with limiter
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), Limiter.ar(sig, 0.95));
 
 }, description: "Bowed crystal physical model with vibrato and shimmer", category: "Source/PhysicalModelling");

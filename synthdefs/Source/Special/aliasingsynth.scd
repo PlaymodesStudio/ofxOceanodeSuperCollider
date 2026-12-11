@@ -45,6 +45,9 @@
 	finalsig = Limiter.ar(finalsig * 0.1); // Limiting
 	
 	// Output
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), finalsig * levels);
 }, description: "Aliasing synthesizer based on buffer read/write with modulated phasors", category: "Source/Special");
 )

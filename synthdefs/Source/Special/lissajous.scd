@@ -62,6 +62,9 @@
 	finalSig = shapedSig * levels;
 
 	// Output
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), finalSig);
 }, description: "Lissajous oscillator with multiple waveforms and waveshaping", category: "Source/Special");
 )

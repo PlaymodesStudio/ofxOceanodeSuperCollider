@@ -89,6 +89,9 @@
     signals = signals * levels * trem;
 
     // Output the signals
+    // A continuous sound: in Voice Mode the node gives each note a gate and
+    // an envelope of its own
+    OceanodeVoice.mark(envelope: true);
     Out.ar(OceanodeOutput.kr(\out), signals);
 },
 description: "Rich detuned supersaw with vibrato and tremolo modulation; a Reset trigger restarts the saws at random or fixed phases",

@@ -53,6 +53,9 @@
 	// Apply amplitude curve for natural level control
 	sig = sig * amp * 0.1;
 
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), sig);
 }, description: "Brushed cymbal with resonant frequencies and shimmer control", category: "Source/PhysicalModelling");
 )

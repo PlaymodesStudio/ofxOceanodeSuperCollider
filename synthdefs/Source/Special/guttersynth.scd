@@ -43,6 +43,9 @@
 	sig = Limiter.ar(sig);
 
 	// Output
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), sig);
 }, description: "Complex physical modeling synth with multiple resonators and distortion methods", category: "Source/Special");
 )

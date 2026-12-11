@@ -30,6 +30,9 @@
 	signal = HPF.ar(LPF.ar(signal, lpf), hpf);
 
 	// Output
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), signal * levels);
 }, description: "Physical model of a flute instrument", category: "Source/PhysicalModelling");
 )

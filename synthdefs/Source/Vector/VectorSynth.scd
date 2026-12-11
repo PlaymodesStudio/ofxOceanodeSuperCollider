@@ -55,6 +55,9 @@
     sig = vps.(0, freq, horizontal, K2A.ar(vertical), pmIndex, pmFreq);
     
     // Output
+    // A continuous sound: in Voice Mode the node gives each note a gate and
+    // an envelope of its own
+    OceanodeVoice.mark(envelope: true);
     Out.ar(OceanodeOutput.kr(\out), sig * amp);
     
 }, description: "Vector synthesis oscillator with phase modulation", category: "Source/Vector");

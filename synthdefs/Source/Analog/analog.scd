@@ -57,6 +57,10 @@
 	// this disabled by default preserves existing new Analog presets.
 	finalSig = Select.ar(inputmode, [finalSig * levels, finalSig * input]);
 
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
+
 	// Output the signal
 	Out.ar(OceanodeOutput.kr(\out), finalSig);
 

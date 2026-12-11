@@ -31,6 +31,9 @@
 	snd = snd * levels * -15.dbamp;
 
 	// Output
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), snd);
 }, description: "Buzzy bass synth with noise and distortion", category: "Source/Special");
 )

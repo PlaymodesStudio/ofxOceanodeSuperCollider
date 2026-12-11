@@ -43,6 +43,9 @@
 	LocalOut.ar(sig);
 
 	// Output with final tanh limiting and level control
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), levels * sig.tanh);
 }, description: "Oscillator with phase feedback and multiple wave types", category: "Source/Feedback");
 )

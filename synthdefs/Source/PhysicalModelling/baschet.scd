@@ -100,6 +100,9 @@
 	});
 
 	// Limiter to prevent clipping and output
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), Limiter.ar(sig, 0.95));
 }, description: "Physical model of the Cristal Baschet instrument", category: "Source/PhysicalModelling");
 )

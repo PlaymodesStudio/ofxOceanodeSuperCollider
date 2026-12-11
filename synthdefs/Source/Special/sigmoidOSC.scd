@@ -56,6 +56,9 @@
 	finalSig = LeakDC.ar(oscOut, 0.9995) * levels;   // the 0..1 waveform is centred (it put 0.5 DC on the bus)
 
 	// Output
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), finalSig);
 
 }, description: "Flexible two segment sigmoid oscillator", category: "Source/Special");

@@ -46,6 +46,9 @@
 		DFM1.ar(secSnd, filterFreq[chan], filterQ[chan]) * levels[chan];
 	};
 
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), signals);
 
 }, description: "Dual feedback oscillator with frequency modulation and filtering", category: "Source/Feedback");

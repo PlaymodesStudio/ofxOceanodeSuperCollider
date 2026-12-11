@@ -30,6 +30,16 @@
 //   \pan, \width   0..1 across the outputs, and how many of them it spreads over
 //   \floor, \hold  when the note counts as over
 //   \rest      what the instrument puts out when it is not sounding, if not 0
+//
+// OceanodeVoiceEnv   the envelope of a note of a SynthDef that has no gate (a
+// continuous sound, marked `envelope: true`). It sits between the instrument
+// and VoiceOut, on the instrument's private bus, and takes the instrument's
+// place as the reader of the gate bus: its gate rises a block after the note
+// is made, exactly where VoiceOut opens. VoiceOut then sees a note that ends,
+// and frees the group as for any other.
+//   \bus       the instrument's private audio bus (read and written in place)
+//   \gate      mapped to the note's gate bus: 0 / 1
+//   \attack, \decay, \sustain, \release   seconds, level, seconds
 (
 var compiledDir, destination, make;
 compiledDir = if(thisProcess.nowExecutingPath.notNil) {
@@ -73,5 +83,13 @@ make = {|name, place|
 		Out.ar(\voiceout.kr(0), if(n > 1) { PanX.ar(n, mono, \pan.kr(0), 1, \width.kr(2)) } { [mono] });
 	});
 };
+SynthDef(\OceanodeVoiceEnv, {
+	var bus = \bus.kr(0);
+	var env = EnvGen.ar(
+		Env.adsr(\attack.kr(0.01), \decay.kr(0.1), \sustain.kr(1), \release.kr(0.3), 1, -4),
+		\gate.kr(0));
+	ReplaceOut.ar(bus, In.ar(bus, 1) * env);
+}).writeDefFile(destination);
+
 make.(\OceanodeVoiceOutNone, {|mono| Out.ar(\voiceout.kr(0) + \chan.kr(0), mono) });
 )

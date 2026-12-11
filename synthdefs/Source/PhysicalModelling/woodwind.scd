@@ -71,6 +71,9 @@
 	output = HPF.ar(output, 20);
 
 	// Output
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), output);
 }, description: "Physical model of a woodwind instrument with breath and reed controls", category: "Source/PhysicalModelling");
 )

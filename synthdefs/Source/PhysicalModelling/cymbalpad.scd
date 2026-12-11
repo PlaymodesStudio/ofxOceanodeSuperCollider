@@ -10,7 +10,8 @@
 	lo = OceanodeParameterLag.ar(\lo, 1, n, 0, 1, "vf", 1/30, true);
 
 	// Output level with proper curve scaling
-	level = OceanodeParameterLag.ar(\levels, 0.1, n, 0, 1, "vf", 1/30, true);
+	// (named \level, not \levels as elsewhere: the name the installed builds and the presets have)
+	level = OceanodeParameterLag.ar(\level, 0.1, n, 0, 1, "vf", 1/30, true);
 
 	// Generate noise sources
 	lodriver = LPF.ar(WhiteNoise.ar(0.1), locut);
@@ -24,6 +25,9 @@
 	sig = ((res * 1) + (lodriver * lo * 2)) * level;
 
 	// Output
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), sig);
 }, description: "Metallic pad synthesizer based on cymbal resonance", category: "Source/PhysicalModelling");
 )

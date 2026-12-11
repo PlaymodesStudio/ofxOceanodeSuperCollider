@@ -30,6 +30,9 @@
 	finalSig = finalSig * OceanodeParameterLag.ar(\levels, 0, n, 0, 1, "vf", 1/30, true);
 
 	// Output to the specified bus
+	// A continuous sound: in Voice Mode the node gives each note a gate and
+	// an envelope of its own
+	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), finalSig);
 
 }, description: "Impulse generator with progressive timing disorder", category: "Source/Noise");

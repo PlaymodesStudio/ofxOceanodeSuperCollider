@@ -267,8 +267,13 @@ OceanodeLevelGate {
 //             "Voice End dB".
 //   rest      the name of the control whose value the SynthDef puts out when
 //             it is not sounding, if that is not 0 (Wavelet's \min).
+//   envelope  true for a SynthDef with no gate, a continuous sound (Analog):
+//             in Voice Mode the node gives it a Gate and Attack / Decay /
+//             Sustain / Release, and each note is the SynthDef followed by an
+//             envelope of its own (OceanodeVoiceEnv in Defaults/VoiceOut).
+//             The gate's level is the note's velocity.
 OceanodeVoice {
-	*mark {arg velocity = true, floor = 0.001, rest;
+	*mark {arg velocity = true, floor = 0.001, rest, envelope = false;
 		var answer = {|name, value|
 			name.asSymbol.kr(value, spec: ControlSpec(0, 1, default: value, units: "voice"));
 		};
@@ -276,5 +281,6 @@ OceanodeVoice {
 		answer.(\voicevelocity, velocity.binaryValue);
 		answer.(\voicefloor, floor);
 		if(rest.notNil) { answer.("voicerest_" ++ rest, 0) };
+		if(envelope) { answer.(\voiceenvelope, 1) };
 	}
 }

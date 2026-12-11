@@ -58,6 +58,9 @@
 
     // Output
     // silent (not NaN) while the buffer is missing or empty, and NaN-safe
+    // A continuous sound: in Voice Mode the node gives each note a gate and
+    // an envelope of its own
+    OceanodeVoice.mark(envelope: true);
     Out.ar(OceanodeOutput.kr(\out), Sanitize.ar(sig) * (BufFrames.kr(buf) > 0));
 }, description: "Extreme time stretching using the PaulStretch algorithm", category: "Source/Sampler");
 )
