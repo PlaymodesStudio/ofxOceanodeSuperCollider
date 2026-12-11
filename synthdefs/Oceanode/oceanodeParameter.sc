@@ -216,6 +216,37 @@ OceanodeTransport {
 	}
 }
 
+// A gate or trigger read as a level: on while it is up, and how far up.
+//
+//     # on, level = OceanodeLevelGate.ar(gate);     (one channel)
+//
+// For a SynthDef that used to read its trigger as `trig > 0.5` and should
+// take any level instead. An Oceanode value reaches the SynthDef as a ramp
+// over one control block, and `> 0.5` saw a 0-to-1 trigger half way up it.
+// This sees any ramp half way up: the ramp's first step tells where it is
+// going. So a trigger of 1 starts and ends its note on the very samples it
+// did before, and one of 0.3 plays too. `on` is 0 or 1; `level` is where the
+// trigger went (exact once it has arrived). A trigger that jumps instead of
+// ramping (an audio cable) is seen one sample after the jump.
+OceanodeLevelGate {
+	*ar {arg gate;
+		var first = Impulse.ar(0);
+		var prev = Delay1.ar(gate) * (1 - first);
+		var up = gate > prev;
+		// (or the synth's first sample: what came before it is not a rise to tell by)
+		var begins = ((up * (1 - Delay1.ar(up))) + first) > 0;
+		var arrives = Delay1.ar(up) * (1 - up);
+		var from = Latch.ar(prev, begins);
+		// (up when the synth is made: that is a jump for certain, seen at once)
+		var guess = Latch.ar(Select.ar(first, [prev + ((gate - prev) * BlockSize.ir), gate]), begins);
+		var arrived = SetResetFF.ar(arrives, begins);
+		var level = Select.ar(arrived, [guess, Latch.ar(gate, arrives)]);
+		// (a hair over half: a ramp sample that is exactly half way counts as below, as `> 0.5` had it)
+		var on = gate > ((from + level) * 0.50005);
+		^[on, level]
+	}
+}
+
 // Voice Mode for a ~synthCreator SynthDef (synthdefs/README.md, "Voice
 // SynthDefs"). One line in the source, anywhere after the gate:
 //

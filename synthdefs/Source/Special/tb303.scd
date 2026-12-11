@@ -1,7 +1,7 @@
 (
 ~synthCreator.value("TB303", {|n|
 	var freq, wave, ctf, res, sus, dec, env, gate, vol;
-	var filEnv, volEnv, waves, sig;
+	var filEnv, volEnv, waves, sig, velocity;
 
 	// Parameters
 	freq = OceanodeParameter.ar(\pitch, 36, n, 24, 96, "vf").midicps;
@@ -11,8 +11,10 @@
 	sus = OceanodeParameter.ar(\sustain, 0, n, 0, 4, "vf");
 	dec = OceanodeParameter.ar(\decay, 1, n, 0.01, 4, "vf");
 	env = OceanodeParameter.ar(\envelope, 1000, n, 0, 5000, "vf");
-	gate = OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi");
-	gate = gate > 0.5;  // Clean binary gate
+	// The trigger is a level: how loud the note is. A trigger of 1 plays as it always did.
+	gate = OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vf").asArray.collect { |g| OceanodeLevelGate.ar(g) }.flop;
+	velocity = gate[1];
+	gate = gate[0];
 	vol = OceanodeParameter.ar(\level, 0, n, 0, 1, "vf");
 
 	// VCA: gated envelope — holds at peak while gate is high, decays on gate release
@@ -28,10 +30,10 @@
 
 	// Filter and output - apply envelopes separately
 	sig = Select.ar(wave, waves) * volEnv;
-	sig = RLPF.ar(sig, ctf + (filEnv * env), res) * vol;
+	sig = RLPF.ar(sig, ctf + (filEnv * env), res) * vol * velocity;
 
 	// Output
-	OceanodeVoice.mark(velocity: false);
+	OceanodeVoice.mark(velocity: false);   // it takes the trigger's level itself
 	Out.ar(OceanodeOutput.kr(\out), sig);
 }, description: "TB-303 bass synthesizer emulation with acid filter envelope", category: "Source/Special");
 )

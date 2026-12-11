@@ -147,7 +147,17 @@ GrainSampler.
   triggered mode makes sense. A voice gets no input, and a drone never ends
   (it stays until its voice is stolen). Membrane's default Behavior is
   Continuous: choose Percussive for voices.
-- TB303 and Marimba only take a trigger above 0.5.
+- TB303 and Marimba read their trigger as a level (`"vf"`, through
+  `OceanodeLevelGate` in `Oceanode/oceanodeParameter.sc`): it scales TB303's
+  output and the strength of Marimba's mallet. They used to take only a
+  trigger above 0.5. A trigger of 1 plays on the same samples as before (null
+  against the previous builds: 0 for Marimba, 6e-10 for TB303), because the
+  helper sees any ramp half way up, as `> 0.5` saw a ramp to 1. Marimba's
+  limiter still caps a loud hit, so at full Levels half a trigger is more
+  than half as loud. TB303 is installed at all 16 channel counts (its older
+  builds differed only in Global Pitch code); Marimba's 3 to 16 channel
+  builds are an older graph and were left, so there a trigger must still be
+  above 0.5.
 - Installed by hand in OceanAudio: the metadata and the 1 and 2 channel
   builds (what a sync builds), which differ from the ones before only in the
   Global Pitch code of a pitch cable. The 3 to 16 channel builds were left as
