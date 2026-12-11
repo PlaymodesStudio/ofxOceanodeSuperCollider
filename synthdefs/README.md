@@ -156,8 +156,9 @@ GrainSampler.
   limiter still caps a loud hit, so at full Levels half a trigger is more
   than half as loud. TB303 is installed at all 16 channel counts (its older
   builds differed only in Global Pitch code); Marimba's 3 to 16 channel
-  builds are an older graph and were left, so there a trigger must still be
-  above 0.5.
+  builds were a graph of March 2025 (`amp`, not `levels`) and were built
+  again from the source on 2026-12-11 at the user's request, so old Marimba
+  presets at those channel counts can sound different.
 - Installed by hand in OceanAudio: the metadata and the 1 and 2 channel
   builds (what a sync builds), which differ from the ones before only in the
   Global Pitch code of a pitch cable. The 3 to 16 channel builds were left as
