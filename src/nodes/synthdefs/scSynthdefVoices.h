@@ -3,16 +3,14 @@
 //  ofxOceanodeSuperCollider
 //
 //  The node of a SynthDef that can also be played as voices: a ~synthCreator
-//  SynthDef with a "Voice" variable (1 fixed slots, 2 voices with PanAz,
-//  3 voices with PanX: each its own build) and a control
-//  of "voice" units (see Source/PhysicalModelling/oteypiano.scd and
-//  synthdefs/README.md, "Voice SynthDefs").
+//  SynthDef with a control of "voice" units (OceanodeVoice.mark in its source;
+//  see synthdefs/README.md, "Voice SynthDefs"). The SynthDef has one build per
+//  channel count and nothing of the voices in it.
 //
 //  Voice Mode (inspector) is off on a new node and in every preset saved
 //  before it existed: then this is scSynthdef, one synth with N Chan fixed
-//  slots, running the SynthDef's build 1. Switched on, the node runs build 2
-//  instead, one synth for every gate that rises, each freeing itself when its
-//  note is over:
+//  slots. Switched on, the node plays the SynthDef's 1-channel build once for
+//  every gate that rises:
 //
 //   - Gate is a vector of levels of any size. A lane that rises starts a
 //     voice at that level (its velocity), one that falls to 0 releases it.
@@ -24,11 +22,23 @@
 //     note spreads over) are read for the lane when its note starts, and stay
 //     with that note. "Panner PanX" (inspector) chooses the panner: off is
 //     PanAz, a ring where 1 is the first speaker again; on is PanX, a line
-//     where 1 is the last speaker.
+//     where 1 is the last speaker. "No Panner" (inspector) puts each note,
+//     unpanned, on the output channel of its lane (lane modulo N Chan), for
+//     whatever panner is patched after the node.
 //   - Voices (inspector) is the most notes sounding at once; past it the
 //     oldest goes, one that was already let go first.
+//   - "Voice End dB" (inspector): a note is over once it has stayed that far
+//     under its own loudest moment for half a second.
 //
-//  Pan, Width, Panner and Voices only exist while Voice Mode is on. The
+//  A note on the server is a group of its own inside the node's group: the
+//  instrument, playing into a private audio bus, and after it one shared
+//  OceanodeVoiceOut synth (synthdefs/Defaults/VoiceOut), which feeds the
+//  instrument's gate through a control bus, places the note, and frees the
+//  group when the note is over. Group, instrument and VoiceOut go out as ONE
+//  bundle: the gate feed counts on their starting in the same control block.
+//  The buses come from a pool the node keeps per server.
+//
+//  Pan, Width and the voice settings only exist while Voice Mode is on. The
 //  switch is restored before a preset's connections, as N Chan is: it decides
 //  which parameters there are.
 //
@@ -43,18 +53,20 @@
 #ifndef scSynthdefVoices_h
 #define scSynthdefVoices_h
 
+#include <cmath>
 #include "scSynthdef.h"
 #include "scVoiceEngine.h"
 #include "ofxSCSynth.h"
 #include "ofxSCGroup.h"
+#include "ofxSCBus.h"
 #include "ofxSCServer.h"
 #include "ofxOceanodeShared.h"
 
 class scSynthdefVoices : public scSynthdef {
 public:
-    // The SynthDef's variable that chooses the build: 1 fixed slots,
-    // 2 voices panned with PanAz, 3 voices panned with PanX
-    static constexpr const char* kVoiceVariable = "Voice";
+    // What a voice SynthDef says about itself: controls of "voice" units,
+    // whose defaults are the answers (OceanodeVoice.mark)
+    static constexpr const char* kVoiceUnits = "voice";
 
     // The control whose rises start the notes. Older SynthDefs call it a
     // trigger, and keep that name for the presets that hold it.
@@ -62,14 +74,11 @@ public:
         return name == "gate" || name == "trigger" || name == "trig" || name == "trigg";
     }
 
-    // A SynthDef asks for this node with a control of "voice" units and that variable
+    // A SynthDef asks for this node with a control of "voice" units
     static bool isVoiceDef(const synthdefDesc& desc){
-        bool variable = false;
-        for(const auto& v : desc.variables) if(v.first == kVoiceVariable && v.second >= 3) variable = true;
-        if(!variable) return false;
         for(const auto& spec : desc.params){
             const auto units = spec.second.find("units");
-            if(units != spec.second.end() && units->second == "voice") return true;
+            if(units != spec.second.end() && units->second == kVoiceUnits) return true;
         }
         return false;
     }
@@ -87,7 +96,22 @@ public:
         pan.set("Pan", {0.0f}, {0.0f}, {1.0f});
         width.set("Width", {2.0f}, {1.0f}, {(float)MAX_NODE_CHANNELS});
         panX.set("Panner PanX", false);
-        maxVoices.set("Voices", 16, 1, 64);
+        maxVoices.set("Voices", 16, 1, kMaxVoices);
+        noPanner.set("No Panner", false);
+
+        // What the SynthDef says about itself (OceanodeVoice.mark): each answer
+        // is the default of a control of "voice" units
+        float markedFloor = 0.001f;
+        for(const auto& spec : synthDescription.params){
+            auto specMap = spec.second;
+            if(specMap["units"] != kVoiceUnits) continue;
+            const std::string name = ofToLower(spec.first);
+            const float value = ofToFloat(specMap["default"]);
+            if(name == "voicevelocity") gateIsVelocity = value > 0;
+            else if(name == "voicefloor" && value > 0) markedFloor = value;
+            else if(name.rfind("voicerest_", 0) == 0) restControl = name.substr(10);
+        }
+        endDb.set("Voice End dB", ofClamp(20.0f * std::log10(markedFloor), -100.0f, -12.0f), -100.0f, -12.0f);
 
         // The SynthDef's controls, as numbers per lane
         for(const auto& spec : synthDescription.params){
@@ -148,18 +172,9 @@ public:
         listeners.push(pan.newListener([this](std::vector<float>&){ placeNewVoices(); }));
         listeners.push(width.newListener([this](std::vector<float>&){ placeNewVoices(); }));
 
-        // The panner is a build of its own: the next notes use it (the ones
-        // that sound keep theirs), once it is compiled
-        listeners.push(panX.newListener([this](bool&){
-            if(!voiceMode.get()) return;
-            lastVariableValues[kVoiceVariable] = variableValue(kVoiceVariable);
-            variableChanged = true;
-            numChannels = numChannels;
-        }));
-
+        // Voice Mode changes which build runs (getSynthdefFilename) and how
         listeners.push(voiceMode.newListener([this](bool&){
             syncVoiceParameters();
-            lastVariableValues[kVoiceVariable] = variableValue(kVoiceVariable);
             variableChanged = true;
             numChannels = numChannels;   // compiles the build if it is missing, then replaceSynths()
         }));
@@ -274,24 +289,16 @@ public:
 #endif
 
 protected:
-    // ── the "Voice" variable is the Voice Mode switch, not a parameter ─────
-    bool hasVariableParameter(const std::string& name) const override {
-        return name != kVoiceVariable;
+    // In Voice Mode the SynthDef's 1-channel build plays every note, whatever
+    // N Chan is: N Chan is then only how many outputs the notes are placed on
+    string getSynthdefFilename() override {
+        if(!voiceMode.get()) return scSynthdef::getSynthdefFilename();
+        string name = synthdefName + "1";
+        for(const auto& variable : synthDescription.variables) name += "_" + ofToString(variableValue(variable.first));
+        return name;
     }
-    int variableValue(const std::string& name) override {
-        if(name == kVoiceVariable) return !voiceMode.get() ? 1 : panX.get() ? 3 : 2;
-        return scSynthdef::variableValue(name);
-    }
-    void setVariableValueSilently(const std::string& name, int value) override {
-        if(name != kVoiceVariable){
-            scSynthdef::setVariableValueSilently(name, value);
-            return;
-        }
-        // (a build that was declined or failed: back to the one that runs)
-        voiceMode.setWithoutEventNotifications(value >= 2);
-        if(value >= 2) panX.setWithoutEventNotifications(value == 3);
-        syncVoiceParameters();
-    }
+    // (a missing 1-channel build is compiled for 1 channel, not for N Chan)
+    int synthdefBuildChannels() override { return voiceMode.get() ? 1 : scSynthdef::synthdefBuildChannels(); }
 
     // N Chan or Voice Mode changed and the build exists: run it in place of
     // what runs now, whichever of the two ways each is
@@ -383,28 +390,58 @@ private:
         // value that was handed over ahead of the parameter
         std::vector<float> known;
     };
-    struct VoiceSynth {
-        ofxSCSynth* synth = nullptr;
-        bool withLatency = false;   // its /s_new went out timetagged by the server's latency
+    // A note on one server: a group holding the instrument and its VoiceOut
+    struct VoiceNodes {
+        ofxSCGroup* group = nullptr;   // the note's own group: its end is the note's
+        int instrument = 0;            // node ids
+        int out = 0;
+        int slot = -1;                 // its buses in the server's pool
+        bool withLatency = false;      // its bundle went out timetagged by the server's latency
         float started = 0;
+        float stolenAt = -1;
     };
     struct ServerState {
         ofxSCGroup* group = nullptr;
         bool groupCreated = false;
         float groupReadyTime = 0;
-        std::map<uint64_t, VoiceSynth> voices;      // engine voice id -> its synth here
+        std::map<uint64_t, VoiceNodes> voices;      // engine voice id -> its note here
+        // One private audio bus (the instrument's output) and one control bus
+        // (its gate) per sounding note
+        ofxSCBus* audioPool = nullptr;
+        ofxSCBus* controlPool = nullptr;
+        std::vector<bool> slotTaken;
     };
 
+    // The most notes at once, and the buses kept for them: the notes that
+    // count, plus stolen ones still fading out
+    static constexpr int kMaxVoices = 64;
+    static constexpr int kPoolSlots = kMaxVoices + 32;
     // A voice whose /n_go never came (SynthDef not loaded) is forgotten after this
     static constexpr float kVoiceStartTimeout = 5.0f;
-    // EnvGen-style forced release; the SynthDefs end the note in 20 ms below 0
-    static constexpr float kStealGate = -1.02f;
+    // VoiceOut ends the note in 20 ms when its gate goes below 0
+    static constexpr float kStealGate = -1.0f;
+    // A stolen note's buses are free again after this, also when nothing
+    // comes back from the server (a score being captured)
+    static constexpr float kStolenGone = 0.25f;
     // How long after its gate a note still takes a Pan / Width that arrives (s)
     static constexpr double kOnsetWindow = 0.05;
 
-    // Voices are what should run: asked for, and their build is there
+    // The shared synths that follow every voice (synthdefs/Defaults/VoiceOut):
+    // loaded with the rest of Defaults when the server starts
+    static bool voiceOutInstalled(){
+        static const bool there = ofFile::doesFileExist(
+            ofFilePath::join(ofToDataPath(SYNTHDEF_DIRECTORY, true), "Defaults/VoiceOut/OceanodeVoiceOutNone.scsyndef"), false);
+        static bool told = false;
+        if(!there && !told){
+            told = true;
+            ofLogError("scSynthdefVoices") << "Voice Mode needs Synthdefs/Defaults/VoiceOut (run Sync with SynthDefs Git)";
+        }
+        return there;
+    }
+
+    // Voices are what should run: asked for, and what plays them is there
     bool wantsVoices(){
-        return voiceMode.get() && !waitingForSynthdef && isSynthdefCompiled(getSynthdefFilename());
+        return voiceMode.get() && !waitingForSynthdef && isSynthdefCompiled(getSynthdefFilename()) && voiceOutInstalled();
     }
 
     bool anyGroupReady() const {
@@ -425,6 +462,40 @@ private:
         // its /g_new is timetagged until then: a voice sent before would not find it
         st.groupReadyTime = ofGetElapsedTimef() + (server->getBLatency() ? server->getLatency() + 0.05f : 0.0f);
         if(!shouldRun(server)) st.group->run(false);
+        allocatePool(server, st);
+    }
+
+    void allocatePool(ofxSCServer* server, ServerState& st){
+        if(st.audioPool && st.controlPool) return;
+        freePool(st);
+        st.audioPool = new ofxSCBus(RATE_AUDIO, kPoolSlots, server);
+        st.controlPool = new ofxSCBus(RATE_CONTROL, kPoolSlots, server);
+        if(st.audioPool->index < 0 || st.controlPool->index < 0){
+            ofLogError("scSynthdefVoices") << getParameterGroup().getName() << ": no buses left for voices";
+            freePool(st);
+        }
+        st.slotTaken.assign(kPoolSlots, false);
+    }
+
+    // (free() before delete: the destructor gives nothing back)
+    void freePool(ServerState& st){
+        if(st.audioPool){ st.audioPool->free(); delete st.audioPool; st.audioPool = nullptr; }
+        if(st.controlPool){ st.controlPool->free(); delete st.controlPool; st.controlPool = nullptr; }
+        st.slotTaken.clear();
+    }
+
+    int takeSlot(ServerState& st){
+        if(!st.audioPool || !st.controlPool) return -1;
+        for(int i = 0; i < (int)st.slotTaken.size(); i++){
+            if(st.slotTaken[i]) continue;
+            st.slotTaken[i] = true;
+            return i;
+        }
+        return -1;
+    }
+
+    void releaseSlot(ServerState& st, int slot){
+        if(slot >= 0 && slot < (int)st.slotTaken.size()) st.slotTaken[slot] = false;
     }
 
     // Nothing of before is left: forget it everywhere (a voice still sounding
@@ -446,7 +517,9 @@ private:
             addParameter(pan);
             addParameter(width);
             addInspectorParameter(panX);
+            addInspectorParameter(noPanner);
             addInspectorParameter(maxVoices);
+            addInspectorParameter(endDb);
             // before the outputs, where the other parameters are
             std::vector<std::string> order, last;
             for(auto& entry : getParameterGroup()){
@@ -460,7 +533,9 @@ private:
             removeParameter(pan.getName());
             removeParameter(width.getName());
             removeInspectorParameter(panX.getName());
+            removeInspectorParameter(noPanner.getName());
             removeInspectorParameter(maxVoices.getName());
+            removeInspectorParameter(endDb.getName());
         }
         parameterGroupChanged.notify(this);
     }
@@ -493,64 +568,160 @@ private:
         for(const auto& a : actions){
             switch(a.kind){
                 case scVoiceEngine::Action::Start: startVoice(a); break;
-                case scVoiceEngine::Action::Release: sendToVoice(a.id, gateControl->name, 0.0f); break;
-                case scVoiceEngine::Action::Steal: sendToVoice(a.id, gateControl->name, kStealGate); break;
+                // the note's gate is VoiceOut's: it feeds the instrument's
+                case scVoiceEngine::Action::Release: sendToVoice(a.id, VoiceOut, "gate", 0.0f); break;
+                case scVoiceEngine::Action::Steal: stealVoice(a.id); break;
             }
         }
+    }
+
+    // The shared synth that follows the instrument of every note
+    std::string voiceOutDef(){
+        if(noPanner.get()) return "OceanodeVoiceOutNone";
+        return std::string(panX.get() ? "OceanodeVoiceOutX" : "OceanodeVoiceOutAz") + ofToString(std::max(1, numChannels.get()));
+    }
+    float floorNow(){ return std::pow(10.0f, endDb.get() / 20.0f); }
+
+    static ofxOscMessage message(const std::string& address){
+        ofxOscMessage m;
+        m.setAddress(address);
+        return m;
     }
 
     void startVoice(const scVoiceEngine::Action& a){
         bool started = false;
         const float now = ofGetElapsedTimef();
         const std::string defName = getSynthdefFilename();
+        const std::string outDef = voiceOutDef();
         const bool playable = wantsVoices();
+        const int channels = std::max(1, numChannels.get());
         std::vector<float> sent(controls.size(), 0.0f);
         for(auto& [server, st] : states){
             const int bus = outputBus(server);
             // no bus: the SynthDef's own default would be the hardware output
-            if(!playable || !st.groupCreated || bus < 0 || !shouldRun(server)) continue;
-            VoiceSynth voice;
-            voice.synth = new ofxSCSynth(defName, server);
+            if(!playable || !st.groupCreated || bus < 0 || !shouldRun(server) || outputs.empty()) continue;
+            const int slot = takeSlot(st);
+            if(slot < 0){
+                if(now - lastPoolWarning > 1.0f){
+                    lastPoolWarning = now;
+                    ofLogWarning("scSynthdefVoices") << getParameterGroup().getName() << ": no bus left for a new voice, the note is dropped";
+                }
+                continue;
+            }
+            const int audioBus = st.audioPool->index + slot;
+            const int gateBus = st.controlPool->index + slot;
+            VoiceNodes voice;
+            voice.group = new ofxSCGroup(server);
+            voice.group->ensureNodeID();
+            voice.instrument = ofxSCNode::id_base++;
+            voice.out = ofxSCNode::id_base++;
+            voice.slot = slot;
             voice.started = now;
+
+            // One bundle: the gate feed counts on the instrument and its
+            // VoiceOut starting in the same control block.
+            ofxOscBundle bundle;
+            // (the bus still holds the gate of the note that had it before)
+            ofxOscMessage reset = message("/c_set");
+            reset.addIntArg(gateBus);
+            reset.addFloatArg(0.0f);
+            bundle.addMessage(reset);
+
+            ofxOscMessage group = message("/g_new");
+            group.addIntArg(voice.group->nodeID);
+            group.addIntArg(1);                       // tail: notes sum in start order
+            group.addIntArg(st.group->nodeID);
+            bundle.addMessage(group);
+
+            ofxOscMessage instrument = message("/s_new");
+            instrument.addStringArg(defName);
+            instrument.addIntArg(voice.instrument);
+            instrument.addIntArg(0);
+            instrument.addIntArg(voice.group->nodeID);
+            float rest = 0.0f;
             for(auto& c : controls){
                 if(c->isGate) continue;
                 sent[c->index] = valueFor(*c, a.lane);
-                voice.synth->set(c->name, (double)sent[c->index]);
+                instrument.addStringArg(c->name);
+                instrument.addFloatArg(sent[c->index]);
+                if(c->name == restControl) rest = sent[c->index];
             }
-            voice.synth->set(gateControl->name, (double)a.level);
+            // its gate comes from the control bus, a block after it is made
+            instrument.addStringArg(gateControl->name);
+            instrument.addFloatArg(0.0f);
+            instrument.addStringArg(ofToLower(outputs[0].getName()));
+            instrument.addIntArg(audioBus);
+            bundle.addMessage(instrument);
+
+            ofxOscMessage map = message("/n_map");
+            map.addIntArg(voice.instrument);
+            map.addStringArg(gateControl->name);
+            map.addIntArg(gateBus);
+            bundle.addMessage(map);
+
+            ofxOscMessage out = message("/s_new");
+            out.addStringArg(outDef);
+            out.addIntArg(voice.out);
+            out.addIntArg(1);                         // after the instrument
+            out.addIntArg(voice.group->nodeID);
+            auto arg = [&out](const char* name, float value){ out.addStringArg(name); out.addFloatArg(value); };
+            out.addStringArg("in"); out.addIntArg(audioBus);
+            out.addStringArg("voiceout"); out.addIntArg(bus);
+            out.addStringArg("gatebus"); out.addIntArg(gateBus);
+            arg("gate", a.level);
+            arg("velocity", gateIsVelocity ? 1.0f : 0.0f);
+            arg("floor", floorNow());
+            arg("rest", rest);
             // where the note sits, for as long as it sounds
-            voice.synth->set("voicepan", (double)panFor(a.lane));
-            voice.synth->set("voicewidth", (double)widthFor(a.lane));
-            for(auto& output : outputs) voice.synth->set(ofToLower(output.getName()), bus);
+            arg("pan", panFor(a.lane));
+            arg("width", widthFor(a.lane));
+            arg("chan", (float)(a.lane % channels));
+            bundle.addMessage(out);
+
             const bool wasLatency = server->getBLatency();
             voice.withLatency = wasLatency || now < st.groupReadyTime;
             if(voice.withLatency) server->setBLatency(true);
-            voice.synth->createAndRun(1, st.group->nodeID, true);   // tail: voices sum in start order
+            // Held back by the latency, it goes as a flat timed bundle: a
+            // plain sendBundle nests an immediate one, which scsynth runs on
+            // arrival, before the node's group (timetagged) is there. A
+            // timeline note (a scoped timetag) is sent flat by sendBundle.
+            if(voice.withLatency && ofxSCServer::getScopedTimetag() == 0) server->sendBundleAt(bundle, ofxSCServer::timetagNow());
+            else server->sendBundle(bundle);
             server->setBLatency(wasLatency);
+            voice.group->markPending();
             st.voices[a.id] = voice;
             started = true;
         }
         if(started) sentValues[a.id] = std::move(sent);
-        else engine.ended(a.id);   // Off, unwired or not compiled: there is no such note
+        else engine.ended(a.id);   // Off, unwired, not compiled or no bus: there is no such note
     }
 
-    // Straight to the node id: ofxSCSynth::set keeps a value back until /n_go
-    // and then sends it untimed, which would let go a timeline note the
-    // moment it starts.
-    void sendToVoice(uint64_t id, const std::string& control, float value){
+    // Which of a note's two synths a message is for
+    enum Target { Instrument, VoiceOut };
+
+    // Straight to the node id, behind the note's own bundle when that one was
+    // held back by the latency (a release must not overtake its note)
+    void sendToVoice(uint64_t id, Target target, const std::string& control, float value){
         for(auto& [server, st] : states){
             auto voice = st.voices.find(id);
-            if(voice == st.voices.end() || voice->second.synth->hasEnded()) continue;
-            ofxOscMessage m;
-            m.setAddress("/n_set");
-            m.addIntArg(voice->second.synth->nodeID);
+            if(voice == st.voices.end() || voice->second.group->hasEnded()) continue;
+            ofxOscMessage m = message("/n_set");
+            m.addIntArg(target == Instrument ? voice->second.instrument : voice->second.out);
             m.addStringArg(control);
             m.addFloatArg(value);
-            // behind its own /s_new, when that one was held back by the latency
             const bool wasLatency = server->getBLatency();
-            if(voice->second.withLatency && !voice->second.synth->isCreated()) server->setBLatency(true);
+            if(voice->second.withLatency && !voice->second.group->isCreated()) server->setBLatency(true);
             server->sendMsg(m);
             server->setBLatency(wasLatency);
+        }
+    }
+
+    void stealVoice(uint64_t id){
+        sendToVoice(id, VoiceOut, "gate", kStealGate);
+        const float now = ofGetElapsedTimef();
+        for(auto& [server, st] : states){
+            auto voice = st.voices.find(id);
+            if(voice != st.voices.end()) voice->second.stolenAt = now;
         }
     }
 
@@ -563,7 +734,7 @@ private:
             const float value = valueFor(c, v.lane);
             if(sent->second[c.index] == value) continue;
             sent->second[c.index] = value;
-            sendToVoice(v.id, c.name, value);
+            sendToVoice(v.id, Instrument, c.name, value);
         }
     }
 
@@ -580,22 +751,22 @@ private:
         const double now = ofGetElapsedTimef();
         for(const auto& v : engine.voices()){
             if(v.stolen || v.released || now - v.started > kOnsetWindow) continue;
-            sendToVoice(v.id, "voicepan", panFor(v.lane));
-            sendToVoice(v.id, "voicewidth", widthFor(v.lane));
+            sendToVoice(v.id, VoiceOut, "pan", panFor(v.lane));
+            sendToVoice(v.id, VoiceOut, "width", widthFor(v.lane));
         }
     }
 
+    // The node's output bus changed: every VoiceOut in the group takes it. Its
+    // control has a name of its own, "voiceout": a group-wide "out" would
+    // point the instruments at the node's output instead of their own bus.
     void sendBusesToGroup(ofxSCServer* server, ServerState& st){
         const int bus = outputBus(server);
         if(!st.groupCreated || !st.group || bus < 0) return;
-        for(auto& output : outputs){
-            ofxOscMessage m;
-            m.setAddress("/n_set");
-            m.addIntArg(st.group->nodeID);   // every voice in the group
-            m.addStringArg(ofToLower(output.getName()));
-            m.addIntArg(bus);
-            server->sendMsg(m);
-        }
+        ofxOscMessage m = message("/n_set");
+        m.addIntArg(st.group->nodeID);
+        m.addStringArg("voiceout");
+        m.addIntArg(bus);
+        server->sendMsg(m);
     }
 
     // ── voices that are over ───────────────────────────────────────────────
@@ -607,12 +778,14 @@ private:
             for(auto& [server, st] : states){
                 auto voice = st.voices.find(v.id);
                 if(voice == st.voices.end()) continue;
-                const ofxSCSynth* synth = voice->second.synth;
+                const VoiceNodes& n = voice->second;
                 // While a score is captured nothing comes back from the
-                // server: a voice is kept, so its release still reaches it
+                // server: a voice is kept, so its release still reaches it.
+                // A stolen one is gone 20 ms after it was told to go.
                 const bool capturing = server->isNRTCapturing() && server->isNRTCaptureOnly();
-                const bool neverStarted = !capturing && !synth->isCreated() && now - voice->second.started > kVoiceStartTimeout;
-                if(!synth->hasEnded() && !neverStarted) alive = true;
+                const bool neverStarted = !capturing && !n.group->isCreated() && now - n.started > kVoiceStartTimeout;
+                const bool stolenGone = n.stolenAt >= 0 && now - n.stolenAt > kStolenGone;
+                if(!n.group->hasEnded() && !neverStarted && !stolenGone) alive = true;
             }
             if(!alive) over.push_back(v.id);
         }
@@ -620,7 +793,8 @@ private:
             for(auto& [server, st] : states){
                 auto voice = st.voices.find(id);
                 if(voice == st.voices.end()) continue;
-                delete voice->second.synth;
+                releaseSlot(st, voice->second.slot);
+                delete voice->second.group;
                 st.voices.erase(voice);
             }
             sentValues.erase(id);
@@ -630,13 +804,15 @@ private:
 
     // The server's voices are gone with their group: drop what stood for them
     void forgetVoices(ServerState& st){
-        for(auto& [id, voice] : st.voices) delete voice.synth;
+        for(auto& [id, voice] : st.voices) delete voice.group;
         st.voices.clear();
+        std::fill(st.slotTaken.begin(), st.slotTaken.end(), false);
     }
 
     void freeVoiceState(ServerState& st, bool sendFree){
-        if(sendFree && st.group && st.groupCreated) st.group->free();   // frees its voices with it
+        if(sendFree && st.group && st.groupCreated) st.group->free();   // frees its notes with it
         forgetVoices(st);
+        freePool(st);
         delete st.group;
         st.group = nullptr;
         st.groupCreated = false;
@@ -664,7 +840,13 @@ private:
     ofParameter<std::vector<float>> pan;
     ofParameter<std::vector<float>> width;
     ofParameter<bool> panX;
+    ofParameter<bool> noPanner;
     ofParameter<int> maxVoices;
+    ofParameter<float> endDb;
+    // From the SynthDef (OceanodeVoice.mark)
+    bool gateIsVelocity = false;        // the gate's level is applied by VoiceOut, the instrument gets 0 / 1
+    std::string restControl;            // the control whose value the instrument puts out when idle
+    float lastPoolWarning = -10.0f;
     bool voiceParametersShown = false;
 
     std::vector<std::shared_ptr<Control>> controls;

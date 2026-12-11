@@ -1,9 +1,8 @@
-~synthCreator.value("BubbleA", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("BubbleA", {|n|
 	var t_trig, attack, decay, pitchcurvelen, freq, amp, declick;
 	var pitch, son;
 	// Parameters
-	t_trig = voice.gate(OceanodeParameter.ar(\trig, 0, n, 0, 1, "vi"));
+	t_trig = OceanodeParameter.ar(\trig, 0, n, 0, 1, "vi");
 	attack = OceanodeParameter.ar(\attack, 0.01, n, 0.001, 0.1, "vf");
 	decay = OceanodeParameter.ar(\decay, 0.08, n, 0.01, 1, "vf");
 	pitchcurvelen = OceanodeParameter.ar(\curve, 0.1, n, 0.01, 1, "vf");
@@ -23,5 +22,6 @@
 	son = HPF.ar(son, 500) * amp;
 
 	// Output: one channel per voice (Pan2 turned n voices into 2*n channels summed onto the bus)
-	Out.ar(OceanodeOutput.kr(\out), voice.out(son));
-}, description: "Simple bubble sound with rising pitch envelope", category: "Source/Special", variables: ["Voice"], variableDimensions: [3]);
+	OceanodeVoice.mark(velocity: false);
+	Out.ar(OceanodeOutput.kr(\out), son);
+}, description: "Simple bubble sound with rising pitch envelope", category: "Source/Special");

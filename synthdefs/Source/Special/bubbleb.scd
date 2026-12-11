@@ -1,10 +1,9 @@
 (
-~synthCreator.value("BubbleB", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("BubbleB", {|n|
 	var sig, env, senv, trig, dur, k, amp;
 
 	// Parameters
-	trig = voice.gate(OceanodeParameter.ar(\trig, 0, n, 0, 1, "vi"));
+	trig = OceanodeParameter.ar(\trig, 0, n, 0, 1, "vi");
 	dur = OceanodeParameter.ar(\dur, 0.1, n, 0.01, 1, "vf");
 	k = OceanodeParameter.ar(\k, 0.2, n, 0, 1, "vf");
 	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
@@ -35,6 +34,7 @@
 	sig = sig * env * 10 * amp;
 	
 	// Output
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sig)); // one channel per voice
-}, description: "Complex bubble sound using TwoTube physical model", category: "Source/Special", variables: ["Voice"], variableDimensions: [3]);
+	OceanodeVoice.mark(velocity: false);
+	Out.ar(OceanodeOutput.kr(\out), sig); // one channel per voice
+}, description: "Complex bubble sound using TwoTube physical model", category: "Source/Special");
 )

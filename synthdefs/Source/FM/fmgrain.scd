@@ -1,9 +1,8 @@
 
 (
-~synthCreator.value("FMGrain", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("FMGrain", {|n|
     var t,gain,buf,car,mod,dur,sig,amp,idx,envbuf;
-	t = voice.gate(OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi"));
+	t = OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi");
     gain = OceanodeParameterLag.ar(\levels, 0, n, 0, 1, "vf", 1/30, true);
     amp = OceanodeParameterLag.ar(\amp, 0, n, 0, 1, "vf", 1/30, true);
     buf = OceanodeBuffer.kr(\envbuf);
@@ -23,6 +22,7 @@
 		envbufnum: buf,
 		mul: amp * gain // levels (gain) was declared but never applied
 	);
-    Out.ar(OceanodeOutput.kr(\out),voice.out(sig));
-}, description: "Basic granular synth with frequency modulated sine tones", category: "Source/FM", variables: ["Voice"], variableDimensions: [3]);
+    OceanodeVoice.mark(velocity: false);
+    Out.ar(OceanodeOutput.kr(\out),sig);
+}, description: "Basic granular synth with frequency modulated sine tones", category: "Source/FM");
 )

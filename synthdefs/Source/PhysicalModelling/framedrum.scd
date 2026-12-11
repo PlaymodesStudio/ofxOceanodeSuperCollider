@@ -1,11 +1,10 @@
 (
-~synthCreator.value("FrameDrum", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("FrameDrum", {|n|
 	var t_gateA, freqA, levelsA, attA, decA, relA, crvA, decCoefA, positionA, thumpAmpA, thumpDecA, exBlendA;
 	var sig;
 
 	// Control parameters
-	t_gateA = voice.gate(OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf"), true);
+	t_gateA = OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf");
 	freqA = OceanodeParameterLag.ar(\pitch, 50, n, 12, 130, "vf", 1/30, true).midicps;
 	levelsA = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true);
 	attA = OceanodeParameterLag.ar(\att, 0.0025, n, 0, 0.1, "vf", 1/30, true);
@@ -143,6 +142,7 @@
 	};
 
 
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
-}, description: "Physical model of a frame drum with detailed modal synthesis", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
+	OceanodeVoice.mark;
+	Out.ar(OceanodeOutput.kr(\out), sig);
+}, description: "Physical model of a frame drum with detailed modal synthesis", category: "Source/PhysicalModelling");
 )

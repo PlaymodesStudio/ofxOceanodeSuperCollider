@@ -90,6 +90,7 @@ struct scSynthdef {
     bool isSynthdefCompiled(const string& n)const{return compiled.count(n);}
     bool hasVariableParameter(const string&)const{return true;}
     int variableValue(const string& n){return getParameter<int>(n);}
+    int synthdefBuildChannels(){return numChannels;}
     void setVariableValueSilently(const string& n,int v){getParameter<int>(n).setWithoutEventNotifications(v);}
     bool shouldRun(ofxSCServer*){return true;}
     void addInput(string s){inputs.push_back(s);}

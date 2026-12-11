@@ -1,11 +1,10 @@
 (
-~synthCreator.value("PrayerBell", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("PrayerBell", {|n|
 	var t_trigArray, freqArray, decayscaleArray, levelsArray;
 	var sig;
 
 	// Main parameters with lag for smooth transitions
-	t_trigArray = voice.gate(OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi"));
+	t_trigArray = OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi");
 	decayscaleArray = OceanodeParameterLag.ar(\decay, 1, n, 0, 10, "vf", 1/30, true);
 	levelsArray = OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true);
 	freqArray = OceanodeParameterLag.ar(\pitch, 24, n, 0, 130, "vf", 1/30, true).midicps;
@@ -76,7 +75,8 @@
 	});
 
 	// Output the signal
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+	OceanodeVoice.mark(velocity: false);
+	Out.ar(OceanodeOutput.kr(\out), sig);
 
-}, description: "Tibetan prayer bell model with inharmonic resonances", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
+}, description: "Tibetan prayer bell model with inharmonic resonances", category: "Source/PhysicalModelling");
 )

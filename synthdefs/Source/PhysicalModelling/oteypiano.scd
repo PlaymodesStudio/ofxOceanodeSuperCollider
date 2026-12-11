@@ -2,35 +2,22 @@
 // Physically modelled piano string (OteyPianoStrings, sc3-plugins with our
 // patch: ugens/patches/sc3-plugins-oteypiano.patch).
 //
-// Three builds, chosen by the node's Voice Mode and Panner switches (the
-// "Voice" variable). Each is its own graph: nothing of the voices runs in
-// the fixed slots, and a voice carries one panner, not both.
-//   1  fixed slots: one synth, N Chan notes; a gate plays its own channel and
-//      cuts that channel's last note (how an app built before voices runs it)
-//   2  voices, PanAz: the node (scSynthdefVoices) starts one synth for every
-//      gate that rises, on whatever lane of the Gate vector, and the synth
-//      frees itself when its note is over. A new note never cuts the one
-//      before it, and the Gate / Pitch vectors can be any size. The note is
-//      placed among the N Chan outputs, a ring (1 is the first speaker again):
-//        \voicepan     0..1 across the speakers, taken when the note starts
-//        \voicewidth   how many speakers it spreads over (2: the usual pair)
-//   3  voices, PanX: the same, on a line (1 is the last speaker)
-//   \gate       a level: the note's velocity. 0 releases the note; below 0
-//               ends it at once (a stolen voice)
-//   \voicefree  its "voice" units are what gives the node its Voice Mode
+// One build per channel count serves both ways of playing it (the node,
+// scSynthdefVoices): N Chan fixed slots, where a gate plays its own channel
+// and cuts that channel's last note, or Voice Mode, where the 1-channel build
+// is played once for every gate that rises and what follows it
+// (Defaults/VoiceOut) places the note and ends it. Nothing of the voices is
+// in here: OceanodeVoice.mark only says the node may offer Voice Mode.
+//   \gate   a level: the note's velocity. 0 releases the note.
 //
 // The UGen reads pitch, velocity and every string and hammer setting once,
 // when its gate rises. The gate reaches it one control block late, so that
 // values sent at the same instant as the gate, in any order, are the note's.
-~synthCreator.value("OteyPiano", {|numChannels, variables|
-	var voices = variables[0] >= 2, linear = variables[0] == 3;
-	var n = if(voices) { 1 } { numChannels };   // a voice is one note
-	var amp, gate, pitch, sigmlen, sig, done;
+~synthCreator.value("OteyPiano", {|n|
+	var amp, gate, pitch, sigmlen, sig;
 	var att, dec, sus, rel, curve;
 	var rmin, rmax, rampl, rampr, rcore, lmin, lmax;
 	var rho, e, zb, zh, mh, k, alpha, p, hpos, loss, detune, htype;
-	var voicefree = \voicefree.kr(0, spec: ControlSpec(0, 1, default: 0, units: "voice"));
-	var pan = \voicepan.kr(0), width = \voicewidth.kr(2);
 
 	// Main parameters
 	amp = OceanodeParameterLag.kr(\levels, 1, n, 0, 1, "vf", 1/30, true).asArray;
@@ -72,7 +59,6 @@
 	detune = OceanodeParameter.kr(\detune, 0.00003, n, 0, 0.1, "vf").asArray;
 	htype = OceanodeParameter.kr(\htype, 1, n, 0, 2, "vf").asArray;
 
-	done = Array.newClear(n);
 	sig = n.collect({ |chan|
 		var late = DelayN.kr(gate[chan], 0.1, ControlDur.ir);
 		var on = late > 0;
@@ -108,33 +94,18 @@
 			Env([0, 1, sus[chan], 0], [att[chan], dec[chan], rel[chan]], curve[chan], 2),
 			on
 		);
-		// a stolen voice: out in 20 ms
-		var stolen = if(voices) { EnvGen.ar(Env([1, 1, 0], [0, 0.02]), late < 0) } { 1 };
 
 		// DC filtering and limiting
-		var out = Limiter.ar(LeakDC.ar(pianoSig * env * stolen), 0.9);
+		var out = Limiter.ar(LeakDC.ar(pianoSig * env), 0.9);
 
 		// Replace NaN values with silence; the limiter lets a sudden burst through
 		out = Select.ar(CheckBadValues.ar(out, 0, 0) > 0, [out, DC.ar(0)]).clip2(1);
 
-		// over: let go and faded out, stolen, or rung out while still held
-		// (not Done.kr: an envelope that has not started yet counts as done)
-		if(voices) {
-			done[chan] = (((PulseCount.kr(on) > 0) * (1 - on) * (A2K.kr(env) <= 0))
-				+ (A2K.kr(stolen) <= 0) + DetectSilence.ar(out, 0.00003, 0.3)) > 0;
-		};
 		out * amp[chan]
 	});
 
-	if(voices) {
-		FreeSelf.kr(done[0]);
-		// pan 0 is the first speaker for both: PanAz's own 0 is between two
-		sig = if(numChannels > 1) {
-			if(linear) { PanX.ar(numChannels, sig[0], pan, 1, width) }
-			{ PanAz.ar(numChannels, sig[0], pan * 2, 1, width, 0) }
-		} { sig };
-	};
+	OceanodeVoice.mark(velocity: false);   // it latches the gate's level itself
 	Out.ar(OceanodeOutput.kr(\out), sig);
 
-}, description: "Physically modeled piano with adjustable string and hammer parameters, as fixed slots or one voice per gate", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
+}, description: "Physically modeled piano with adjustable string and hammer parameters", category: "Source/PhysicalModelling");
 )

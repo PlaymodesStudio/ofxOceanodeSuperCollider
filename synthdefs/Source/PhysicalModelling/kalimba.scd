@@ -1,13 +1,12 @@
 (
-~synthCreator.value("Kalimba", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Kalimba", {|n|
     var pitch, gate, level, lo, mid, hi, resoMix;
     var sig;
 	var snd, resonators, resonatorFreqs, resonatorAmps, resonatorDecays, mix;
 
     // Parameters with lag for smooth transitions
     pitch = OceanodeParameter.kr(\pitch, 60, n, 0, 130, "vf").midicps;
-    gate = voice.gate(OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf"), true);
+    gate = OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf");
     level = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true);
     lo = OceanodeParameter.kr(\lo, 0.8, n, 0, 1, "vf");
     mid = OceanodeParameter.kr(\mid, 0.05, n, 0, 1, "vf");
@@ -32,7 +31,8 @@
 	});
 
     // Output the signal
-    Out.ar(OceanodeOutput.kr(\out), voice.out(snd));
+    OceanodeVoice.mark;
+    Out.ar(OceanodeOutput.kr(\out), snd);
 
-}, description: "Kalimba physical model with adjustable tonal characteristics", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
+}, description: "Kalimba physical model with adjustable tonal characteristics", category: "Source/PhysicalModelling");
 )

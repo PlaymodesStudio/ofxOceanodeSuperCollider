@@ -26,8 +26,7 @@
 //   low        35.3   5       60     1.15  0.3  80       4.5   1    1    1     1    1     350       1050    900     1
 //   toms       43..53 1       0      0.5   0.22 60       4.5   0.5  1.2  1.2   1    1.3   510       1650    1200    0.4    (one channel per tom)
 //   clacks     60     3       80     0.09  0.05 20       4.5   0.2  0.8  2     1    3.5   850       2200    1500    0.4
-~synthCreator.value("WarDrums", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;   // the last variable is Voice
+~synthCreator.value("WarDrums", {|n, variables|
 	var maxp = variables[0];
 	var gate, pitch, levels, players, detune, spread, variation;
 	var decay, damp, drop, droptime, stretch, twin;
@@ -38,7 +37,7 @@
 	var upper = [3.156, 3.5, 3.6, 4.06, 4.6, 5.14, 5.54, 6.2, 7.0, 8.4, 9.9, 11.6];
 	var sig;
 
-	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf")).asArray;   // its level is the hit's, read by the drum itself
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf").asArray;   // its level is the hit's, read by the drum itself
 	pitch = OceanodeParameter.ar(\pitch, 35.3, n, 12, 84, "vf").asArray;
 	levels = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true).asArray;
 
@@ -166,7 +165,8 @@
 		out * 1.16 * levels[c]
 	});
 
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sig, 0.5, 0.02));   // a faint noise stays under its hits: a higher floor
+	OceanodeVoice.mark(velocity: false, floor: 0.02);
+	Out.ar(OceanodeOutput.kr(\out), sig);   // a faint noise stays under its hits: a higher floor
 
-}, description: "Big skin drums played by a group: taikos, toms, sub drums and clacks", category: "Source/Percussion", variables: ["MaxPlayers", "Voice"], variableDimensions: [6, 3]);
+}, description: "Big skin drums played by a group: taikos, toms, sub drums and clacks", category: "Source/Percussion", variables: ["MaxPlayers"], variableDimensions: [6]);
 )

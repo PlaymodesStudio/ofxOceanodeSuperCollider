@@ -785,7 +785,7 @@ void scSynthdef::waitForSynthdef(const std::string& defName){
     scSynthdefCompiler::Target target;
     target.synthName = synthdefName;
     target.defName = defName;
-    target.numChannels = numChannels;
+    target.numChannels = synthdefBuildChannels();
     for(auto &variable : synthDescription.variables){
         target.variables.push_back(lastVariableValues[variable.first]);
     }

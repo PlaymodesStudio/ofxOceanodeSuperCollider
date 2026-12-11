@@ -4,12 +4,11 @@
 // cut-down version: no noise attack control, a shorter pitch sweep, the noise
 // twice as loud, and a snare that came out as a short blip). It compiles to
 // those builds UGen for UGen.
-~synthCreator.value("Snare", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Snare", {|n|
 	var pop, popAmp, popFreq, noise, noiseAmp, snd;
 	var gate, hif, hirel, hiatt, poprel, poplevel, noiselevel, poppitch, pophi, amp;
 
-	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	hif = OceanodeParameter.ar(\hifreq, 2810, n, 1000, 5000, "vf");
 	hirel = OceanodeParameter.ar(\hirel, 0.725, n, 0.1, 2, "vf");
 	hiatt = OceanodeParameter.ar(\hiatt, 0.01, n, 0.0001, 2, "vf");
@@ -33,6 +32,7 @@
 
 	snd = (pop + noise) * amp;
 
-	Out.ar(OceanodeOutput.kr(\out), voice.out(snd));
-}, description: "Snare drum with pop transient and filtered noise", category: "Source/Percussion", variables: ["Voice"], variableDimensions: [3]);
+	OceanodeVoice.mark;
+	Out.ar(OceanodeOutput.kr(\out), snd);
+}, description: "Snare drum with pop transient and filtered noise", category: "Source/Percussion");
 )

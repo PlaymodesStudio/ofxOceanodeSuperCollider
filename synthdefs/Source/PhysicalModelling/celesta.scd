@@ -1,6 +1,5 @@
 (
-~synthCreator.value("Celesta", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Celesta", {|n|
     var pitch, brightness, strike, hardness, resonance, levels, gate;
     var sig, beamRatios, amps, decays;
 
@@ -10,7 +9,7 @@
     strike = OceanodeParameterLag.ar(\strike, 0.25, n, 0, 1, "vf", 1/30, true);
     hardness = OceanodeParameterLag.ar(\hardness, 0.6, n, 0, 1, "vf", 1/30, true);
     resonance = OceanodeParameterLag.ar(\resonance, 0.7, n, 0, 1, "vf", 1/30, true);
-    gate = voice.gate(OceanodeParameterLag.ar(\gate, 0, n, 0, 1, "vf", 1/30, true), true);
+    gate = OceanodeParameterLag.ar(\gate, 0, n, 0, 1, "vf", 1/30, true);
     levels = OceanodeParameterLag.ar(\levels, 0, n, 0, 1, "vf", 1/30, true);
 
     // Simplified modal ratios
@@ -66,7 +65,8 @@
     });
 
     // Simple output
-    Out.ar(OceanodeOutput.kr(\out), voice.out(sig * 0.3, 0.5, 0.02));   // a faint noise stays under its notes: a higher floor
+    OceanodeVoice.mark(floor: 0.02);
+    Out.ar(OceanodeOutput.kr(\out), sig * 0.3);   // a faint noise stays under its notes: a higher floor
 
-}, description: "Realistic celesta using modal synthesis", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
+}, description: "Realistic celesta using modal synthesis", category: "Source/PhysicalModelling");
 )

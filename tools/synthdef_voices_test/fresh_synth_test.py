@@ -8,7 +8,7 @@ UGen that does not set up all of its state when it is made reads what they
 left. MdaPiano did (2026-12-10): made with its gate at 0 it read the piano
 samples from a leftover position, and OceanAudio lost its server.
 
-For each source (default: the two pianos) this compiles builds 1, 2 and 3
+For each source (default: the two pianos) this compiles its builds
 with the bundled sclang, then renders a score that 60 times fills the memory
 with sounding notes, frees them, and makes one synth of every build with no
 arguments (gate 0) and one with a note. It passes when scsynth reaches the end
@@ -18,7 +18,7 @@ It runs with both the installed SuperCollider's scsynth and the one OceanAudio
 ships (bin/data/Supercollider/Scsynth), each with its own core UGens: they are
 different versions, and a fix that held in 3.14 did not in the app's 3.13.
 """
-import sys, pathlib, subprocess
+import sys, pathlib, re, subprocess
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/flutepro'))
 import sc
@@ -38,10 +38,13 @@ RUNS = int(os.environ.get('FRESH_RUNS', RUNS))
 CHANNELS = tuple(int(c) for c in os.environ['FRESH_CHANNELS'].split(',')) if 'FRESH_CHANNELS' in os.environ else CHANNELS
 
 def compile_builds(source):
+    # one build per channel count (a SynthDef's own variables at 1)
+    declared = re.search(r'variables:\s*\[([^\]]*)\]', source.read_text())
+    values = ', '.join('1' for v in declared.group(1).split(',')) if declared and declared.group(1).strip() else ''
     w = work / 'compile' / source.stem; (w / 'home').mkdir(parents=True, exist_ok=True)
     lines = [f'"{ROOT}/synthdefs/Oceanode/mainDefinitions.scd".load;', f'd = "{w / "exact"}";', 'File.mkdir(d);']
     for n in CHANNELS:
-        for voice in (1, 2, 3): lines += [f'~useExactSynthCreator.({n}, [{voice}]);', f'"{source}".load;']
+        lines += [f'~useExactSynthCreator.({n}, [{values}]);', f'"{source}".load;']
     (w / 'run.scd').write_text(chr(10).join(lines + ['"COMPILED_OK".postln;', '0.exit;']) + chr(10))
     paths = [ROOT / 'sclang/SCClassLibrary', ROOT / 'synthdefs/Oceanode', ROOT / 'sclang/Extensions/user']
     config = ['includePaths:'] + [f'    - {p}' for p in paths] + ['excludePaths: []', 'postInlineWarnings: false', 'excludeDefaultPaths: true']
@@ -49,7 +52,7 @@ def compile_builds(source):
     r = subprocess.run([str(ROOT / 'sclang/osx/sclang'), '-l', str(w / 'config.yaml'), str(w / 'run.scd')], capture_output=True, text=True,
                        timeout=400, stdin=subprocess.DEVNULL, env={'HOME': str(w / 'home'), 'PATH': '/usr/bin:/bin'})
     if 'COMPILED_OK' not in r.stdout: raise RuntimeError(r.stdout[-3000:])
-    return sorted(p for p in (w / 'exact').rglob('*.scsyndef') if p.stem[-1].isdigit() and '_' in p.stem)
+    return sorted(p for p in (w / 'exact').rglob('*.scsyndef') if p.stem[-1].isdigit())
 
 failed = False
 for source in sources:
@@ -57,7 +60,7 @@ for source in sources:
     except Exception as e:
         print('%-12s not compiled (a SynthDef with other variables than Voice?): skipped' % source.stem); continue
     if not defs: print('%-12s no builds: skipped' % source.stem); continue
-    filler = next((p for p in defs if p.stem.endswith('1_1')), defs[0]).stem   # a sounding note that writes memory
+    filler = min(defs, key=lambda p: p.stat().st_size).stem   # the 1-channel build: a sounding note that writes memory
     events = [(0.0, [sc.message('/d_load', str(p)) for p in defs])]
     t, node = 0.05, 1000
     for _ in range(ROUNDS):

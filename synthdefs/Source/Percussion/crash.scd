@@ -1,6 +1,5 @@
 (
-~synthCreator.value("Crash", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Crash", {|n|
 	var lodriver, hidriver, signal, cymbal;
 	var locut, hicut, time, att, gate, levels;
 	var loDriveLevel, hiDriveLevel, thwackLevel, shimmer;
@@ -16,7 +15,7 @@
 	hiDriveLevel = OceanodeParameterLag.ar(\noisehi, 1.0, n, 0, 2, "vf", 1/30, true);
 	thwackLevel = OceanodeParameterLag.ar(\resolevel, 2.0, n, 0, 5, "vf", 1/30, true);
 	shimmer = OceanodeParameterLag.ar(\shimmer, 0.9, n, 0, 1, "vf", 1/30, true);
-	gate = voice.gate(OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf"), true);
+	gate = OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf");
 
 	// Add high-pass filter and curve control
 	hpf = OceanodeParameterLag.ar(\hpf, 150, n, 20, 1000, "vf", 1/30, true);
@@ -66,7 +65,8 @@
 	signal = HPF.ar(signal, hpf);
 
 	// Output
-	Out.ar(OceanodeOutput.kr(\out), voice.out(signal));
+	OceanodeVoice.mark;
+	Out.ar(OceanodeOutput.kr(\out), signal);
 
-}, description: "Noise-based cymbal synthesizer without resonators", category: "Source/Percussion", variables: ["Voice"], variableDimensions: [3]);
+}, description: "Noise-based cymbal synthesizer without resonators", category: "Source/Percussion");
 )

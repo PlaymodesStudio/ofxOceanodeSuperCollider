@@ -1,11 +1,10 @@
 (
-~synthCreator.value("StoneModel", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("StoneModel", {|n|
 	var gateA, freqA, levelsA, strikebowA, hardnessA, complexityA, sizeA, dampingA, brightnessA, positionA, resonanceA, shimmerA;
 	var sig;
 
 	// Control parameters
-	gateA = voice.gate(OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf"), true);
+	gateA = OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf");
 	freqA = OceanodeParameter.kr(\pitch, 60, n, 12, 130, "vf").midicps;
 	levelsA = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
 	strikebowA = OceanodeParameter.kr(\strikebow, 0, n, 0, 1, "vf");
@@ -170,7 +169,8 @@
 		sig
 	};
 
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+	OceanodeVoice.mark;
+	Out.ar(OceanodeOutput.kr(\out), sig);
 
-}, description: "Physical model of stone percussion and friction from polished to chaotic", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
+}, description: "Physical model of stone percussion and friction from polished to chaotic", category: "Source/PhysicalModelling");
 )

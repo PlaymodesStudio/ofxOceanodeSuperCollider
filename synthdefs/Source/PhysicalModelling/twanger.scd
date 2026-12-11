@@ -8,14 +8,13 @@
 // Controls carry the Reaktor panel's names and units: dB, semitones, Reaktor
 // log times (0 = 1 ms, 20 = 10 ms, 40 = 100 ms, 60 = 1 s). A gate is a level:
 // it is the note's velocity.
-~synthCreator.value("Twanger", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Twanger", {|n|
 	var gate, pitch, att, rel, cut, res, vel, spread, filter, unison;
 	var r1damp, r1undamp, r1cut, r1res, r1amt, r1dec, r1rel;
 	var r2hicut, r2tune, r2damp, r2on, timbre, scale, trans, dton;
 	var sub, bass, mid, freq, treb, sup, sig;
 
-	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf")).asArray;
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf").asArray;
 	pitch = OceanodeParameter.ar(\pitch, 60, n, 0, 127, "vf").asArray;
 
 	// exciter and filter
@@ -70,7 +69,8 @@
 	sig = BHiShelf.ar(sig, 2000, 1, treb);
 	sig = BHiShelf.ar(sig, 5000, 1, sup);
 
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+	OceanodeVoice.mark(velocity: false);
+	Out.ar(OceanodeOutput.kr(\out), sig);
 
-}, description: "Reaktor t'wanGer voices: impulse, filters, resonator and plucked string, with its equalizer (mono out)", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
+}, description: "Reaktor t'wanGer voices: impulse, filters, resonator and plucked string, with its equalizer (mono out)", category: "Source/PhysicalModelling");
 )

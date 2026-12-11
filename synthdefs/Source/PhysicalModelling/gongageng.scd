@@ -1,6 +1,5 @@
 (
-~synthCreator.value("GongAgeng", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("GongAgeng", {|n|
 	var freq, levels, thickness, damping, brightness, mallet, strikePos;
 	var shimmerSpeed, shimmerDepth, gate, sig, chanSig, exciter, modes;
 	var nModes, modeRatios, adjustedRatios, modeDecays, modeAmps;
@@ -21,7 +20,7 @@
 	shimmerDepth = OceanodeParameter.ar(\shimmerdepth, 0.3, n, 0, 1, "vf");
 
 	// Trigger parameter
-	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 
 	// Fixed values
 	nModes = 15;
@@ -88,7 +87,8 @@
 	});
 
 	// Output the signal
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+	OceanodeVoice.mark;
+	Out.ar(OceanodeOutput.kr(\out), sig);
 
-}, description: "Javanese large gong model with shimmer and adjustable resonance", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
+}, description: "Javanese large gong model with shimmer and adjustable resonance", category: "Source/PhysicalModelling");
 )

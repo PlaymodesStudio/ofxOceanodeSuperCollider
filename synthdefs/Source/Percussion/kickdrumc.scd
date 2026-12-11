@@ -1,10 +1,9 @@
 (
-~synthCreator.value("Kickdrumc", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Kickdrumc", {|n|
 	var snd, env, duration, velocity, finalP, env1, env2, env3, clickf, gate, amp;
 	
 	// Parameters with appropriate ranges
-	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	finalP = OceanodeParameterLag.ar(\pitch, 36, n, 24, 60, "vf", 1/30, true).midicps;
 	env1 = OceanodeParameter.ar(\env1, 0.001, n, 0.0001, 0.01, "vf");
 	env2 = OceanodeParameter.ar(\env2, 0.003, n, 0.0001, 0.01, "vf");
@@ -37,6 +36,7 @@
 	snd = snd * -3.dbamp * amp;
 	
 	// Output directly - no need for wrapExtend as multichannel expansion handles this
-	Out.ar(OceanodeOutput.kr(\out), voice.out(snd));
-}, description: "Kick drum with complex frequency modulation and click transient", category: "Source/Percussion", variables: ["Voice"], variableDimensions: [3]);
+	OceanodeVoice.mark;
+	Out.ar(OceanodeOutput.kr(\out), snd);
+}, description: "Kick drum with complex frequency modulation and click transient", category: "Source/Percussion");
 )

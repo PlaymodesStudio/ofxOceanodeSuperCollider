@@ -1,6 +1,5 @@
 (
-~synthCreator.value("Rhodes", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Rhodes", {|n|
     var pitch, vel, modIndex, mix, lfoSpeed, lfoDepth, gate, cutoff, rq;
     var env1, env2, env3, env4, envMaster;
     var osc1, osc2, osc3, osc4, snd, freq;
@@ -14,7 +13,7 @@
     mix        = OceanodeParameterLag.ar(\mix, 0.2, n, 0, 1, "vf", 1/30, true);
     lfoSpeed   = OceanodeParameterLag.ar(\lfospeed, 0.4, n, 0, 1, "vf", 1/30, true);
     lfoDepth   = OceanodeParameterLag.ar(\lfodepth, 0.1, n, 0, 1, "vf", 1/30, true);
-    gate       = voice.gate(OceanodeParameterLag.ar(\gate, 0, n, 0, 1, "vf", 1/30, true), true);
+    gate       = OceanodeParameterLag.ar(\gate, 0, n, 0, 1, "vf", 1/30, true);
     cutoff     = OceanodeParameterLag.ar(\cutoff, 100, n, 20, 130, "vf", 1/30, true);
     rq         = OceanodeParameterLag.ar(\rq, 0.5, n, 0.1, 1, "vf", 1/30, true);
 
@@ -67,6 +66,7 @@
     snd = RLPF.ar(snd, cutoff, rq);
     snd = Sanitize.ar(snd);
 
-    Out.ar(OceanodeOutput.kr(\out), voice.out(snd));
-}, description: "FM-based Fender Rhodes electric piano emulation", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
+    OceanodeVoice.mark;
+    Out.ar(OceanodeOutput.kr(\out), snd);
+}, description: "FM-based Fender Rhodes electric piano emulation", category: "Source/PhysicalModelling");
 )

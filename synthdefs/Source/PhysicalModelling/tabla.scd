@@ -1,6 +1,5 @@
 (
-~synthCreator.value("Tabla", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Tabla", {|n|
 	var sig, membrane, edge, syahi, strike, pos, hardness, pitch;
 	var membraneFreq, edgeFreq, syahiFreq;
 	var excitation, membraneExcite, edgeExcite, syahiExcite;
@@ -12,7 +11,7 @@
 	var headDamping, edgeDamping, syahiDamping;
 
 	// Control parameters
-	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	pitch = OceanodeParameterLag.ar(\pitch, 48, n, 24, 96, "vf", 1/30, true);
 	velocity = OceanodeParameterLag.ar(\velocity, 0.8, n, 0, 1, "vf", 1/30, true);
 	pos = OceanodeParameter.ar(\strikepos, 0.3, n, 0, 1, "vf");
@@ -148,7 +147,8 @@
 	sig = Limiter.ar(sig, 0.95);
 
 	// Output
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+	OceanodeVoice.mark;
+	Out.ar(OceanodeOutput.kr(\out), sig);
 
-}, description: "Realistic tabla physical modeling synthesizer", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
+}, description: "Realistic tabla physical modeling synthesizer", category: "Source/PhysicalModelling");
 )

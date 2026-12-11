@@ -1,6 +1,5 @@
 (
-~synthCreator.value("Cymbal", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Cymbal", {|n|
 	var minFreq, maxFreq, resonNum, locut, hicut, time, thwackLevel, resoLevel, loDriveLevel, att, gate, amp;
 	var lodriver, locutoffenv, hidriver, hicutoffenv, freqs, res, thwack;
 	var maxResonators = 100;
@@ -16,7 +15,7 @@
 	resoLevel = OceanodeParameterLag.ar(\resolevel, 1, n, 0, 1, "vf", 1/30, true);
 	loDriveLevel = OceanodeParameterLag.ar(\lodrivelevel, 2, n, 0, 4, "vf", 1/30, true);
 	resonNum = OceanodeParameterLag.kr(\resonum, 100, n, 1, 100, "vi", 1/30, true);
-	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 
 	// Output level with proper curve scaling
 	amp = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true);
@@ -51,6 +50,7 @@
 	res = (res + (lodriver * loDriveLevel) + thwack) * amp;
 
 	// Output
-	Out.ar(OceanodeOutput.kr(\out), voice.out(res, 0.5, 0.01));
-}, description: "Physical model of a cymbal with controllable resonators", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
+	OceanodeVoice.mark(floor: 0.01);
+	Out.ar(OceanodeOutput.kr(\out), res);
+}, description: "Physical model of a cymbal with controllable resonators", category: "Source/PhysicalModelling");
 )

@@ -9,13 +9,12 @@
 // A gate is a level: it sets how loud and how bright the strike is. Each
 // channel rings two notes: strikes take two pipes in turn, so the last note
 // rings on at its own pitch.
-~synthCreator.value("MarimbaPro", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("MarimbaPro", {|n|
 	var pitch, gate, levels, hard, strike, decay, cutp, diff, ratio, push, sym, drive, vib, vibf;
 	var velamp, velbright, keybright, keycut, keydecay, sig;
 
 	pitch = OceanodeParameter.ar(\pitch, 60, n, 24, 108, "vf").asArray;
-	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf")).asArray;
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf").asArray;
 	levels = OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true).asArray;
 
 	// the strike
@@ -46,7 +45,8 @@
 			velamp[c], velbright[c], keybright[c], keycut[c], keydecay[c]) * levels[c]
 	});
 
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+	OceanodeVoice.mark(velocity: false);
+	Out.ar(OceanodeOutput.kr(\out), sig);
 
-}, description: "Struck wood and glass bars after the SteamPipe GlassWoodTemplate sound", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
+}, description: "Struck wood and glass bars after the SteamPipe GlassWoodTemplate sound", category: "Source/PhysicalModelling");
 )

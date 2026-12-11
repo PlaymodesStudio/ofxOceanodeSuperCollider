@@ -1,13 +1,12 @@
 (
-~synthCreator.value("Cymbal808", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Cymbal808", {|n|
 	var decay, amp, tone, gate, env1, env2, env2b, env3, sum;
 	
 	// Parameters with appropriate ranges
 	decay = OceanodeParameter.ar(\decay, 2, n, 0.1, 10, "vf");
 	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
 	tone = OceanodeParameter.ar(\tone, 0.002, n, 0.0001, 0.01, "vf");
-	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	
 	// Envelopes - using multichannel expansion
 	env1 = EnvGen.ar(Env.perc(0.3, decay, curve: -3), gate);
@@ -68,6 +67,7 @@
 		ch_sum = ch_sum * ch_amp;
 	});
 	
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sum));
-}, description: "808 style cymbal with multiple resonant components", category: "Source/Percussion/808", variables: ["Voice"], variableDimensions: [3]);
+	OceanodeVoice.mark;
+	Out.ar(OceanodeOutput.kr(\out), sum);
+}, description: "808 style cymbal with multiple resonant components", category: "Source/Percussion/808");
 )

@@ -1,11 +1,10 @@
 (
-~synthCreator.value("Clap808", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Clap808", {|n|
 	var amp, gate, atkenv, atk, decay, sum, denv, decayTime;
 	
 	// Parameters with appropriate ranges
 	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf");   // linear (the user, 2026-12-10); the builds of March 2025 had a curve here
-	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	decayTime = OceanodeParameter.ar(\decay, 6, n, 1, 16, "vf");
 	
 	// Envelopes - using multichannel expansion
@@ -26,6 +25,7 @@
 	sum = sum * 1.5;
 	
 	// Output directly - no need for wrapExtend as multichannel expansion handles this
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sum));
-}, description: "808 style clap sound with attack and decay control", category: "Source/Percussion/808", variables: ["Voice"], variableDimensions: [3]);
+	OceanodeVoice.mark;
+	Out.ar(OceanodeOutput.kr(\out), sum);
+}, description: "808 style clap sound with attack and decay control", category: "Source/Percussion/808");
 )

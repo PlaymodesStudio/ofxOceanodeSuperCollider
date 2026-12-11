@@ -1,6 +1,5 @@
 (
-~synthCreator.value("FMPerc", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("FMPerc", {|n|
 	var sig, freq, car1, car2, mod1, mod2, mod3;
 	var iscale, iEnv1, iEnv2, icurve, index1, index2;
 	var m1Ratio, m2Ratio, m3Ratio, env;
@@ -22,7 +21,7 @@
 	m1Ratio = OceanodeParameter.ar(\m1ratio, 1, n, 0.1, 20, "vf");
 	m2Ratio = OceanodeParameter.ar(\m2ratio, 12, n, 0.1, 20, "vf");
 	m3Ratio = OceanodeParameter.ar(\m3ratio, 12, n, 0.1, 20, "vf");
-	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	
 	// Additional parameters
 	i1atk = OceanodeParameter.ar(\i1atk, 0.01, n, 0, 1, "vf");
@@ -97,6 +96,7 @@
 	
 	LocalOut.ar(fbOuts.asArray.flat);
 
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
-}, description: "Complex FM percussion with feedback network", category: "Source/Percussion", variables: ["Voice"], variableDimensions: [3]);
+	OceanodeVoice.mark;
+	Out.ar(OceanodeOutput.kr(\out), sig);
+}, description: "Complex FM percussion with feedback network", category: "Source/Percussion");
 )

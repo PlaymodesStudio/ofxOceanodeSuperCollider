@@ -123,6 +123,8 @@ protected:
     static std::set<scSynthdef*>& instances();
     void reloadDefinition();
     virtual string getSynthdefFilename();
+    // The channel count of that build, for compiling it when it is missing
+    virtual int synthdefBuildChannels() { return numChannels; }
     // Replace every synth with one of getSynthdefFilename(), parameters and
     // bus wiring included, in place of the old one.
     virtual void replaceSynths();

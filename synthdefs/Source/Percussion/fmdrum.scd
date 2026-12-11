@@ -1,6 +1,5 @@
 (
-~synthCreator.value("FMDrum", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("FMDrum", {|n|
 	var sig, modSig, carrier, modulator, ampEnv, pitchEnv;
 	var carFreq, modFreq, fmAmount, rmAmount;
 	var polarity, pitchDecay, ampDecay, level, quad;
@@ -8,7 +7,7 @@
 
 	// Gate parameter for triggering the drum - using float value
 	// Keeping this exactly as in the working version - control rate
-	gate = voice.gate(OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf"));
+	gate = OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf");
 	t_gate = Trig.kr(gate > 0, 0.001); // Convert to trigger when value > 0
 
 	// Latch the gate amplitude when triggered
@@ -84,6 +83,7 @@
 	sig = LPF.ar(sig, 8000);
 
 	// Output the signal
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
-}, description: "FM percussion with latched amplitude control", category: "Source/Percussion", variables: ["Voice"], variableDimensions: [3]);
+	OceanodeVoice.mark(velocity: false);
+	Out.ar(OceanodeOutput.kr(\out), sig);
+}, description: "FM percussion with latched amplitude control", category: "Source/Percussion");
 )

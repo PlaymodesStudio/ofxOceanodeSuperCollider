@@ -1,11 +1,10 @@
 (
-~synthCreator.value("Maracas808", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Maracas808", {|n|
 	var amp, gate, env, sig, decayTime;
 	
 	// Parameters with appropriate ranges
 	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
-	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	decayTime = OceanodeParameter.ar(\decay, 0.07, n, 0.01, 0.5, "vf");
 	
 	// Envelope - using multichannel expansion
@@ -17,6 +16,7 @@
 	sig = HPF.ar(sig, 5500);
 	
 	// Output directly - no need for wrapExtend as multichannel expansion handles this
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
-}, description: "808 style maracas with filtered noise", category: "Source/Percussion/808", variables: ["Voice"], variableDimensions: [3]);
+	OceanodeVoice.mark;
+	Out.ar(OceanodeOutput.kr(\out), sig);
+}, description: "808 style maracas with filtered noise", category: "Source/Percussion/808");
 )

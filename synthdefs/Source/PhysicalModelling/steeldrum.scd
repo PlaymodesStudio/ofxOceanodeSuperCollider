@@ -1,11 +1,10 @@
 (
-~synthCreator.value("SteelDrum", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("SteelDrum", {|n|
 	var t_gate, freq, amp, pan, att, dec, curve, filterHarmonic;
 	var resFreqArray, resAmpArray, resDecArray, enva, envb, envc, snda, sndb, sndc, snd;
 
 	// Parameters
-	t_gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
+	t_gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	freq = OceanodeParameter.ar(\pitch, 60, n, 24, 96, "vf").midicps;
 	amp = OceanodeParameter.ar(\levels, 0.1, n, 0, 1, "vf");
 	pan = OceanodeParameter.ar(\pan, 0, n, -1, 1, "vf");
@@ -43,6 +42,7 @@
 	snd = Limiter.ar(snd, amp);
 
 	// Output
-	Out.ar(OceanodeOutput.kr(\out), voice.out(snd));
-}, description: "Physical model of a steel drum with resonant modes", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
+	OceanodeVoice.mark;
+	Out.ar(OceanodeOutput.kr(\out), snd);
+}, description: "Physical model of a steel drum with resonant modes", category: "Source/PhysicalModelling");
 )

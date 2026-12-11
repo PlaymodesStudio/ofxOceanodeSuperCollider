@@ -1,22 +1,13 @@
 (
 // MDA Piano (MdaPiano, sc3-plugins).
 //
-// Three builds, chosen by the node's Voice Mode and Panner switches (the
-// "Voice" variable). Each is its own graph: nothing of the voices runs in
-// the fixed slots, and a voice carries one panner, not both.
-//   1  fixed slots: one synth, N Chan notes; a gate plays its own channel and
-//      cuts that channel's last note (how an app built before voices runs it)
-//   2  voices, PanAz: the node (scSynthdefVoices) starts one synth for every
-//      gate that rises, on whatever lane of the Gate vector, and the synth
-//      frees itself when its note is over. A new note never cuts the one
-//      before it, and the Gate / Pitch vectors can be any size. The note is
-//      placed among the N Chan outputs, a ring (1 is the first speaker again):
-//        \voicepan     0..1 across the speakers, taken when the note starts
-//        \voicewidth   how many speakers it spreads over (2: the usual pair)
-//   3  voices, PanX: the same, on a line (1 is the last speaker)
-//   \gate       a level: the note's velocity. 0 releases the note; below 0
-//               ends it at once (a stolen voice)
-//   \voicefree  its "voice" units are what gives the node its Voice Mode
+// One build per channel count serves both ways of playing it (the node,
+// scSynthdefVoices): N Chan fixed slots, where a gate plays its own channel
+// and cuts that channel's last note, or Voice Mode, where the 1-channel build
+// is played once for every gate that rises and what follows it
+// (Defaults/VoiceOut) places the note and ends it. Nothing of the voices is
+// in here: OceanodeVoice.mark only says the node may offer Voice Mode.
+//   \gate   a level: the note's velocity. 0 releases the note.
 //
 // MdaPiano reads pitch, velocity and the touch settings once, when its gate
 // rises. The gate reaches it late, so that values sent at the same instant as
@@ -30,14 +21,10 @@
 // starts with a note of velocity 0 (silent) that lasts its first block, and
 // the real gate comes two blocks late: one for the silent note, one of gate 0
 // so that the real note is a rise.
-~synthCreator.value("MDAPiano", {|numChannels, variables|
-	var voices = variables[0] >= 2, linear = variables[0] == 3;
-	var n = if(voices) { 1 } { numChannels };   // a voice is one note
+~synthCreator.value("MDAPiano", {|n|
 	var pitch, gate, decay, release, random;
 	var sustain, hard, velhard, muffle, velmuff;
-	var velcurve, tune, levels, signals, done, trig, begun, prime, audible;
-	var voicefree = \voicefree.kr(0, spec: ControlSpec(0, 1, default: 0, units: "voice"));
-	var pan = \voicepan.kr(0), width = \voicewidth.kr(2);
+	var velcurve, tune, levels, signals, trig, begun, prime, audible;
 
 	// Main parameters
 	pitch = OceanodeParameter.kr(\pitch, 36, n, 0, 127, "vf").asArray;
@@ -76,7 +63,6 @@
 	prime = (1 - begun) + trig;
 	audible = begun * (1 - trig);
 
-	done = Array.newClear(n);
 	signals = n.collect({ |chan|
 		var late = DelayN.kr(gate[chan], 0.1, ControlDur.ir * 2);
 		var on = late > 0;
@@ -97,25 +83,13 @@
 			decay: decay[chan],
 			release: release[chan]
 		);
-		// a stolen voice: out in 20 ms
-		var stolen = if(voices) { EnvGen.ar(Env([1, 1, 0], [0, 0.02]), late < 0) } { 1 };
 		// Sanitize to prevent NaN/inf from corrupting the server audio thread
-		sig = LeakDC.ar(sig.asArray.first.sanitize) * stolen;
-		// over: died away (held or let go), or stolen
-		// (not Done.kr: an envelope that has not started yet counts as done)
-		if(voices) { done[chan] = ((A2K.kr(stolen) <= 0) + DetectSilence.ar(sig, 0.00001, 0.3)) > 0 };
+		sig = LeakDC.ar(sig.asArray.first.sanitize);
 		sig * levels[chan]
 	});
 
-	if(voices) {
-		FreeSelf.kr(done[0]);
-		// pan 0 is the first speaker for both: PanAz's own 0 is between two
-		signals = if(numChannels > 1) {
-			if(linear) { PanX.ar(numChannels, signals[0], pan, 1, width) }
-			{ PanAz.ar(numChannels, signals[0], pan * 2, 1, width, 0) }
-		} { signals };
-	};
+	OceanodeVoice.mark(velocity: false);   // it latches the gate's level itself
 	Out.ar(OceanodeOutput.kr(\out), signals);
 
-}, description: "MDA Piano model with adjustable touch response and tuning, as fixed slots or one voice per gate", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
+}, description: "MDA Piano model with adjustable touch response and tuning", category: "Source/PhysicalModelling");
 )

@@ -216,91 +216,34 @@ OceanodeTransport {
 	}
 }
 
-// Voice Mode for a converted ~synthCreator SynthDef (synthdefs/README.md,
-// "Voice SynthDefs"). The SynthDef's last variable is "Voice": 1 fixed slots,
-// 2 voices panned with PanAz, 3 voices panned with PanX.
+// Voice Mode for a ~synthCreator SynthDef (synthdefs/README.md, "Voice
+// SynthDefs"). One line in the source, anywhere after the gate:
 //
-//     ~synthCreator.value("Name", {|numChannels, variables|
-//         var voice = OceanodeVoice(numChannels, variables), n = voice.n;
-//         ...
-//         gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi"));
-//         ...
-//         Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
-//     }, ..., variables: ["Voice"], variableDimensions: [3]);
+//     OceanodeVoice.mark;
 //
-// Build 1 is the SynthDef as it was: gate and out hand back what they are
-// given, and the only thing added is the \voicefree control, last, whose
-// "voice" units give the node its Voice Mode switch.
-// In builds 2 and 3 the SynthDef is built for one channel (n is 1) and plays
-// one note:
-//   gate  the gate one control block late, never below 0. The node sends the
-//         gate with the synth's creation; late, it is a rise inside the synth
-//         (Trig, Sweep and Latch need one), and values sent at the same
-//         instant are already there.
-//         voice.gate(..., true) for a SynthDef that only reads its gate as
-//         on / off: the SynthDef then gets 0 or 1, as from the integer gate
-//         it was written for, and the level the gate rose to is the note's
-//         velocity, applied to what out is given. Not for a SynthDef that
-//         uses the gate's level itself.
-//   out   the note placed among the numChannels outputs from \voicepan and
-//         \voicewidth. The synth frees itself once the note has stayed
-//         `floor` under its own loudest moment (-60 dB: some envelopes settle
-//         a little above nothing and never reach it) for `hold` seconds, a
-//         note that never sounds too, or 20 ms after its gate goes below 0
-//         (a stolen voice).
+// gives the SynthDef's node a Voice Mode switch. Nothing else changes: the
+// SynthDef has one build per channel count, and what plays its 1-channel
+// build as voices is outside it (the node and Defaults/VoiceOut). The marks
+// are controls of "voice" units that nothing reads; their defaults tell the
+// node:
+//   velocity  true (the default): the SynthDef only reads its gate as on /
+//             off. As a voice it gets 0 or 1, and the level the gate rose to
+//             is the note's velocity, applied after it. false: the SynthDef
+//             uses the gate's level itself.
+//   floor     how far under its loudest moment a note counts as over (0.001,
+//             -60 dB). Higher for a SynthDef that keeps a noise under its
+//             notes, or its voices never end. The node shows it as
+//             "Voice End dB".
+//   rest      the name of the control whose value the SynthDef puts out when
+//             it is not sounding, if that is not 0 (Wavelet's \min).
 OceanodeVoice {
-	var <voices, <linear, <numChannels, <n, raw, level;
-
-	*new {arg numChannels, variables;
-		^super.new.init(numChannels, variables)
-	}
-
-	init {arg channels, variables;
-		var build = if(variables.isNil or: { variables.isEmpty }) { 1 } { variables.last };
-		numChannels = channels;
-		voices = build >= 2;
-		linear = build == 3;
-		n = if(voices) { 1 } { channels };
-	}
-
-	gate {arg sig, velocity = false;
-		var first, audio, late, shaped;
-		if(voices.not) { ^sig };
-		first = sig.asArray[0];
-		audio = first.rate == \audio;
-		raw = if(audio) { A2K.kr(first) } { first };
-		late = DelayN.kr(raw, 0.1, ControlDur.ir);
-		shaped = if(velocity) {
-			level = Latch.kr(late, late > 0);
-			late > 0
-		} { late.max(0) };
-		// An audio-rate gate rises over one control block, as the fixed slots'
-		// does when its value is set (K2A): a SynthDef that takes its strike
-		// from the gate's first samples (Trig.ar) then plays a voice as loud
-		// as a fixed slot.
-		if(audio) { shaped = K2A.ar(shaped) };
-		^if(sig.isArray) { [shaped] } { shaped }
-	}
-
-	out {arg sig, hold = 0.5, floor = 0.001, rest = 0;
-		var free = \voicefree.kr(0, spec: ControlSpec(0, 1, default: 0, units: "voice"));
-		var mono, stolen, over, peak, moving;
-		if(voices.not) { ^sig };
-		mono = sig.asArray.sum;
-		stolen = if(raw.notNil) { EnvGen.ar(Env([1, 1, 0], [0, 0.02]), raw < 0) } { DC.ar(1) };
-		mono = mono * stolen;
-		if(level.notNil) { mono = mono * level };
-		// against the note's own loudest moment: a quiet SynthDef keeps its tail.
-		// The impulse starts the silence count of a note that never sounds
-		// (`rest`: what the SynthDef puts out when it is not sounding, if not 0)
-		moving = mono - rest.asArray.sum;
-		peak = RunningMax.ar(moving.abs).max(0.000000001);
-		over = (A2K.kr(stolen) <= 0) + DetectSilence.ar((moving / peak) + Impulse.ar(0), floor, hold);
-		FreeSelf.kr(over > 0);
-		// pan 0 is the first speaker for both: PanAz's own 0 is between two
-		^if(numChannels > 1) {
-			if(linear) { PanX.ar(numChannels, mono, \voicepan.kr(0), 1, \voicewidth.kr(2)) }
-			{ PanAz.ar(numChannels, mono, \voicepan.kr(0) * 2, 1, \voicewidth.kr(2), 0) }
-		} { [mono] }
+	*mark {arg velocity = true, floor = 0.001, rest;
+		var answer = {|name, value|
+			name.asSymbol.kr(value, spec: ControlSpec(0, 1, default: value, units: "voice"));
+		};
+		answer.(\voice, 0);
+		answer.(\voicevelocity, velocity.binaryValue);
+		answer.(\voicefloor, floor);
+		if(rest.notNil) { answer.("voicerest_" ++ rest, 0) };
 	}
 }

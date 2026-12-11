@@ -1,10 +1,9 @@
 (
-~synthCreator.value("Click", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Click", {|n|
 	var go, env, click;
 
 	// Trigger signal
-	go = voice.gate(OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi"));
+	go = OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi");
 
 	// Generate envelope from trigger
 	env = EnvGen.ar(Env(#[0, 0, 1], [0, 1], 0), go);
@@ -16,7 +15,8 @@
 	click = click * OceanodeParameterLag.ar(\levels, 0, n, 0, 1, "vf", 1/30, true);
 
 	// Output the signal
-	Out.ar(OceanodeOutput.kr(\out), voice.out(click));
+	OceanodeVoice.mark(velocity: false);
+	Out.ar(OceanodeOutput.kr(\out), click);
 
-}, description: "Click generator triggered by input signal", category: "Source/Noise", variables: ["Voice"], variableDimensions: [3]);
+}, description: "Click generator triggered by input signal", category: "Source/Noise");
 )

@@ -1,10 +1,9 @@
 (
-~synthCreator.value("Clap", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Clap", {|n|
 	var env1, env2, snd, noise1, noise2, gate, rel, att, hif, lof, midf, popamp, tailamp, pophi, popmid, amp, trig;
 
 	// Parameters with appropriate ranges - all are arrays with n elements
-	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	rel = OceanodeParameter.ar(\release, 0.5, n, 0.1, 2, "vf");
 	att = OceanodeParameter.ar(\attack, 0.02, n, 0.001, 0.1, "vf");
 	hif = OceanodeParameter.kr(\hifreq, 1000, n, 200, 5000, "vf");
@@ -53,6 +52,7 @@
 	snd = snd * 2 * amp;
 	snd = snd.softclip;
 
-	Out.ar(OceanodeOutput.kr(\out), voice.out(snd));
-}, description: "Clap sound with separate pop and tail components", category: "Source/Percussion", variables: ["Voice"], variableDimensions: [3]);
+	OceanodeVoice.mark;
+	Out.ar(OceanodeOutput.kr(\out), snd);
+}, description: "Clap sound with separate pop and tail components", category: "Source/Percussion");
 )

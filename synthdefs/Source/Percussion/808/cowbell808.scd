@@ -1,10 +1,9 @@
 (
-~synthCreator.value("Cowbell808", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Cowbell808", {|n|
 	var sig, pul1, pul2, env, atk, atkenv, datk, gate, amp, atkDecay, mainDecay;
 	
 	// Parameters with appropriate ranges
-	gate = voice.gate(OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf"), true);
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	atkDecay = OceanodeParameter.ar(\atkdecay, 1, n, 0.1, 5, "vf");
 	mainDecay = OceanodeParameter.ar(\decay, 9.5, n, 0.1, 20, "vf");
 	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
@@ -34,6 +33,7 @@
 		ch_sig = LPF.ar(ch_sig, 4500);
 	});
 	
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
-}, description: "808 style cowbell with dual pulse oscillators", category: "Source/Percussion/808", variables: ["Voice"], variableDimensions: [3]);
+	OceanodeVoice.mark;
+	Out.ar(OceanodeOutput.kr(\out), sig);
+}, description: "808 style cowbell with dual pulse oscillators", category: "Source/Percussion/808");
 )

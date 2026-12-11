@@ -1,6 +1,5 @@
 (
-~synthCreator.value("Handpan", {|numChannels, variables|
-	var voice = OceanodeVoice(numChannels, variables), n = voice.n;
+~synthCreator.value("Handpan", {|n|
 	var freq, levels, strikePos, strikeCurve, coupling, damping, stiffness, brightness, decayTime, gate;
 	var exciter, modes, highModes, coupledModes, sig;
 	var nModes = 6;
@@ -9,7 +8,7 @@
 	var highRatios = [8.23, 9.87, 11.54, 13.21];
 
 	// Parameters with proper ranges
-	gate = voice.gate(OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf"), true);
+	gate = OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf");
 	freq = OceanodeParameter.kr(\pitch, 60, n, 0, 130, "vf").midicps;
 	levels = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true);
 	strikePos = OceanodeParameter.kr(\strikepos, 0.3, n, 0, 1, "vf");
@@ -172,7 +171,8 @@
 	sig = Sanitize.ar(Limiter.ar(sig * levels, 0.95));
 
 	// Output the signals
-	Out.ar(OceanodeOutput.kr(\out), voice.out(sig));
+	OceanodeVoice.mark;
+	Out.ar(OceanodeOutput.kr(\out), sig);
 
-}, description: "Physical model of a handpan with adjustable tone and resonance characteristics", category: "Source/PhysicalModelling", variables: ["Voice"], variableDimensions: [3]);
+}, description: "Physical model of a handpan with adjustable tone and resonance characteristics", category: "Source/PhysicalModelling");
 )
