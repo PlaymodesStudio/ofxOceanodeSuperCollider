@@ -333,6 +333,13 @@ private:
     ofEventListener synthdefSyncListener;
     int synthdefSyncID=-1;
     uint64_t synthdefSyncRequestMs=0;
+    // Bank preload (loadSynthdefsFromPreset): folders of the other presets in
+    // the bank, sent without a wait; the /sync that says they are read, and
+    // the folders until then (a preset change needing one of them waits for
+    // a /sync of its own). Each bank once.
+    int preloadSyncID=-1;
+    std::set<std::string> preloadingFolders;
+    std::set<std::string> preloadedBanks;
     std::map<scNode*, std::map<int, int>> outputBussesRefToNode;
     // source -> destination, with the bus between them, recorded as the graph
     // is built. Gives both the stem list and the chain to walk for its name.
