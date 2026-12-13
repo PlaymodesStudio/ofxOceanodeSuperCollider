@@ -30,6 +30,11 @@ class nodePort;
 struct scPreferences{
     bool local = true;
     bool loadOnPreset = false;
+    // With loadOnPreset: also load the SynthDefs of the other presets in the
+    // loaded preset's bank (its folder), in the background once its graph
+    // runs, so a later change within the bank needs no loading. Off: only
+    // the loaded preset's own.
+    bool preloadBank = false;
     int udpPort = 57110; //u (0-65535)
     std::string bindAddress = "127.0.0.1"; //-B (set to 0.0.0.0 to listen to all)
     int numControlBusChannels = 16384; //c
@@ -333,6 +338,20 @@ private:
     ofEventListener synthdefSyncListener;
     int synthdefSyncID=-1;
     uint64_t synthdefSyncRequestMs=0;
+    // Bank preload (preferences.preloadBank, loadSynthdefsFromPreset). Held
+    // back until the graph has run a while, then sent a few folders per /sync
+    // (sendDeferredPreload): scsynth reads them on its non-real-time thread,
+    // which also drains the 1024-slot node notification FIFO, and while it is
+    // busy the /n_go of a graph's new synths are dropped. preloadingFolders:
+    // sent, not read yet (a preset needing one asks once for a /sync of its
+    // own). Each bank once.
+    int preloadSyncID=-1;
+    std::set<std::string> preloadingFolders;
+    std::set<std::string> deferredPreloadFolders;
+    std::set<std::string> preloadedBanks;
+    uint64_t preloadNotBeforeMs=0;
+    void deferPreload();
+    void sendDeferredPreload();
     std::map<scNode*, std::map<int, int>> outputBussesRefToNode;
     // source -> destination, with the bus between them, recorded as the graph
     // is built. Gives both the stem list and the chain to walk for its name.

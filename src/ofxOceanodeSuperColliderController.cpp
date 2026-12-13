@@ -1692,6 +1692,7 @@ void ofxOceanodeSuperColliderController::saveConfig(std::string filepath, scPref
     ofJson json;
     json["local"] = prefs.local;
     json["loadOnPreset"] = prefs.loadOnPreset;
+    json["preloadBank"] = prefs.preloadBank;
     json["udpPort"] = prefs.udpPort;
     json["bindAddress"] = prefs.bindAddress;
     json["numControlBusChannels"] = prefs.numControlBusChannels;
@@ -1739,6 +1740,7 @@ void ofxOceanodeSuperColliderController::loadConfig(std::string filepath, scPref
     if(!json.empty()){
         prefs.local = json.value("local", prefs.local);
         prefs.loadOnPreset = json.value<bool>("loadOnPreset", false);
+        prefs.preloadBank = json.value<bool>("preloadBank", false);
         prefs.udpPort = json.value("udpPort", prefs.udpPort);
         prefs.bindAddress = json.value("bindAddress", prefs.bindAddress);
         prefs.numControlBusChannels = json.value("numControlBusChannels", prefs.numControlBusChannels);
