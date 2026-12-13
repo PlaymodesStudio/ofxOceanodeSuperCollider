@@ -321,3 +321,25 @@ changes alone do not update the server's loaded definitions.
 October 2026 from the shipped binaries, whose sources were lost; they compile to
 the same bytes. Older versions of the output SynthDef are in
 `WIP/Core/outputVariants.scd`.
+
+## Mutable Instruments (mi-UGens)
+
+`Source/Mutable/` (MiPlaits, MiBraids, MiElements, MiOmi), `Effect/Mutable/`
+(MiClouds, MiVerb, MiMu, MiWarps) and `Modulation/Mutable/` (MiTides, MiGrids)
+wrap Volker Böhm's mi-UGens (github.com/v7b1/mi-UGens, third-party: every
+machine needs them in its SuperCollider Extensions). MiRings is older, in
+`Effect/Resonators/`. MiRipples is not wrapped: the installed package has its
+class but no `MiRipples.scx`.
+
+- Sources take a Gate as a level (velocity) and are Voice Mode marked. Plaits'
+  own LPG strike needs its Level input unpatched, which a SynthDef control never
+  is, so the envelope that opens the LPG is made in the SynthDef (LPG Mode
+  Strike / Gate / Drone). Braids has no envelope: Env Mode does the same.
+- Stereo UGens (Elements, Omi, Clouds, Verb) give channel k their output k % 2.
+- Tides and Grids are one instance each, their outputs going round the channels
+  (Grids: 1-3 kick / snare / hi-hat gates, 4-6 accents).
+- MiWarps puts out NaNs and spikes in its first 2 ms; the SynthDef mutes them.
+
+`tools/mutable/render_test.py` compiles and renders each at 1 and 4 channels;
+`tools/mutable/make_demo_preset.py` writes an OceanAudio preset with all of them
+into one SC Mixer Pro.
