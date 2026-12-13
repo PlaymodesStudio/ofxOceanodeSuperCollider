@@ -1,6 +1,6 @@
 (
 ~synthCreator.value("ChannelMapper", {|n|
-	var input, mapping, gaincomp, output, channelSum, targetOutput, isValidMapping, shouldRoute, inputCount, finalOutput;
+	var input, mapping, gaincomp, output, targets, valids;
 
 	// Input audio
 	input = In.ar(OceanodeInput.kr(\in), n);
@@ -11,41 +11,23 @@
 	// Gain compensation on/off
 	gaincomp = OceanodeParameter.ar(\gaincomp, 1, n, 0, 1, "vi");
 
-	// Create output channels by processing the mapping
+	// Per input, once: the target output channel (1-based mapping to 0-based)
+	// and whether the mapping is valid. Indexed directly: a Select.ar with a
+	// constant index per pair carried all n channels, and the builds grew as
+	// n^4 (ChannelMapper40 was 190 MB, all loaded into every server).
+	targets = n.collect { |i| (mapping[i] - 1).max(0).min(n-1) };
+	valids = n.collect { |i| (mapping[i] >= 1) * (mapping[i] <= n) };
+
 	output = Array.fill(n, { |outputIndex|
-
-		// For each output channel, sum all inputs that map to it
-		channelSum = Mix.fill(n, { |inputIndex|
-
-			// Get target output channel (convert from 1-based to 0-based)
-			targetOutput = (Select.ar(inputIndex, mapping) - 1).max(0).min(n-1);
-
-			// Check if mapping is valid
-			isValidMapping = (Select.ar(inputIndex, mapping) >= 1) *
-			                (Select.ar(inputIndex, mapping) <= n);
-
-			// Check if this input should route to current output
-			shouldRoute = ((targetOutput - outputIndex).abs < 0.5) * isValidMapping;
-
-			// Return the input signal if it should route here, 0 otherwise
-			Select.ar(inputIndex, input) * shouldRoute;
-		});
-
-		// Calculate gain compensation by counting inputs mapped to this output
-		inputCount = Mix.fill(n, { |inputIndex|
-			targetOutput = (Select.ar(inputIndex, mapping) - 1).max(0).min(n-1);
-			isValidMapping = (Select.ar(inputIndex, mapping) >= 1) *
-			                (Select.ar(inputIndex, mapping) <= n);
-			((targetOutput - outputIndex).abs < 0.5) * isValidMapping;
-		}).max(1);
-
-		// Apply gain compensation if enabled, otherwise pass through
-		finalOutput = Select.ar(Select.ar(outputIndex, gaincomp), [
-			channelSum,           // No gain compensation
+		// Does each input route to this output?
+		var routes = n.collect { |i| ((targets[i] - outputIndex).abs < 0.5) * valids[i] };
+		var channelSum = Mix.fill(n, { |i| input[i] * routes[i] });
+		// Gain compensation: the number of inputs mapped to this output
+		var inputCount = Mix(routes).max(1);
+		Select.ar(gaincomp[outputIndex], [
+			channelSum,              // No gain compensation
 			channelSum / inputCount  // With gain compensation
 		]);
-
-		finalOutput;
 	});
 
 	// Output the mapped channels
