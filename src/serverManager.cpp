@@ -271,8 +271,6 @@ void serverManager::setup(){
         applyMinimumLead();   // the buffer size may have changed with the restart
         mixerGraphSyncID=-1;
         synthdefSyncID=-1;
-        preloadSyncID=-1;
-        preloadingFolders.clear();   // loadDefs() sent them before the initialization /sync
         graphGeneration++;
         // The synths went with the old server; the nodes still hold the flag
         clearGraphSuspension(true);
@@ -611,16 +609,7 @@ static std::string synthdefFolderKey(const std::string& folder){
 void serverManager::requireSynthdefFolder(const std::string& requested){
     const std::string folder = synthdefFolderKey(requested);
     if(folder.empty()) return;
-    if(requiredSynthdefFolders.count(folder)){
-        // Preloaded with its bank but maybe not read yet: a /sync after it,
-        // which the graph waits for, answers once it is in. Asked once:
-        // recomputeGraph() calls this for every node on every frame it waits.
-        if(server != nullptr && initialized && preloadingFolders.erase(folder)){
-            server->requestNRTSync();
-            requestSynthdefSync();
-        }
-        return;
-    }
+    if(requiredSynthdefFolders.count(folder)) return;
     requiredSynthdefFolders.insert(folder);
     // Loaded by loadDefs() at boot, or already loaded with everything else
     // when the folder is inside the data folder and nothing is deferred to
@@ -645,7 +634,6 @@ void serverManager::watchSynthdefSync(){
     synthdefSyncListener=server->newFeedbackMessage.newListener([this](ofxOscMessage& message){
         if(message.getAddress()!="/synced" || message.getNumArgs()!=1) return;
         const int id=message.getArgAsInt(0);
-        if(id==preloadSyncID){ preloadSyncID=-1; preloadingFolders.clear(); }
         if(id!=synthdefSyncID) return;
         synthdefSyncID=-1;
         recomputePending=true;   // the graph that waited for them
@@ -1966,37 +1954,6 @@ void serverManager::loadSynthdefsFromPreset(const std::string& path, bool forceL
         m.addStringArg(folder);
         server->sendMsg(m);
     }
-    if(forceLoad) return;
-
-    // Bank preload: the SynthDefs of the other presets in this preset's bank
-    // (its folder) are loaded too. A show changes presets by OSC
-    // (/presetLoadi/<bank> <n>), and the first change to each one would
-    // otherwise wait for its folders. They are sent after the /sync this
-    // preset waits for and have no /sync the graph waits for: they load
-    // while this preset plays. Each bank once per session.
-    if(server == nullptr || server->isNRTCapturing()) return;
-    const std::string bank = ofFilePath::getEnclosingDirectory(ofFilePath::removeTrailingSlash(ofToDataPath(path, true)), false);
-    if(bank.empty() || !preloadedBanks.insert(bank).second) return;
-    std::set<std::string> bankSynths;
-    std::error_code error;
-    for(auto it = std::filesystem::directory_iterator(bank, error); !error && it != std::filesystem::directory_iterator(); it.increment(error)){
-        if(it->is_directory() && std::filesystem::exists(it->path() / "modules.json")) checkSynthsInPreset(it->path().string(), bankSynths);
-    }
-    bool sent = false;
-    for(auto &synthdef : bankSynths){
-        const std::string folder = synthdefFolderKey(folderOf(synthdef));
-        if(folder.empty() || requiredSynthdefFolders.count(folder)) continue;
-        // Required, so a server restart (loadDefs) loads it again
-        requiredSynthdefFolders.insert(folder);
-        if(!initialized){ foldersRequiredDuringInit.insert(folder); continue; }
-        ofxOscMessage m;
-        m.setAddress("/d_loadDir");
-        m.addStringArg(folder);
-        server->sendMsg(m);
-        preloadingFolders.insert(folder);
-        sent = true;
-    }
-    if(sent && !server->isNRTCaptureOnly()) preloadSyncID = server->requestSync();
 }
 
 
