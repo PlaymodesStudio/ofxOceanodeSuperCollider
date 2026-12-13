@@ -21,6 +21,10 @@
 	sig = n.collect { |c|
 		var t_gate = t_gateA[c], freq = freqA[c], levels = levelsA[c], att = attA[c], dec = decA[c], rel = relA[c], crv = crvA[c], decCoef = decCoefA[c], position = positionA[c], thumpAmp = thumpAmpA[c], thumpDec = thumpDecA[c], exBlend = exBlendA[c];
 		var exciter, freqArray, ampRowArray, ampArray, decArray, snd, trig;
+		// A row's cos and a diagonal's exp are made once, on first use, and
+		// shared: the same operations on the same inputs (16 and 31 of them
+		// instead of 256 each).
+		var cosRow = Array.newClear(16), decExp = Array.newClear(31);
 
 		// Trigger for exciter retrigger
 		trig = T2A.ar(t_gate);
@@ -91,7 +95,7 @@
 			if (freqArray[i][j] > 20000)
 				{ 0 }
 				{
-					cos(position * ((i * pi) + pi/2)) * ampRowArray[j]
+					(cosRow[i] ?? { cosRow[i] = cos(position * ((i * pi) + pi/2)); cosRow[i] }) * ampRowArray[j]
 				}
 		});
 
@@ -103,7 +107,7 @@
 					{ thumpDec }
 					{ 1 }
 			) *
-			exp(-1 * (i + j) * decCoef)
+			(decExp[i + j] ?? { decExp[i + j] = exp(-1 * (i + j) * decCoef); decExp[i + j] })
 		});
 
 		// Exciter
