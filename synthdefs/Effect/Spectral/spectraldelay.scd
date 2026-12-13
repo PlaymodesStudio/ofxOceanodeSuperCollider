@@ -5,6 +5,7 @@
 	var scaling = 1/numBands.sqrt;  // Compensate for band summation
 
 	// Get parameter arrays
+	// An audio cable into \pitcharray (over 16 bands) is taken as it is, without Global Pitch: see OceanodeGlobalPitch (2026-12-13).
 	freqs = OceanodeParameterLag.ar(\pitcharray, 60, numBands, 0, 130, "vf", 1/30, true).midicps;
 	qs = OceanodeParameterLag.ar(\qarray, 1, numBands, 0.005, 1, "vf", 1/30, true);
 	amps = OceanodeParameterLag.ar(\amparray, 1, numBands, 0, 1, "vf", 1/30, true);

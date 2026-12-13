@@ -5,6 +5,10 @@
 // offsets, low scale on); without one the cable passes untouched. The notes
 // are worked out at control rate: a note changes per block, and a band bank's
 // \pitcharray would cost too much at audio rate.
+// A \pitcharray of more than 16 values (the 128..1080-band banks, spectral
+// delays) takes its cable as it is: quantizing every band made those builds
+// twice as large and ~50 times slower to compile (2026-12-13, user's choice).
+// \pitch and small arrays (chords, voices) keep Global Pitch.
 OceanodeGlobalPitch {
 	*isNote {arg name; ^[\pitch, \pitcharray, \carp].includes(name.asSymbol) }
 
@@ -22,7 +26,7 @@ OceanodeGlobalPitch {
 	}
 
 	*cable {arg name, cable, size, min, max;
-		^if(this.isNote(name)) { this.ar(cable, size, min, max) } { cable }
+		^if(this.isNote(name) and: { name.asSymbol != \pitcharray or: { size <= 16 } }) { this.ar(cable, size, min, max) } { cable }
 	}
 }
 
