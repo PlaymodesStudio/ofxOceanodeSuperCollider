@@ -21,12 +21,14 @@
 
 		// Use pvcalc2 to process spectral data
 		// Function will be passed magnitudes and phases from both FFT chains
-		result = fftchain1.pvcalc2(fftchain2, size, {
-			arg mag1, phs1, mag2, phs2;
-			// Similar to the example in the screenshot:
-			// Use magnitudes from first and phases from second
-			[mag1, phs2];
-		});
+		// What pvcalc2 builds (an Unpack1FFT per bin value into PackFFT), with
+		// only the values used: [mag1, phs2]. An Unpack1FFT is demand rate and
+		// one never read never runs, so leaving the other two out changes no
+		// sample; it halves the build.
+		result = PackFFT(fftchain1, size, [
+			Unpack1FFT(fftchain1, size, (0..(size/2)), 0),
+			Unpack1FFT(fftchain2, size, (0..(size/2)), 1)
+		].flop.flatten, 0, size/2, 0);
 
 		// Convert back to time domain
 		IFFT(result);
