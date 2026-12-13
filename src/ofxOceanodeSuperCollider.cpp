@@ -18,6 +18,7 @@
 #include "ofxSCServer.h"
 #include "serverManager.h"
 #include <cmath>
+#include <filesystem>
 #include "nodes/routing/scFeedbackNode.h"   // refreshSynthdefModels
 
 namespace ofxOceanodeSuperCollider{
@@ -83,9 +84,28 @@ void refreshSynthdefModels(ofxOceanode &o){
 	
 	//Register old synthdef format
 	ofJson json = ofLoadJson("Supercollider/Synthdefs.json");
+	// Where each old SynthDef's .scsyndef is (OLD/, Source/..., Effect/...):
+	// with Load On Preset the node asks for that folder (requiredSynthdefFolder)
+	std::map<std::string, std::string> oldSynthdefFolders, oldSynthdefFoldersLower;
+	if(!json.empty()){
+		std::error_code error;
+		const std::filesystem::path root = ofToDataPath(SYNTHDEF_DIRECTORY, true);
+		for(auto it = std::filesystem::recursive_directory_iterator(root, std::filesystem::directory_options::skip_permission_denied, error);
+			!error && it != std::filesystem::recursive_directory_iterator(); it.increment(error)){
+			if(!it->is_regular_file() || it->path().extension() != ".scsyndef") continue;
+			const std::string stem = it->path().stem().string(), folder = it->path().parent_path().string();
+			oldSynthdefFolders.emplace(stem, folder);
+			oldSynthdefFoldersLower.emplace(ofToLower(stem), folder);
+		}
+	}
 		for(ofJson::iterator it = json.begin(); it != json.end(); it++){
 			oldSynthdefDesc currentDescription;
 			currentDescription.name = it.key();
+			if(auto exact = oldSynthdefFolders.find(it.key()); exact != oldSynthdefFolders.end()){
+				currentDescription.filepath = exact->second;
+			}else if(auto lower = oldSynthdefFoldersLower.find(ofToLower(it.key())); lower != oldSynthdefFoldersLower.end()){
+				currentDescription.filepath = lower->second;
+			}
 			currentDescription.numInputs = it.value()["In"];
 			currentDescription.numBuffers = it.value()["Buf"];
 			currentDescription.numChannels = it.value()["Out_Size"];

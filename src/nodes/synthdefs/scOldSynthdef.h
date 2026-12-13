@@ -30,6 +30,10 @@ struct oldSynthdefDesc{
 class scOldSynthdef : public scNode {
 public:
     scOldSynthdef(oldSynthdefDesc description);
+    // The folder holding this old-style SynthDef's .scsyndef (found when the
+    // types are registered: OLD/, Source/..., Effect/...). Load On Preset
+    // loads nothing else at boot, so it has to be asked for.
+    std::string requiredSynthdefFolder() const override { return description.filepath; }
     ~scOldSynthdef(){
         scGlobalPitch::unfollow(this);
         freeAll();

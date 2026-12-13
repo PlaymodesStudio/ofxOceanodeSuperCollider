@@ -290,7 +290,10 @@ private:
     void loadNRTSynthdefs();
     void prepareNodesForNRTCapture();
     
-    void loadSynthdefsFromPreset(const std::string& path, bool forceLoad = false, bool waitForLoad = true);
+    // Load On Preset: the SynthDef folders of every SC node in the preset and
+    // its macros are required (requireSynthdefFolder), so the graph waits for
+    // them. forceLoad (NRT capture) sends them all again, into the score.
+    void loadSynthdefsFromPreset(const std::string& path, bool forceLoad = false);
 
     ofEventListeners listeners;
     
@@ -319,6 +322,17 @@ private:
     void watchMixerGraphSync();
     ofEventListener mixerGraphSyncListener;
     int mixerGraphSyncID=-1;
+    // Load On Preset: a /sync sent after the latest /d_loadDir of SynthDefs
+    // the graph needs. recomputeGraph() builds nothing while it is pending:
+    // a /s_new for a SynthDef still loading failed ("SynthDef not found")
+    // and left its node silent. Its own id, so other nodes' /syncs (tables,
+    // buffers) do not hold the graph.
+    void watchSynthdefSync();
+    void requestSynthdefSync();
+    bool waitingForSynthdefs();
+    ofEventListener synthdefSyncListener;
+    int synthdefSyncID=-1;
+    uint64_t synthdefSyncRequestMs=0;
     std::map<scNode*, std::map<int, int>> outputBussesRefToNode;
     // source -> destination, with the bus between them, recorded as the graph
     // is built. Gives both the stem list and the chain to walk for its name.
@@ -376,7 +390,6 @@ private:
     std::map<std::string, std::string> synthdefFolders;
     std::function<void()> synthdefReloadCallback;
     
-    std::set<std::string> alreadyLoadedSynthsList;
     std::set<std::string> requiredSynthdefFolders;   // see requireSynthdefFolder
     // Required after loadDefs() ran but before the server was initialized
     std::set<std::string> foldersRequiredDuringInit;

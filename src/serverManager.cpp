@@ -225,6 +225,7 @@ void serverManager::setup(){
 
     server = new ofxSCServer(preferences.bindAddress, preferences.udpPort, preferences.udpPort+20, preferences.numInputBusChannels, preferences.numOutputBusChannels, preferences.numAudioBusChannels, preferences.numControlBusChannels, preferences.numBuffers);
     watchMixerGraphSync();
+    watchSynthdefSync();
     applyMinimumLead();
     serverSampleRates[server] = preferences.hardwareSampleRate;
     if(preferences.local){
@@ -269,6 +270,7 @@ void serverManager::setup(){
         initialized = true;
         applyMinimumLead();   // the buffer size may have changed with the restart
         mixerGraphSyncID=-1;
+        synthdefSyncID=-1;
         graphGeneration++;
         // The synths went with the old server; the nodes still hold the flag
         clearGraphSuspension(true);
@@ -286,6 +288,7 @@ void serverManager::setup(){
             }
             foldersRequiredDuringInit.clear();
             server->requestNRTSync();
+            requestSynthdefSync();
         }
         nodesList.clear();
         releaseGraphBusses();
@@ -614,6 +617,38 @@ void serverManager::requireSynthdefFolder(const std::string& folder){
     server->sendMsg(m);
     // /synced arrives once every earlier asynchronous command has completed
     server->requestNRTSync();
+    requestSynthdefSync();
+}
+
+void serverManager::watchSynthdefSync(){
+    synthdefSyncListener=server->newFeedbackMessage.newListener([this](ofxOscMessage& message){
+        if(message.getAddress()!="/synced" || message.getNumArgs()!=1
+           || message.getArgAsInt(0)!=synthdefSyncID) return;
+        synthdefSyncID=-1;
+        recomputePending=true;   // the graph that waited for them
+    });
+}
+
+void serverManager::requestSynthdefSync(){
+    if(server == nullptr || !initialized) return;
+    // A capture that transmits nothing gets no answer; the score loads them in order
+    if(server->isNRTCapturing() && server->isNRTCaptureOnly()) return;
+    // Answered once every /d_loadDir sent before it has completed: only the
+    // latest one matters
+    synthdefSyncID=server->requestSync();
+    synthdefSyncRequestMs=ofGetElapsedTimeMillis();
+}
+
+bool serverManager::waitingForSynthdefs(){
+    if(synthdefSyncID < 0) return false;
+    if(server->isNRTCapturing() && server->isNRTCaptureOnly()){ synthdefSyncID=-1; return false; }
+    // A server that stopped answering must not keep the graph silent for good
+    if(ofGetElapsedTimeMillis() - synthdefSyncRequestMs > 30000){
+        ofLogWarning("serverManager") << "SynthDef folders not loaded after 30 s; building the graph anyway";
+        synthdefSyncID=-1;
+        return false;
+    }
+    return true;
 }
 
 void serverManager::loadSynthdefFile(const std::string& path){
@@ -787,7 +822,7 @@ void serverManager::loadNRTSynthdefs(){
     const std::string presetPath = ofxOceanodeShared::getCurrentPresetPath();
     const std::string absolutePresetPath = ofToDataPath(presetPath, true);
     if(!presetPath.empty() && ofDirectory::doesDirectoryExist(absolutePresetPath)){
-        loadSynthdefsFromPreset(presetPath, true, false);
+        loadSynthdefsFromPreset(presetPath, true);
     }else{
         ofLogWarning("serverManager") << "NRT capture has no valid current preset;"
                                       << " only the boot-time SynthDefs were loaded";
@@ -1450,13 +1485,22 @@ void serverManager::recomputeGraph(){
             }
         }
         const bool audioMixer=routingTicket>mixerRoutingCompleted || std::any_of(newNodesList.begin(),newNodesList.end(),[](const auto* node){return node->isMacroMixerBridge();});
-        if(audioMixer) {
+        // With Load On Preset a node's SynthDefs may not be on the server yet
+        // (a macro loaded from its window, a node added by hand): its folder
+        // is loaded now, and the graph waits for it below.
+        if(audioMixer || preferences.loadOnPreset) {
             for(auto* node:newNodesList) requireSynthdefFolder(node->requiredSynthdefFolder());
+        }
+        if(audioMixer) {
             if(areRequiredSynthdefsLoading()) {
                 for(auto* node:newNodesList) node->graphWillRebuild(server);
                 recomputePending=true;
                 return; // Existing routing/audio stays untouched while /sync is pending.
             }
+        }else if(waitingForSynthdefs()) {
+            for(auto* node:newNodesList) node->graphWillRebuild(server);
+            recomputePending=true;
+            return; // Existing routing/audio stays untouched until they are loaded.
         }
         
         std::map<nodePort, std::vector<scNode*>> newConnections;
@@ -1829,7 +1873,7 @@ void serverManager::clearGraphSuspension(bool resume){
     suspendDirty = true;
 }
 
-void serverManager::loadSynthdefsFromPreset(const std::string& path, bool forceLoad, bool waitForLoad){
+void serverManager::loadSynthdefsFromPreset(const std::string& path, bool forceLoad){
     //TODO: clear all loaded definitions, via /d_free message https://doc.sccode.org/Reference/Server-Command-Reference.html
     
 //    std::set<std::string> synthsList;
@@ -1849,11 +1893,7 @@ void serverManager::loadSynthdefsFromPreset(const std::string& path, bool forceL
                 ofStringReplace(synthdefName, "SC ", "");
                 ofStringReplace(synthdefName, "*", "");
                 
-                if(version2){
-                    if(forceLoad || alreadyLoadedSynthsList.count(synthdefName) == 0){
-                        synthsList.insert(synthdefName);
-                    }
-                }
+                if(version2) synthsList.insert(synthdefName);
 //                else{
 //                    synthsList.insert(synthdefName);
 //                }
@@ -1895,16 +1935,18 @@ void serverManager::loadSynthdefsFromPreset(const std::string& path, bool forceL
             ofLogWarning("serverManager") << "Could not find SynthDef folder for " << synthdef;
             continue;
         }
-        if(!forceLoad) alreadyLoadedSynthsList.insert(synthdef);
-        std::string path = folder->second;
-        
+        if(!forceLoad){
+            // Once per folder, sent again by loadDefs() after a server restart,
+            // and followed by the /sync the graph waits for (this replaced
+            // a blocking sleep of 100 ms per synth, ~7 s for a large preset)
+            requireSynthdefFolder(folder->second);
+            continue;
+        }
         ofxOscMessage m;
         m.setAddress("/d_loadDir");
-        m.addStringArg(path);
+        m.addStringArg(folder->second);
         server->sendMsg(m);
     }
-    
-    if(waitForLoad) ofSleepMillis(100 * synthsList.size());
 }
 
 
