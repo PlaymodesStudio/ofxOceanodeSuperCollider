@@ -57,6 +57,11 @@ public:
 
     // ── scNode graph-management interface ────────────────────────────────────
     void buildSynth        (ofxSCServer* server) override;
+    // Plays through RadioStation<n> (outside Defaults): loaded on demand
+    // with Load Synthdefs On Preset
+    std::string requiredSynthdefFolder() const override {
+        return ofToDataPath("Supercollider/Synthdefs/Source/Radio/RadioStation", true);
+    }
     void createSynth       (ofxSCServer* server) override;
     void moveSynthBefore   (ofxSCServer* server, int nodeID) override;
     void free              (ofxSCServer* server) override;
