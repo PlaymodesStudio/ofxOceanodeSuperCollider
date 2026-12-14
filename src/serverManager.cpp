@@ -176,7 +176,7 @@ double scPrepareDeviceSampleRate(const std::string& inputDeviceName, const std::
 }
 #endif
 
-std::string scUgenPluginPaths(const std::string& ugensPlugins, const std::string& scsynthPath){
+std::string scUgenPluginPaths(const std::string& ugensPlugins, const std::string& scsynthPath, const std::string& excludedExtensions){
     std::string custom = ugensPlugins.empty() ? "" : ofToDataPath(ugensPlugins, true);
     // a saved folder that is gone (the older LocalUgens' data/Supercollider/Ugens) falls back too
     if(!custom.empty() && custom.find(':') == std::string::npos && !ofDirectory::doesDirectoryExist(custom, false)) custom.clear();
@@ -186,7 +186,9 @@ std::string scUgenPluginPaths(const std::string& ugensPlugins, const std::string
     }
     const std::string paths = custom.empty() ? "" : custom + ":" + getScPluginPath(scsynthPath);
 #ifdef TARGET_OSX
-    return oceanodeScPlugins::forScsynth(paths);
+    std::set<std::string> excluded;
+    for(const auto& name : ofSplitString(excludedExtensions, ",", true, true)) excluded.insert(name);
+    return oceanodeScPlugins::forScsynth(paths, excluded);
 #else
     return paths;
 #endif
@@ -528,6 +530,22 @@ void serverManager::draw(){
         ImGui::Text("Input Device: %s", preferences.inputDeviceName == "nil" ? "Default" : preferences.inputDeviceName.c_str());
 
         ImGui::PopItemWidth();
+        ImGui::EndMenu();
+    }
+    if(ImGui::BeginMenu("Extensions")){
+        // The heavy ones: every scsynth loads them whether or not a node uses them
+        const auto toggle = [this](const char* label, const std::string& folder, const char* tip){
+            auto names = ofSplitString(preferences.excludedExtensions, ",", true, true);
+            const auto found = std::find(names.begin(), names.end(), folder);
+            bool loaded = found == names.end();
+            if(ImGui::Checkbox(label, &loaded)){
+                if(loaded) names.erase(found); else names.push_back(folder);
+                preferences.excludedExtensions = ofJoinString(names, ",");
+            }
+            if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s\nTakes effect when this server restarts.", tip);
+        };
+        toggle("RAVE (nn.ar)", "nn.ar", "59 MB of memory in this server. Off: SC RAVE nodes do not play on it.");
+        toggle("FluCoMa", "FluidCorpusManipulation", "10 MB of memory in this server. Off: SynthDefs with Fluid* UGens do not play on it.");
         ImGui::EndMenu();
     }
     if(ImGui::BeginMenu("Resources")){
@@ -1443,7 +1461,7 @@ int serverManager::renderNRT(const std::string& scorePath, const std::string& ou
         "-z", ofToString(p.blockSize),
         "-D", "0"
     };
-    const std::string ugenPaths = scUgenPluginPaths(p.ugensPlugins, scPath);
+    const std::string ugenPaths = scUgenPluginPaths(p.ugensPlugins, scPath, p.excludedExtensions);
     if(!ugenPaths.empty()){
         args.push_back("-U");
         args.push_back(ugenPaths);
@@ -1898,6 +1916,13 @@ void serverManager::recomputeGraph(){
                 requireLazyDefaultsFor(node->nodeName());
             }
             requiringForGraph = false;
+        }
+        {
+            // Samples this server does not have yet (a node that plays on one
+            // server does not load them on the others): waited for as SynthDefs are
+            bool loading = false;
+            for(auto* node:newNodesList) loading = node->loadResourcesForGraph(server) || loading;
+            if(loading && initialized){ server->requestNRTSync(); requestSynthdefSync(); }
         }
         if(audioMixer) {
             if(areRequiredSynthdefsLoading()) {

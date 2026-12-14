@@ -40,5 +40,7 @@
     OceanodeVoice.mark(envelope: true);
     Out.ar(OceanodeOutput.kr(\out), sig);
     
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Band-limited hard sync pulse oscillator with pulse width control", category: "Source/Sync");
 )

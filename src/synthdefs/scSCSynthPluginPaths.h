@@ -3,6 +3,7 @@
 #include <chrono>
 #include <filesystem>
 #include <mutex>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -19,9 +20,15 @@ inline bool isSupernovaPlugin(const fs::path& path){
 // scsynth dlopens both variants before checking their plugin API. On macOS
 // that registers VSTPlugin's Objective-C classes twice. A private directory
 // view excludes the Supernova binaries without changing installed packages.
-inline fs::path forScsynth(const fs::path& source){
+// `excluded`: folders directly under `source` that this server does not load
+// (scPreferences::excludedExtensions: nn.ar alone is 59 MB in every scsynth).
+inline fs::path forScsynth(const fs::path& source, const std::set<std::string>& excluded = {}){
     if(!fs::is_directory(source)) return source;
     bool needsFilter = false;
+    for(const auto& name : excluded){
+        if(fs::exists(source / name)) { needsFilter = true; break; }
+    }
+    if(!needsFilter)
     for(const auto& entry : fs::recursive_directory_iterator(source, fs::directory_options::follow_directory_symlink)){
         if(isSupernovaPlugin(entry.path())) { needsFilter = true; break; }
     }
@@ -49,6 +56,7 @@ inline fs::path forScsynth(const fs::path& source){
     for(const auto& entry : fs::recursive_directory_iterator(absolute)){
         const auto relative = entry.path().lexically_relative(absolute);
         const auto target = destination / relative;
+        if(!excluded.empty() && excluded.count(relative.begin()->string())) continue;
         if(isSupernovaPlugin(entry.path())) continue;
         if(entry.is_directory()){
             // Preserve symlinked package folders, filtering their contents too.
@@ -61,7 +69,7 @@ inline fs::path forScsynth(const fs::path& source){
     return destination;
 }
 
-inline std::string forScsynth(const std::string& paths){
+inline std::string forScsynth(const std::string& paths, const std::set<std::string>& excluded = {}){
     std::string filtered;
     size_t begin = 0;
     while(begin < paths.size()){
@@ -69,7 +77,7 @@ inline std::string forScsynth(const std::string& paths){
         const auto path = paths.substr(begin, end == std::string::npos ? end : end - begin);
         if(!path.empty()){
             if(!filtered.empty()) filtered += ':';
-            filtered += forScsynth(fs::path(path)).string();
+            filtered += forScsynth(fs::path(path), excluded).string();
         }
         if(end == std::string::npos) break;
         begin = end + 1;

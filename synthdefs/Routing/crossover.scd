@@ -57,5 +57,7 @@
 	Out.ar(OceanodeOutput.kr(\highout), highOut);
 	Out.ar(OceanodeOutput.kr(\mixhout), highOut+lowOut);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Frequency crossover with polarity phase alignment and gain per band", category: "Routing");
 )

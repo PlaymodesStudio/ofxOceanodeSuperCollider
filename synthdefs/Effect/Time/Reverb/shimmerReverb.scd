@@ -73,5 +73,7 @@
 	// Output with level control
 	Out.ar(OceanodeOutput.kr(\out), output * level);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Harmonic shimmer reverb with pitch shifting", category: "Effect/Time/Reverb");
 )

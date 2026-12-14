@@ -3421,6 +3421,9 @@ void scGrainBoxPoly::loadSampleInto(SampleData& sd, const std::string& path) {
 
         // Free old per-channel buffers
         releaseSampleBuffers(sd, srv);
+        // A server this node is not built on gets them if a graph with the
+        // node is ever built there (loadResourcesForGraph)
+        if(!builtOn(srv)) continue;
 
         // Allocate one mono buffer per sample channel
         for(int ch = 0; ch < sd.numChannels; ch++) {
@@ -3436,6 +3439,29 @@ void scGrainBoxPoly::loadSampleInto(SampleData& sd, const std::string& path) {
         for(auto& ph : playheads)
             if(&sampleOf(*ph) == &sd) refreshPlayheadSynth(*ph, srv);
     }
+}
+
+bool scGrainBoxPoly::builtOn(ofxSCServer* srv) const {
+    for(const auto& ph : playheads){
+        const auto synth = ph->synths.find(srv);
+        if(synth != ph->synths.end() && synth->second) return true;
+    }
+    return false;
+}
+
+bool scGrainBoxPoly::loadResourcesForGraph(ofxSCServer* srv) {
+    if(!srv) return false;
+    bool loaded = false;
+    const auto ensure = [&](SampleData& sd){
+        if(sd.path.empty()) return;
+        const auto before = sd.bufs.count(srv) ? sd.bufs[srv] : std::vector<ofxSCBuffer*>();
+        reloadSampleBuffersForServer(sd, srv);   // nothing if they are all there
+        const auto after = sd.bufs.find(srv);
+        if(after != sd.bufs.end() && !after->second.empty() && after->second != before) loaded = true;
+    };
+    ensure(mainSample);
+    for(auto& ph : playheads) if(ph->index > 0 && ph->ownSample) ensure(ph->own);
+    return loaded;
 }
 
 void scGrainBoxPoly::releaseSampleBuffers(SampleData& sd, ofxSCServer* srv) {

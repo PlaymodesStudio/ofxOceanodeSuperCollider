@@ -77,5 +77,7 @@
 	// Output with level control
 	Out.ar(OceanodeOutput.kr(\out), output * level);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Shimmer reverb with feedback path for infinite ascending shimmer", category: "Effect/Time/Reverb");
 )

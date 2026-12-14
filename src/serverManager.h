@@ -65,6 +65,11 @@ struct scPreferences{
     std::string inputDeviceName = "nil"; //H (input device, first arg)
     int verbosity = 0;
     std::string ugensPlugins = ""; //-U (list of paths separated by :)
+    // Folders of the Extensions that this server does not load, comma
+    // separated ("nn.ar,FluidCorpusManipulation"). Measured in an empty
+    // scsynth: nn.ar (RAVE) 59 MB, FluCoMa 10 MB. A node that needs one does
+    // not play on a server without it. Takes effect when the server restarts.
+    std::string excludedExtensions = "";
 };
 
 // scsynth's -U: the custom UGen folders (a preference), else the app's own
@@ -73,7 +78,7 @@ struct scPreferences{
 // standard locations, ~/Library/Application Support/SuperCollider/Extensions).
 // macOS uses a temporary symlink view that excludes Supernova plugin variants;
 // installed packages remain unchanged, including across Sync updates.
-std::string scUgenPluginPaths(const std::string& ugensPlugins, const std::string& scsynthPath);
+std::string scUgenPluginPaths(const std::string& ugensPlugins, const std::string& scsynthPath, const std::string& excludedExtensions = "");
 
 #ifdef TARGET_OSX
 // Puts the audio devices scsynth is about to open at `wanted` Hz, so that it

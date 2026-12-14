@@ -105,6 +105,11 @@ public:
 
     // ── scNode interface ──────────────────────────────────────────────────────
     void buildSynth(ofxSCServer* s)                     override;
+    // The samples are loaded on the servers this node is in a graph of, not on
+    // every server: before a graph is built here (the graph waits for them),
+    // and at once where it is already built when the sample changes.
+    bool loadResourcesForGraph(ofxSCServer* s)          override;
+    bool builtOn(ofxSCServer* s) const;
     void createSynth(ofxSCServer* s)                    override;
     void free(ofxSCServer* s)                           override;
     void setOutputBus(ofxSCServer* s, int idx, int bus) override;

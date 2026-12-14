@@ -40,5 +40,7 @@
 	// Output
 	Out.ar(OceanodeOutput.kr(\out), sig);
 	
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Phaser effect with FOS filters and feedback", category: "Effect/Time/Phase");
 )

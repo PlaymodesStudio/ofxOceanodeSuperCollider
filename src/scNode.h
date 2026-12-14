@@ -156,6 +156,12 @@ public:
     bool drawNodeContextMenu() override;
 #endif
     
+    // Called for every node of a graph about to be built on `server`, before
+    // anything is built: a node that keeps samples loads here the ones this
+    // server does not have yet and returns true. The graph then waits for the
+    // server to have read them (a synth made at once would start on an empty
+    // buffer), and this is called again: by then it loads nothing.
+    virtual bool loadResourcesForGraph(ofxSCServer* server){ return false; }
     virtual void buildSynth(ofxSCServer* server){};
     virtual std::string requiredSynthdefFolder() const { return {}; }
     // With "Load Only Used SynthDefs": the builds (.scsyndef paths) this node

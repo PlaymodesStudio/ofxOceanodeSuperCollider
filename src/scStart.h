@@ -127,7 +127,7 @@ public:
             args.push_back("0"); //Deactivate synthdefs
             std::string ugenPaths;
             try {
-                ugenPaths = scUgenPluginPaths(launchPrefs.ugensPlugins, scPath);
+                ugenPaths = scUgenPluginPaths(launchPrefs.ugensPlugins, scPath, launchPrefs.excludedExtensions);
             } catch(const std::exception& error) {
                 ofLogError("scStart") << "Cannot prepare scsynth plugin paths: " << error.what();
                 break;

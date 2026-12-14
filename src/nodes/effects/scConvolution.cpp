@@ -383,6 +383,13 @@ void scConvolution::swapAndReplaceWithNewSpec(ofxSCServer* srv) {
     s.timer        = 0.0f;
     s.prepConvSent = false;
 
+    // The spectrum is all the synth reads: the impulse response it was made
+    // from goes (it stayed on the server until the next load). /b_free runs
+    // after the /b_gen that read it: scsynth takes both in order. The
+    // generator, if any, before the buffer it wrote into (see cancelLoad).
+    if(s.genSynth) { s.genSynth->free(); delete s.genSynth; s.genSynth = nullptr; }
+    if(s.irBuffer) { s.irBuffer->free(); delete s.irBuffer; s.irBuffer = nullptr; }
+
     if(!synthInstances.count(srv) || !synthInstances[srv]) return;
 
     ofxSCBuffer* oldActive = s.activeSpecBuffer;

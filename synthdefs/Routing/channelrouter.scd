@@ -47,5 +47,7 @@
 	// Output the result
 	Out.ar(OceanodeOutput.kr(\out), output);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Routes each input channel to specific output channels n defines max output channels per-channel routing accepts int vectors", category: "Routing");
 )

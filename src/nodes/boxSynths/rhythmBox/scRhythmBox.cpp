@@ -1441,6 +1441,10 @@ void scRhythmBox::loadSampleForTrack(int ti, const std::string& path) {
     for(size_t j = 1; j < allServers.size(); j++) {
         if(!allServers[j] || !allServers[j]->getServer()) continue;
         ofxSCServer* srv = allServers[j]->getServer();
+        // Only where this node is in a graph (buildSynth made its bus): a
+        // server it enters later reads every sample in createSynth
+        // (reloadSamplesForServer)
+        if(!mixBuses.count(srv) || !mixBuses.at(srv)) continue;
         try {
             auto* buf = new ofxSCBuffer(0, 0, srv);
             buf->read(path);

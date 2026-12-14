@@ -1715,6 +1715,7 @@ void ofxOceanodeSuperColliderController::saveConfig(std::string filepath, scPref
     json["inputDeviceName"] = prefs.inputDeviceName;
     json["verbosity"] = prefs.verbosity;
     json["ugensPlugins"] = prefs.ugensPlugins;
+    json["excludedExtensions"] = prefs.excludedExtensions;
     
     ofSavePrettyJson(filepath, json);
 }
@@ -1764,6 +1765,7 @@ void ofxOceanodeSuperColliderController::loadConfig(std::string filepath, scPref
         prefs.inputDeviceName = json.value<std::string>("inputDeviceName", "nil");
         prefs.verbosity = json.value("verbosity", prefs.verbosity);
         prefs.ugensPlugins = json.value("ugensPlugins", prefs.ugensPlugins);
+        prefs.excludedExtensions = json.value("excludedExtensions", prefs.excludedExtensions);
     }
 }
 

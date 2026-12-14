@@ -319,12 +319,12 @@ output is the same, sample for sample; the build is smaller and cheaper to run
   merged). `nulltest.py` renders two builds in `scsynth -N` and compares the
   samples.
 - Marking a source makes the next sync rebuild it with today's prelude. Where
-  the installed build is older than a change in `oceanodeParameter.sc`, check
-  first that a build of the unmarked source still matches the installed one
-  (`nulltest.py <installed> <base build>`). On 2026-12-14 ChannelRouter,
-  Crossover, PhaserC, HardSyncBLSaw, HardSyncBLPulse, ShimmerReverb and
-  ShimmerReverb_Feed (installed builds of 2025) did not, so they were left
-  unmarked.
+  the installed build is older than a change in `oceanodeParameter.sc`, a
+  build of the unmarked source may already differ from the installed one
+  (`nulltest.py <installed> <base build>` tells). ChannelRouter, Crossover,
+  PhaserC, HardSyncBLSaw, HardSyncBLPulse, ShimmerReverb and
+  ShimmerReverb_Feed were in that case on 2026-12-14 (installed builds of
+  2025); they were marked that day once it was accepted that they change.
 - A source that calls `.rand` and the like while it builds makes a different
   SynthDef every time (`metalResonator.scd`): leave it alone, or seed it.
 - To run a marked source from the SuperCollider IDE, `oceanodeShare.sc` must

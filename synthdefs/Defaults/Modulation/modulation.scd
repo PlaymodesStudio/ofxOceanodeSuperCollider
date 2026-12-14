@@ -174,6 +174,7 @@ SynthDef(\ModTransportClockV2, {
             var vel = In.kr(\velbus.kr(0), n);   // held per note by the gates
             var atk = kv.(\atk,0.01).asArray, dec = kv.(\dec,0.3).asArray;
             var sus = kv.(\sus,0.8).asArray, rel = kv.(\rel,1).asArray;
+            var delay = kv.(\delay,0).asArray, hold = kv.(\hold,0).asArray;
             var curves = [kv.(\cA,-4),kv.(\cD,-4),kv.(\cR,-4)].collect(_.asArray);
             var rate = if(audio, \ar, \kr), env, gk;
             if(audio.not) {
@@ -201,7 +202,15 @@ SynthDef(\ModTransportClockV2, {
                     curves.collect { |c| c[i].clip(-12,12) }),gk[i]);
                 var high = EnvGen.perform(rate, Env.adsr(atk[i].max(0.001),dec[i].max(0.001),1,rel[i].max(0.001),1,
                     curves.collect { |c| c[i].clip(-12,12) }),gk[i]);
-                low + ((high - low) * sus[i].clip(0,1))
+                var legacy = low + ((high - low) * sus[i].clip(0,1));
+                var heldEnv = { |level| EnvGen.perform(rate,
+                    Env([0,0,1,1,level,0],
+                        [delay[i].max(0),atk[i].max(0.001),hold[i].max(0),dec[i].max(0.001),rel[i].max(0.001)],
+                        [0,curves[0][i].clip(-12,12),0,curves[1][i].clip(-12,12),curves[2][i].clip(-12,12)],4),gk[i]) };
+                var heldLow = heldEnv.(0), heldHigh = heldEnv.(1);
+                var held = heldLow + ((heldHigh-heldLow)*sus[i].clip(0,1));
+                // Preserve the established ADSR signal exactly for older sounds.
+                Select.perform(rate,(delay[i]+hold[i])>0,[legacy,held])
             } * (1-vt+(vt*vel));
             if(audio) { Out.kr(\out.kr(0), A2K.kr(env)); Out.ar(\aout.kr(0), env) } { Out.kr(\out.kr(0), env) };
         }).oceanodeShare(true).writeDefFile(dir);
