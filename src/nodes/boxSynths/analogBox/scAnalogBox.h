@@ -134,14 +134,11 @@ private:
     using Sent = scSynthControlBatch::Cache;
     // an oscillator synth on its way out (swapped ABOsc <-> ABOscMorph): faded by \presence, then freed
     struct Retiring { ofxSCSynth* synth = nullptr; float freeAt = 0.0f; };
-    struct ServerState {
-        ofxSCGroup* root = nullptr;
-        std::array<ofxSCGroup*, NumSlots> groups{};
-        bool created = false;
-        ofxSCServer* server = nullptr;
-        bool modCreated = false;
-        ofxSCSynth* gateS = nullptr;                    // ModGate: gates, velocity, random
-        ofxSCSynth* pitchS = nullptr;                   // ABPitch
+    // One bank normally. Channel Detune fans out only the oscillator and
+    // audio chain. Gate allocation, pitch, modulation and inserts stay shared.
+    struct VoiceBank {
+        ofxSCBus* panScratch = nullptr;
+        float offset = 0; // -0.5 .. +0.5 of the requested cents span
         std::array<ofxSCSynth*, MAX_OSCS> osc{};        // ABOsc, one per oscillator in use
         std::array<bool, MAX_OSCS> oscMorph{};          //   true: it is ABOscMorph (two MorphOscs, Sync morphing)
         std::vector<Retiring> retiring;                 // swapped-out oscillators, fading
@@ -156,15 +153,25 @@ private:
         std::array<ofxSCBus*, MAX_FILTERS - 1> chainBus{};        // audio: in series, filter k's output
         ofxSCSynth* amp = nullptr;                      // ABAmp
         ofxSCSynth* spread = nullptr;                   // PolyCombSpread<C>
-        std::array<Fx, NumStages> fx;
-        ofxSCBus* gateBus = nullptr;                    // audio: the gates
-        ofxSCBus* noteBus = nullptr;                    // control, 2W: the note (modulated), the note before
         ofxSCBus* mixBus = nullptr;                     // audio: the oscillators, noise, ring
-        ofxSCBus* poolPitch = nullptr;                  // audio: the pool voices' pitches (ABGateAlloc)
         std::array<ofxSCBus*, MAX_OSCS> raw{};          // audio: each oscillator alone (FM, ring)
         std::array<ofxSCBus*, MAX_OSCS> freq{};         // control: each oscillator's frequency (sync)
         ofxSCBus* filtBus = nullptr;                    // audio: the filter's output
         ofxSCBus* voiceBus = nullptr;                   // audio: the voices, to the spreader
+    };
+    struct ServerState {
+        ofxSCGroup* root = nullptr;
+        std::array<ofxSCGroup*, NumSlots> groups{};
+        bool created = false;
+        ofxSCServer* server = nullptr;
+        bool modCreated = false;
+        ofxSCSynth* gateS = nullptr;                    // ModGate: gates, velocity, random
+        ofxSCSynth* pitchS = nullptr;                   // ABPitch
+        std::vector<VoiceBank> banks;
+        std::array<Fx, NumStages> fx;
+        ofxSCBus* gateBus = nullptr;                    // audio: the gates
+        ofxSCBus* noteBus = nullptr;                    // control, 2W: the note (modulated), the note before
+        ofxSCBus* poolPitch = nullptr;                  // audio: the pool voices' pitches (ABGateAlloc)
         ofxSCBus* visBlock = nullptr;                   // control: positions, cutoffs, resonances (the window)
         int outBus = -1;
         int builtVoices = 0, builtChannels = 0;
@@ -216,22 +223,31 @@ private:
     void sendVec(ofxSCSynth* s, const std::string& name, const std::vector<float>& v);
     void sendGate(ServerState& st, bool notesOnly=false, bool pitchOnly=false);
     void sendPitch(ServerState& st);
+    int bankCount() const;
+    void syncBanks(ServerState& st);
+    void releaseBank(ofxSCServer* server, VoiceBank& bank, bool freeNodes);
+    void updateBank(ServerState& st, VoiceBank& bank);
     void sendOsc(ServerState& st, int k);
+    void sendOsc(ServerState& st, VoiceBank& bank, int k);
     // Sync crossfade: ABOscMorph (free + synced MorphOsc) only while Sync's activation is
     // between 0 and 1 (and SYNC_SETTLE after, for the def's 0.03 s lag); else ABOsc (one)
     static constexpr float SYNC_SETTLE = 0.15f, SWAP_FADE = 0.1f, SWAP_FADE_IN = 0.03f;
     std::array<float, MAX_OSCS> syncMorphUntil{};
     bool syncMorphing(int k);
-    void swapOsc(ofxSCServer* server, ServerState& st, int k, bool morph);
-    void retireOscs(ServerState& st, bool all);
+    void swapOsc(ofxSCServer* server, ServerState& st, VoiceBank& bank, int k, bool morph);
+    void retireOscs(VoiceBank& bank, bool all);
     void clearSent(ServerState& st);
     void sendNoise(ServerState& st);
+    void sendNoise(ServerState& st, VoiceBank& bank);
     void sendRing(ServerState& st);
+    void sendRing(ServerState& st, VoiceBank& bank);
     void sendFilter(ServerState& st);           // every filter (and its buses: series / parallel)
-    void sendFilterK(ServerState& st, int k);
+    void sendFilterK(ServerState& st, VoiceBank& bank, int k);
     int filters() const { return std::clamp(filterCount.get(), 1, MAX_FILTERS); }
     void sendAmp(ServerState& st);
+    void sendAmp(ServerState& st, VoiceBank& bank);
     void sendSpread(ServerState& st);
+    void sendSpread(ServerState& st, VoiceBank& bank);
     bool noiseWanted() const;
     bool ringWanted() const;
     void updateParts(ofxSCServer* server, ServerState& st);    // oscillators, noise, ring: as many as wanted
@@ -285,7 +301,7 @@ private:
     ofParameter<int> oscCount;
     struct Osc {
         ofParameter<int> oct, fmFrom;
-        ofParameter<float> semi, fine, ratio, skew, round, width, noise;
+        ofParameter<float> semi, fine, channelDetune, ratio, skew, round, width, noise;
         ofParameter<bool> centered, sync;
         ofParameter<std::vector<float>> level, fm;
     };

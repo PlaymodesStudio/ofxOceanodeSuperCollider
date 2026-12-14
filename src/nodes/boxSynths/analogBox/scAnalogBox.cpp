@@ -231,6 +231,7 @@ void scAnalogBox::setup() {
         Osc& O = osc[k];
         const std::string p = "Osc" + ofToString(k + 1) + " ";
         O.oct.set(p + "Octave", 0, -4, 4);                  reg(O.oct, toOsc(k));
+        O.channelDetune.set(p + "Channel Detune", 0.0f, -100.0f, 100.0f); reg(O.channelDetune, toOsc(k));
         O.semi.set(p + "Semi", 0.0f, -24.0f, 24.0f);        reg(O.semi, toOsc(k));
         O.fine.set(p + "Fine", k == 1 ? 7.0f : 0.0f, -100.0f, 100.0f); reg(O.fine, toOsc(k));
         O.ratio.set(p + "Ratio", 1.0f, 0.125f, 16.0f);      reg(O.ratio, toOsc(k));
@@ -580,19 +581,28 @@ void scAnalogBox::sendPitch(ServerState& st) {
 }
 
 void scAnalogBox::sendOsc(ServerState& st, int k) {
-    auto* s = st.osc[k];
+    for(auto& bank : st.banks) sendOsc(st, bank, k);
+}
+
+void scAnalogBox::sendOsc(ServerState& st, VoiceBank& bank, int k) {
+    auto* s = bank.osc[k];
     if(!s) return;
-    scSynthControlBatch updates(s,st.server,&st.oscSent[k]);
+    scSynthControlBatch updates(s,st.server,&bank.oscSent[k]);
     auto vec=[&](const std::string& key,const std::vector<float>& v){ updates.set(key,expand(v,n())); };
     const Osc& O = osc[k];
     updates.set("note", st.noteBus ? st.noteBus->index : 0);
-    updates.set("out", st.mixBus ? st.mixBus->index : 0);
-    updates.set("raw", st.raw[k] ? st.raw[k]->index : 0);
-    updates.set("freqout", st.freq[k] ? st.freq[k]->index : 0);
+    updates.set("out", bank.mixBus ? bank.mixBus->index : 0);
+    updates.set("raw", bank.raw[k] ? bank.raw[k]->index : 0);
+    updates.set("freqout", bank.freq[k] ? bank.freq[k]->index : 0);
     updates.set("presence",oscillatorPresence(k));
     updates.set("oct", (float)O.oct.get());
     updates.set("semi", modulation.voiceValues(O.semi));
-    updates.set("fine", modulation.voiceValues(O.fine));
+    auto fine = modulation.voiceValues(O.fine);
+    if(bank.offset != 0){
+        auto cents = modulation.voiceValues(O.channelDetune);
+        for(size_t i=0; i<fine.size(); ++i) fine[i] += bank.offset * cents[i % cents.size()];
+    }
+    updates.set("fine", fine);
     updates.set("ratio", modulation.voiceValues(O.ratio));
     updates.set("skew", modulation.voiceValues(O.skew));
     updates.set("round", modulation.voiceValues(O.round));
@@ -603,12 +613,12 @@ void scAnalogBox::sendOsc(ServerState& st, int k) {
     updates.set("slave", k > 0 ? 1.0f : 0.0f);
     // hard sync: to oscillator 1's frequency (ABOsc: on / off; ABOscMorph: 0..1, crossfaded)
     updates.set("sync", k > 0 ? snaps.morph.activation(O.sync) : 0.0f);
-    updates.set("syncfreq", st.freq[0] ? st.freq[0]->index : 0);
+    updates.set("syncfreq", bank.freq[0] ? bank.freq[0]->index : 0);
     // FM: from any oscillator in use (an earlier one this block, a later one / itself a block late)
     auto fmWeights = snaps.morph.weights(O.fmFrom);
-    std::vector<float> fmBuses(MAX_OSCS, st.raw[k] ? st.raw[k]->index : 0);
+    std::vector<float> fmBuses(MAX_OSCS, bank.raw[k] ? bank.raw[k]->index : 0);
     for(int j=0; j<MAX_OSCS; ++j) {
-        if(j < oscs() && st.raw[j]) fmBuses[j] = st.raw[j]->index;
+        if(j < oscs() && bank.raw[j]) fmBuses[j] = bank.raw[j]->index;
         else fmWeights[j+1] = 0;
     }
     updates.set("fmsources", fmBuses);
@@ -621,11 +631,15 @@ void scAnalogBox::sendOsc(ServerState& st, int k) {
 }
 
 void scAnalogBox::sendNoise(ServerState& st) {
-    auto* s = st.noise;
+    for(auto& bank : st.banks) sendNoise(st, bank);
+}
+
+void scAnalogBox::sendNoise(ServerState& st, VoiceBank& bank) {
+    auto* s = bank.noise;
     if(!s) return;
-    scSynthControlBatch updates(s,st.server,&st.noiseSent);
+    scSynthControlBatch updates(s,st.server,&bank.noiseSent);
     auto vec=[&](const std::string& key,const std::vector<float>& v){ updates.set(key,expand(v,n())); };
-    updates.set("out", st.mixBus ? st.mixBus->index : 0);
+    updates.set("out", bank.mixBus ? bank.mixBus->index : 0);
     vec( "level", noiseLevel.get());
     updates.set("color", modulation.voiceValues(noiseColor));
     updates.set("mnoise", mod(st, TNoise));
@@ -633,13 +647,17 @@ void scAnalogBox::sendNoise(ServerState& st) {
 }
 
 void scAnalogBox::sendRing(ServerState& st) {
-    auto* s = st.ring;
+    for(auto& bank : st.banks) sendRing(st, bank);
+}
+
+void scAnalogBox::sendRing(ServerState& st, VoiceBank& bank) {
+    auto* s = bank.ring;
     if(!s) return;
-    scSynthControlBatch updates(s,st.server,&st.ringSent);
+    scSynthControlBatch updates(s,st.server,&bank.ringSent);
     auto vec=[&](const std::string& key,const std::vector<float>& v){ updates.set(key,expand(v,n())); };
-    updates.set("a", st.raw[0] ? st.raw[0]->index : 0);
-    updates.set("b", st.raw[1] ? st.raw[1]->index : 0);
-    updates.set("out", st.mixBus ? st.mixBus->index : 0);
+    updates.set("a", bank.raw[0] ? bank.raw[0]->index : 0);
+    updates.set("b", bank.raw[1] ? bank.raw[1]->index : 0);
+    updates.set("out", bank.mixBus ? bank.mixBus->index : 0);
     vec( "level", ringLevel.get());
     updates.send();
 }
@@ -658,16 +676,16 @@ scAnalogBox::FilterRef scAnalogBox::filterRef(int k) {
 
 // Filter k: in series from the one before (the first from the mix) into the
 // next (the last into the amp); in parallel all from the mix, summed
-void scAnalogBox::sendFilterK(ServerState& st, int k) {
-    auto* s = k == 0 ? st.filter : st.moreFilters[k - 1];
+void scAnalogBox::sendFilterK(ServerState& st, VoiceBank& bank, int k) {
+    auto* s = k == 0 ? bank.filter : bank.moreFilters[k - 1];
     if(!s) return;
-    scSynthControlBatch updates(s,st.server,&st.filterSent[k]);
+    scSynthControlBatch updates(s,st.server,&bank.filterSent[k]);
     auto vec=[&](const std::string& key,const std::vector<float>& v){ updates.set(key,expand(v,n())); };
     const int nf = filters();
     auto bus = [](ofxSCBus* b){ return b ? b->index : 0; };
     const bool series = filterRouting.get() == 0;
-    updates.set("in", series && k > 0 ? bus(st.chainBus[k - 1]) : bus(st.mixBus));
-    updates.set("out", series && k < nf - 1 ? bus(st.chainBus[k]) : bus(st.filtBus));
+    updates.set("in", series && k > 0 ? bus(bank.chainBus[k - 1]) : bus(bank.mixBus));
+    updates.set("out", series && k < nf - 1 ? bus(bank.chainBus[k]) : bus(bank.filtBus));
     updates.set("note", bus(st.noteBus));
     const FilterRef f = filterRef(k);
     updates.set("on", snaps.morph.activation(*f.on));
@@ -682,7 +700,7 @@ void scAnalogBox::sendFilterK(ServerState& st, int k) {
     updates.set("level", modulation.voiceValues(*f.level));
     updates.set("hpf", k == 0 ? modulation.voiceValues(hpf) : std::vector<float>(n(),10.0f));
     updates.set("vis", st.visBlock ? st.visBlock->index + VIS_CUT : 0);
-    updates.set("vison", k == 0 ? 1.0f : 0.0f);
+    updates.set("vison", k == 0 && &bank == &st.banks.front() ? 1.0f : 0.0f);
     static const Target cuts[MAX_FILTERS] = {TCut, TCut2, TCut3, TCut4}, ress[MAX_FILTERS] = {TRes, TRes2, TRes3, TRes4};
     updates.set("mcut", mod(st, cuts[k])); updates.set("mres", mod(st, ress[k]));
     // Drive and Filter Fb modulation: every filter
@@ -691,15 +709,19 @@ void scAnalogBox::sendFilterK(ServerState& st, int k) {
 }
 
 void scAnalogBox::sendFilter(ServerState& st) {
-    for(int k = 0; k < filters(); k++) sendFilterK(st, k);
+    for(auto& bank : st.banks) for(int k = 0; k < filters(); k++) sendFilterK(st, bank, k);
 }
 
 void scAnalogBox::sendAmp(ServerState& st) {
-    auto* s = st.amp;
+    for(auto& bank : st.banks) sendAmp(st, bank);
+}
+
+void scAnalogBox::sendAmp(ServerState& st, VoiceBank& bank) {
+    auto* s = bank.amp;
     if(!s) return;
     scSynthControlBatch updates(s,st.server);
-    updates.set("in", st.filtBus ? st.filtBus->index : 0);
-    updates.set("out", st.voiceBus ? st.voiceBus->index : 0);
+    updates.set("in", bank.filtBus ? bank.filtBus->index : 0);
+    updates.set("out", bank.voiceBus ? bank.voiceBus->index : 0);
     updates.set("vca", ampMorph.vcaAmount(vcaOn()));
     updates.set("drone", ampMorph.droneAmount());
     updates.set("gate", st.gateBus ? st.gateBus->index : 0);
@@ -711,15 +733,26 @@ void scAnalogBox::sendAmp(ServerState& st) {
 }
 
 void scAnalogBox::sendSpread(ServerState& st) {
-    auto* s = st.spread;
+    for(auto& bank : st.banks) sendSpread(st, bank);
+}
+
+void scAnalogBox::sendSpread(ServerState& st, VoiceBank& bank) {
+    auto* s = bank.spread;
     if(!s) return;
     scSynthControlBatch updates(s,st.server);
-    updates.set("in", st.voiceBus ? st.voiceBus->index : 0);
+    updates.set("in", bank.voiceBus ? bank.voiceBus->index : 0);
     updates.set("voices", (float)n());
     updates.set("line", spreadLayout.get() == 1 ? 1.0f : 0.0f);
-    updates.set("pan", expand(panPositions(), W, 0.5f));
+    auto pan = panPositions();
+    if(st.banks.size() > 1){
+        // The circular layout wraps at one. A line includes both endpoints.
+        const bool ring = outChannels.get() > 2 && spreadLayout.get() == 0;
+        const float shift = ring ? (bank.offset + 0.5f) * (outChannels.get()-1) / outChannels.get() - 0.5f : bank.offset;
+        for(auto& pos : pan) pos += shift;
+    }
+    updates.set("pan", expand(pan, W, 0.5f));
     updates.set("mpan", mod(st, TPan));
-    updates.set("vis", st.visBlock ? st.visBlock->index + VIS_PAN : 0);
+    updates.set("vis", bank.panScratch ? bank.panScratch->index : (st.visBlock ? st.visBlock->index + VIS_PAN : 0));
     updates.send();
 }
 
@@ -735,22 +768,106 @@ bool scAnalogBox::ringWanted() const {
 
 // The oscillators in use (each in its own slot, in order), the noise and the
 // ring while their levels are up: created / freed to match
+int scAnalogBox::bankCount() const {
+    if(outChannels.get() > 1)
+        for(int k = 0; k < oscs(); ++k)
+            if(std::abs(osc[k].channelDetune.get()) > 1e-4f) return outChannels.get();
+    return 1;
+}
+
+void scAnalogBox::releaseBank(ofxSCServer* server, VoiceBank& bank, bool freeNodes) {
+    auto drop = [freeNodes](ofxSCSynth* s){
+        if(s && freeNodes) s->free();
+        delete s;
+    };
+    for(auto* s : bank.osc) drop(s);
+    for(auto& r : bank.retiring) drop(r.synth);
+    for(auto* s : bank.moreFilters) drop(s);
+    drop(bank.filter); drop(bank.amp); drop(bank.spread);
+    drop(bank.noise); drop(bank.ring);
+    auto audio = [&](ofxSCBus* b){ if(b && liveAudioBus(server,b)) b->free(); delete b; };
+    auto control = [&](ofxSCBus* b){ if(b && liveControlBus(server,b)) b->free(); delete b; };
+    audio(bank.mixBus); audio(bank.filtBus); audio(bank.voiceBus);
+    for(auto* b : bank.raw) audio(b);
+    for(auto* b : bank.chainBus) audio(b);
+    for(auto* b : bank.freq) control(b);
+    control(bank.panScratch);
+}
+
+void scAnalogBox::syncBanks(ServerState& st) {
+    auto* server = st.server;
+    const int count = bankCount();
+    const bool changed = count != (int)st.banks.size();
+    while((int)st.banks.size() > count){
+        releaseBank(server, st.banks.back(), true);
+        st.banks.pop_back();
+    }
+    st.banks.resize(count);
+    bool route = changed;
+    for(int i = 0; i < count; ++i){
+        auto& bank = st.banks[i];
+        bank.offset = count == 1 ? 0.f : float(i) / (count - 1) - 0.5f;
+        auto audio = [&](ofxSCBus*& bus, int width){
+            if(!bus) bus = new ofxSCBus(RATE_AUDIO, width, server);
+            return liveAudioBus(server, bus);
+        };
+        auto control = [&](ofxSCBus*& bus){
+            if(!bus) bus = new ofxSCBus(RATE_CONTROL, W, server);
+            return liveControlBus(server, bus);
+        };
+        // Spread reads W channels. Other audio buses only need the voice pool.
+        bool ok = audio(bank.mixBus,n()) && audio(bank.filtBus,n()) && audio(bank.voiceBus,W);
+        for(int k=0; ok && k<oscs(); ++k)
+            ok = audio(bank.raw[k],n()) && control(bank.freq[k]);
+        for(int k=1; ok && k<filters(); ++k) ok = audio(bank.chainBus[k-1],n());
+        if(i && ok) ok = control(bank.panScratch);
+        if(!ok){
+            ofLogError("AnalogBox") << "Not enough server buses for " << count << " channel banks";
+            while((int)st.banks.size() > i){
+                releaseBank(server, st.banks.back(), true);
+                st.banks.pop_back();
+            }
+            break;
+        }
+        auto create = [&](ofxSCSynth*& synth, const std::string& name, int slot, auto send){
+            if(synth) return;
+            synth = new ofxSCSynth(name, server);
+            send();
+            synth->createAndRun(1, st.groups[slot]->nodeID, true);
+        };
+        create(bank.filter, def("ABFilter"), SlFilter, [&](){ sendFilterK(st, bank, 0); });
+        create(bank.amp, def("ABAmp"), SlAmp, [&](){ sendAmp(st, bank); });
+        if(!bank.spread){
+            create(bank.spread, "PolyCombSpread" + ofToString(outChannels.get()), SlSpread,
+                   [&](){ sendSpread(st, bank); });
+            route = true;
+        }else if(changed) sendSpread(st, bank);
+    }
+    if(route) routeChain(st);
+}
+
 void scAnalogBox::updateParts(ofxSCServer* server, ServerState& st) {
     if(!st.created) return;
+    syncBanks(st);
+    for(auto& bank : st.banks) updateBank(st, bank);
+}
+
+void scAnalogBox::updateBank(ServerState& st, VoiceBank& bank) {
+    auto* server = st.server;
     for(int k = 0; k < MAX_OSCS; k++){
-        auto*& s = st.osc[k];
+        auto*& s = bank.osc[k];
         if(k < oscs()){
             const bool morph = syncMorphing(k);
             if(!s){
                 s = new ofxSCSynth(def(morph ? "ABOscMorph" : "ABOsc"), server);
-                st.oscMorph[k] = morph;
-                st.oscSent[k].clear();
-                sendOsc(st, k);
+                bank.oscMorph[k] = morph;
+                bank.oscSent[k].clear();
+                sendOsc(st, bank, k);
                 s->createAndRun(1, st.groups[SlOsc + k]->nodeID, true);
-            }else if(st.oscMorph[k] != morph) swapOsc(server, st, k, morph);   // into a Sync morph
-        }else if(s){ s->free(); delete s; s = nullptr; st.oscSent[k].clear(); st.oscMorph[k] = false; }
+            }else if(bank.oscMorph[k] != morph) swapOsc(server, st, bank, k, morph);   // into a Sync morph
+        }else if(s){ s->free(); delete s; s = nullptr; bank.oscSent[k].clear(); bank.oscMorph[k] = false; }
     }
-    for(int k = 0; k < oscs(); k++) sendOsc(st, k);    // FM sources may have come or gone
+    for(int k = 0; k < oscs(); k++) sendOsc(st, bank, k);    // FM sources may have come or gone
     auto part = [&](ofxSCSynth*& s, Sent& sent, bool wanted, const std::string& defName, std::function<void()> send){
         if(wanted && !s){
             s = new ofxSCSynth(defName, server);
@@ -760,19 +877,19 @@ void scAnalogBox::updateParts(ofxSCServer* server, ServerState& st) {
         }else if(wanted) send();
         else if(s){ s->free(); delete s; s = nullptr; sent.clear(); }
     };
-    part(st.noise, st.noiseSent, noiseWanted(), def("ABNoise"), [&](){ sendNoise(st); });
-    part(st.ring, st.ringSent, ringWanted(), def("ABRing"), [&](){ sendRing(st); });
+    part(bank.noise, bank.noiseSent, noiseWanted(), def("ABNoise"), [&](){ sendNoise(st, bank); });
+    part(bank.ring, bank.ringSent, ringWanted(), def("ABRing"), [&](){ sendRing(st, bank); });
     // filters 2..: after the first, in order (series: each reads the one before)
     for(int k = 1; k < MAX_FILTERS; k++){
-        auto*& s = st.moreFilters[k - 1];
+        auto*& s = bank.moreFilters[k - 1];
         if(k < filters() && !s){
             s = new ofxSCSynth(def("ABFilter"), server);
-            st.filterSent[k].clear();
-            sendFilterK(st, k);
+            bank.filterSent[k].clear();
+            sendFilterK(st, bank, k);
             s->createAndRun(1, st.groups[SlFilter]->nodeID, true);
-        }else if(k >= filters() && s){ s->free(); delete s; s = nullptr; st.filterSent[k].clear(); }
+        }else if(k >= filters() && s){ s->free(); delete s; s = nullptr; bank.filterSent[k].clear(); }
     }
-    sendFilter(st);   // the buses follow the count
+    for(int k=0; k<filters(); ++k) sendFilterK(st, bank, k);
 }
 
 // Sync between 0 and 1 (a snapshot morph): oscillator k runs ABOscMorph, two
@@ -794,33 +911,35 @@ bool scAnalogBox::syncMorphing(int k) {
 // drift, sync master), so this is a short crossfade between two phases rather
 // than a seamless handover: done once when a Sync morph starts and once after
 // it settles (where both defs sound the same).
-void scAnalogBox::swapOsc(ofxSCServer* server, ServerState& st, int k, bool morph) {
+void scAnalogBox::swapOsc(ofxSCServer* server, ServerState& st, VoiceBank& bank, int k, bool morph) {
     if(!server || !st.groups[SlOsc + k]) return;
-    if(auto* old = st.osc[k]){
+    if(auto* old = bank.osc[k]){
         old->set("presence", 0.0f);
-        st.retiring.push_back({old, ofGetElapsedTimef() + SWAP_FADE});
+        bank.retiring.push_back({old, ofGetElapsedTimef() + SWAP_FADE});
     }
-    auto* s = st.osc[k] = new ofxSCSynth(def(morph ? "ABOscMorph" : "ABOsc"), server);
-    st.oscMorph[k] = morph;
-    st.oscSent[k].clear();
-    sendOsc(st, k);                      // its controls, as creation arguments
+    auto* s = bank.osc[k] = new ofxSCSynth(def(morph ? "ABOscMorph" : "ABOsc"), server);
+    bank.oscMorph[k] = morph;
+    bank.oscSent[k].clear();
+    sendOsc(st, bank, k);                      // its controls, as creation arguments
     s->set("fadein", SWAP_FADE_IN);
     s->createAndRun(1, st.groups[SlOsc + k]->nodeID, true);
 }
 
-void scAnalogBox::retireOscs(ServerState& st, bool all) {
+void scAnalogBox::retireOscs(VoiceBank& bank, bool all) {
     const float now = ofGetElapsedTimef();
-    for(auto it = st.retiring.begin(); it != st.retiring.end();){
+    for(auto it = bank.retiring.begin(); it != bank.retiring.end();){
         if(!all && now < it->freeAt){ ++it; continue; }
         if(it->synth){ it->synth->free(); delete it->synth; }
-        it = st.retiring.erase(it);
+        it = bank.retiring.erase(it);
     }
 }
 
 void scAnalogBox::clearSent(ServerState& st) {
-    for(auto& c : st.oscSent) c.clear();
-    for(auto& c : st.filterSent) c.clear();
-    st.noiseSent.clear(); st.ringSent.clear();
+    for(auto& bank : st.banks){
+        for(auto& c : bank.oscSent) c.clear();
+        for(auto& c : bank.filterSent) c.clear();
+        bank.noiseSent.clear(); bank.ringSent.clear();
+    }
     for(auto& f : st.fx) f.sent.clear();
 }
 
@@ -839,10 +958,7 @@ void scAnalogBox::ensureBuses(ofxSCServer* server, ServerState& st) {
     };
     st.server = server;
     ofxSCBus* oldGate = st.gateBus;
-    audio(st.gateBus, W); audio(st.poolPitch, W); audio(st.mixBus, W); audio(st.filtBus, W); audio(st.voiceBus, W);
-    for(auto*& b : st.raw) audio(b, W);
-    for(auto*& b : st.chainBus) audio(b, W);
-    for(auto*& b : st.freq) control(b, W);
+    audio(st.gateBus, W); audio(st.poolPitch, W);
     control(st.noteBus, 2 * W);
     control(st.visBlock, 4 * W);
     if(st.modCreated && st.gateBus != oldGate) modulation.setGateBus(server, st.gateBus ? st.gateBus->index : 0);
@@ -864,21 +980,15 @@ void scAnalogBox::createAll(ofxSCServer* server, ServerState& st) {
     }
     fixed(st.gateS, allocating() ? "ABGateAlloc" + ofToString(nIn()) : def("ModGate"), SlGate, [&](){ sendGate(st); });
     fixed(st.pitchS, def("ABPitch"), SlPitch, [&](){ sendPitch(st); });
-    fixed(st.filter, def("ABFilter"), SlFilter, [&](){ sendFilter(st); });
-    fixed(st.amp, def("ABAmp"), SlAmp, [&](){ sendAmp(st); });
-    fixed(st.spread, "PolyCombSpread" + ofToString(outChannels.get()), SlSpread, [&](){ sendSpread(st); });
     updateParts(server, st);
     updateStages(server, st);
 }
 
 void scAnalogBox::freeSynths(ServerState& st) {
     auto drop = [](ofxSCSynth*& s){ if(s){ s->free(); delete s; s = nullptr; } };
-    drop(st.gateS); drop(st.pitchS); drop(st.filter); drop(st.amp); drop(st.spread);
-    drop(st.noise); drop(st.ring);
-    for(auto*& s : st.osc) drop(s);
-    st.oscMorph = {};
-    retireOscs(st, true);
-    for(auto*& s : st.moreFilters) drop(s);
+    drop(st.gateS); drop(st.pitchS);
+    for(auto& bank : st.banks) releaseBank(st.server, bank, true);
+    st.banks.clear();
     for(auto& f : st.fx){ drop(f.synth); f.running = false; f.offAt = -1.0f; }
     clearSent(st);
 }
@@ -886,13 +996,9 @@ void scAnalogBox::freeSynths(ServerState& st) {
 void scAnalogBox::freeAll(ofxSCServer* server, ServerState& st) {
     if(st.root && st.created) st.root->free();
     auto forget = [](ofxSCSynth*& s){ delete s; s = nullptr; };
-    forget(st.gateS); forget(st.pitchS); forget(st.filter); forget(st.amp); forget(st.spread);
-    forget(st.noise); forget(st.ring);
-    for(auto*& s : st.osc) forget(s);
-    st.oscMorph = {};
-    for(auto& r : st.retiring) forget(r.synth);   // (freed with the root)
-    st.retiring.clear();
-    for(auto*& s : st.moreFilters) forget(s);
+    forget(st.gateS); forget(st.pitchS);
+    for(auto& bank : st.banks) releaseBank(st.server, bank, false);
+    st.banks.clear();
     clearSent(st);
     if(st.modCreated) modulation.free(server, false);
     st.modCreated = false;
@@ -903,10 +1009,7 @@ void scAnalogBox::freeAll(ofxSCServer* server, ServerState& st) {
     st.created = false;
     auto audio = [&](ofxSCBus*& b){ if(b && liveAudioBus(server, b)) b->free(); delete b; b = nullptr; };
     auto control = [&](ofxSCBus*& b){ if(b && liveControlBus(server, b)) b->free(); delete b; b = nullptr; };
-    audio(st.gateBus); audio(st.poolPitch); audio(st.mixBus); audio(st.filtBus); audio(st.voiceBus);
-    for(auto*& b : st.raw) audio(b);
-    for(auto*& b : st.chainBus) audio(b);
-    for(auto*& b : st.freq) control(b);
+    audio(st.gateBus); audio(st.poolPitch);
     for(auto& f : st.fx) audio(f.in);
     control(st.noteBus); control(st.visBlock);
 }
@@ -926,7 +1029,9 @@ void scAnalogBox::rebuildOutput() {
     forStates([this](ofxSCServer* server, ServerState& st){
         const bool wasLatency = server->getBLatency();
         server->setBLatency(true);
-        if(st.spread){ st.spread->free(); delete st.spread; st.spread = nullptr; }
+        for(auto& bank : st.banks) if(bank.spread){
+            bank.spread->free(); delete bank.spread; bank.spread = nullptr;
+        }
         for(auto& f : st.fx){
             if(f.synth){ f.synth->free(); delete f.synth; f.synth = nullptr; }
             f.sent.clear();
@@ -935,9 +1040,7 @@ void scAnalogBox::rebuildOutput() {
             f.in = nullptr;
             f.running = false; f.offAt = -1.0f;
         }
-        st.spread = new ofxSCSynth("PolyCombSpread" + ofToString(outChannels.get()), server);
-        sendSpread(st);
-        st.spread->createAndRun(1, st.groups[SlSpread]->nodeID, true);
+        updateParts(server, st);
         st.builtChannels = outChannels.get();
         updateStages(server, st);
         server->setBLatency(wasLatency);
@@ -1093,7 +1196,7 @@ void scAnalogBox::routeChain(ServerState& st) {
         f.synth->set("out", next);
         next = f.in->index;
     }
-    if(st.spread) st.spread->set("out", next);
+    for(auto& bank : st.banks) if(bank.spread) bank.spread->set("out", next);
 }
 
 void scAnalogBox::update(ofEventArgs&) {
@@ -1120,9 +1223,12 @@ void scAnalogBox::update(ofEventArgs&) {
     // swapped-out oscillators freed once faded; a settled Sync morph back to ABOsc
     for(auto& [server, st] : states){
         if(!st.created) continue;
-        retireOscs(st, false);
-        for(int k = 1; k < MAX_OSCS; ++k)
-            if(st.osc[k] && st.oscMorph[k] && !syncMorphing(k)) swapOsc(server, st, k, false);
+        if((int)st.banks.size() != bankCount()) updateParts(server, st);
+        for(auto& bank : st.banks){
+            retireOscs(bank, false);
+            for(int k = 1; k < MAX_OSCS; ++k)
+                if(bank.osc[k] && bank.oscMorph[k] && !syncMorphing(k)) swapOsc(server, st, bank, k, false);
+        }
     }
     for(auto& [server, st] : states) if(st.created &&
         scFxAwaitingRoute(st.fx, server, [this](int stage){ return stageOn(stage) > 0; },
@@ -1323,6 +1429,7 @@ void scAnalogBox::presetRecallAfterSettingParameters(ofJson& j) {
         restoring = true;
         for(const auto& control : controls){
             if(j["analogBox"].contains(control.key)) control.load(j["analogBox"][control.key]);
+            else if(control.key.find("_Channel_Detune") != std::string::npos) control.load(ofJson(0.0f));
             else if(control.key.rfind("Env",0)==0 &&
                     ((control.key.size()>=6 && control.key.compare(control.key.size()-6,6,"_Delay")==0) ||
                      (control.key.size()>=5 && control.key.compare(control.key.size()-5,5,"_Hold")==0)) &&
@@ -1913,7 +2020,7 @@ void scAnalogBox::applyState(const ofJson& aSaved, const ofJson& bSaved, float t
             auto isNew = [](std::string k){
                 std::replace(k.begin(), k.end(), '_', ' ');
                 for(const char* p : {"F2 ", "F3 ", "F4 ", "Freq Shift"}) if(k.rfind(p, 0) == 0) return true;
-                return k == "Filters" || k == "Filter Routing" || k == "Filter Level" ||
+                return k.find(" Channel Detune") != std::string::npos || k == "Filters" || k == "Filter Routing" || k == "Filter Level" ||
                     (k.rfind("Env",0)==0 && ((k.size()>=6 && k.compare(k.size()-6,6," Delay")==0) ||
                      (k.size()>=5 && k.compare(k.size()-5,5," Hold")==0)));
             };
@@ -2109,6 +2216,8 @@ void scAnalogBox::drawOscCard(int k, float w) {
         if(ImGui::SliderFloat("##fine", &f, -100, 100, "%+.0f ct")) O.fine = f;
         publishedUnderline(O.fine.getEscapedName()); publishMenu(O.fine.getEscapedName());
     }
+    slider(O.channelDetune, "Ch Detune", w, "%+.1f ct");
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Total cents from first to last output, centered on Fine. Negative reverses the order. Zero on all oscillators shares one bank.");
     slider(O.ratio, "Ratio", w, "x%.3f", true);
     slider(O.skew, "Skew", w, "%+.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("-1 / +1: saw (down / up), 0: symmetric");
