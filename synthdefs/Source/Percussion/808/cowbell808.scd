@@ -35,5 +35,7 @@
 	
 	OceanodeVoice.mark;
 	Out.ar(OceanodeOutput.kr(\out), sig);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "808 style cowbell with dual pulse oscillators", category: "Source/Percussion/808");
 )

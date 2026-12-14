@@ -92,5 +92,7 @@
 
     Out.ar(OceanodeOutput.kr(\out), sigout);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Jot FDN reverb — 16 delay lines, Hadamard mixing, RT60 decay, frequency-dependent absorption", category: "Effect/Time/Reverb");
 )

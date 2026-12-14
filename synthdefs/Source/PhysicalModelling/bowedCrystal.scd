@@ -66,5 +66,7 @@
 	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), Limiter.ar(sig, 0.95));
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Bowed crystal physical model with vibrato and shimmer", category: "Source/PhysicalModelling");
 )

@@ -40,6 +40,7 @@
     input = In.ar(OceanodeInput.kr(\in), n).asArray;
 
     // The Box inserts use this same DSP class with legacy-control adapters.
+    // OceanodeMicroSpace marks the graph for OceanodeShare: the controls' arithmetic is built once
     output = OceanodeMicroSpace.ar(input, size, mod, lo, hi, position, mix);
 
     Out.ar(OceanodeOutput.kr(\out), output);

@@ -104,5 +104,7 @@
 	// an envelope of its own
 	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), Limiter.ar(sig, 0.95));
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Physical model of the Cristal Baschet instrument", category: "Source/PhysicalModelling");
 )

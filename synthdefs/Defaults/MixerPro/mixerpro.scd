@@ -158,7 +158,7 @@ channelCounts.do({|numChannels|
 
         processedSig = cleaned * masterLevel.lag(0.05);
         Out.ar(out, processedSig);
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // ---- Inserts ----
     [
@@ -184,7 +184,7 @@ channelCounts.do({|numChannels|
                 sig = LeakDC.ar(sig, 0.9995);   // ~4 Hz (0.995 is a 38 Hz high-pass at 48 kHz)
             });
             Out.ar(out, LinXFade2.ar(dry, sig, \on.kr(1, 0.03) * 2 - 1));
-        }).writeDefFile(dir);
+        }).oceanodeShare(true).writeDefFile(dir);
     });
 
     // ---- Compressor insert ----
@@ -223,7 +223,7 @@ channelCounts.do({|numChannels|
 
         Out.kr(Select.kr(grBus >= 0, [1e9, grBus]), A2K.kr(grs));   // no bus: past every bus (see the VU tap)
         Out.ar(out, LinXFade2.ar(sig, sig * gain, (mix * on) * 2 - 1));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // ---- Reverb insert (SpaceMaster): MixerPro's strips and the Box synths ----
     // See SYNTHDEFS/Effect/Time/Reverb/spaceMaster.scd for the reconstruction
@@ -312,7 +312,7 @@ channelCounts.do({|numChannels|
         });
         LocalOut.ar(results.collect(_[1]));
         Out.ar(out, results.collect(_[0]));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // MicroSpace behind SpaceMaster's controls. No node uses it since 2026-11-30
     // (the Boxes went back to mixerProRvb); kept for tools/microspace tests.
@@ -324,7 +324,7 @@ channelCounts.do({|numChannels|
             \position.kr(0.8, 0.05).clip(0, 1), \spread.kr(0.15, 0.05).clip(-1, 1),
             \mix.kr(0.33, 0.05).clip(0, 1), \highdamp.kr(6, 0.05), \lowdamp.kr(0, 0.05),
             \modfreq.kr(0.2, 0.05), \spin.kr(1, 0.05), \wander.kr(0.25, 0.05), \on.kr(1)));
-    }).writeDefFile(dir);
+    }).oceanodeShare.writeDefFile(dir);   // OceanodeMicroSpace marks it
 
     // ---- High-pass insert: 12 or 24 dB/oct Butterworth ----
     SynthDef(("mixerProHP" ++ numChannels).asSymbol, {
@@ -334,7 +334,7 @@ channelCounts.do({|numChannels|
         var y2 = BHiPass.ar(sig, f, 2.sqrt);
         var y4 = BHiPass.ar(BHiPass.ar(sig, f, 0.5412.reciprocal), f, 1.3066.reciprocal);
         Out.ar(out, LinXFade2.ar(sig, Select.ar(\slope.kr(0).clip(0, 1), [y2, y4]), \on.kr(1, 0.03) * 2 - 1));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // ---- Soft saturation insert ----
     // tanh with first-order antiderivative anti-aliasing (ADAA: the average of
@@ -359,7 +359,7 @@ channelCounts.do({|numChannels|
         wet = LPF.ar(wet, \tone.kr(20000, 0.05).clip(500, 20000).min(SampleRate.ir * 0.45)) * comp * \output.kr(0, 0.05).dbamp;
         wet = LinXFade2.ar(sig, wet, \mix.kr(1, 0.05) * 2 - 1);
         Out.ar(out, LinXFade2.ar(sig, wet, \on.kr(1, 0.03) * 2 - 1));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // ---- Echo insert (GrainBox's Echo: feedback through LP/HP/BP/Peak filter) ----
     // Differences from echo.scd: the output is the echoes only (echo.scd's wet
@@ -415,7 +415,7 @@ channelCounts.do({|numChannels|
         wet = (wet * 0.5).tanh * 2;
         LocalOut.ar(DelayC.ar(wet, maxDel, (del - ControlDur.ir).max(0)));
         Out.ar(out, (dry * (1 - (mix * gate)).sqrt) + (fbIn * mix.sqrt));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // ---- Width insert: Width (mid / side), Diffuse, Bass Mono ----
     // Mid m = the mean of the channels, side_i = x_i - m (sums to zero).
@@ -458,7 +458,7 @@ channelCounts.do({|numChannels|
             y = Array.fill(n, { |i| mid + (side[i] * width) + (dcor[i] * diffuse) });
             Out.ar(out, LinXFade2.ar(sig, y, \on.kr(1, 0.03) * 2 - 1));
         };
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // ---- Aux sends: one per strip with sends, after its track synth ----
     // Reads the track's taps (post ++ pre, 2N) and adds them, times gainK, into
@@ -476,7 +476,7 @@ channelCounts.do({|numChannels|
             // unused slot: silence into bus 0 (a negative bus is not ignored by Out)
             Out.ar(bus.max(0), Select.ar(isPre, [post, pre]) * (g * (bus >= 0)));
         };
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // ---- Master: maximizer (drive into a 5 ms lookahead limiter, as Maximizer.scd) ----
     SynthDef(("mixerProMax" ++ numChannels).asSymbol, {
@@ -505,7 +505,7 @@ channelCounts.do({|numChannels|
         x    = Limiter.ar(DelayN.ar(x, la, la) * gr.neg.dbamp, 1, 0.001) * \ceiling.kr(-0.3, 0.05).clip(-12, 0).dbamp;
         latency = la + 0.002;
         Out.ar(out, LinXFade2.ar(DelayN.ar(sig, latency, latency), x, \on.kr(1, 0.03) * 2 - 1));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // ---- Master: brickwall limiter (SC Limiter, 3 ms lookahead = 6 ms latency) ----
     SynthDef(("mixerProLim" ++ numChannels).asSymbol, {
@@ -513,7 +513,7 @@ channelCounts.do({|numChannels|
         var dur = 0.003, sig = In.ar(in, numChannels);
         var lim = Limiter.ar(sig, \ceiling.kr(-0.3, 0.05).clip(-24, 0).dbamp, dur);
         Out.ar(out, LinXFade2.ar(DelayN.ar(sig, 2 * dur, 2 * dur), lim, \on.kr(1, 0.03) * 2 - 1));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // ---- Master: output (after the master chain) + its VU ----
     SynthDef(("mixerProMasterOut" ++ numChannels).asSymbol, {
@@ -521,7 +521,7 @@ channelCounts.do({|numChannels|
         var sig = In.ar(in, numChannels);
         Out.kr(Select.kr(vuBus >= 0, [1e9, vuBus]), LagUD.kr(Amplitude.kr(sig), \vuAttackTime.kr(10) * 0.001, \vuReleaseTime.kr(300) * 0.001).max(0).min(2));   // no bus: past every bus
         Out.ar(out, sig);
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // ---- Channel adapter: every input count into this channel count ----
     channelCounts.do({|numInputs|
@@ -535,7 +535,7 @@ channelCounts.do({|numChannels|
             Out.ar(out, Array.fill(numChannels, {|j|
                 Array.fill(numInputs, {|i| sig[i] * matrix[i * numChannels + j] }).sum
             }));
-        }).writeDefFile(dir);
+        }).oceanodeShare(true).writeDefFile(dir);
     });
 });
 ("SC Mixer Pro SynthDefs written to " ++ dir).postln;

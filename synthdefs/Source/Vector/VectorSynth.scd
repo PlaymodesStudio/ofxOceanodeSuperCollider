@@ -60,5 +60,7 @@
     OceanodeVoice.mark(envelope: true);
     Out.ar(OceanodeOutput.kr(\out), sig * amp);
     
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Vector synthesis oscillator with phase modulation", category: "Source/Vector");
 )

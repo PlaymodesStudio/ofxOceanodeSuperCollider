@@ -35,5 +35,7 @@
 	// an envelope of its own
 	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), snd);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Buzzy bass synth with noise and distortion", category: "Source/Special");
 )

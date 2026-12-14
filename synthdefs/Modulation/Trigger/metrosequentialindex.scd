@@ -116,5 +116,7 @@
 	});
 
 	Out.ar(OceanodeOutput.kr(\out), signals);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Metro with Vector Index input (sequencable channel order)", category: "Modulation/Trigger");
 )

@@ -95,6 +95,8 @@
 	});
 
 	Out.ar(OceanodeOutput.kr(\out), signals);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 },
 description: "Sequential / random distribution of incoming impulses",
 category: "Modulation/Trigger");

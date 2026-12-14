@@ -90,5 +90,7 @@
 	OceanodeVoice.mark;
 	Out.ar(OceanodeOutput.kr(\out), sig);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Javanese large gong model with shimmer and adjustable resonance", category: "Source/PhysicalModelling");
 )

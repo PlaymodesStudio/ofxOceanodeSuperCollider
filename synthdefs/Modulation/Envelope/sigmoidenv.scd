@@ -123,5 +123,7 @@
 	// Output
 	Out.ar(OceanodeOutput.kr(\out), finalSig);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Flexible two segment sigmoid envelope generator", category: "Modulation/Envelope");
 )

@@ -90,5 +90,7 @@
     OceanodeVoice.mark(envelope: true);
     Out.ar(OceanodeOutput.kr(\out), limited);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Selfreferential feedback network of oscillators creating complex timbres", category: "Source/Feedback");
 )

@@ -52,5 +52,7 @@
 	// Output
 	OceanodeVoice.mark(floor: 0.01);
 	Out.ar(OceanodeOutput.kr(\out), res);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Physical model of a cymbal with controllable resonators", category: "Source/PhysicalModelling");
 )

@@ -281,7 +281,7 @@ SynthDef(\SPQuad, {
 		// mono generators: the Stereo Amp after the reverb (Level, Pan); QUAD: Level is before it
 		if(n == 1) { sig = [sig[0] * (1 - v[8]).min(1), sig[1] * (1 + v[8]).min(1)] * v[7].dbamp };
 		Out.ar(\out.kr(0), Sanitize.ar(sig) * \gain.kr(1));
-	}).writeDefFile(dir);
+	}).oceanodeShare.writeDefFile(dir);   // OceanodeMicroSpace marks it
 };
 "SynthPercBox SynthDefs written to ".post; dir.postln;
 )

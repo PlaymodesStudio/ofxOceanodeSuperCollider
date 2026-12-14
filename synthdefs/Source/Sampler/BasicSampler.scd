@@ -62,4 +62,6 @@
     // Output
     Out.ar(OceanodeOutput.kr(\out), finalSignal * gain);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Sampler with switchable Polyphony. If Poly is off, it behaves monophonically.", category: "Source/Sampler");

@@ -39,5 +39,7 @@
 	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), sig);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Basic FM synth with multiple waveforms", category: "Source/FM");
 )

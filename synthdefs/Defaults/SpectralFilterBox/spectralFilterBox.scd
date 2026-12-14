@@ -73,7 +73,7 @@ fftSizes.do { |fft|
                 IFFT(chain, 0)
             };
             Out.ar(\out.kr(0), Sanitize.ar(outputLpf.(dry + (((wet * gain) - dry) * mix))));
-        }).writeDefFile(d +/+ "SpectralFilterBox");
+        }).oceanodeShare(true).writeDefFile(d +/+ "SpectralFilterBox");
     };
 };
 
@@ -115,7 +115,7 @@ fftSizes.do { |fft|
                 }.sum * (1 / 1.056)
             };
             Out.ar(\out.kr(0), Sanitize.ar(outputLpf.(sig + (((wet * gain) - sig) * mix))));
-        }).writeDefFile(d +/+ "SpectralFilterBox");
+        }).oceanodeShare(true).writeDefFile(d +/+ "SpectralFilterBox");
     };
 };
 "SpectralFilterBox: % SynthDefs written to %".format(fftSizes.size * maxChannels + (2 * maxChannels), d +/+ "SpectralFilterBox").postln;

@@ -37,5 +37,7 @@
 	});
 
 	Out.ar(OceanodeOutput.kr(\out), finalOutput);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "32-band per-input-channel spectral panner with shared per-band pan controls", category: "Spatial/Panning");
 )

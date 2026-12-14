@@ -130,4 +130,6 @@
 	});
 
 	Out.ar(OceanodeOutput.kr(\out), signals);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Sequential or random metro with consistent per-channel random values", category: "Modulation/Trigger");

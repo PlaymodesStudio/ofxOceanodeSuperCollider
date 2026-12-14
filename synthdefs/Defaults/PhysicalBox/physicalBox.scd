@@ -126,7 +126,7 @@ SynthDef(\PhysicalBoxVoice, {
             \damp.kr(0.5).clip(0, 1) * -12,
             0.8, 1, nil, freeze);
         Out.ar(\out.kr(0), dry * (1 - mix) + (wet * mix));
-    }).writeDefFile(dir);
+    }).oceanodeShare.writeDefFile(dir);   // OceanodeMicroSpace marks it
 };
 "PhysicalBox SynthDefs written to ".post; dir.postln;
 )

@@ -70,5 +70,7 @@
     // Output with mix control - convert from input channels to output channels
     sig = XFade2.ar(dry, filters.flop.collect(Mix(_)), mx*2-1);
     Out.ar(OceanodeOutput.kr(\out), sig);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Spatializing echo with variable speaker output", category: "Effect/Time/Delay", variables: ["NumSpeakers"], variableDimensions: [32]);
 )

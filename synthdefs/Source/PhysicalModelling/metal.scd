@@ -80,5 +80,7 @@
 	OceanodeVoice.mark;
 	Out.ar(OceanodeOutput.kr(\out), sig);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Metal percussion with harmonicity inharmonicity and decay control", category: "Source/PhysicalModelling");
 )

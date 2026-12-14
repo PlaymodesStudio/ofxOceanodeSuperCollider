@@ -206,7 +206,7 @@ read = { |c, i, buf, bbuf, twoD|
             // An envelope routed to Amp owns its release; otherwise follow Gate.
             sig = sig * (K2A.ar(held) + (K2A.ar(1 - held) * Lag.ar(c[\gate].clip(0, 1), 0.005)));
             Out.ar(\out.kr(0), sig);
-        }).writeDefFile(d +/+ "WavetableBox");
+        }).oceanodeShare(true).writeDefFile(d +/+ "WavetableBox");
     };
 };
 
@@ -228,10 +228,10 @@ read = { |c, i, buf, bbuf, twoD|
             }
         }.sum;
         Out.ar(\out.kr(0), mixed * comp);
-    }).writeDefFile(d +/+ "WavetableBox");
+    }).oceanodeShare(true).writeDefFile(d +/+ "WavetableBox");
     SynthDef(("WavetableBoxOut" ++ c).asSymbol, {
         Out.ar(\out.kr(0), Sanitize.ar(In.ar(\in.kr(0), c)) * \master.kr(1).lag(0.02));
-    }).writeDefFile(d +/+ "WavetableBox");
+    }).oceanodeShare(true).writeDefFile(d +/+ "WavetableBox");
 };
 
 )

@@ -64,5 +64,7 @@
 		LocalOut.ar(loop);
 		n.collect { |k| (input[k] * (1 - mixS)) + (wet[k] * mixS) }
 	}.value);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Reaktor Metaverb 2.7b (AnimaMundi): figure-8 allpass reverb with in-loop Hi/Lo Cut shelves; n channels run a ring of chains", category: "Effect/Time/Reverb");
 )

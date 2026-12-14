@@ -125,5 +125,7 @@
     // Send to output
     Out.ar(OceanodeOutput.kr(\out), signal);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Tank reverb with 4 stage diffusion network and independent tank controls", category: "Effect/Time/Reverb");
 )

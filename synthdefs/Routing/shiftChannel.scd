@@ -30,5 +30,7 @@
 
     // Output the shifted signals
     Out.ar(OceanodeOutput.kr(\out), shiftedSignals);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Continuously shift audio channels using interpolation", category: "Routing");
 )

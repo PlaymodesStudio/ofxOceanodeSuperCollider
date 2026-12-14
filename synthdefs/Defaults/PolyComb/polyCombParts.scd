@@ -65,7 +65,7 @@ filter = { |sig, type, note, res|
         var v = SinOsc.kr(rate, { Rand(0, 2pi) } ! n) * kl.(\vibamt, 0);
         // the note, the note before vibrato / modulation, and that before the glide (the resonators glide on their own)
         Out.kr(\out.kr(0), (b + v + modIn.(\mpitch)) ++ b ++ (p + d + gt));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // FM: a sine modulator (with feedback) at a ratio of the note -> Hz to add
     SynthDef(("PCFm" ++ n).asSymbol, {
@@ -73,7 +73,7 @@ filter = { |sig, type, note, res|
         var amt = (kl.(\fmamt, 0) + modIn.(\mamt)).clip(0, 2);
         var ratio = (kl.(\fmratio, 1) + modIn.(\mratio)).clip(0.0625, 32);
         Out.ar(\out.kr(0), SinOscFB.ar(freq * ratio, kl.(\fmfb, 0).clip(0, 1.5)) * freq * amt * 8);
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // One synth per oscillator type, all adding into the oscillator bus
     [
@@ -110,7 +110,7 @@ filter = { |sig, type, note, res|
             var fmon = \fmon.kr(0, 1/30, fixedLag: true).clip(0, 1);
             var f = fr + (In.ar(\fm.kr(0), n) * fmon);
             Out.ar(\out.kr(0), o[1].(f, fr, fmon) * kl.(\level, 1) * kl.(\oscamp, 0.5));
-        }).writeDefFile(dir);
+        }).oceanodeShare(true).writeDefFile(dir);
     };
 
     // A filter (the main one and the post filter)
@@ -118,7 +118,7 @@ filter = { |sig, type, note, res|
         var sig = In.ar(\in.kr(0), n);
         var cut = kl.(\cutoff, 100) + (kl.(\keytrack, 0) * (base.() - 60)) + modIn.(\mcut);
         Out.ar(\out.kr(0), insert.(sig, filter.(sig, \type.kr(0), cut, (kl.(\res, 0.3) + modIn.(\mres)).clip(0, 1))));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // The comb resonator: follows the note (+ an interval) or a fixed note;
     // CombC for an exact pitch, negative feedback = odd harmonics
@@ -132,21 +132,21 @@ filter = { |sig, type, note, res|
             delay * (0.001.log / fb.abs.max(0.0001).log) * fb.sign);
         comb = (LeakDC.ar(comb) * (1 - (fb.abs * 0.9))).tanh;
         Out.ar(\out.kr(0), insert.(sig, XFade2.ar(sig, comb, (kl.(\combmix, 1) + modIn.(\mcmix)).clip(0, 1) * 2 - 1)));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     SynthDef(("PCRing" ++ n).asSymbol, {
         var sig = In.ar(\in.kr(0), n);
         var ring = sig * SinOsc.ar((kv.(\ringpitch, 72) + kv.(\ringtranspose, 0) +
             (({ Rand(-1, 1) } ! n) * kl.(\ringdetune, 0))).clip(0, 135).midicps);
         Out.ar(\out.kr(0), insert.(sig, XFade2.ar(sig, ring, (kl.(\ringmix, 1) + modIn.(\mrmix)).clip(0, 1) * 2 - 1)));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // The sine shaper (sineshaper.scd)
     SynthDef(("PCShaper" ++ n).asSymbol, {
         var sig = In.ar(\in.kr(0), n);
         var shaped = (sig * (kl.(\drive, 1) + modIn.(\mdrive)).clip(0, 30)).sin;
         Out.ar(\out.kr(0), insert.(sig, XFade2.ar(sig, shaped, kl.(\shapermix, 1).clip(0, 1) * 2 - 1)));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // The VCA: the amp envelope (audio), velocity, amp modulation, level
     SynthDef(("PCAmp" ++ n).asSymbol, {
@@ -165,7 +165,7 @@ filter = { |sig, type, note, res|
         var amp = In.ar(\env.kr(0), n) * ((Gate.ar(lev, lev > 0) * (1 - vs)) + K2A.ar(vel * vs)) *
             K2A.ar((1 + modIn.(\mamp)).clip(0, 2) * trem);
         Out.ar(\out.kr(0), Sanitize.ar(LeakDC.ar(sig * amp) * \level.kr(0.8, 0.05)));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 
 // PolyCombSpread<C>: the voices (\voices of the 16 on \in) onto C speakers,
@@ -190,7 +190,7 @@ filter = { |sig, type, note, res|
         }.sum;
         Out.kr(\vis.kr(0), pos);
         Out.ar(\out.kr(0), out * comp);
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 "PolyComb parts written to ".post; dir.postln;
 )

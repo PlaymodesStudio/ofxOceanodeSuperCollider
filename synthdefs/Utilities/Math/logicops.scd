@@ -47,5 +47,7 @@
 	// Output the signal with master level
 	Out.ar(OceanodeOutput.kr(\out), output);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Applies logic operations to audio signals", category: "Utilities/Math");
 )

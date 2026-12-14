@@ -205,7 +205,7 @@ SynthDef(("GrainBoxPolyCtl_" ++ pmax).asSymbol, {
     outVals = [filteron, filtertype.round(1).clip(0, 4), fc, filterq.clip(0.5, 20),
                active * Lag.kr(mastervol * phgain, 0.02)] ++ levelsP;
     ReplaceOut.kr(ctl + g0 + 54, outVals);
-}).writeDefFile(subDir);
+}).oceanodeShare(true).writeDefFile(subDir);
 });
 
 // ── LEAN voice synth (one per playhead) ────────────────────────────────────
@@ -434,7 +434,7 @@ voiceDef = {|name, k, n, syncMode, mono, src|
                     )
                 })) * K2A.ar(vca * tapeGain) * \morphgain.kr(1,0.03));   // the Amp Envelope: the whole playhead, grains already sounding too
             };
-        }).writeDefFile(subDir);
+        }).oceanodeShare(true).writeDefFile(subDir);
 };
 [0, 1].do({|syncMode|
 [0, 1].do({|mono|
@@ -523,7 +523,7 @@ delayDef = {|name, jump, n, src|
             { n == 2 } { Pan2.ar(sig, (pan + 1).wrap(0, 2) - 1, amp) }
             { PanAz.ar(n, sig, pan.wrap(0, 2), amp, 2, 0.5) }
         }) * \morphgain.kr(1,0.03));   // as GrainBuf pans
-    }).writeDefFile(subDir);
+    }).oceanodeShare(true).writeDefFile(subDir);
 };
 [0, 1].do({|jump|
     var pre = "GrainBoxPolyD" ++ (if(jump == 1) { "J" } { "" });
@@ -541,7 +541,7 @@ delayDef = {|name, jump, n, src|
         var up = (A2K.kr(In.ar(gatebus.max(0))) * (gatebus >= 0)) > 0;
         var duck = 1 - (gated.clip(0, 1) * LagUD.kr(up, 0.004, 0.015) * (1 - Lag.kr(dryup.clip(0, 1), 0.02)));
         Out.ar(out, In.ar(in, n) * K2A.ar(Lag.kr(dry, 0.02) * duck));
-    }).writeDefFile(subDir);
+    }).oceanodeShare(true).writeDefFile(subDir);
 });
 
 // ── Output synth (one per engine): levels -> filter -> gain ────────────────
@@ -616,7 +616,7 @@ delayDef = {|name, jump, n, src|
         mono = Mix.new(wet.asArray) * (if(n > 1) { 0.7071 } { 1 });
         Out.ar(fbbus.max(0), ([Select.ar(fbm, [mono, wet.asArray[0]])]
             ++ wet.asArray[1..].collect({|x| x * fbm })) * (fbbus >= 0));
-    }).writeDefFile(subDir);
+    }).oceanodeShare(true).writeDefFile(subDir);
 });
 
 // ── Live-input recorder (as GrainBoxRec) ───────────────────────────────────
@@ -655,7 +655,7 @@ recDef = {|name, k|
         hi    = Delay1.ar(RunningMax.ar(mon, tick));
         lo    = Delay1.ar(RunningMin.ar(mon, tick));
         SendReply.ar(tick * vis, '/grainRec', [hi, lo, phase / BufFrames.kr(bufs[0]).max(1)]);
-    }).writeDefFile(subDir);
+    }).oceanodeShare(true).writeDefFile(subDir);
 };
 recDef.("GrainBoxPolyRec", 1);
 (2..16).do({|k| recDef.("GrainBoxPolyRecC_" ++ k, k) });

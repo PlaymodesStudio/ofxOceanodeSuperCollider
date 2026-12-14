@@ -64,5 +64,7 @@
 	// Output the signal
 	Out.ar(OceanodeOutput.kr(\out), finalSig);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Analog synth with different wave types", category: "Source/Analog");
 )

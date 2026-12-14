@@ -67,5 +67,7 @@
     // Output with mix control
     sig = XFade2.ar(dry, filters, mx*2-1);
     Out.ar(OceanodeOutput.kr(\out), sig);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Spatializing echo with customizable patterns", category: "Effect/Time/Delay");
 )

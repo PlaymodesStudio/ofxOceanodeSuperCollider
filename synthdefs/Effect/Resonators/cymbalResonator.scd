@@ -3,7 +3,7 @@
 	var minFreq, maxFreq, resonNum, time, resoLevel, amp;
 	var freqs, res, input, send, mix;
 	var maxResonators = 100;
-	var chanInput, wet, isActive;
+	var chanInput, wet, isActive, lo, hi, ratio;
 
 	// Control parameters
 	minFreq = OceanodeParameterLag.ar(\minfreq, 300, n, 0, 20000, "vf", 1/30, true);
@@ -29,10 +29,11 @@
 		// Resonator frequencies: a fixed random position per resonator (Rand, chosen at synth start)
 		// spread exponentially between min and max. (exprand on UGens made a new random value every
 		// sample, so the Ringz frequencies jumped at audio rate and blew up; min 0 also gave log(0).)
-		freqs = {
-			var lo = minFreq[chan].max(20), hi = maxFreq[chan].max(lo);
-			lo * ((hi / lo) ** Rand(0, 1))
-		} ! maxResonators;
+		// (The range is the same for every resonator: built once per channel.)
+		lo = minFreq[chan].max(20);
+		hi = maxFreq[chan].max(lo);
+		ratio = hi / lo;
+		freqs = { lo * (ratio ** Rand(0, 1)) } ! maxResonators;
 		
 		// Create resonators
 		wet = Mix.fill(maxResonators, { |i|

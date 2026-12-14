@@ -126,7 +126,7 @@ File.mkdir(d);
                 sig = sig + (voice.sum * env * lev[v] * levMod);
             };
             Out.ar(\out.kr(0), Limiter.ar(LeakDC.ar(sig), 0.98) * \morphgain.kr(1,0.03));
-        }).writeDefFile(d);
+        }).oceanodeShare(true).writeDefFile(d);
     };
     };
 };

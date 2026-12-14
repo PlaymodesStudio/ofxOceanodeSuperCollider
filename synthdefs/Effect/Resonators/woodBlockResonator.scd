@@ -84,5 +84,7 @@
 
 	// Output with limiter for safety
 	Out.ar(OceanodeOutput.kr(\out), Limiter.ar(sig, 0.9));
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Woodblock resonator effect that applies woodblock-like resonances to input audio", category: "Effect/Resonators");
 )

@@ -19,6 +19,7 @@
 	var mode, trigger, bpm, size, values, weights, repeat, repeatN, chance, reset, seed, reseed, duplicate;
 	var reseedK, reseedTrig, startTrig, resetTrig, chooseTrig, totalWeight, normWeights, cumulativeWeights;
 	var beatDur, secs, freeChain, freeTrigs, randomValue, beats, holdTrigs, trigs, gate;
+	var repeatOdds, repeatSkip, repeatCount;
 	var maxSize = 24;
 	var minDur = 0.002; // seconds
 
@@ -74,10 +75,14 @@
 	// probability repeat[i], repeatn[i] more [secs, 1] pairs.
 	// (The repeat coin chooses between two sub-patterns: Dser reads a
 	// demand-rate length only once, so the count itself cannot be random.)
+	// (The repeat odds and counts are the same for every channel: built once.)
+	repeatOdds = Array.fill(maxSize, {|i| repeat[i].clip(0, 1) });
+	repeatSkip = Array.fill(maxSize, {|i| 1 - repeatOdds[i] });
+	repeatCount = Array.fill(maxSize, {|i| repeatN[i].round.max(0) * 2 });
 	freeChain = {|resetIn|
 		var picks = Array.fill(maxSize, {|i|
-			var r = repeat[i].clip(0, 1);
-			var repeats = Dwrand([Dser([0], 0), Dser([secs[i], 1], repeatN[i].round.max(0) * 2)], [1 - r, r], 1);
+			var r = repeatOdds[i];
+			var repeats = Dwrand([Dser([0], 0), Dser([secs[i], 1], repeatCount[i])], [repeatSkip[i], r], 1);
 			Dseq([secs[i], 2, repeats], 1)
 		});
 		var stream = Dwrand(picks, normWeights, inf);

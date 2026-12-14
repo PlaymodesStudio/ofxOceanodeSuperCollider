@@ -75,7 +75,7 @@ SynthDef(\AnimaBody, {
 	Out.kr(\vel.kr(0), A2K.kr(level) ! 128);
 	Out.kr(\rnd.kr(0), A2K.kr(TRand.ar(-1, 1, trig)) ! 128);
 	Out.kr(\vis.kr(0), [A2K.kr(Select.ar(vca, [env, amp])), A2K.kr(Amplitude.ar(sides[0])), A2K.kr(Amplitude.ar(sides[1])), note]);
-}).writeDefFile(dir);
+}).oceanodeShare(true).writeDefFile(dir);
 
 (1..16).do { |n|
 	SynthDef(("AnimaBank16_" ++ n).asSymbol, {
@@ -109,7 +109,7 @@ SynthDef(\AnimaBody, {
 		};
 		Out.ar(\out.kr(0), out);
 		Out.kr(\vis.kr(0) + first, vis);
-	}).writeDefFile(dir);
+	}).oceanodeShare(true).writeDefFile(dir);
 
 	SynthDef(("AnimaPost" ++ n).asSymbol, {
 		var sig = In.ar(\in.kr(0), n).asArray;
@@ -136,7 +136,7 @@ SynthDef(\AnimaBody, {
 			Select.ar(type.clip(0, 8), outs)
 		};
 		Out.ar(\out.kr(0), sig);
-	}).writeDefFile(dir);
+	}).oceanodeShare(true).writeDefFile(dir);
 
 	// delay2: T = den / num beats (\bpm), glided by a 14.6 Hz one-pole; the loop
 	// delay(in + fb x filter); filter: HP2 BP2 LP2 BP4 BL4 LP4 (Multi/LP 4-Pole) or Peak EQ;
@@ -157,7 +157,7 @@ SynthDef(\AnimaBody, {
 		};
 		LocalOut.ar(filts);
 		Out.ar(\out.kr(0), outs);
-	}).writeDefFile(dir);
+	}).oceanodeShare(true).writeDefFile(dir);
 
 	// Metaverb 2.7b (the maths and its notes: Effect/Time/Reverb/metaVerb.scd)
 	SynthDef(("AnimaMetaVerb" ++ n).asSymbol, {
@@ -205,7 +205,7 @@ SynthDef(\AnimaBody, {
 		};
 		LocalOut.ar(loop);
 		Out.ar(\out.kr(0), n.collect { |k| (input[k] * (1 - mixS)) + (wet[k] * mixS) });
-	}).writeDefFile(dir);
+	}).oceanodeShare(true).writeDefFile(dir);
 };
 "AnimaBox SynthDefs written to ".post; dir.postln;
 )

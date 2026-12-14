@@ -311,7 +311,7 @@ spaceMaster = { |input, n, size, decay, predelay, lowpass, position, spread, mix
                 }.value;
                 sig = XFade2.ar(sig, filter, \filteron.kr(0).lag(0.03) * 2 - 1);
                 Out.ar(\out.kr(0), LeakDC.ar(sig));
-            }).writeDefFile(dir);
+            }).oceanodeShare(true).writeDefFile(dir);
         };
     };
 };
@@ -335,7 +335,7 @@ spaceMaster = { |input, n, size, decay, predelay, lowpass, position, spread, mix
         eq = BPeakEQ.ar(eq, freqs[3], shapes[3].reciprocal, gains[3]);
         eq = BHiShelf.ar(eq, freqs[4], safeShelf.(shapes[4], gains[4]).reciprocal, gains[4]);
         ReplaceOut.ar(bus, LinXFade2.ar(sig, XFade2.ar(sig, eq, \eqmix.kr(1).clip(0, 1) * 2 - 1), \on.kr(1, 0.03) * 2 - 1));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     SynthDef(("SampleBoxComp_" ++ n).asSymbol, {
         var bus = \bus.kr(0), sig = In.ar(bus, n), threshold, ratio, key, comp;
@@ -346,14 +346,14 @@ spaceMaster = { |input, n, size, decay, predelay, lowpass, position, spread, mix
             \compattack.kr(10).clip(0.1, 200) * 0.001, \comprelease.kr(150).clip(1, 2000) * 0.001) *
             \compmakeup.kr(0).clip(-12, 24).dbamp;
         ReplaceOut.ar(bus, LinXFade2.ar(sig, comp, \on.kr(1, 0.03) * 2 - 1));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     SynthDef(("SampleBoxSat_" ++ n).asSymbol, {
         var bus = \bus.kr(0), sig = In.ar(bus, n), drive, sat;
         drive = modOf.(11, \satdrive.kr(6)).clip(0, 36).dbamp;
         sat = (sig * drive).tanh / drive.tanh.max(0.001);
         ReplaceOut.ar(bus, LinXFade2.ar(sig, XFade2.ar(sig, sat, \satmix.kr(1).clip(0, 1) * 2 - 1), \on.kr(1, 0.03) * 2 - 1));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // Echo: Time in beats (\bpm), feedback through a lowpass (Tone); Spread
     // turns the repeats across the channels (ping-pong). Amount: the
@@ -369,7 +369,7 @@ spaceMaster = { |input, n, size, decay, predelay, lowpass, position, spread, mix
         wet = LeakDC.ar(wet).softclip;
         LocalOut.ar(if(n > 1, { (wet * (1 - spread)) + (wet.rotate(1) * spread) }, { wet }));
         ReplaceOut.ar(bus, LinXFade2.ar(sig, sig + (wet * \echoamount.kr(0.35).clip(0, 1)), \on.kr(1, 0.03) * 2 - 1));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     SynthDef(("SampleBoxReverb_" ++ n).asSymbol, {
         var bus = \bus.kr(0), sig = In.ar(bus, n);
@@ -377,7 +377,7 @@ spaceMaster = { |input, n, size, decay, predelay, lowpass, position, spread, mix
             \revsize.kr(30).clip(0, 60), \revdecay.kr(4).clip(0.05, 60), \revpredelay.kr(20).clip(0, 1000),
             \revlowpass.kr(10000).clip(20, 20000), \revposition.kr(0.8).clip(0, 1), \revspread.kr(0.15).clip(-1, 1),
             modOf.(13, \revmix.kr(0.33)).clip(0, 1)), \on.kr(1, 0.03) * 2 - 1));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // MixerPro's generalized mid/side: zero-sum difference and zero-sum
     // decorrelated mid preserve the multichannel mean
@@ -394,7 +394,7 @@ spaceMaster = { |input, n, size, decay, predelay, lowpass, position, spread, mix
             ReplaceOut.ar(bus, LinXFade2.ar(sig, Array.fill(n, { |i|
                 mid + (side[i] * modOf.(14, \width.kr(1)).clip(0, 2)) + (dcor[i] * \diffuse.kr(0).clip(0, 1))
             }), \on.kr(1, 0.03) * 2 - 1));
-        }).writeDefFile(dir);
+        }).oceanodeShare(true).writeDefFile(dir);
     };
 
     // The channel strip: Level x the node's Gain, muted (Mute, Solo), into
@@ -407,7 +407,7 @@ spaceMaster = { |input, n, size, decay, predelay, lowpass, position, spread, mix
         Out.ar(mixBus.max(0), sig * (mixBus >= 0));
         Out.ar(padBus.max(0), sig * (padBus >= 0));
         Out.kr(\meterbus.kr(0), Amplitude.kr(sig.asArray.abs.reduce(\max), 0.002, 0.25));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 "SampleBox SynthDefs written to ".post; dir.postln;
 )

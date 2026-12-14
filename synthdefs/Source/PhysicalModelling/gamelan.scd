@@ -90,5 +90,7 @@
 	OceanodeVoice.mark(floor: 0.01);
 	Out.ar(OceanodeOutput.kr(\out), sig);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Gamelan percussion instrument model with adjustable parameters", category: "Source/PhysicalModelling");
 )

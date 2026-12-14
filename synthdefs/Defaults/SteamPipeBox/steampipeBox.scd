@@ -31,7 +31,7 @@ pause = { |sig|
         Out.ar(\velout.kr(0),vel*level);
         Out.kr(\vel.kr(0),A2K.kr(vel*level));
         Out.kr(\rnd.kr(0),A2K.kr(TRand.ar(-1,1,trig)));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 (1..16).do { |n|
     SynthDef(("SteamPipeBoxSpread"++n).asSymbol, {
@@ -54,7 +54,7 @@ pause = { |sig|
         Out.ar(\out.kr(0),output);
         Out.kr(\vis.kr(0),Array.fill(n,{|i| Amplitude.kr(output[i])}));
         Out.kr(\vispan.kr(0),pans);
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 SynthDef(\SteamPipeBoxVoice, {
     var m={|name| In.kr(NamedControl.kr(name,0),1)};
@@ -129,6 +129,6 @@ SynthDef(\SteamPipeBoxVoice, {
     pause.(dry);
     Out.ar(\out.kr(0),dry*amp*\master.kr(1,0.02)*\normalization.kr(1));
     Out.kr(\vis.kr(0)+(voice*6),[A2K.kr(pitch).midicps,0,A2K.kr(sig[1]),Amplitude.kr(sig[0]),0,0]);
-}).writeDefFile(dir);
+}).oceanodeShare(true).writeDefFile(dir);
 "SteamPipeBox compiled (OceanodeSteamPipe)".postln;
 )

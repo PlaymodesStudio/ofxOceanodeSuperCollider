@@ -172,5 +172,7 @@
 	OceanodeVoice.mark;
 	Out.ar(OceanodeOutput.kr(\out), sig);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Physical model of stone percussion and friction from polished to chaotic", category: "Source/PhysicalModelling");
 )

@@ -83,5 +83,7 @@
 
 	Out.ar(OceanodeOutput.kr(\out), sig * output);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Structural HRTF binaural renderer for n virtual sources or speakers with head shadow ITD pinna torso distance and room", category: "Spatial/Perceptual");
 )

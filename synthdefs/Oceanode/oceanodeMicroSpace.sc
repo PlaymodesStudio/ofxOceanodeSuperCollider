@@ -10,6 +10,8 @@ OceanodeMicroSpace {
         var maxPredelay = 0.05, maxEarly = 0.06;
         var maxLate = [0.33, 0.39, 0.46, 0.55];
         var loopsPerPair = 14;
+        // The controls are the same for every pair: their arithmetic is shared.
+        OceanodeShare.mark;
         input = input.asArray;
         size = size.asArray.wrapExtend(n).collect { |value| value.asAudioRateInput };
         mod = mod.asArray.wrapExtend(n).collect { |value| value.asAudioRateInput };

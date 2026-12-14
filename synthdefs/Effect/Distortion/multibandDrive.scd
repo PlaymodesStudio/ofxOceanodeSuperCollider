@@ -79,5 +79,7 @@
 	wet = bands.sum;
 	wet = Select.ar(tone > 19990, [LPF.ar(wet, tone.min(SampleRate.ir * 0.45)), wet]) * output;   // fully open = no filter
 	Out.ar(OceanodeOutput.kr(\out), LinXFade2.ar(dry, wet, mix * 2 - 1));
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Three band distortion with a curve and drive per band clean low band option and anti aliasing", category: "Effect/Distortion");
 )

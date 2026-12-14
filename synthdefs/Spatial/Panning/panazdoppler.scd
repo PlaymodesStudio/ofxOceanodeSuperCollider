@@ -47,6 +47,8 @@
 	// Output the processed signals
 	Out.ar(OceanodeOutput.kr(\out), summedSignals);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Spatial panner with doppler effect", category: "Spatial/Panning");
 );
 
@@ -227,5 +229,7 @@
 	// Output the processed signals
 	Out.ar(OceanodeOutput.kr(\out), summedSignals);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Advanced spatial panner with doppler and reflections", category: "Spatial/Panning");
 );

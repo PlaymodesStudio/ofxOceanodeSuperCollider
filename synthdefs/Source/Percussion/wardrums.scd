@@ -168,5 +168,7 @@
 	OceanodeVoice.mark(velocity: false, floor: 0.02);
 	Out.ar(OceanodeOutput.kr(\out), sig);   // a faint noise stays under its hits: a higher floor
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Big skin drums played by a group: taikos, toms, sub drums and clacks", category: "Source/Percussion", variables: ["MaxPlayers"], variableDimensions: [6]);
 )

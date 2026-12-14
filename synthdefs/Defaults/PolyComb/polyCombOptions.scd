@@ -34,7 +34,7 @@ File.mkdir(root); File.mkdir(dir);
         var sig = SinOsc.ar(tuned.clip(0,135).midicps.min(SampleRate.ir*0.45));
         Out.kr(\vis.kr(0), A2K.kr(env)*on);
         Out.ar(\out.kr(0),sig*env*velocity*\level.kr(0.25,0.03)*\master.kr(0.8)*on);
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
     SynthDef(("PCFilterSlopes" ++ n).asSymbol, {
         var sig = In.ar(\in.kr(0),n);
         var cut = kv.(\cutoff,100)+(kv.(\keytrack, 0)*(base.()-60))+modIn.(\mcut);
@@ -55,7 +55,7 @@ File.mkdir(root); File.mkdir(dir);
         bp=Select.ar(slope,[bp2,bp4,asym]);br=Select.ar(slope,[br2,br4,br4]);
         wet=Select.ar(\type.kr(0).clip(0,3),[lp,hp,bp,br]);
         Out.ar(\out.kr(0),LinXFade2.ar(sig,wet,\on.kr(1,0.03)*2-1));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 "PolyComb optional inserts written to ".post;dir.postln;
 )

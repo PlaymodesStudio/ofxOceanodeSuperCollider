@@ -53,12 +53,12 @@ valueNoise2 = { |x, y, salt = 0|
 SynthDef(\ModTransportClock, {
     var beat=\anchorPos.kr(0)+Sweep.kr(Changed.kr(\anchorId.kr(0)),\bpm.kr(120)/60*\run.kr(0));
     ReplaceOut.kr(\out.kr(0),[beat,\run.kr(0),\anchorHard.kr(0)]);
-}).writeDefFile(dir);
+}).oceanodeShare(true).writeDefFile(dir);
 SynthDef(\ModTransportClockV2, {
     var elapsed=Sweep.kr(Changed.kr(\anchorId.kr(0)),\bpm.kr(120)/60*\run.kr(0));
     var beat=\anchorPos.kr(0)+elapsed,randomBeat=\anchorRandomPos.kr(0)+elapsed;
     ReplaceOut.kr(\out.kr(0),[beat,\run.kr(0),\anchorHard.kr(0),randomBeat]);
-}).writeDefFile(dir);
+}).oceanodeShare(true).writeDefFile(dir);
 
 (1..32).do { |n|
     var kv = { |name, def| NamedControl.kr(name, def ! n) };
@@ -83,7 +83,7 @@ SynthDef(\ModTransportClockV2, {
         Out.ar(\out.kr(0), gate * level);
         Out.kr(\vel.kr(0), A2K.kr(velocity * level));
         Out.kr(\rnd.kr(0), A2K.kr(TRand.ar(-1, 1, trig)));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     SynthDef(("ModLfo" ++ n).asSymbol, {
         var customPow = { |value, powAmt|
@@ -161,7 +161,7 @@ SynthDef(\ModTransportClockV2, {
         out = Select.kr(kv.(\bipow, 0).abs > 0.0001, [out,
             reflect.((customPow.((out * 2) - 1, kv.(\bipow, 0)) + 1) * 0.5)]);
         Out.kr(\out.kr(0), Sanitize.kr(out) * Select.kr(mode > 0,[1,gate]));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     [false, true].do { |audio|
         SynthDef(("ModEnv" ++ if(audio, "Ar", "") ++ n).asSymbol, {
@@ -204,7 +204,7 @@ SynthDef(\ModTransportClockV2, {
                 low + ((high - low) * sus[i].clip(0,1))
             } * (1-vt+(vt*vel));
             if(audio) { Out.kr(\out.kr(0), A2K.kr(env)); Out.ar(\aout.kr(0), env) } { Out.kr(\out.kr(0), env) };
-        }).writeDefFile(dir);
+        }).oceanodeShare(true).writeDefFile(dir);
     };
 
     SynthDef(("ModRoute" ++ n).asSymbol, {
@@ -214,7 +214,7 @@ SynthDef(\ModTransportClockV2, {
         src = Select.kr(\decor.kr(0) > 0.5, [src, (((src * 91.3458) + \salt.kr(0)).sin * 437.5853).frac * 2 - 1]);
         src = Select.kr(\bipolar.kr(0) > 0.5, [src, (src * 2) - 1]);
         Out.kr(\out.kr(0), src * (\amount.kr(0, 0.05) * \scale.kr(1)));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 "Modulation SynthDefs written to ".post; dir.postln;
 )

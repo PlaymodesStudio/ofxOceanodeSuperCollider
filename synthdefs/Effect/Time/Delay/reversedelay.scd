@@ -45,5 +45,7 @@
 
 	output = n.collect{|i| XFade2.ar(input[i], wet[i], mix[i] * 2 - 1) };
 	Out.ar(OceanodeOutput.kr(\out), output);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Reverse delay: plays back chunks of the input reversed. Chunks last Delayms or follow the Sync triggers and play with probability Chance", category: "Effect/Time/Delay");
 )

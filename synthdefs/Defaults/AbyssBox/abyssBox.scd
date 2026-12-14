@@ -71,7 +71,7 @@ SynthDef(\AbyssBoxVoice, {
         y+((softClip.(y)-y)*clip) }.(sig);
     Out.ar(\out.kr(0),sig*\master.kr(1,0.02));
     Out.kr(\vis.kr(0)+(voice*6),[A2K.kr(pitch).midicps,0,amp,Amplitude.kr(dry),0,0]);
-}).writeDefFile(dir);
+}).oceanodeShare(true).writeDefFile(dir);
 
 (1..16).do { |n|
     SynthDef(("AbyssBoxSpread"++n).asSymbol, {
@@ -93,7 +93,7 @@ SynthDef(\AbyssBoxVoice, {
         Out.ar(\out.kr(0),output);
         Out.kr(\vis.kr(0),Array.fill(n,{|i| Amplitude.kr(output[i])}));
         Out.kr(\vispan.kr(0),pans);
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // DELAY 1, DELAY 2: series (1 into 2) or parallel, cross feedback, tone;
     // each tap panned (-1..1) across the speakers; \mix: dry .. both .. wet
@@ -116,7 +116,7 @@ SynthDef(\AbyssBoxVoice, {
         };
         y=y+((softClip.(y)-y)*clip);
         Out.ar(\out.kr(0),y);
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // REVERB: ABYSS's own (AbyssReverb), fed by the speakers' sum; its left on
     // the odd speakers, its right on the even ones. \mix: dry .. both .. wet
@@ -131,7 +131,7 @@ SynthDef(\AbyssBoxVoice, {
         };
         y=y+((softClip.(y)-y)*clip);
         Out.ar(\out.kr(0),y);
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 "AbyssBox compiled (OceanodeAbyss)".postln;
 )

@@ -38,7 +38,7 @@ dir=root +/+ "Modulation";File.mkdir(root);File.mkdir(dir);
         // SendReply is independent of editor visibility and uses the audio clock.
         SendReply.kr((HPZ1.kr(phase.asArray[0]>=1)>0)*gate.asArray[0]*(mode>0)*(ending |==| 3)*\enabled.kr(1)*\reportdone.kr(0),'/modRampDone',[phase.asArray[0]]);
         Out.kr(\out.kr(0),Sanitize.kr(value));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 "Modulation Ramps written to ".post;dir.postln;
 )

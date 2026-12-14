@@ -30,5 +30,7 @@
 
 	// Output
 	Out.ar(OceanodeOutput.kr(\out), sig);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Multi-algorithm distortion effect with various distortion types", category: "Effect/Distortion");
 )

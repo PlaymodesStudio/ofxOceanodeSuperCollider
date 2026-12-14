@@ -99,5 +99,7 @@
 	OceanodeVoice.mark;
 	Out.ar(OceanodeOutput.kr(\out), Limiter.ar(snd));
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Metal plate simulation with adjustable position and decay characteristics", category: "Source/PhysicalModelling");
 )

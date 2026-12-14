@@ -46,6 +46,8 @@
 
     // 6) Write out all channels
     Out.ar(OceanodeOutput.kr(\out), outSig);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 },
 description: "Quantizes input signal to nearest values in qlist (all channels use same qlist)",
 category: "Utilities/Math"

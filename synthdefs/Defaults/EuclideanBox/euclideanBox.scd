@@ -81,7 +81,7 @@ File.mkdir(defDir);
             gates[i] = voices.collect(_[1]).reduce(\max);
         };
         Out.ar(OceanodeOutput.kr(\gatesout), gates);
-    }).writeDefFile(defDir);
+    }).oceanodeShare(true).writeDefFile(defDir);
 };
 "EuclideanBoxPlayer compiled".postln;
 )

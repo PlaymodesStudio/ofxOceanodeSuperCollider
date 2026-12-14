@@ -151,5 +151,7 @@
 
 	OceanodeVoice.mark;
 	Out.ar(OceanodeOutput.kr(\out), sig);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Dispersive physical-model cymbal with feedback diffusion and comb resonator bank", category: "Source/PhysicalModelling");
 )

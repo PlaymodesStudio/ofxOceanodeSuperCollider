@@ -174,5 +174,7 @@
 	OceanodeVoice.mark;
 	Out.ar(OceanodeOutput.kr(\out), sig);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Physical model of a handpan with adjustable tone and resonance characteristics", category: "Source/PhysicalModelling");
 )

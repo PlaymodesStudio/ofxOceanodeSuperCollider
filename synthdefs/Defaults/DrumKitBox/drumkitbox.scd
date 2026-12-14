@@ -90,7 +90,7 @@ voicesOf = { |h, poly, two, fn|
 };
 // both builds of a layer: name (mono) and name ++ "P" (poly)
 layer = { |name, func| [false, true].do { |poly|
-    SynthDef((name ++ if(poly, "P", "")).asSymbol, { func.(poly) }).writeDefFile(dir) } };
+    SynthDef((name ++ if(poly, "P", "")).asSymbol, { func.(poly) }).oceanodeShare(true).writeDefFile(dir) } };
 
 // ── DKTrig ──────────────────────────────────────────────────────────────────
 SynthDef(\DKTrig, {
@@ -152,7 +152,7 @@ SynthDef(\DKTrig, {
     Out.kr(\rndbus.kr(0), TRand.kr(-1, 1, kHit));
     // the window: hits so far
     ReplaceOut.kr(\vis.kr(-1).max(0), Select.kr(\vis.kr(-1) >= 0, [In.kr(\vis.kr(-1).max(0)), A2K.kr(count)]));
-}).writeDefFile(dir);
+}).oceanodeShare(true).writeDefFile(dir);
 
 // ── DKBody: the tonal body ──────────────────────────────────────────────────
 // Its phase restarts at every hit (Sweep integrates the frequency), so every
@@ -402,7 +402,7 @@ layer.(\DKMetal, { |poly|
         // its level for the strips that duck from it (\keybus: the node's key block + this piece)
         key = Amplitude.kr(A2K.kr(mid.abs + side.abs), 0.001, 0.05);
         ReplaceOut.kr(\keybus.kr(-1).max(0), Select.kr(\keybus.kr(-1) >= 0, [In.kr(\keybus.kr(-1).max(0)), key]));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // Echo with drift: mixerProEcho's loop (feedback through LP / HP / BP /
     // Peak, ping-pong, \on gates the input so the repeats ring out), plus
@@ -439,7 +439,7 @@ layer.(\DKMetal, { |poly|
         wow = n.collect { LFNoise2.kr(\driftrate.kr(0.4).clip(0.01, 20) * Rand(0.7, 1.3)) } * \drift.kr(0, 0.1).clip(0, 1) * 0.04 * del;
         LocalOut.ar(DelayC.ar(wet, maxDel, (del - ControlDur.ir + wow).clip(0, maxDel)));
         Out.ar(\out.kr(0), (dry * (1 - (mix * gate)).sqrt) + (fbIn * mix.sqrt));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // Granular delay (from Source's GrainFeedDelay): grains read from the
     // last 4 s of each channel around Delay (+ random Jitter), Density per
@@ -484,7 +484,7 @@ layer.(\DKMetal, { |poly|
         };
         LocalOut.ar(LPF.ar(LeakDC.ar(wet), tone).collect { |x| (x * 0.8).tanh });
         Out.ar(\out.kr(0), (dry * (1 - (mix * gate)).sqrt) + (wet * mix.sqrt * 1.4));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     // The channel strip: Level x the node's Gain, muted (Mute, Solo), ducked by
     // another piece (\duckbus: its key; Duck amount, attack, release), into
@@ -499,7 +499,7 @@ layer.(\DKMetal, { |poly|
         Out.ar(mixBus.max(0), sig * (mixBus >= 0));
         Out.ar(padBus.max(0), sig * (padBus >= 0));
         Out.kr(\meterbus.kr(0), Amplitude.kr(sig.asArray.abs.reduce(\max), 0.002, 0.25));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 "DrumKitBox SynthDefs written to ".post; dir.postln;
 )

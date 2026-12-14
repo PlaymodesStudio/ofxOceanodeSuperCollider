@@ -92,5 +92,7 @@
 	OceanodeVoice.mark(envelope: true);
 	Out.ar(OceanodeOutput.kr(\out), sig);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Chaotic oscillators including Lorenz Rossler Chua and others", category: "Source/Chaotic");
 )

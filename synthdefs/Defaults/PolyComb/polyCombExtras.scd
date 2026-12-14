@@ -31,7 +31,7 @@ File.mkdir(root); File.mkdir(dir);
         var weights = NamedControl.kr(\weights, [1] ++ (0 ! 32)).lag(0.03);
         var sum = Mix(Array.fill(33, { |i| In.ar(inputs[i], c) * weights[i] }));
         Out.ar(\out.kr(0), sum);
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 
     SynthDef(("PCSpreadWide" ++ c).asSymbol, {
         var v = \voices.kr(1).clip(1, 32);
@@ -50,7 +50,7 @@ File.mkdir(root); File.mkdir(dir);
         }.sum;
         Out.kr(\vis.kr(0), pos);
         Out.ar(\out.kr(0), out * comp);
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 
 (1..32).do { |n|
@@ -60,7 +60,7 @@ File.mkdir(root); File.mkdir(dir);
         var moved = (x - DelayN.kr(x, 1, win)).abs;
         var smooth = OnePole.kr(moved, exp(-2pi * win.reciprocal / ControlRate.ir));
         Out.kr(\out.kr(0), Sanitize.kr(smooth * \gain.kr(3) * 0.25));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 // PCEchoR<C>: the original PolyComb's delay (its Core cell): a line per
 // speaker at \delay x (1 +- \spread) (alternating), each through a resonant
@@ -92,7 +92,7 @@ File.mkdir(root); File.mkdir(dir);
         var m = \mix.kr(0.3).clip(0, 1).squared * on;
         LocalOut.ar(Sanitize.ar(wet.sum / c * \feed.kr(0.5).clip(0, 0.98)));
         Out.ar(\out.kr(0), c.collect { |i| (dry[i] * (1 - m)) + (wet[i] * m) });
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 // PCCombR<N>: the original PolyComb's comb (ReaktorComb, OceanodeAnalog): the
 // same note as PCComb (follows the note or fixed, + transpose, detune, \mcpitch),
@@ -118,7 +118,7 @@ File.mkdir(root); File.mkdir(dir);
         var mix = (kv.(\combmix, 1) + modIn.(\mcmix)).clip(0, 1);
         var wet = Sanitize.ar(ReaktorComb.ar(sig, fc, fb, level, mix, 1));
         Out.ar(\out.kr(0), LinXFade2.ar(sig, wet, \on.kr(1, 0.03) * 2 - 1));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 // PCFilterR<N>: the original PolyComb's filters (ReaktorMulti4, OceanodeAnalog: a
 // 4-pole ladder, its outputs mixed from the stages). \type: the node's filter type
@@ -133,7 +133,7 @@ File.mkdir(root); File.mkdir(dir);
         var fc = cut.clip(0, 135).midicps.clip(20, 20000);
         var wet = Sanitize.ar(ReaktorMulti4.ar(sig, fc, (kv.(\res, 0.3) + modIn.(\mres)).clip(0, 1), \type.kr(0)));
         Out.ar(\out.kr(0), LinXFade2.ar(sig, wet, \on.kr(1, 0.03) * 2 - 1));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 // PCRingR<N>: the original PolyComb's ring modulator (its RingMod macro): a sine at
 // the voice's note (+ a random detune per voice, \ringdetune st) x \ringratio, made
@@ -155,7 +155,7 @@ File.mkdir(root); File.mkdir(dir);
         var m = (((SinOsc.ar(freq) + 1) * 0.5).max(1.0e-9) ** k * 2) - 1;
         var a = (kv.(\ringmix, 1) + modIn.(\mrmix)).clip(0, 1);
         Out.ar(\out.kr(0), LinXFade2.ar(sig, sig * ((1 - a) + (a * m)), \on.kr(1, 0.03) * 2 - 1));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 // PCBlur<C>: Blur's diffusion smear (Effect/Time/Delay/Blur.scd, the same
 // network and ranges) as PolyComb's insert. No feedback loop and no echo:
@@ -185,7 +185,7 @@ File.mkdir(root); File.mkdir(dir);
             (dry[i] * (1 - mix).sqrt) + (wet * mix.sqrt)
         };
         Out.ar(\out.kr(0), out);
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 "PolyComb extras written to ".post; dir.postln;
 )

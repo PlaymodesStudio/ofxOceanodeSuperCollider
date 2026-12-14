@@ -35,5 +35,7 @@
 	
 	// Output
 	Out.ar(OceanodeOutput.kr(\out), sig);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Delay effect with delay time based on musical pitch", category: "Effect/Time/Delay", variables: [], variableDimensions: []);
 )

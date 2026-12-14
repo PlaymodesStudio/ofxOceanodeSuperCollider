@@ -167,5 +167,7 @@
 		x = ((x * 0.85) + (subSig * sub[c] * 0.5)).softclip;
 		x * env * levels[c]
 	});
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Modern reese bass with phase locked detuned saws with FM clean sub four moving notches two drive and filter stages and OTT", category: "Source/Special");
 )

@@ -64,5 +64,7 @@
 
 	// Output
 	Out.ar(OceanodeOutput.kr(\out), sig);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Mutes input signal after specified delay time when gate is triggered. Immediately unmutes when gate is off.", category: "Effect/Time/Delay");
 )

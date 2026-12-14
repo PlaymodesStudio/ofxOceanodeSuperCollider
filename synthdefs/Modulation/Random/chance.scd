@@ -60,5 +60,7 @@
 
 	// Output the filtered trigger signal
 	Out.ar(OceanodeOutput.kr(\out), output);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Randomly passes or blocks triggers based on chance probability with seed control", category: "Modulation/Random");
 )

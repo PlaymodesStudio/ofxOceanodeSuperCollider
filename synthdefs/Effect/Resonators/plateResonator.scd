@@ -84,5 +84,7 @@
 	// Output with limiter
 	Out.ar(OceanodeOutput.kr(\out), Limiter.ar(snd));
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Plate resonator effect that applies metal plate resonances to input audio", category: "Effect/Resonators");
 )

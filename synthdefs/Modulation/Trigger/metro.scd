@@ -101,6 +101,8 @@ trig = Select.ar(sync, [trig, syncTrig]);
 
     // ————— 7) output —————
     Out.ar(OceanodeOutput.kr(\out), signal);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 },
 description: "Metro trigger generator with synchronized reset and reseed for consistent timing",
 category: "Modulation/Trigger");

@@ -52,5 +52,7 @@
 	};
 
 	Out.ar(OceanodeOutput.kr(\out), LinXFade2.ar(input, sig, mix * 2 - 1));
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Up to eight notches around a centre note each swept by its own LFO with a reset trigger", category: "Effect/Filter");
 )

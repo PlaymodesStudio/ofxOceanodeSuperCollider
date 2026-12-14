@@ -116,7 +116,7 @@ d = thisProcess.nowExecutingPath.dirname +/+ "/CompiledSynthdefs";
 	};
 	SynthDef.new(name, {
 			var sig = SynthDef.wrap(func, prependArgs: [1, placeholderArgs]);
-	}, metadata: (name: name, type: "source", description: description, category: category, variables: variableNames, variableDimensions: variableDimensionString)).writeDefFile(d ++ "/" ++ name);
+	}, metadata: (name: name, type: "source", description: description, category: category, variables: variableNames, variableDimensions: variableDimensionString)).perform(if(SynthDef.findRespondingMethodFor(\oceanodeShare).notNil) { \oceanodeShare } { \yourself }).writeDefFile(d ++ "/" ++ name);
 
 	 // Recursive function to handle variable number of variables
     createSynths = { |n, vars, varDim, args|
@@ -131,7 +131,7 @@ d = thisProcess.nowExecutingPath.dirname +/+ "/CompiledSynthdefs";
 		    synthdefName.postln;
             SynthDef.new(synthdefName, {
                 var sig = SynthDef.wrap(func, prependArgs: [n, args]);
-            }).writeDefFile(d ++ "/" ++ name, mdPlugin: AbstractMDPlugin); //AbstractMDPlugin to disable metadata
+            }).perform(if(SynthDef.findRespondingMethodFor(\oceanodeShare).notNil) { \oceanodeShare } { \yourself }).writeDefFile(d ++ "/" ++ name, mdPlugin: AbstractMDPlugin); //AbstractMDPlugin to disable metadata
 			args = [];
 		}{
             // Recursive case: Process current variable and call next
@@ -190,7 +190,7 @@ d = thisProcess.nowExecutingPath.dirname +/+ "/CompiledSynthdefs";
         category: category,
         variables: variableNames,
         variableDimensions: variableDimensionString
-    )).writeDefFile(d ++ "/" ++ name);
+    )).perform(if(SynthDef.findRespondingMethodFor(\oceanodeShare).notNil) { \oceanodeShare } { \yourself }).writeDefFile(d ++ "/" ++ name);
 
     // Function to create a single synth with variable combinations
     createSynth = { |n, vars, varDim, args|
@@ -207,7 +207,7 @@ d = thisProcess.nowExecutingPath.dirname +/+ "/CompiledSynthdefs";
             synthdefName.postln;
             SynthDef.new(synthdefName, {
                 var sig = SynthDef.wrap(func, prependArgs: [n, args]);
-            }).writeDefFile(d ++ "/" ++ name, mdPlugin: AbstractMDPlugin); // AbstractMDPlugin to disable metadata
+            }).perform(if(SynthDef.findRespondingMethodFor(\oceanodeShare).notNil) { \oceanodeShare } { \yourself }).writeDefFile(d ++ "/" ++ name, mdPlugin: AbstractMDPlugin); // AbstractMDPlugin to disable metadata
             args = [];
         }{
             // Recursive case: Process current variable and call next
@@ -262,7 +262,7 @@ d = thisProcess.nowExecutingPath.dirname +/+ "/CompiledSynthdefs";
     };
     SynthDef.new(name, {
             var sig = SynthDef.wrap(func, prependArgs: [1, placeholderArgs]);
-    }, metadata: (name: name, type: "source", description: description, category: category, variables: variableNames, variableDimensions: variableDimensionString)).writeDefFile(d ++ "/" ++ name);
+    }, metadata: (name: name, type: "source", description: description, category: category, variables: variableNames, variableDimensions: variableDimensionString)).perform(if(SynthDef.findRespondingMethodFor(\oceanodeShare).notNil) { \oceanodeShare } { \yourself }).writeDefFile(d ++ "/" ++ name);
 
      // Recursive function to handle variable number of variables
     createSynths = { |n, vars, varDim, args|
@@ -277,7 +277,7 @@ d = thisProcess.nowExecutingPath.dirname +/+ "/CompiledSynthdefs";
             synthdefName.postln;
             SynthDef.new(synthdefName, {
                 var sig = SynthDef.wrap(func, prependArgs: [n, args]);
-            }).writeDefFile(d ++ "/" ++ name, mdPlugin: AbstractMDPlugin); //AbstractMDPlugin to disable metadata
+            }).perform(if(SynthDef.findRespondingMethodFor(\oceanodeShare).notNil) { \oceanodeShare } { \yourself }).writeDefFile(d ++ "/" ++ name, mdPlugin: AbstractMDPlugin); //AbstractMDPlugin to disable metadata
             args = [];
         }{
             // Recursive case: Process current variable and call next
@@ -321,7 +321,7 @@ d = thisProcess.nowExecutingPath.dirname +/+ "/CompiledSynthdefs";
     };
     SynthDef.new(name, {
         var sig = SynthDef.wrap(func, prependArgs: [1, placeholderArgs]);
-    }, metadata: (name: name, type: "source", description: description, category: category, variables: variableNames, variableDimensions: variableDimensionString)).writeDefFile(d ++ "/" ++ name);
+    }, metadata: (name: name, type: "source", description: description, category: category, variables: variableNames, variableDimensions: variableDimensionString)).perform(if(SynthDef.findRespondingMethodFor(\oceanodeShare).notNil) { \oceanodeShare } { \yourself }).writeDefFile(d ++ "/" ++ name);
 
     // Recursive function to handle variable number of variables
     createSynths = { |n, vars, varDim, args|
@@ -336,7 +336,7 @@ d = thisProcess.nowExecutingPath.dirname +/+ "/CompiledSynthdefs";
             synthdefName.postln;
             SynthDef.new(synthdefName, {
                 var sig = SynthDef.wrap(func, prependArgs: [n, args]);
-            }).writeDefFile(d ++ "/" ++ name); // REMOVED mdPlugin: AbstractMDPlugin
+            }).perform(if(SynthDef.findRespondingMethodFor(\oceanodeShare).notNil) { \oceanodeShare } { \yourself }).writeDefFile(d ++ "/" ++ name); // REMOVED mdPlugin: AbstractMDPlugin
             args = [];
         }{
             // Recursive case: Process current variable and call next
@@ -416,7 +416,7 @@ d = thisProcess.nowExecutingPath.dirname +/+ "/CompiledSynthdefs";
             func,
             prependArgs: [~exactNumChannels.asInteger, args.collect(_.asInteger)]
         );
-    }).writeDefFile(d +/+ name, mdPlugin: AbstractMDPlugin);
+    }).perform(if(SynthDef.findRespondingMethodFor(\oceanodeShare).notNil) { \oceanodeShare } { \yourself }).writeDefFile(d +/+ name, mdPlugin: AbstractMDPlugin);
 
     ("Writing exact SynthDef finished").postln;
 };
@@ -443,7 +443,7 @@ d = thisProcess.nowExecutingPath.dirname +/+ "/CompiledSynthdefs";
         category: category,
         variables: variableNames.join(":"),
         variableDimensions: (variableDimensions ? []).collect(_.asString).join(":")
-    )).writeDefFile(d +/+ name);
+    )).perform(if(SynthDef.findRespondingMethodFor(\oceanodeShare).notNil) { \oceanodeShare } { \yourself }).writeDefFile(d +/+ name);
     ~syncBuilds.do { |build|
         var n = build[0].asInteger;
         var values = if(build[1].size == variableNames.size) { build[1].collect(_.asInteger) } { placeholderArgs };
@@ -451,7 +451,7 @@ d = thisProcess.nowExecutingPath.dirname +/+ "/CompiledSynthdefs";
         values.do { |value| synthdefName = synthdefName ++ "_" ++ value.asSymbol };
         SynthDef.new(synthdefName, {
             var sig = SynthDef.wrap(func, prependArgs: [n, values]);
-        }).writeDefFile(d +/+ name, mdPlugin: AbstractMDPlugin);
+        }).perform(if(SynthDef.findRespondingMethodFor(\oceanodeShare).notNil) { \oceanodeShare } { \yourself }).writeDefFile(d +/+ name, mdPlugin: AbstractMDPlugin);
     };
     ~syncBuilt = (~syncBuilt ? 0) + 1;
 };

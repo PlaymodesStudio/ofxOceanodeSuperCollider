@@ -91,7 +91,7 @@ mod = { |t| In.kr(\modbus.kr(-1).max(0) + (t * 16) + \voice.kr(0)) * (\modbus.kr
 streams = { |np| var b = \bus.kr(0); [In.kr(b, np), In.kr(b + np, np), In.kr(b + (2 * np), np)] };
 // a chunk: the stream bus offsets of nc partials from \first, in a voice of \np
 chunk = { |nc| var b = \bus.kr(0), np = \np.kr(8), f = \first.kr(0); [b + f, b + np + f, b + (2 * np) + f] };
-part = { |name, np, func| SynthDef((name ++ np).asSymbol, { func.(np) }).writeDefFile(dir) };
+part = { |name, np, func| SynthDef((name ++ np).asSymbol, { func.(np) }).oceanodeShare(true).writeDefFile(dir) };
 // Smooth 2D value noise, 0..1 (as Modulation/modulation.scd)
 valueNoise2 = { |x, y, salt = 0|
     // Stagger knots between voices; random values have no forced 0.5 crossing.
@@ -116,7 +116,7 @@ SynthDef(\AdditiveBoxNote, {
     Out.ar(\gatebus.kr(0)+\voice.kr(0),K2A.ar(envGate>0));
     Out.kr(\rndbus.kr(0)+\voice.kr(0),TRand.kr(-1,1,gateOn+Impulse.kr(0)));
     Out.kr(\velbus.kr(0),Gate.kr(gate,gate>0));
-}).writeDefFile(dir);
+}).oceanodeShare(true).writeDefFile(dir);
 
 caps.do { |np|
     // ── The source: envelopes x spectrum, ratios, positions, the vibrato ────
@@ -243,7 +243,7 @@ SynthDef(\AdditiveBoxLaneClock, {
          Select.kr(linked>0,[Impulse.kr(k.("sh", 0).max(0.01)),((HPZ1.kr((transportClock[0]*k.("shcpb",1)).floor).abs>0)+Changed.kr(transportClock[2])+Impulse.kr(0)).min(1)])]
     };
     ReplaceOut.kr(b, clock.flat);
-}).writeDefFile(dir);
+}).oceanodeShare(true).writeDefFile(dir);
 
 chunks.do { |nc|
     // ── LFO lanes: each partial reads the LFO's cycle at its own phase; the
@@ -319,7 +319,7 @@ chunks.do { |nc|
             // 1 while sounding, summed over copy 0's chunks for the tail (the
             // other copies: a junk bus)
             Out.kr(\silbus.kr(0), 1 - A2K.kr(DetectSilence.ar(Mix(sig), 1e-5, 0.1)));
-        }).writeDefFile(dir);
+        }).oceanodeShare(true).writeDefFile(dir);
     };
 };
 
@@ -327,7 +327,7 @@ chunks.do { |nc|
     SynthDef(("AdditiveBoxOut" ++ no).asSymbol, {
         var sig = In.ar(\in.kr(0), no) * \volume.kr(1, 1/30, fixedLag: true);
         Out.ar(\out.kr(0), Sanitize.ar(sig));
-    }).writeDefFile(dir);
+    }).oceanodeShare(true).writeDefFile(dir);
 };
 "AdditiveBox: % defs written to %".format((caps.size * 8) + 2 + (chunks.size * (1 + maxOut)) + chunks.count(_ <= noiseChunk) + maxOut, dir).postln;
 )

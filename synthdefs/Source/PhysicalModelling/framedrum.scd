@@ -148,5 +148,7 @@
 
 	OceanodeVoice.mark;
 	Out.ar(OceanodeOutput.kr(\out), sig);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Physical model of a frame drum with detailed modal synthesis", category: "Source/PhysicalModelling");
 )

@@ -12,7 +12,7 @@ Compiled `.scsyndef` files are not stored here: they live in the app's
 
 | Folder | Contents |
 |---|---|
-| `Oceanode/` | Shared prelude: `mainDefinitions.scd` (`~synthCreator`, `~useExactSynthCreator`) and the Oceanode pseudo-UGen classes (`oceanodeParameter.sc`, `ugenExtensions.sc`), which must also be in the SuperCollider extensions folder. |
+| `Oceanode/` | Shared prelude: `mainDefinitions.scd` (`~synthCreator`, `~useExactSynthCreator`) and the Oceanode pseudo-UGen classes (`oceanodeParameter.sc`, `ugenExtensions.sc`, `oceanodeShare.sc`), which must also be in the SuperCollider extensions folder. |
 | `Defaults/` | SynthDefs loaded by the server itself or by nodes with a C++ counterpart. One folder per node, plus `Core/` (output, info, buffer allocation), `Analysis/` (meters, scopes, trackers) and `Recorder/`. Every SynthDef a C++ node asks for by name must be built by a script here. |
 | `Effect/` `InOut/` `Mixing/` `Modulation/` `Routing/` `Source/` `Spatial/` `Utilities/` `Compatibility/` | Generic `~synthCreator` synths, mirrored by the same folders under the app's `Synthdefs/`. |
 | `OceanodeCode/` | Used by the SC Code node: `captureCode.scd` runs pasted code without a server and describes every SynthDef it builds (`classes/OceanodeCodeSandbox.sc` keeps it away from any real server; compiled only into those runs), `promote.scd` builds a promoted `~synthCreator` source, `examples/` are the node's bundled snippets. The node also runs any `~synthCreator` source here (its own `~synthCreator` builds one SynthDef for the node's N Chan and variables), and Promote writes a refined source back over its original file. |
@@ -268,6 +268,67 @@ whoever marks the next ones:
 A file whose first line is `// @oceanode-no-autocompile` must not be rebuilt
 for new channel counts (no source carries it now: `oteypiano.scd` did until
 2026-12-10, when it was rewritten to match its shipped binaries).
+
+## Sharing identical UGens (`OceanodeShare`)
+
+sclang builds one UGen for every expression it meets. A product written inside
+a loop over channels or bands becomes one multiplier per turn of the loop, all
+fed the same inputs and all putting out the same signal: the server stores and
+runs every copy. A SynthDef whose source has the line
+
+    OceanodeShare.mark;
+
+is cleaned once it is built (`Oceanode/oceanodeShare.sc`): UGens of the same
+kind, rate and inputs become one, and UGens nothing reads are dropped. Only
+UGens whose output depends on nothing but their inputs take part (arithmetic,
+filters, delays, plain oscillators: the list is in the class), never a random
+one, one that reads or writes a bus or a buffer, or a demand-rate one. The
+output is the same, sample for sample; the build is smaller and cheaper to run
+(PhysicalBoxSpace16: 10788 UGens to 1393).
+
+- `~synthCreator` runs the pass on every build of a marked source. Put the
+  line last in the function, before `}, description:`.
+- A Defaults script calls it on the SynthDef itself:
+  `SynthDef(...).oceanodeShare(true).writeDefFile(dir)`. Without `true` it
+  only acts when something in the graph marked it (`OceanodeMicroSpace` does).
+- The mark changes nothing in the controls, so presets and metadata stay as
+  they are. An unmarked source builds byte for byte as before.
+- Hoisting by hand what does not depend on the loop (`cymbalResonator.scd`,
+  `wavescope3.scd`, `metroChoose.scd`) also makes sclang
+  build faster; the mark is for sources where that would cost their clarity.
+- The pass can decline. scsynth gives a UGen's output the buffer of an input
+  that this UGen is the last to read, and a few UGens read an input again
+  after they began writing: `EnvGen.ar` with audio-rate inputs, and
+  `BLowPass`, `BHiPass`, `BBandPass`, `BAllPass`, `BPeakEQ`, `BLowShelf`,
+  `BHiShelf` with audio-rate parameters. Sharing a signal changes who reads it
+  last, so such a UGen could sound different. The pass therefore works out,
+  for every audio UGen it does not merge, which inputs die at it before and
+  after; if any differs it leaves the build exactly as sclang made it and
+  posts `OceanodeShare: <name> left as built`. This holds for every channel
+  count, the ones compiled on demand included. (`woodblock.scd`,
+  `cymbal808.scd`, `hat808.scd`, `openhihat808.scd` and the RhythmBox tracks
+  are declined at every size, so they carry no mark.)
+- The classes the pass merges each gave the same samples whichever input
+  their output shared a buffer with (`tools/synthdef_share/alias_test.py`;
+  its notes list the few input slots it could not set up). Run it before
+  adding a class to the list: that is how the B* filters were kept out.
+- `tools/synthdef_share/equivalence.py` checks a source from outside: it
+  builds it from git HEAD and from the working tree and proves the two graphs
+  equal (same random, bus, buffer and demand-rate UGens in the same order
+  with the same inputs, same buffer sharing for the UGens that are not
+  merged). `nulltest.py` renders two builds in `scsynth -N` and compares the
+  samples.
+- Marking a source makes the next sync rebuild it with today's prelude. Where
+  the installed build is older than a change in `oceanodeParameter.sc`, check
+  first that a build of the unmarked source still matches the installed one
+  (`nulltest.py <installed> <base build>`). On 2026-12-14 ChannelRouter,
+  Crossover, PhaserC, HardSyncBLSaw, HardSyncBLPulse, ShimmerReverb and
+  ShimmerReverb_Feed (installed builds of 2025) did not, so they were left
+  unmarked.
+- A source that calls `.rand` and the like while it builds makes a different
+  SynthDef every time (`metalResonator.scd`): leave it alone, or seed it.
+- To run a marked source from the SuperCollider IDE, `oceanodeShare.sc` must
+  be in the extensions folder with the other Oceanode classes.
 
 ## Syncing an app ("Sync with SynthDefs Git")
 

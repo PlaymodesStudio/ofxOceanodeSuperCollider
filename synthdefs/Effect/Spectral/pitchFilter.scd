@@ -42,5 +42,7 @@
 
 	// Output
 	Out.ar(OceanodeOutput.kr(\out), outputSignal);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Filter that passes frequencies at specified pitches array", category: "Effect/Spectral", variables: [], variableDimensions: []);
 )

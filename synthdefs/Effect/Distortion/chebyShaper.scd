@@ -56,5 +56,7 @@
 	// Output the processed signal
 	Out.ar(OceanodeOutput.kr(\out), output);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Chebyshev polynomial waveshaper with 32 controllable harmonics", category: "Effect/Distortion");
 )

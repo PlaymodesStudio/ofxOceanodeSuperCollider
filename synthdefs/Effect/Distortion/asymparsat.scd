@@ -44,5 +44,7 @@
 	finalsig = XFade2.ar(dry, wet, mix * 2 - 1);
 
 	Out.ar(OceanodeOutput.kr(\out), finalsig);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Asymmetric parallel saturation distortion effect", category: "Effect/Distortion");
 )

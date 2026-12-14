@@ -83,5 +83,7 @@
 	// Output the signal
 	Out.ar(OceanodeOutput.kr(\out), sig);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Javanese gong resonator effect that applies gong-like resonances to input audio", category: "Effect/Resonators");
 )

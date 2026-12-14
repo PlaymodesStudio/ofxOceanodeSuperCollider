@@ -71,5 +71,7 @@
 	// Output to specified bus
 	Out.ar(OceanodeOutput.kr(\out), signal);
 
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
 }, description: "Schroeder feedback network reverb algorithm with diffusion control", category: "Effect/Time/Reverb");
 )
