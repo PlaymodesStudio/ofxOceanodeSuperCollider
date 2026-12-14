@@ -386,6 +386,7 @@ void scAnalogBox::setup() {
         h.voices = [this](){ return n(); };
         std::vector<scModulation::Target> targets;
         for(int t = 0; t < NUM_TARGETS; t++) targets.push_back({kTargets[t], kTargetRange[t], kTargetUnit[t], false, kTargetLegacy[t]});
+        modulation.envelopeStages = true;
         modulation.setup(h, targets, true, true, true);
         for(auto* p : {&glide, &vibRate, &vibRand, &vibAmt, &drift, &noiseColor, &velSens, &hpf}) modulation.addVoiceParam(*p);
         for(auto& o : osc) for(auto* p : {&o.semi,&o.fine,&o.ratio,&o.skew,&o.round,&o.width,&o.noise}) modulation.addVoiceParam(*p);
@@ -1320,8 +1321,13 @@ void scAnalogBox::presetRecallAfterSettingParameters(ofJson& j) {
     if(!j.contains(drone.getEscapedName())) drone = false;
     if(j.contains("analogBox") && j["analogBox"].is_object()){
         restoring = true;
-        for(const auto& control : controls)
+        for(const auto& control : controls){
             if(j["analogBox"].contains(control.key)) control.load(j["analogBox"][control.key]);
+            else if(control.key.rfind("Env",0)==0 &&
+                    ((control.key.size()>=6 && control.key.compare(control.key.size()-6,6,"_Delay")==0) ||
+                     (control.key.size()>=5 && control.key.compare(control.key.size()-5,5,"_Hold")==0)) &&
+                    !j.contains(control.key)) control.load(ofJson(0.0f));
+        }
         restoring = false;
     }
     sendEnvMode(true);
@@ -1907,7 +1913,9 @@ void scAnalogBox::applyState(const ofJson& aSaved, const ofJson& bSaved, float t
             auto isNew = [](std::string k){
                 std::replace(k.begin(), k.end(), '_', ' ');
                 for(const char* p : {"F2 ", "F3 ", "F4 ", "Freq Shift"}) if(k.rfind(p, 0) == 0) return true;
-                return k == "Filters" || k == "Filter Routing" || k == "Filter Level";
+                return k == "Filters" || k == "Filter Routing" || k == "Filter Level" ||
+                    (k.rfind("Env",0)==0 && ((k.size()>=6 && k.compare(k.size()-6,6," Delay")==0) ||
+                     (k.size()>=5 && k.compare(k.size()-5,5," Hold")==0)));
             };
             for(auto it = defaultSnap["controls"].begin(); it != defaultSnap["controls"].end(); ++it){
                 if(!isNew(it.key())) continue;

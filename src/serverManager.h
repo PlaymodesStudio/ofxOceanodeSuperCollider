@@ -256,9 +256,10 @@ public:
     // (scLazyDefaults.h): asked for when the node is made and again when it
     // enters a graph, which waits for them.
     void requireLazyDefaultsFor(const std::string& nodeName);
-    // What happens to every SynthDef after one was installed or rebuilt:
-    // everything again, or with loadUsedOnly only what was loaded
-    void reloadDefs(){ loadDefs(!loadsUsedOnly()); }
+    // After SynthDefs were installed or rebuilt (Sync, Load Defs), or a
+    // preference now wants more of them: sends the builds the running server
+    // does not have or has an older copy of, a few at a time.
+    void reloadDefs(std::function<void()> done = {});   // done: once the server has read them
     bool areRequiredSynthdefsLoading() const;
     // Loads one .scsyndef into the running server (nothing if it is not
     // running: it is in a folder loaded at boot). Followed by a /sync, so
@@ -463,6 +464,18 @@ private:
     void sweepUnusedSynthdefs();
     void sendSynthdefFrees();
     void cancelSynthdefFrees(const std::string& origin);   // asked for again
+
+    // reloadDefs(): size and time of every build the server was sent, and the
+    // builds still to send
+    std::set<std::string> synthdefPathsToLoad(bool loadAll) const;
+    std::map<std::string, std::pair<uintmax_t, long long>> synthdefStamps;
+    void stampSynthdefs(const std::string& path);
+    std::deque<std::string> synthdefFilesToLoad;
+    std::deque<std::string> synthdefReloadFrees;   // names of the rebuilt ones: freed before they are loaded
+    std::vector<std::function<void()>> synthdefReloadCallbacks;
+    bool synthdefReloading = false, synthdefReloadSyncAsked = false;
+    uint64_t lastSynthdefReloadMs = 0;
+    void sendSynthdefReloads();
     void sendSynthdefLoad(const std::string& path);   // /d_load or /d_loadDir, by what it is
     // Required after loadDefs() ran but before the server was initialized
     std::set<std::string> foldersRequiredDuringInit;

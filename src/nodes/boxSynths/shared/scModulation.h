@@ -96,6 +96,7 @@ public:
     // the LFOs per partial (AdditiveBox) with lfoTable / lfoRate / lfoPhase
     bool partialLfos = false;
     float defaultEnvSustain = 0.0f; // set before setup; amplitude envelopes normally sustain
+    bool envelopeStages = false; // opt in to pre-delay and peak hold controls
     bool unifiedLfoModels = false; // PolyComb: Off / Classic / Noise / Random
     // Set before setup: the most voices the node can have (the indexer ranges; GrainBox: 500)
     int maxVoices = 16;
@@ -335,7 +336,7 @@ private:
     bool polarityEditable(int s, int t) const;                 // an LFO route this module runs itself
     bool paramsActive() const;
     void removeParam(size_t i);
-    struct EnvParams { ofParameter<float> a, d, s, r, ca, cd, cr, vt; ofParameter<bool> beats,transport; };   // vt: velocity tracking 0..1
+    struct EnvParams { ofParameter<float> a, d, s, r, ca, cd, cr, vt, delay, hold; ofParameter<bool> beats,transport; };   // vt: velocity tracking 0..1
     struct ServerState {
         ofxSCBus* clockBus = nullptr;
         ofxSCSynth* clock = nullptr;

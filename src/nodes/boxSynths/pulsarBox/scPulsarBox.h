@@ -374,6 +374,14 @@ private:
     int outputs() const { return std::clamp(numOutputs.get(), 1, MAX_OUTPUTS); }
     int layers() const { return std::clamp(numLayers.get(), 1, LAYERS); }
     std::string defName() const;
+    // "Load Only Used SynthDefs": of the folder's 512 builds (voices x
+    // outputs x layers) only the 32 of this Outputs count are loaded. A morph
+    // plays several voices / layers builds at once and changes them while
+    // playing, so those are all there; a new Outputs count waits for its own
+    // (synthdefsReady) before the structure changes.
+    std::vector<std::string> requiredSynthdefFiles() override;
+    bool synthdefsReady();
+    bool synthdefsAsked = false;
     // The Amp Envelope controls note playback unless Drone is enabled.
     bool ampGated() const { return !drone.get(); }
     // 1 - Drone's activation: a snapshot morph to / from Drone crossfades the envelope

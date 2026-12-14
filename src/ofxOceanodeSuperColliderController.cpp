@@ -1481,7 +1481,7 @@ void ofxOceanodeSuperColliderController::draw(){
     }
     if(ImGui::MenuItem("Load Defs")){
         if(synthdefReloadCallback) synthdefReloadCallback();
-        for(auto s : outputServers) s->reloadDefs();   // everything, or what was loaded (Load Only Used SynthDefs)
+        for(auto s : outputServers) s->reloadDefs();   // what is new or was rebuilt
     }
     synthdefSync.drawMenuItem();
     presetShare.drawMenuItem();

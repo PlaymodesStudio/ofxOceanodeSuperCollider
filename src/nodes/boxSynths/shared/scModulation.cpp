@@ -245,6 +245,9 @@ void scModulation::setup(Host h, std::vector<Target> t, bool perVoiceLfo, bool h
         auto toEnv = [this, e]() { forStates([this, e](ofxSCServer* server, ServerState& st){ sendEnv(server, st, e); }); };
         E.transport.set(L+"Transport"+nameSuffix,false);host.regB(E.transport,toEnv);
         E.beats.set(L + "Beats" + nameSuffix, false); host.regB(E.beats, toEnv);
+        E.delay.set(L + "Delay" + nameSuffix, 0.0f, 0.0f, 10.0f);
+        E.hold.set(L + "Hold" + nameSuffix, 0.0f, 0.0f, 10.0f);
+        if(envelopeStages){ host.regF(E.delay, toEnv); host.regF(E.hold, toEnv); }
         E.a.set(L + "Attack" + nameSuffix, 0.01f, 0.001f, 10.0f);          host.regF(E.a, toEnv);
         E.d.set(L + "Decay" + nameSuffix, 0.5f, 0.001f, 10.0f);            host.regF(E.d, toEnv);
         E.s.set(L + "Sustain" + nameSuffix, ofClamp(defaultEnvSustain, 0.0f, 1.0f), 0.0f, 1.0f); host.regF(E.s, toEnv);
@@ -269,7 +272,7 @@ void scModulation::setup(Host h, std::vector<Target> t, bool perVoiceLfo, bool h
                 &lfoSmooth[li], &lfoWander[li], &lfoWanderRate[li], &lfoDamp[li], &lfoDampCurve[li], &lfoDampInvert[li]}) own(*q);
         if(unifiedLfoModels){ own(lfoModel[li]); own(lfoManual[li]); }
     }
-    for(auto& E : envs) for(auto* q : std::initializer_list<ofAbstractParameter*>{&E.a, &E.d, &E.s, &E.r, &E.ca, &E.cd, &E.cr, &E.vt, &E.beats, &E.transport}) own(*q);
+    for(auto& E : envs) for(auto* q : std::initializer_list<ofAbstractParameter*>{&E.a, &E.d, &E.s, &E.r, &E.ca, &E.cd, &E.cr, &E.vt, &E.delay, &E.hold, &E.beats, &E.transport}) own(*q);
     for(auto& e : exts) own(e);
     updatePhases();
 }
@@ -461,6 +464,7 @@ void scModulation::sendEnvPart(ofxSCServer* server, ServerState& st, int e, int 
     controls.set("out", st.srcBlock ? st.srcBlock->index + (SRC_ENV + e) * busWidth + c * CHUNK : 0);
     const float timeScale=E.beats.get()?60.0f/std::max(1.0f,E.transport.get()?transportBpm:currentBpm):1.0f;
     fill("atk", E.a.get()*timeScale); fill("dec", E.d.get()*timeScale); fill("sus", E.s.get()); fill("rel", E.r.get()*timeScale);
+    fill("delay", E.delay.get()*timeScale); fill("hold", E.hold.get()*timeScale);
     fill("cA", E.ca.get()); fill("cD", E.cd.get()); fill("cR", E.cr.get());
     // velocity tracking: the note's velocity (the velocity source, written by the node's gates)
     controls.set("velbus", st.srcBlock ? st.srcBlock->index + SRC_VEL * busWidth + c * CHUNK : 0);
@@ -2041,7 +2045,9 @@ void scModulation::drawEnvCard(int e, float w) {
     toggle(E.beats,"Beats");ImGui::SameLine();toggle(E.transport,"Transport");
     if(ImGui::IsItemHovered())ImGui::SetTooltip("Use global transport tempo for beat durations. Gate still triggers this envelope.");
     const char* timeFormat=E.beats.get()?"%.3f b":"%.3f s";
+    if(envelopeStages) slider(E.delay, "Delay", w, timeFormat);
     slider(E.a, "Attack", w, timeFormat, true);
+    if(envelopeStages) slider(E.hold, "Hold", w, timeFormat);
     slider(E.d, "Decay", w, timeFormat, true);
     slider(E.s, "Sustain", w, "%.2f");
     slider(E.r, "Release", w, timeFormat, true);

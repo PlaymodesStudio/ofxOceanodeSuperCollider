@@ -6,6 +6,9 @@
 //
 
 #include "scPulsarBox.h"
+#include "../../../serverManager.h"
+#include "../../../synthdefs/scSynthdefCompiler.h"
+#include "../shared/scSynthdefIndex.h"
 
 scPulsarBox::scPulsarBox(std::vector<serverManager*>) : scNode("PulsarBox") {
     description = "Pulsar synthesis: every voice emits pulses at its Fundamental (a rhythm below ~20 Hz, a pitch "
@@ -181,7 +184,7 @@ void scPulsarBox::update(ofEventArgs&) {
         }
     }
     if(bankRetireAt>=0 && now>=bankRetireAt){bankRetireAt=-1;structureDirty=true;}
-    if(structureDirty){ structureDirty = false; applyStructure(); }
+    if(structureDirty && synthdefsReady()){ structureDirty = false; applyStructure(); }
     if(const float g = ampGatedAmount(); g != ampGatedSent){ ampGatedSent = g; controlsDirty = true; }
     if(tablesDirty){
         tablesDirty = false;
@@ -399,6 +402,41 @@ std::vector<scConfigurationMorph::Field> scPulsarBox::bankFields() const {
 void scPulsarBox::clearBanks(ServerState& st) {
     for(auto& e:st.banks){e.second.synth->free();delete e.second.synth;}
     st.banks.clear();st.synth=nullptr;
+}
+
+std::vector<std::string> scPulsarBox::requiredSynthdefFiles(){
+    std::vector<std::string> files;
+    const auto folder = scSynthdefIndex::find(defName() + ".scsyndef");
+    if(folder.empty()) return files;   // not installed: nothing to ask for
+    for(int v = 1; v <= MAX_VOICES; ++v){
+        for(int l = 1; l <= LAYERS; ++l){
+            const auto file = folder / ("PulsarBox_" + ofToString(v) + "_" + ofToString(outputs()) + "_" + ofToString(l) + ".scsyndef");
+            std::error_code error;
+            if(std::filesystem::exists(file, error)) files.push_back(file.string());
+        }
+    }
+    return files;
+}
+
+bool scPulsarBox::synthdefsReady(){
+    bool asked = false, loading = false;
+    std::vector<std::string> files;
+    for(auto* manager : scSynthdefCompiler::get().getServers()){
+        if(!manager || !manager->loadsUsedOnly()) continue;
+        if(files.empty()) files = requiredSynthdefFiles();
+        for(const auto& file : files){
+            if(manager->isSynthdefFileRequired(file)) continue;
+            manager->requireSynthdefFile(file);
+            asked = true;
+        }
+        loading = loading || manager->areRequiredSynthdefsLoading();
+    }
+    if(asked) synthdefsAsked = true;
+    // Only what this node asked for is waited for: another node's loads do
+    // not hold a morph
+    if(synthdefsAsked && loading) return false;
+    synthdefsAsked = false;
+    return true;
 }
 
 std::string scPulsarBox::defName() const {

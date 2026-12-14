@@ -1334,9 +1334,16 @@ void scSynthdefSync::finish(){
     scSynthdefCompiler::get().refreshPaths();
     if(reloadCallback) reloadCallback();
     // Definitions using new UGens fail to load until the servers restart
-    // Everything again, or with Load Only Used SynthDefs what was loaded
-    for(auto* manager : servers) if(manager) manager->reloadDefs();
-    for(const auto& name : report.changedSynths) scSynthdef::reloadAll(name);
+    // The builds that changed, and once every server has read them the nodes
+    // playing them take the new ones
+    const std::vector<std::string> changed = report.changedSynths;
+    auto remaining = std::make_shared<int>(0);
+    for(auto* manager : servers) if(manager) ++*remaining;
+    const auto reloadNodes = [changed](){ for(const auto& name : changed) scSynthdef::reloadAll(name); };
+    if(*remaining == 0) reloadNodes();
+    for(auto* manager : servers){
+        if(manager) manager->reloadDefs([remaining, reloadNodes](){ if(--*remaining == 0) reloadNodes(); });
+    }
 }
 
 void scSynthdefSync::refreshProjects(){

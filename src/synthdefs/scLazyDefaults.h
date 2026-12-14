@@ -25,8 +25,9 @@
 //  loading folders it already has (each SynthDef replaced is one more for
 //  that queue) grew it 587 -> 988 -> 1293 MB. At 16 names every 30 ms the
 //  3403 Box SynthDefs loaded and unloaded four times stayed at 537..566 MB.
-//  So: /d_free only through serverManager::sendSynthdefFrees, and never a
-//  /d_loadDir for a big folder the server already has.
+//  A SynthDef that a load replaces is not given back either, at any pace:
+//  free it first, then load it (serverManager::reloadDefs).
+//  So: /d_free only paced, and never a load of what the server already has.
 //
 
 #include <map>
@@ -42,8 +43,7 @@ inline const std::set<std::string>& lazy(){
         "AbyssBox", "AdditiveBox", "AnalogBox", "AnimaBox", "DrumKitBox", "EchoBox", "EuclideanBox",
         "FM7", "FMBox", "GrainBox", "PhysicalBox", "PulsarBox", "SampleBox", "SpectralFilterBox",
         "SteamPipeBox", "WavetableBox",
-        // shared by the Boxes: scModulation, the standard effects (scFxRouting,
-        // mixerProRvb...) and PolyComb's parts (PolyCombSpread, PCBlur)
+        // shared by several Boxes (see foldersFor)
         "Modulation", "MixerPro", "PolyComb"
     };
     return folders;
@@ -53,31 +53,37 @@ inline const std::set<std::string>& lazy(){
 // puts "SC " before the name its class gives)
 inline const std::vector<std::string>& foldersFor(const std::string& nodeName){
     static const std::vector<std::string> none;
-    static const std::map<std::string, std::vector<std::string>> table = []{
-        const std::vector<std::string> shared = {"Modulation", "MixerPro", "PolyComb"};
-        std::map<std::string, std::vector<std::string>> t;
-        // Boxes with scModulation and/or the standard effects: all three
-        // shared folders (an unused one costs memory, a missing one sound)
-        const std::map<std::string, std::string> boxes = {
-            {"abyssBox", "AbyssBox"}, {"AdditiveBox", "AdditiveBox"}, {"aliasingBox", ""},
-            {"analogBox", "AnalogBox"}, {"animaBox", "AnimaBox"}, {"DrumKitBox", "DrumKitBox"},
-            {"EchoBox", "EchoBox"}, {"fmBox", "FMBox"}, {"GrainBox", "GrainBox"}, {"GrainFxBox", "GrainBox"},
-            {"physicalBox", "PhysicalBox"}, {"polycombBox", ""}, {"PulsarBox", "PulsarBox"},
-            {"SampleBox", "SampleBox"}, {"SlicerBox", ""}, {"steampipeBox", "SteamPipeBox"},
-            {"synthPercBox", ""}, {"WavetableBox", "WavetableBox"}
-        };
-        for(const auto& [name, own] : boxes){
-            t[name] = shared;
-            if(!own.empty()) t[name].push_back(own);
-        }
-        // Nodes with a folder of their own only
-        t["SpectralFilterBox"] = {"SpectralFilterBox"};
-        t["EuclideanBox"] = {"EuclideanBox"};
-        t["SuperFM"] = {"FM7"};
-        t["SuperFMDrone"] = {"FM7"};
-        t["Mixer Pro"] = {"MixerPro"};
-        return t;
-    }();
+    // What each node's code names (checked against the sources on
+    // 2026-12-14, and against each Box's own requireSynthdefs() list):
+    //   Modulation  scModulation.h, scPulseGate.h, or a Mod* SynthDef
+    //   MixerPro    scFxRouting.h's stages, or a mixerPro* SynthDef
+    //   PolyComb    PolyCombSpread, PCBlur, or PolyComb itself
+    // A node that starts using one of them must get it here.
+    static const std::map<std::string, std::vector<std::string>> table = {
+        {"abyssBox",          {"AbyssBox", "Modulation", "MixerPro"}},
+        {"AdditiveBox",       {"AdditiveBox", "Modulation", "MixerPro"}},
+        {"aliasingBox",       {"Modulation", "MixerPro", "PolyComb"}},
+        {"analogBox",         {"AnalogBox", "Modulation", "MixerPro", "PolyComb"}},
+        {"animaBox",          {"AnimaBox", "Modulation", "MixerPro"}},
+        {"DrumKitBox",        {"DrumKitBox", "Modulation", "MixerPro"}},
+        {"EchoBox",           {"EchoBox", "Modulation", "MixerPro"}},
+        {"fmBox",             {"FMBox", "Modulation", "MixerPro", "PolyComb"}},
+        {"GrainBox",          {"GrainBox", "Modulation", "MixerPro", "PolyComb"}},
+        {"GrainFxBox",        {"GrainBox", "Modulation", "MixerPro", "PolyComb"}},
+        {"physicalBox",       {"PhysicalBox", "Modulation", "MixerPro"}},
+        {"polycombBox",       {"Modulation", "MixerPro", "PolyComb"}},
+        // its own builds one Outputs count at a time: scPulsarBox::requiredSynthdefFiles
+        {"PulsarBox",         {"Modulation"}},
+        {"SampleBox",         {"SampleBox", "Modulation"}},
+        {"SlicerBox",         {"MixerPro"}},
+        {"steampipeBox",      {"SteamPipeBox", "Modulation", "MixerPro"}},
+        {"WavetableBox",      {"WavetableBox", "Modulation", "MixerPro", "PolyComb"}},
+        {"SpectralFilterBox", {"SpectralFilterBox"}},
+        {"EuclideanBox",      {"EuclideanBox"}},
+        {"SuperFM",           {"FM7"}},
+        {"SuperFMDrone",      {"FM7"}},
+        {"Mixer Pro",         {"MixerPro"}}
+    };
     const auto found = table.find(nodeName.rfind("SC ", 0) == 0 ? nodeName.substr(3) : nodeName);
     return found == table.end() ? none : found->second;
 }

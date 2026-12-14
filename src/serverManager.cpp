@@ -247,6 +247,7 @@ void serverManager::setup(){
         rebuildGraphAfterMissingSynthdef();
         sweepUnusedSynthdefs();
         sendSynthdefFrees();
+        sendSynthdefReloads();
         widenMinimumLead();
         sendDeferredPreload();
     }));
@@ -290,6 +291,8 @@ void serverManager::setup(){
         everythingRequired = false;
         sweepPending = false;
         synthdefsToFree.clear();   // the new server has none of them
+        synthdefFilesToLoad.clear();   // loadDefs() sent everything
+        synthdefReloadFrees.clear();
         graphGeneration++;
         // The synths went with the old server; the nodes still hold the flag
         clearGraphSuspension(true);
@@ -436,7 +439,7 @@ void serverManager::draw(){
 
     if(ImGui::Checkbox("Load Synthdefs On Preset", &preferences.loadOnPreset)){
         if(!preferences.loadOnPreset){
-            loadDefs();
+            reloadDefs();   // everything the server does not have yet
         }
     }
     ImGui::BeginDisabled(!preferences.loadOnPreset);
@@ -455,8 +458,7 @@ void serverManager::draw(){
         for(const auto& file : requiredSynthdefFiles)
             requiredSynthdefFolders.insert(synthdefFolderKey(ofFilePath::getEnclosingDirectory(file, false)));
         requiredSynthdefFiles.clear();
-        loadDefs();
-        if(server != nullptr && initialized){ server->requestNRTSync(); requestSynthdefSync(); }
+        reloadDefs();   // what the server does not have yet
     }
     if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
         ImGui::SetTooltip("Less memory: a Box's SynthDefs are loaded when the Box is used, and a SynthDef node\n"
@@ -467,7 +469,7 @@ void serverManager::draw(){
 
     if(ImGui::MenuItem("Load Defs")){
         if(synthdefReloadCallback) synthdefReloadCallback();
-        reloadDefs();   // everything, or with Load Only Used SynthDefs what was loaded
+        reloadDefs();   // what is new or was rebuilt
     }
 
     ImGui::Separator();
@@ -698,6 +700,7 @@ void serverManager::sendSynthdefLoad(const std::string& path){
     m.setAddress(file ? "/d_load" : "/d_loadDir");
     m.addStringArg(path);
     server->sendMsg(m);
+    stampSynthdefs(path);   // what the server has: reloadDefs() sends what differs
 }
 
 bool serverManager::isSynthdefFileRequired(const std::string& requested) const {
@@ -737,7 +740,11 @@ void serverManager::requireSynthdefFile(const std::string& requested){
 // (rebuildGraphAfterMissingSynthdef): the node plays without anyone looking
 // at the log. Once per SynthDef and server boot.
 void serverManager::synthdefNotFound(const std::string& name){
-    if(name.empty() || !reportedMissingSynthdefs.insert(name).second) return;
+    if(name.empty()) return;
+    // Rebuilt SynthDefs are off the server for a moment while they are
+    // exchanged (reloadDefs): the graph is built again once they are back
+    if(synthdefReloading){ rebuildAfterSynthdefLoad = true; return; }
+    if(!reportedMissingSynthdefs.insert(name).second) return;
     if(!preferences.loadOnPreset || server == nullptr || !initialized) return;
     const auto found = scSynthdefIndex::find(name + ".scsyndef");
     if(found.empty()){
@@ -777,7 +784,7 @@ void serverManager::rebuildGraphAfterMissingSynthdef(){
     if(!rebuildAfterSynthdefLoad) return;
     if(server == nullptr || !initialized){ rebuildAfterSynthdefLoad = false; return; }
     // Not before the server has read it, and not in the middle of a load
-    if(waitingForSynthdefs() || recomputePending || mixerGraphSyncID >= 0) return;
+    if(synthdefReloading || waitingForSynthdefs() || recomputePending || mixerGraphSyncID >= 0) return;
     if(ofxOceanodeShared::isPresetLoading() || server->isNRTCapturing()) return;
     rebuildAfterSynthdefLoad = false;
     if(++missingSynthdefRebuilds > 8){
@@ -950,11 +957,9 @@ bool serverManager::areRequiredSynthdefsLoading() const {
     return server != nullptr && server->isNRTSyncPending();
 }
 
-void serverManager::loadDefs(bool loadAll){
+std::set<std::string> serverManager::synthdefPathsToLoad(bool loadAll) const {
     const std::string root = ofToDataPath(SYNTHDEF_DIRECTORY, true);
     std::set<std::string> folders;
-    // Everything required so far is loaded below
-    foldersRequiredDuringInit.clear();
 
     if(loadAll || !preferences.loadOnPreset){
         // Every folder holding compiled definitions, including definitions
@@ -995,7 +1000,111 @@ void serverManager::loadDefs(bool loadAll){
         if(ofDirectory::doesDirectoryExist(dyngenDir)) folders.insert(dyngenDir);
     }
 
-    for(const auto& path : folders) sendSynthdefLoad(path);
+    return folders;
+}
+
+// Everything the server should have, sent as it is: for a server that has
+// nothing yet (boot, the start of an NRT score). One that is running takes
+// reloadDefs().
+void serverManager::loadDefs(bool loadAll){
+    // Everything required so far is loaded below
+    foldersRequiredDuringInit.clear();
+    synthdefStamps.clear();
+    synthdefFilesToLoad.clear();
+    synthdefReloadFrees.clear();
+    for(const auto& path : synthdefPathsToLoad(loadAll)) sendSynthdefLoad(path);
+}
+
+static void eachSynthdefFile(const std::string& path, const std::function<void(const std::filesystem::path&)>& visit){
+    std::error_code error;
+    const std::filesystem::path p(path);
+    if(std::filesystem::is_regular_file(p, error)){ if(p.extension() == ".scsyndef") visit(p); return; }
+    for(auto it = std::filesystem::recursive_directory_iterator(p, std::filesystem::directory_options::skip_permission_denied, error);
+        !error && it != std::filesystem::recursive_directory_iterator(); it.increment(error)){
+        if(it->is_regular_file() && it->path().extension() == ".scsyndef") visit(it->path());
+    }
+}
+
+static std::pair<uintmax_t, long long> synthdefStampOf(const std::filesystem::path& file){
+    std::error_code error;
+    const auto size = std::filesystem::file_size(file, error);
+    const auto time = std::filesystem::last_write_time(file, error);
+    return {error ? 0 : size, (long long)time.time_since_epoch().count()};
+}
+
+void serverManager::stampSynthdefs(const std::string& path){
+    eachSynthdefFile(path, [this](const std::filesystem::path& file){ synthdefStamps[file.string()] = synthdefStampOf(file); });
+}
+
+// A running server: only the builds that are new or were rebuilt since the
+// server read them (sendSynthdefReloads). A SynthDef the server already has
+// is freed first and loaded afterwards: scsynth does not give back the
+// memory of a SynthDef that a load replaces, however slowly they come
+// (measured 2026-12-14 on PulsarBox's 512 builds: replaced one every 20 ms,
+// 281 -> 379 -> 474 MB; freed 16 every 30 ms and then loaded, 474 -> 478 ->
+// 480 MB). Between the two a synth of one of them cannot be made; the ones
+// playing go on.
+void serverManager::reloadDefs(std::function<void()> done){
+    if(server == nullptr || !initialized){ if(done) done(); return; }
+    int fresh = 0, rebuilt = 0;
+    for(const auto& path : synthdefPathsToLoad(false)){
+        eachSynthdefFile(path, [&](const std::filesystem::path& file){
+            const auto known = synthdefStamps.find(file.string());
+            if(known != synthdefStamps.end() && known->second == synthdefStampOf(file)) return;
+            if(std::find(synthdefFilesToLoad.begin(), synthdefFilesToLoad.end(), file.string()) != synthdefFilesToLoad.end()) return;
+            synthdefFilesToLoad.push_back(file.string());
+            if(known != synthdefStamps.end()){
+                // (a file is one SynthDef of its own name, but for the two
+                // mixer files of 128: those are replaced as before)
+                synthdefReloadFrees.push_back(file.stem().string());
+                rebuilt++;
+            }else fresh++;
+        });
+    }
+    if(fresh + rebuilt > 0) ofLogNotice("serverManager") << "Loading " << fresh << " new and " << rebuilt << " rebuilt SynthDefs";
+    if(done) synthdefReloadCallbacks.push_back(std::move(done));
+    synthdefReloading = true;
+}
+
+void serverManager::sendSynthdefReloads(){
+    if(!synthdefReloading) return;
+    const uint64_t now = ofGetElapsedTimeMillis();
+    if(server == nullptr || !initialized){
+        synthdefFilesToLoad.clear();
+        synthdefReloadFrees.clear();
+    }else if(!synthdefReloadFrees.empty()){
+        // 16 every 30 ms, as sendSynthdefFrees
+        if(now - lastSynthdefReloadMs < 30) return;
+        lastSynthdefReloadMs = now;
+        ofxOscMessage m;
+        m.setAddress("/d_free");
+        for(int i = 0; i < 16 && !synthdefReloadFrees.empty(); ++i){
+            m.addStringArg(synthdefReloadFrees.front());
+            synthdefReloadFrees.pop_front();
+        }
+        server->sendMsg(m);
+        return;
+    }else if(!synthdefFilesToLoad.empty()){
+        if(now - lastSynthdefReloadMs < 30) return;
+        lastSynthdefReloadMs = now;
+        for(int i = 0; i < 32 && !synthdefFilesToLoad.empty(); ++i){
+            sendSynthdefLoad(synthdefFilesToLoad.front());
+            synthdefFilesToLoad.pop_front();
+        }
+        synthdefReloadSyncAsked = false;
+        return;
+    }else if(!synthdefReloadSyncAsked){
+        server->requestNRTSync();   // answered once the last of them has been read
+        synthdefReloadSyncAsked = true;
+        return;
+    }else if(server->isNRTSyncPending()){
+        return;
+    }
+    synthdefReloading = false;
+    synthdefReloadSyncAsked = false;
+    std::vector<std::function<void()>> callbacks;
+    callbacks.swap(synthdefReloadCallbacks);
+    for(auto& callback : callbacks) callback();
 }
 
 bool serverManager::beginNRTCapture(){
