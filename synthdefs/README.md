@@ -330,6 +330,26 @@ output is the same, sample for sample; the build is smaller and cheaper to run
 - To run a marked source from the SuperCollider IDE, `oceanodeShare.sc` must
   be in the extensions folder with the other Oceanode classes.
 
+## Faster builds (`Oceanode/SystemOverwrites`)
+
+Two methods of sclang's class library took time that grows with the square of
+a SynthDef's size. The files in `Oceanode/SystemOverwrites/` replace them with
+versions that write the same SynthDef, byte for byte:
+
+- `fastTopoSort.sc` (`UGen:initTopoSort`): every UGen was made to wait for
+  every FFT, IFFT, PackFFT or LocalBuf made before it; waiting for the last
+  one is enough. SpectralMorph for 16 channels: 130 s to 17 s.
+- `fastReplaceUGen.sc` (`SynthDef:replaceUGen`): each `a * b + c` turned into
+  a MulAdd walked every UGen of the SynthDef to find who read the product; an
+  index of who reads what is kept instead. MetalResonator: 14 s to 1.7 s.
+
+All 462 `~synthCreator` sources, three builds each: 355 s to 114 s, 1770
+files identical. `tools/synthdef_share/compiler_test.py` runs that comparison
+(with a check, inside the faster `replaceUGen`, that its index missed
+nothing): run it after touching those files or changing the bundled sclang.
+They are for the class library bundled in `../sclang/` (3.14-dev); with
+another sclang, run the test first.
+
 ## Syncing an app ("Sync with SynthDefs Git")
 
 The SuperCollider menu's **Sync with SynthDefs Git...** (`src/synthdefs/scSynthdefSync.*`)
