@@ -17,14 +17,16 @@
 //  (serverManager::synthdefNotFound): the node plays a moment late instead of
 //  staying silent.
 //
-//  Nothing is ever unloaded: scsynth does not give the memory back. Measured
-//  the same day: /d_free of 1042 SynthDefs left its 598 MB at 583 MB, and
-//  loading folders it already has adds their whole size again each time
-//  (587 -> 988 -> 1293 MB). Only a server restart frees it, so never send a
-//  /d_load or /d_loadDir for what is already there.
-//
-//  Measured on scsynth alone, 2026-12-14: all of Defaults (170 MB of files)
-//  takes 523 MB and 3.5 s; without these folders 85 MB and 0.3 s.
+//  What a newly loaded preset does not use is unloaded
+//  (serverManager::sweepUnusedSynthdefs). scsynth frees a SynthDef through a
+//  queue of 512 (DeleteGraphDefsFifo, SC_HiddenWorld.h) that its audio thread
+//  empties once per hardware buffer; one that does not fit is never freed.
+//  Measured the same day: 1042 /d_free at once left 598 MB at 583 MB, and
+//  loading folders it already has (each SynthDef replaced is one more for
+//  that queue) grew it 587 -> 988 -> 1293 MB. At 16 names every 30 ms the
+//  3403 Box SynthDefs loaded and unloaded four times stayed at 537..566 MB.
+//  So: /d_free only through serverManager::sendSynthdefFrees, and never a
+//  /d_loadDir for a big folder the server already has.
 //
 
 #include <map>

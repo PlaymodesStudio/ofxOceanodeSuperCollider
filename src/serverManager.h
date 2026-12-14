@@ -8,6 +8,7 @@
 #ifndef serverManager_h
 #define serverManager_h
 
+#include <deque>
 #include <vector>
 #include <algorithm>
 #include <map>
@@ -445,6 +446,23 @@ private:
     bool everythingRequired = false;      // the fallback of a server whose console is not ours
     bool unnamedSynthdefMissing = false;  // /fail "SynthDef not found" seen (set by the OSC listener)
     void rebuildGraphAfterMissingSynthdef();
+
+    // Load Only Used SynthDefs: what the preset just loaded does not use is
+    // taken off the server (sweepUnusedSynthdefs, a few seconds after its
+    // graph is up): the single builds of SynthDef nodes that are gone and the
+    // Box folders of Defaults no node needs. scsynth frees a SynthDef through
+    // a queue of 512 that its audio thread empties once per hardware buffer,
+    // and one that does not fit is never freed (measured: 1042 /d_free at
+    // once gave back nothing, 16 every 30 ms gave back 200 of 394 MB and the
+    // rest was reused). So the names go out a few per frame (sendSynthdefFrees).
+    bool sweepPending = false;
+    bool graphBuiltSinceSweepAsked = false;   // never on a graph that was not built: its node list is empty
+    uint64_t sweepNotBeforeMs = 0;
+    std::deque<std::pair<std::string, std::string>> synthdefsToFree;   // name, the file or folder it came from
+    uint64_t lastSynthdefFreeMs = 0;
+    void sweepUnusedSynthdefs();
+    void sendSynthdefFrees();
+    void cancelSynthdefFrees(const std::string& origin);   // asked for again
     void sendSynthdefLoad(const std::string& path);   // /d_load or /d_loadDir, by what it is
     // Required after loadDefs() ran but before the server was initialized
     std::set<std::string> foldersRequiredDuringInit;

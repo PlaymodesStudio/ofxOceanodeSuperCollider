@@ -245,6 +245,8 @@ void serverManager::setup(){
         updateGraphSuspension();
         if(sc != nullptr) for(const auto& name : sc->takeMissingSynthdefs()) synthdefNotFound(name);
         rebuildGraphAfterMissingSynthdef();
+        sweepUnusedSynthdefs();
+        sendSynthdefFrees();
         widenMinimumLead();
         sendDeferredPreload();
     }));
@@ -258,6 +260,10 @@ void serverManager::setup(){
         if(preferences.loadOnPreset){
             loadSynthdefsFromPreset(ofxOceanodeShared::getCurrentPresetPath());
         }
+        // What this preset does not use goes once its graph has been built
+        // (notifyGraphComputed) and has run a few seconds: sweepUnusedSynthdefs
+        if(loadsUsedOnly()){ sweepPending = true; graphBuiltSinceSweepAsked = false; }
+        sweepNotBeforeMs = ofGetElapsedTimeMillis() + 5000;
         recomputeGraph();
     }));
     
@@ -282,6 +288,8 @@ void serverManager::setup(){
         rebuildAfterSynthdefLoad = false;
         missingSynthdefRebuilds = 0;
         everythingRequired = false;
+        sweepPending = false;
+        synthdefsToFree.clear();   // the new server has none of them
         graphGeneration++;
         // The synths went with the old server; the nodes still hold the flag
         clearGraphSuspension(true);
@@ -453,6 +461,7 @@ void serverManager::draw(){
     if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
         ImGui::SetTooltip("Less memory: a Box's SynthDefs are loaded when the Box is used, and a SynthDef node\n"
                           "loads only the build of its N Chan. Changing N Chan waits a moment for the new build.\n"
+                          "What a newly loaded preset does not use is unloaded a few seconds later.\n"
                           "Takes full effect when the server restarts. Preload Preset Bank still loads whole folders.");
     ImGui::EndDisabled();
 
@@ -653,6 +662,7 @@ void serverManager::requireSynthdefFolder(const std::string& requested){
         return;
     }
     requiredSynthdefFolders.insert(folder);
+    cancelSynthdefFrees(folder);   // on its way out: stays
     // Loaded by loadDefs() at boot, or already loaded with everything else
     // when the folder is inside the data folder and nothing is deferred to
     // preset load. A folder outside it (the addon's own compiled SynthDefs
@@ -710,6 +720,7 @@ void serverManager::requireSynthdefFile(const std::string& requested){
         return;
     }
     if(!requiredSynthdefFiles.insert(file).second) return;
+    cancelSynthdefFrees(file);
     if(server == nullptr || !initialized){
         foldersRequiredDuringInit.insert(file);
         return;
@@ -777,6 +788,87 @@ void serverManager::rebuildGraphAfterMissingSynthdef(){
     ofLogNotice("serverManager") << "Building the graph again with the SynthDefs that were missing";
     teardownGraphForPresetLoad(false);
     recomputePending = true;
+}
+
+void serverManager::cancelSynthdefFrees(const std::string& origin){
+    if(synthdefsToFree.empty()) return;
+    // A folder asked for again also keeps the single builds inside it
+    const std::string inside = origin + "/";
+    synthdefsToFree.erase(std::remove_if(synthdefsToFree.begin(), synthdefsToFree.end(),
+        [&](const std::pair<std::string, std::string>& entry){
+            return entry.second == origin || entry.second.rfind(inside, 0) == 0;
+        }), synthdefsToFree.end());
+}
+
+void serverManager::sweepUnusedSynthdefs(){
+    if(!sweepPending) return;
+    if(!loadsUsedOnly() || server == nullptr || !initialized){ sweepPending = false; return; }
+    // Once the preset's graph is up and nothing is being loaded or rebuilt
+    if(recomputePending || synthdefSyncID >= 0 || mixerGraphSyncID >= 0 || preloadSyncID >= 0 || rebuildAfterSynthdefLoad){
+        sweepNotBeforeMs = std::max<uint64_t>(sweepNotBeforeMs, ofGetElapsedTimeMillis() + 2000);
+        return;
+    }
+    if(ofxOceanodeShared::isPresetLoading() || server->isNRTCapturing()) return;
+    if(!graphBuiltSinceSweepAsked || ofGetElapsedTimeMillis() < sweepNotBeforeMs) return;
+    sweepPending = false;
+
+    // What the nodes of the graph ask for, as recomputeGraph() asks
+    const std::string defaults = synthdefFolderKey(ofToDataPath(std::string(SYNTHDEF_DIRECTORY) + "/Defaults", true));
+    std::set<std::string> files, folders;
+    for(auto* node : nodesList){
+        if(node == nullptr) continue;
+        for(const auto& file : node->requiredSynthdefFiles()) files.insert(synthdefFolderKey(file));
+        folders.insert(synthdefFolderKey(node->requiredSynthdefFolder()));
+        for(const auto& name : scLazyDefaults::foldersFor(node->nodeName())) folders.insert(defaults + "/" + name);
+    }
+
+    int count = 0;
+    for(auto it = requiredSynthdefFiles.begin(); it != requiredSynthdefFiles.end();){
+        if(files.count(*it)){ ++it; continue; }
+        synthdefsToFree.emplace_back(ofFilePath::getBaseName(*it), *it);
+        count++;
+        it = requiredSynthdefFiles.erase(it);
+    }
+    // Of the folders only the Box folders of Defaults: a node that needs one
+    // again asks for it when it enters a graph, which waits. Other folders
+    // (a Box's effects elsewhere, a preloaded bank) were asked for by their
+    // nodes' setup() and nothing here could ask again.
+    for(auto it = requiredSynthdefFolders.begin(); it != requiredSynthdefFolders.end();){
+        const std::string folder = *it;
+        const bool lazy = folder.rfind(defaults + "/", 0) == 0
+            && scLazyDefaults::lazy().count(folder.substr(defaults.size() + 1));
+        if(!lazy || folders.count(folder)){ ++it; continue; }
+        std::error_code error;
+        for(auto file = std::filesystem::recursive_directory_iterator(folder, error);
+            !error && file != std::filesystem::recursive_directory_iterator(); file.increment(error)){
+            if(!file->is_regular_file() || file->path().extension() != ".scsyndef") continue;
+            synthdefsToFree.emplace_back(file->path().stem().string(), folder);
+            count++;
+        }
+        it = requiredSynthdefFolders.erase(it);
+    }
+    if(count > 0) ofLogNotice("serverManager") << "Unloading " << count << " SynthDefs this preset does not use";
+}
+
+void serverManager::sendSynthdefFrees(){
+    if(synthdefsToFree.empty()) return;
+    if(server == nullptr || !initialized || server->isNRTCapturing()){ synthdefsToFree.clear(); return; }
+    // Not while SynthDefs are being read or a graph built: the same queue
+    // takes the SynthDefs a load replaces
+    if(recomputePending || synthdefSyncID >= 0 || mixerGraphSyncID >= 0 || ofxOceanodeShared::isPresetLoading()) return;
+    // 16 every 30 ms at most: far under 512 per hardware buffer whatever its size
+    const uint64_t now = ofGetElapsedTimeMillis();
+    if(now - lastSynthdefFreeMs < 30) return;
+    lastSynthdefFreeMs = now;
+    ofxOscMessage m;
+    m.setAddress("/d_free");
+    for(int i = 0; i < 16 && !synthdefsToFree.empty(); ++i){
+        const std::string name = synthdefsToFree.front().first;
+        synthdefsToFree.pop_front();
+        m.addStringArg(name);
+        reportedMissingSynthdefs.erase(name);   // missing again later: loaded and rebuilt again
+    }
+    server->sendMsg(m);
 }
 
 void serverManager::watchSynthdefSync(){
@@ -1993,6 +2085,10 @@ void serverManager::notifyGraphComputed(){
     scNode::clearExternalTaps(server);
     graphComputed.notify();
     suspendDirty = true;
+    if(sweepPending && !graphBuiltSinceSweepAsked){
+        graphBuiltSinceSweepAsked = true;
+        sweepNotBeforeMs = std::max<uint64_t>(sweepNotBeforeMs, ofGetElapsedTimeMillis() + 3000);
+    }
 }
 
 // The nodes of the graph nobody can hear. Walks downstream first: a node is
