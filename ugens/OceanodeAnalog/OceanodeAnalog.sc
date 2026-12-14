@@ -54,3 +54,13 @@ ReaktorSVF4 : UGen {
     }
     checkInputs { ^this.checkValidInputs }
 }
+
+// PhaserStages: first-order allpasses (TPT, safe when swept) with one-sample feedback from the
+// chain's output (soft clipped). stages 1..16, feedback -0.98..0.98, spread octaves across the
+// stages. Out: the chain's output (add the dry for the notches).
+PhaserStages : UGen {
+    *ar { arg in = 0.0, freq = 1000.0, stages = 6, feedback = 0.0, spread = 0.0, mul = 1.0, add = 0.0;
+        ^this.multiNew('audio', in, freq, stages, feedback, spread).madd(mul, add)
+    }
+    checkInputs { ^this.checkValidInputs }
+}

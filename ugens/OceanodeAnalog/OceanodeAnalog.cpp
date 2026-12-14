@@ -871,6 +871,62 @@ static void ReaktorSVF4_next(ReaktorSVF4* unit, int inNumSamples) {
     unit->hp1 = hp1; unit->bp1 = bp1; unit->lp1 = lp1; unit->hp2 = hp2; unit->bp2 = bp2; unit->lp2 = lp2;
 }
 
+
+// ════════════════════════════════════════════════════════════════════════════
+// PhaserStages
+//   PhaserStages.ar(in, freq, stages, feedback, spread)
+//   A chain of first-order allpasses (TPT / zero-delay form: stable however
+//   fast freq moves) with feedback from the chain's output to its input,
+//   one sample around. freq Hz (audio rate fine), stages 1..16 (control
+//   rate, rounded), feedback -0.98..0.98 (through a soft clip: it can ring,
+//   never run away), spread: octaves between the lowest and the highest
+//   stage (0 = all at freq: the classic evenly spread notches).
+//   Out: the chain's output; dry + out makes the notches.
+// ════════════════════════════════════════════════════════════════════════════
+
+struct PhaserStages : public Unit {
+    double s[16];
+    double fbPrev;
+};
+
+static void PhaserStages_next(PhaserStages* unit, int inNumSamples) {
+    const float* in = IN(0);
+    float* out = OUT(0);
+    const int stages = (int)clampd(std::round(IN0(2)), 1, 16);
+    const double fb = clampd(IN0(3), -0.98, 0.98);
+    const double spread = clampd(IN0(4), -8, 8);
+    const double nyq = SAMPLERATE * 0.49;
+    double mult[16];
+    for (int k = 0; k < stages; k++)
+        mult[k] = stages > 1 ? std::pow(2.0, spread * ((double)k / (stages - 1) - 0.5)) : 1.0;
+    double* s = unit->s;
+    double y = unit->fbPrev;
+    for (int i = 0; i < inNumSamples; i++) {
+        const double f = inAt(unit, 1, i);
+        double x = in[i] + fb * (y / (1.0 + std::fabs(y)));   // soft clip in the loop (slope 1 at 0, bounded)
+        for (int k = 0; k < stages; k++) {
+            const double g = std::tan(M_PI * clampd(f * mult[k], 5.0, nyq) / SAMPLERATE);
+            const double v = (x - s[k]) * g / (1.0 + g);
+            const double lp = v + s[k];
+            s[k] = lp + v;
+            x = 2.0 * lp - x;                                        // allpass = 2 LP - in
+        }
+        y = x;
+        out[i] = zapgremlins((float)y);
+    }
+    unit->fbPrev = zapgremlins((float)y);
+    for (int k = 0; k < 16; k++) s[k] = zapgremlins((float)s[k]);
+}
+
+static void PhaserStages_Ctor(PhaserStages* unit) {
+    for (int k = 0; k < 16; k++) unit->s[k] = 0;
+    unit->fbPrev = 0;
+    SETCALC(PhaserStages_next);
+    PhaserStages_next(unit, 1);
+    for (int k = 0; k < 16; k++) unit->s[k] = 0;
+    unit->fbPrev = 0;
+}
+
 PluginLoad(OceanodeAnalog) {
     ft = inTable;
     DefineSimpleUnit(MorphOsc);
@@ -879,4 +935,5 @@ PluginLoad(OceanodeAnalog) {
     DefineSimpleUnit(ReaktorMulti4);
     DefineSimpleUnit(ReaktorSVF4);
     DefineDtorUnit(ReaktorColorComb);
+    DefineSimpleUnit(PhaserStages);
 }
