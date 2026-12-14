@@ -55,6 +55,25 @@ A note control's audio cable gets Global Pitch inside the synth
 changes every synth built with it, but the sync only rebuilds sources that
 changed. After editing it, sync each app with "Compile everything again".
 
+### A size of its own: variables
+
+A synth whose size is not the channel count (bands of a filter bank, partials,
+speakers) takes it from a variable instead of fixing it in its name:
+
+    ~synthCreator.value("BandPassBank", {|n, variables|
+        var numBands = variables[0];
+        ...
+    }, ..., variables: ["Bands"], variableDimensions: [2048]);
+
+The node shows `Bands` (1..2048) and a count with no build is compiled when it
+is asked for (`BandPassBank<n>_<bands>`). `Effect/Filter/bandpassbank_bands.scd`
+and `Source/Additive/additivebank.scd` (2026-12-14) are that for the families
+that had one source per size; the fixed ones (`BandPassBank1024`,
+`Additive512_`...) stay for the presets that use them, and at their size the
+new ones build the same graph. Mind the name: a synth called `Additive` would
+build `Additive32_2` for 32 channels and 2 partials, which is `Additive32_`'s
+stereo build.
+
 ## Voice SynthDefs
 
 A `~synthCreator` SynthDef whose source has the line
