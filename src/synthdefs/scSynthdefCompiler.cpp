@@ -109,6 +109,30 @@ void scSynthdefCompiler::request(void* owner, const Target& target, Callback cal
     job.lastRequestFrame = ofGetFrameNum();
 }
 
+bool scSynthdefCompiler::isLoaded(const std::string& file) const {
+    for(auto* manager : servers){
+        if(!manager) continue;
+        if(!manager->isSynthdefFileRequired(file)) return false;
+        if(manager->loadsUsedOnly() && manager->areRequiredSynthdefsLoading()) return false;
+    }
+    return true;
+}
+
+void scSynthdefCompiler::load(void* owner, const std::string& defName, const std::string& file, Callback callback){
+    cancel(owner);
+    for(auto* manager : servers) if(manager) manager->requireSynthdefFile(file);
+    auto inserted = jobs.emplace(defName, Job());
+    Job& job = inserted.first->second;
+    if(inserted.second){
+        job.target.defName = defName;
+        job.state = State::Loading;
+        job.loadOnly = true;
+        job.loadStartTime = ofGetElapsedTimef();
+    }
+    // (A job already there is this build being compiled: it ends loaded too.)
+    job.waiters.push_back({owner, std::move(callback)});
+}
+
 void scSynthdefCompiler::cancel(void* owner){
     for(auto it = jobs.begin(); it != jobs.end();){
         auto& waiters = it->second.waiters;
@@ -469,6 +493,7 @@ void scSynthdefCompiler::drawPopups(){
     const Job* busy = nullptr;
     int pending = 0;
     for(auto& [defName, job] : jobs){
+        if(job.loadOnly) continue;   // a few milliseconds, nothing to show
         switch(job.state){
             case State::Asking: if(isSettled(job)) asking.push_back(&job); break;
             case State::Unavailable: if(isSettled(job)) failed.push_back(&job); break;

@@ -76,6 +76,7 @@ public:
     
     void buildSynth(ofxSCServer* server) override;
     std::string requiredSynthdefFolder() const override { return ofFilePath::getEnclosingDirectory(synthDescription.filepath,false); }
+    std::vector<std::string> requiredSynthdefFiles() override;
     void createSynth(ofxSCServer* server) override;
     void moveSynthBefore(ofxSCServer* server, int nodeID) override;
     void free(ofxSCServer* server) override;
@@ -146,6 +147,14 @@ protected:
     void revertToBuiltSynthdef();
     // True when unknown (no metadata path): then the server decides, as before.
     bool isSynthdefCompiled(const std::string& defName) const;
+    // "Load Only Used SynthDefs": the build exists but the server has not
+    // read it. Live synths are paused and replaced once it has, as while a
+    // build is compiled (waitingForSynthdef); the N Chan listener runs again.
+    std::string synthdefFile(const std::string& defName) const;
+    bool isSynthdefLoaded(const std::string& defName) const;
+    // Something of this node is on a server (Voice Mode: its voices' group)
+    virtual bool hasLiveSynths() const { return !synths.empty(); }
+    void waitForSynthdefLoad(const std::string& defName);
     // inChannels and the input / output bus controls of the synth on server
     void resendBusesToSynth(ofxSCServer* server);
     

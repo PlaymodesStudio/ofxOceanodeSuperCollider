@@ -16,7 +16,7 @@ def block(start):
     return source[begin:end]
 
 methods = '\n'.join(block('void scSynthdef::' + name + '(') for name in
-                    ('loadBeforeConnections', 'resizeAudioInputs', 'waitForSynthdef', 'revertToBuiltSynthdef', 'buildSynth', 'createSynth'))
+                    ('loadBeforeConnections', 'resizeAudioInputs', 'waitForSynthdefLoad', 'waitForSynthdef', 'revertToBuiltSynthdef', 'buildSynth', 'createSynth'))
 listener = block('listeners.push(numChannels.newListener([this](int &i)')
 listener = listener[listener.index('{') + 1:-1]
 initial = 'if(!isSynthdefCompiled(getSynthdefFilename())) waitForSynthdef(getSynthdefFilename());'
@@ -63,6 +63,9 @@ struct scSynthdefCompiler {
     static scSynthdefCompiler& get(){static scSynthdefCompiler x;return x;}
     void cancel(void* owner){pending.erase(owner);}
     void request(void* owner,Target target,function<void(Result)> callback){pending[owner]={target,callback};}
+    // a build that exists and the server has not read (Load Only Used SynthDefs)
+    vector<string> loads;
+    void load(void* owner,const string& defName,const string& file,function<void(Result)> callback){Target target;target.defName=defName;pending[owner]={target,callback};loads.push_back(file);}
     void finish(void* owner,Result result){auto callback=pending.at(owner).callback;pending.erase(owner);callback(result);}
 };
 struct scSynthdef {
@@ -88,6 +91,12 @@ struct scSynthdef {
     template<class T> ofParameter<T>& getParameter(const string&){return nInputs;}
     string getSynthdefFilename(){return "AudioMerge"+to_string(numChannels.value)+"_"+to_string(nInputs.value);}
     bool isSynthdefCompiled(const string& n)const{return compiled.count(n);}
+    // Load Only Used SynthDefs: off (everything compiled is on the server) unless usedOnly
+    bool usedOnly=false;set<string> onServer;
+    bool hasLiveSynths()const{return !synths.empty();}
+    string synthdefFile(const string& n)const{return "/defs/"+n+".scsyndef";}
+    bool isSynthdefLoaded(const string& n)const{return !usedOnly || onServer.count(n);}
+    void waitForSynthdefLoad(const string&);
     bool hasVariableParameter(const string&)const{return true;}
     int variableValue(const string& n){return getParameter<int>(n);}
     int synthdefBuildChannels(){return numChannels;}
@@ -144,6 +153,33 @@ int main(){
     // owner's previous request, as the real compiler does.
     fresh.numChannels=7;
     assert(compiler.pending.at(&fresh).target.defName=="AudioMerge7_2");
+    // Load Only Used SynthDefs: a build that is compiled but that the server
+    // has not read. A node with no synth yet just takes it (its graph loads
+    // the file before it is built)...
+    scSynthdef lazy;lazy.usedOnly=true;lazy.onServer={"AudioMerge1_1"};
+    lazy.compiled={"AudioMerge1_1","AudioMerge2_1","AudioMerge3_1"};
+    lazy.numChannels=2;
+    assert(!lazy.waitingForSynthdef && lazy.builtSynthdef=="AudioMerge2_1" && compiler.pending.count(&lazy)==0);
+    // ...a node with live synths waits for the server: pins at once, synths
+    // paused, nothing replaced until the file is read.
+    lazy.onServer.insert("AudioMerge2_1");
+    ofxSCServer lazyServer;lazy.buildSynth(&lazyServer);lazy.createSynth(&lazyServer);
+    const int before=lazy.replacements;
+    lazy.nInputs=4;lazy.compiled.insert("AudioMerge2_4");
+    lazy.nInputs=1;                                   // back to a build already there: no wait
+    assert(compiler.pending.count(&lazy)==0 && !lazy.waitingForSynthdef);
+    lazy.numChannels=3;
+    assert(lazy.waitingForSynthdef && lazy.replacements==before+1 && lazy.builtSynthdef=="AudioMerge2_1");
+    assert(compiler.pending.at(&lazy).target.defName=="AudioMerge3_1" && compiler.loads.back()=="/defs/AudioMerge3_1.scsyndef");
+    lazy.onServer.insert("AudioMerge3_1");
+    compiler.finish(&lazy,Result::Ready);
+    assert(!lazy.waitingForSynthdef && lazy.builtSynthdef=="AudioMerge3_1" && lazy.replacements==before+2 && compiler.pending.count(&lazy)==0);
+    // Changing again while it loads: the first wait is dropped, only the last build is asked for
+    lazy.compiled.insert("AudioMerge5_1");lazy.compiled.insert("AudioMerge6_1");
+    lazy.numChannels=5;lazy.numChannels=6;
+    assert(compiler.pending.at(&lazy).target.defName=="AudioMerge6_1");   // (fresh, above, still waits for its own)
+    lazy.onServer.insert("AudioMerge6_1");compiler.finish(&lazy,Result::Ready);
+    assert(lazy.builtSynthdef=="AudioMerge6_1" && !lazy.waitingForSynthdef);
 }
 '''
 code = code.replace('LISTENER', listener).replace('INITIAL_CHECK', initial).replace('METHODS', methods)
@@ -153,4 +189,4 @@ with tempfile.TemporaryDirectory(prefix='audio-merge-lifecycle-') as directory:
     subprocess.run(['clang++', '-std=c++17', '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
                     '-I' + str(ROOT.parent.parent / 'libs/json/include'), str(cpp), '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True)
-print('SynthDef lifecycle passed: preset pins before wiring, exact build prompt, approval, decline, missing defaults and channel changes.')
+print('SynthDef lifecycle passed: preset pins before wiring, exact build prompt, approval, decline, missing defaults, channel changes and waiting for a build the server has not read.')

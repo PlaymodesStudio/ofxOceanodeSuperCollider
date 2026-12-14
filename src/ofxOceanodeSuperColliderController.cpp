@@ -1481,7 +1481,7 @@ void ofxOceanodeSuperColliderController::draw(){
     }
     if(ImGui::MenuItem("Load Defs")){
         if(synthdefReloadCallback) synthdefReloadCallback();
-        for(auto s : outputServers) s->loadDefs(true);
+        for(auto s : outputServers) s->reloadDefs();   // everything, or what was loaded (Load Only Used SynthDefs)
     }
     synthdefSync.drawMenuItem();
     presetShare.drawMenuItem();
@@ -1693,6 +1693,7 @@ void ofxOceanodeSuperColliderController::saveConfig(std::string filepath, scPref
     json["local"] = prefs.local;
     json["loadOnPreset"] = prefs.loadOnPreset;
     json["preloadBank"] = prefs.preloadBank;
+    json["loadUsedOnly"] = prefs.loadUsedOnly;
     json["udpPort"] = prefs.udpPort;
     json["bindAddress"] = prefs.bindAddress;
     json["numControlBusChannels"] = prefs.numControlBusChannels;
@@ -1741,6 +1742,7 @@ void ofxOceanodeSuperColliderController::loadConfig(std::string filepath, scPref
         prefs.local = json.value("local", prefs.local);
         prefs.loadOnPreset = json.value<bool>("loadOnPreset", false);
         prefs.preloadBank = json.value<bool>("preloadBank", false);
+        prefs.loadUsedOnly = json.value<bool>("loadUsedOnly", false);
         prefs.udpPort = json.value("udpPort", prefs.udpPort);
         prefs.bindAddress = json.value("bindAddress", prefs.bindAddress);
         prefs.numControlBusChannels = json.value("numControlBusChannels", prefs.numControlBusChannels);

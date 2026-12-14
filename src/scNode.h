@@ -156,8 +156,17 @@ public:
     bool drawNodeContextMenu() override;
 #endif
     
+    // A node placed in a patch (the registry's prototypes never are): with
+    // "Load Only Used SynthDefs" its Defaults folders start loading now, long
+    // before its first synth. The graph it enters waits for them anyway.
+    void setContainer(ofxOceanodeContainer* container) override;
+
     virtual void buildSynth(ofxSCServer* server){};
     virtual std::string requiredSynthdefFolder() const { return {}; }
+    // With "Load Only Used SynthDefs": the builds (.scsyndef paths) this node
+    // plays now, for a node that knows them; its folder is not loaded then.
+    // Empty: requiredSynthdefFolder() is loaded as a whole.
+    virtual std::vector<std::string> requiredSynthdefFiles() { return {}; }
     virtual bool isMacroMixerBridge() const { return false; }
     virtual void graphWillRebuild(ofxSCServer* server) {};
     virtual void graphDidRebuild(ofxSCServer* server,bool success) {};

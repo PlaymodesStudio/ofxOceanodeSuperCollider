@@ -358,6 +358,8 @@ protected:
 
     // N Chan or Voice Mode changed and the build exists: run it in place of
     // what runs now, whichever of the two ways each is
+    bool hasLiveSynths() const override { return !synths.empty() || !states.empty(); }
+
     void replaceSynths() override {
         if(!wantsVoices()){
             if(states.empty()){

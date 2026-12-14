@@ -167,6 +167,15 @@ public:
     // it behind its clock. The largest such value since the last call (0:
     // none); serverManager widens the server's minimum scheduling lead by it.
     double takeMaxLateSeconds(){ return maxLateSeconds.exchange(0.0); }
+    // scsynth logs "*** ERROR: SynthDef <name> not found" when a /s_new names
+    // a SynthDef it has not read (its /fail answer does not carry the name).
+    // The names since the last call.
+    std::vector<std::string> takeMissingSynthdefs(){
+        std::lock_guard<std::mutex> lock(missingMutex);
+        std::vector<std::string> names;
+        names.swap(missingSynthdefs);
+        return names;
+    }
     
 private:
     // scsynth's console goes to the Log window. A UGen can print the same line
@@ -273,7 +282,7 @@ private:
     void readOutput(int fd, pid_t pid){
         std::string line;
         ConsoleLines console;
-        console.onLine = [this](const std::string& l){ noteLate(l); };
+        console.onLine = [this](const std::string& l){ noteLate(l); noteMissingSynthdef(l); };
         char buffer[512];
         while(true){
             console.tick();
@@ -327,6 +336,17 @@ private:
     }
 #endif
 
+    std::mutex missingMutex;
+    std::vector<std::string> missingSynthdefs;
+    void noteMissingSynthdef(const std::string& line){
+        static const std::string head = "*** ERROR: SynthDef ", tail = " not found";
+        if(line.rfind(head, 0) != 0 || line.size() <= head.size() + tail.size()) return;
+        if(line.compare(line.size() - tail.size(), tail.size(), tail) != 0) return;
+        std::lock_guard<std::mutex> lock(missingMutex);
+        if(missingSynthdefs.size() < 256)
+            missingSynthdefs.push_back(line.substr(head.size(), line.size() - head.size() - tail.size()));
+    }
+
     std::atomic<double> maxLateSeconds{0.0};
     void noteLate(const std::string& line){
         if(line.rfind("late ", 0) != 0) return;
@@ -340,7 +360,7 @@ private:
     void readOutput(FILE* stream){
         std::string line;
         ConsoleLines console;
-        console.onLine = [this](const std::string& l){ noteLate(l); };
+        console.onLine = [this](const std::string& l){ noteLate(l); noteMissingSynthdef(l); };
         int c;
         while((c = fgetc(stream)) != EOF){
             if(c == '\n'){

@@ -35,6 +35,12 @@ struct scPreferences{
     // runs, so a later change within the bank needs no loading. Off: only
     // the loaded preset's own.
     bool preloadBank = false;
+    // With loadOnPreset: load only what the nodes in use ask for. The big
+    // Box folders of Defaults are left out at boot and loaded when a node that
+    // needs them enters a graph (scLazyDefaults.h), and a generic SynthDef
+    // node loads the one build it plays, not the folder of all its channel
+    // counts. Changing N Chan then waits for that build to be read.
+    bool loadUsedOnly = false;
     int udpPort = 57110; //u (0-65535)
     std::string bindAddress = "127.0.0.1"; //-B (set to 0.0.0.0 to listen to all)
     int numControlBusChannels = 16384; //c
@@ -145,7 +151,9 @@ public:
     
     void setOutputChannel(int channel);
     void recomputeGraph();
-    void teardownGraphForPresetLoad();
+    // freeGroup false: only the graph's own nodes are freed (a rebuild in
+    // place, after a SynthDef that was missing has been loaded)
+    void teardownGraphForPresetLoad(bool freeGroup = true);
     // Visible scope renderers renew a lease; all viewers of a bus share one
     // capture. No polling or synths for folded nodes outside the viewport.
     const std::vector<float>* requestFoldedWaveform(const nodePort& port);
@@ -235,6 +243,21 @@ public:
     // areRequiredSynthdefsLoading() is true until scsynth answers it, i.e.
     // until every one of those /d_loadDir has completed.
     void requireSynthdefFolder(const std::string& folder);
+    // One build (a .scsyndef), for a node that knows which it plays: loaded
+    // like a required folder, and again by loadDefs() after a restart. Only
+    // with preferences.loadUsedOnly; otherwise its folder is what is loaded.
+    void requireSynthdefFile(const std::string& file);
+    // True once the build was asked of the server (or is in a folder that
+    // was): a node holding live synths asks before replacing them.
+    bool isSynthdefFileRequired(const std::string& file) const;
+    bool loadsUsedOnly() const { return preferences.loadOnPreset && preferences.loadUsedOnly; }
+    // The Defaults folders left out at boot that this node needs
+    // (scLazyDefaults.h): asked for when the node is made and again when it
+    // enters a graph, which waits for them.
+    void requireLazyDefaultsFor(const std::string& nodeName);
+    // What happens to every SynthDef after one was installed or rebuilt:
+    // everything again, or with loadUsedOnly only what was loaded
+    void reloadDefs(){ loadDefs(!loadsUsedOnly()); }
     bool areRequiredSynthdefsLoading() const;
     // Loads one .scsyndef into the running server (nothing if it is not
     // running: it is in a folder loaded at boot). Followed by a /sync, so
@@ -410,6 +433,19 @@ private:
     std::function<void()> synthdefReloadCallback;
     
     std::set<std::string> requiredSynthdefFolders;   // see requireSynthdefFolder
+    std::set<std::string> requiredSynthdefFiles;     // see requireSynthdefFile
+    // "SynthDef not found" answers already reported (synthdefNotFound)
+    std::set<std::string> reportedMissingSynthdefs;
+    void synthdefNotFound(const std::string& name);
+    // A synth was refused because its SynthDef was not on the server: once
+    // what was missing has been read the whole graph is freed and built
+    // again, as after a preset load, so nothing stays silent.
+    bool rebuildAfterSynthdefLoad = false;
+    int missingSynthdefRebuilds = 0;      // since the server booted
+    bool everythingRequired = false;      // the fallback of a server whose console is not ours
+    bool unnamedSynthdefMissing = false;  // /fail "SynthDef not found" seen (set by the OSC listener)
+    void rebuildGraphAfterMissingSynthdef();
+    void sendSynthdefLoad(const std::string& path);   // /d_load or /d_loadDir, by what it is
     // Required after loadDefs() ran but before the server was initialized
     std::set<std::string> foldersRequiredDuringInit;
 };

@@ -6,6 +6,8 @@
 //
 
 #include "serverManager.h"
+#include "synthdefs/scLazyDefaults.h"
+#include "nodes/boxSynths/shared/scSynthdefIndex.h"
 #include "synthdefs/scSCSynthPluginPaths.h"
 #include "ofxOceanodeSuperCollider.h"
 #include "ofxOceanodeSuperColliderController.h"
@@ -241,6 +243,8 @@ void serverManager::setup(){
         updateFoldedWaveforms();
         updateTransportGates();
         updateGraphSuspension();
+        if(sc != nullptr) for(const auto& name : sc->takeMissingSynthdefs()) synthdefNotFound(name);
+        rebuildGraphAfterMissingSynthdef();
         widenMinimumLead();
         sendDeferredPreload();
     }));
@@ -274,6 +278,10 @@ void serverManager::setup(){
         synthdefSyncID=-1;
         preloadSyncID=-1;
         preloadingFolders.clear();   // loadDefs() sent them before the initialization /sync
+        reportedMissingSynthdefs.clear();
+        rebuildAfterSynthdefLoad = false;
+        missingSynthdefRebuilds = 0;
+        everythingRequired = false;
         graphGeneration++;
         // The synths went with the old server; the nodes still hold the flag
         clearGraphSuspension(true);
@@ -282,13 +290,7 @@ void serverManager::setup(){
         // before the graph is rebuilt; the /sync keeps
         // areRequiredSynthdefsLoading() true until they are in.
         if(!foldersRequiredDuringInit.empty()){
-            for(const auto& folder : foldersRequiredDuringInit){
-                if(!ofDirectory::doesDirectoryExist(folder)) continue;
-                ofxOscMessage m;
-                m.setAddress("/d_loadDir");
-                m.addStringArg(folder);
-                server->sendMsg(m);
-            }
+            for(const auto& path : foldersRequiredDuringInit) sendSynthdefLoad(path);
             foldersRequiredDuringInit.clear();
             server->requestNRTSync();
             requestSynthdefSync();
@@ -399,6 +401,8 @@ void serverManager::widenMinimumLead(){
     }
 }
 
+static std::string synthdefFolderKey(const std::string& folder);   // below
+
 void serverManager::draw(){
     if(ImGui::MenuItem("Boot Server")){
         boot();
@@ -435,9 +439,26 @@ void serverManager::draw(){
         ImGui::SetTooltip("Also load, in the background, the SynthDefs of the other presets in the loaded preset's folder");
     ImGui::EndDisabled();
 
+    ImGui::BeginDisabled(!preferences.loadOnPreset);
+    if(ImGui::Checkbox("Load Only Used SynthDefs", &preferences.loadUsedOnly) && !preferences.loadUsedOnly){
+        // Back to whole folders: the ones of the single builds in use (a
+        // node changing N Chan expects all its builds there), and the
+        // Defaults folders left out at boot
+        for(const auto& file : requiredSynthdefFiles)
+            requiredSynthdefFolders.insert(synthdefFolderKey(ofFilePath::getEnclosingDirectory(file, false)));
+        requiredSynthdefFiles.clear();
+        loadDefs();
+        if(server != nullptr && initialized){ server->requestNRTSync(); requestSynthdefSync(); }
+    }
+    if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        ImGui::SetTooltip("Less memory: a Box's SynthDefs are loaded when the Box is used, and a SynthDef node\n"
+                          "loads only the build of its N Chan. Changing N Chan waits a moment for the new build.\n"
+                          "Takes full effect when the server restarts. Preload Preset Bank still loads whole folders.");
+    ImGui::EndDisabled();
+
     if(ImGui::MenuItem("Load Defs")){
         if(synthdefReloadCallback) synthdefReloadCallback();
-        loadDefs(true);
+        reloadDefs();   // everything, or with Load Only Used SynthDefs what was loaded
     }
 
     ImGui::Separator();
@@ -651,8 +672,127 @@ void serverManager::requireSynthdefFolder(const std::string& requested){
     requestSynthdefSync();
 }
 
+void serverManager::requireLazyDefaultsFor(const std::string& nodeName){
+    if(!loadsUsedOnly()) return;
+    const auto& names = scLazyDefaults::foldersFor(nodeName);
+    if(names.empty()) return;
+    const std::string defaults = ofToDataPath(std::string(SYNTHDEF_DIRECTORY) + "/Defaults", true);
+    for(const auto& name : names) requireSynthdefFolder(defaults + "/" + name);
+}
+
+void serverManager::sendSynthdefLoad(const std::string& path){
+    if(server == nullptr) return;
+    const bool file = ofFilePath::getFileExt(path) == "scsyndef";
+    if(file ? !ofFile::doesFileExist(path, false) : !ofDirectory::doesDirectoryExist(path, false)) return;
+    ofxOscMessage m;
+    m.setAddress(file ? "/d_load" : "/d_loadDir");
+    m.addStringArg(path);
+    server->sendMsg(m);
+}
+
+bool serverManager::isSynthdefFileRequired(const std::string& requested) const {
+    if(!loadsUsedOnly()) return true;   // its folder, or everything, is loaded
+    const std::string file = synthdefFolderKey(requested);
+    if(requiredSynthdefFiles.count(file)) return true;
+    return requiredSynthdefFolders.count(synthdefFolderKey(ofFilePath::getEnclosingDirectory(file, false))) > 0;
+}
+
+void serverManager::requireSynthdefFile(const std::string& requested){
+    const std::string file = synthdefFolderKey(requested);
+    if(file.empty()) return;
+    if(!loadsUsedOnly()){
+        requireSynthdefFolder(ofFilePath::getEnclosingDirectory(file, false));
+        return;
+    }
+    const std::string folder = synthdefFolderKey(ofFilePath::getEnclosingDirectory(file, false));
+    if(requiredSynthdefFolders.count(folder)){
+        requireSynthdefFolder(folder);   // maybe still being preloaded: asks for its /sync
+        return;
+    }
+    if(!requiredSynthdefFiles.insert(file).second) return;
+    if(server == nullptr || !initialized){
+        foldersRequiredDuringInit.insert(file);
+        return;
+    }
+    sendSynthdefLoad(file);
+    server->requestNRTSync();
+    requestSynthdefSync();
+}
+
+// scsynth logged "SynthDef <name> not found" for a /s_new (scStart): a node
+// made a synth of a SynthDef nobody had asked for (missing from
+// scLazyDefaults.h, or made before its folder was read). What is missing is
+// loaded and, once the server has it, the graph is built again
+// (rebuildGraphAfterMissingSynthdef): the node plays without anyone looking
+// at the log. Once per SynthDef and server boot.
+void serverManager::synthdefNotFound(const std::string& name){
+    if(name.empty() || !reportedMissingSynthdefs.insert(name).second) return;
+    if(!preferences.loadOnPreset || server == nullptr || !initialized) return;
+    const auto found = scSynthdefIndex::find(name + ".scsyndef");
+    if(found.empty()){
+        ofLogWarning("serverManager") << "SynthDef " << name << " is not on the server and no installed build has that name";
+        return;
+    }
+    const std::string folder = synthdefFolderKey(found.string());
+    const std::string file = synthdefFolderKey((found / (name + ".scsyndef")).string());
+    const std::string defaults = synthdefFolderKey(ofToDataPath(std::string(SYNTHDEF_DIRECTORY) + "/Defaults", true));
+    const bool inDefaults = folder.rfind(defaults, 0) == 0;
+    const bool asked = requiredSynthdefFolders.count(folder) || requiredSynthdefFiles.count(file);
+    ofLogWarning("serverManager") << "SynthDef " << name << " was not on the server when a synth of it was made"
+        << (asked ? " (it was still being read)" : " (nothing had asked for it" + std::string(inDefaults ? ": its node is missing from scLazyDefaults.h" : "") + ")")
+        << ". Loading it and building the graph again.";
+    if(!asked){
+        // A Box's folder as a whole; one build of a generic SynthDef
+        if(inDefaults || !loadsUsedOnly()) requireSynthdefFolder(folder);
+        else requireSynthdefFile(file);
+    }
+    if(synthdefSyncID < 0){ server->requestNRTSync(); requestSynthdefSync(); }
+    rebuildAfterSynthdefLoad = true;
+}
+
+void serverManager::rebuildGraphAfterMissingSynthdef(){
+    if(unnamedSynthdefMissing){
+        unnamedSynthdefMissing = false;
+        if(loadsUsedOnly() && !everythingRequired && server != nullptr && initialized){
+            everythingRequired = true;
+            ofLogWarning("serverManager") << "A SynthDef was not on the server: loading every Box folder and the folders of the nodes in use, and building the graph again";
+            const std::string defaults = ofToDataPath(std::string(SYNTHDEF_DIRECTORY) + "/Defaults", true);
+            for(const auto& name : scLazyDefaults::lazy()) requireSynthdefFolder(defaults + "/" + name);
+            for(auto* node : nodesList) if(node != nullptr) requireSynthdefFolder(node->requiredSynthdefFolder());
+            if(synthdefSyncID < 0){ server->requestNRTSync(); requestSynthdefSync(); }
+            rebuildAfterSynthdefLoad = true;
+        }
+    }
+    if(!rebuildAfterSynthdefLoad) return;
+    if(server == nullptr || !initialized){ rebuildAfterSynthdefLoad = false; return; }
+    // Not before the server has read it, and not in the middle of a load
+    if(waitingForSynthdefs() || recomputePending || mixerGraphSyncID >= 0) return;
+    if(ofxOceanodeShared::isPresetLoading() || server->isNRTCapturing()) return;
+    rebuildAfterSynthdefLoad = false;
+    if(++missingSynthdefRebuilds > 8){
+        ofLogError("serverManager") << "SynthDefs keep missing after " << (missingSynthdefRebuilds - 1)
+            << " rebuilds: the graph is left as it is. Turn off Load Only Used SynthDefs and restart the server.";
+        return;
+    }
+    ofLogNotice("serverManager") << "Building the graph again with the SynthDefs that were missing";
+    teardownGraphForPresetLoad(false);
+    recomputePending = true;
+}
+
 void serverManager::watchSynthdefSync(){
     synthdefSyncListener=server->newFeedbackMessage.newListener([this](ofxOscMessage& message){
+        if(message.getAddress()=="/fail"){
+            // A server this app did not launch: its console, which names the
+            // SynthDef, is not read here, and /fail only says "SynthDef not
+            // found". Everything the patch could need is loaded, once, and
+            // the graph built again.
+            // (Only noted here, as recomputePending is: acted on in update.)
+            if(sc==nullptr && message.getNumArgs()>=2
+               && message.getArgType(0)==OFXOSC_TYPE_STRING && message.getArgType(1)==OFXOSC_TYPE_STRING
+               && message.getArgAsString(0)=="/s_new" && message.getArgAsString(1)=="SynthDef not found")
+                unnamedSynthdefMissing=true;
+            return;
+        }
         if(message.getAddress()!="/synced" || message.getNumArgs()!=1) return;
         const int id=message.getArgAsInt(0);
         if(id==preloadSyncID){ preloadSyncID=-1; preloadingFolders.clear(); }
@@ -685,6 +825,9 @@ bool serverManager::waitingForSynthdefs(){
 }
 
 void serverManager::loadSynthdefFile(const std::string& path){
+    // A build made while running (compiled on demand): a restart loads it again
+    if(loadsUsedOnly() && !requiredSynthdefFolders.count(synthdefFolderKey(ofFilePath::getEnclosingDirectory(path, false))))
+        requiredSynthdefFiles.insert(synthdefFolderKey(path));
     if(server == nullptr || !initialized) return;
     ofxOscMessage m;
     m.setAddress("/d_load");
@@ -736,22 +879,31 @@ void serverManager::loadDefs(bool loadAll){
         for(const auto& folder : requiredSynthdefFolders)
             if(!isInsideSynthdefRoot(folder)) folders.insert(folder);
     }else{
-        // /d_loadDir recurses: Defaults brings its subfolders (Defaults/dyngen
-        // included) along.
-        folders.insert(root + "/Defaults");
+        if(preferences.loadUsedOnly){
+            // Defaults without the folders only some nodes need (those come
+            // with requiredSynthdefFolders once such a node is in a graph),
+            // and the single builds the SynthDef nodes asked for
+            ofDirectory defaults(root + "/Defaults");
+            if(defaults.exists()){
+                for(const auto& entry : defaults.getFiles()){
+                    if(entry.isDirectory()){
+                        if(!scLazyDefaults::lazy().count(entry.getFileName())) folders.insert(entry.getAbsolutePath());
+                    }else if(entry.getExtension() == "scsyndef") folders.insert(entry.getAbsolutePath());
+                }
+            }
+            folders.insert(requiredSynthdefFiles.begin(), requiredSynthdefFiles.end());
+        }else{
+            // /d_loadDir recurses: Defaults brings its subfolders (Defaults/dyngen
+            // included) along.
+            folders.insert(root + "/Defaults");
+        }
         folders.insert(requiredSynthdefFolders.begin(), requiredSynthdefFolders.end());
         // Data folders from before dyngen moved into Defaults
         const std::string dyngenDir = root + "/dyngen";
         if(ofDirectory::doesDirectoryExist(dyngenDir)) folders.insert(dyngenDir);
     }
 
-    for(const auto& folder : folders){
-        if(!ofDirectory::doesDirectoryExist(folder)) continue;
-        ofxOscMessage message;
-        message.setAddress("/d_loadDir");
-        message.addStringArg(folder);
-        server->sendMsg(message);
-    }
+    for(const auto& path : folders) sendSynthdefLoad(path);
 }
 
 bool serverManager::beginNRTCapture(){
@@ -1430,7 +1582,7 @@ void serverManager::watchMixerGraphSync(){
     });
 }
 
-void serverManager::teardownGraphForPresetLoad(){
+void serverManager::teardownGraphForPresetLoad(bool freeGroup){
     if(server == nullptr) return;
     mixerGraphSyncID=-1;
     clearFoldedWaveforms();
@@ -1463,7 +1615,7 @@ void serverManager::teardownGraphForPresetLoad(){
 
     releaseGraphBusses();
 
-    if(initialized){
+    if(initialized && freeGroup){
         ofxOscMessage m;
         m.setAddress("/g_freeAll");
         m.addIntArg(1);
@@ -1522,7 +1674,15 @@ void serverManager::recomputeGraph(){
         // (a macro loaded from its window, a node added by hand): its folder
         // is loaded now, and the graph waits for it below.
         if(audioMixer || preferences.loadOnPreset) {
-            for(auto* node:newNodesList) requireSynthdefFolder(node->requiredSynthdefFolder());
+            for(auto* node:newNodesList){
+                // The one build a SynthDef node plays, when it knows it
+                const auto files = loadsUsedOnly() ? node->requiredSynthdefFiles() : std::vector<std::string>();
+                if(files.empty()) requireSynthdefFolder(node->requiredSynthdefFolder());
+                else for(const auto& file : files) requireSynthdefFile(file);
+                // The Defaults folders left out at boot (asked for when the
+                // node was made too: scNode::setContainer)
+                requireLazyDefaultsFor(node->nodeName());
+            }
         }
         if(audioMixer) {
             if(areRequiredSynthdefsLoading()) {
@@ -1966,6 +2126,9 @@ void serverManager::loadSynthdefsFromPreset(const std::string& path, bool forceL
             ofLogWarning("serverManager") << "Could not find SynthDef folder for " << synthdef;
             continue;
         }
+        // Load Only Used SynthDefs: each node asks for its own build when the
+        // graph is built (recomputeGraph), not the folder of all its builds
+        if(!forceLoad && preferences.loadUsedOnly) continue;
         if(!forceLoad){
             // Once per folder, sent again by loadDefs() after a server restart,
             // and followed by the /sync the graph waits for (this replaced

@@ -37,6 +37,7 @@ public:
     static scSynthdefCompiler& get();
 
     void setServers(const std::vector<serverManager*>& servers){ this->servers = servers; }
+    const std::vector<serverManager*>& getServers() const { return servers; }
 
     // Called back on the main thread once the definition is loaded, or when
     // the user declines / it cannot be built. One request per owner: a new one
@@ -44,6 +45,12 @@ public:
     void request(void* owner, const Target& target, Callback callback);
     // Forget the owner's request (it moved on, or is being destroyed).
     void cancel(void* owner);
+
+    // "Load Only Used SynthDefs": a build that exists but that a server may
+    // not have read. isLoaded: every server was asked for it and none is
+    // still reading. load: asks them and calls back (Ready) once they have.
+    bool isLoaded(const std::string& file) const;
+    void load(void* owner, const std::string& defName, const std::string& file, Callback callback);
 
     // Every frame, at the top level of the ImGui frame.
     void drawPopups();
@@ -93,6 +100,7 @@ private:
         // Listed in the popup: from then on it stays there, whatever the mouse
         // does (pressing a button in the popup must not hide it again).
         bool shown = false;
+        bool loadOnly = false;          // exists already: no dialog, only the wait
     };
 
     struct Paths {

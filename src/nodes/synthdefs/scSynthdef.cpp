@@ -130,6 +130,12 @@ void scSynthdef::setup(){
                 waitForSynthdef(defName);
                 return;
             }
+            // Load Only Used SynthDefs: compiled, but the server has not read
+            // it. Waits like a build being compiled; this runs again then.
+            if(hasLiveSynths() && !isSynthdefLoaded(defName)){
+                waitForSynthdefLoad(defName);
+                return;
+            }
             if(waitingForSynthdef){
                 scSynthdefCompiler::get().cancel(this);
                 waitingForSynthdef = false;
@@ -776,6 +782,42 @@ bool scSynthdef::isSynthdefCompiled(const std::string& defName) const {
     if(synthDescription.filepath.empty()) return true;
     const std::string folder = ofFilePath::getEnclosingDirectory(synthDescription.filepath, false);
     return ofFile::doesFileExist(ofFilePath::join(folder, defName + ".scsyndef"), false);
+}
+
+std::string scSynthdef::synthdefFile(const std::string& defName) const {
+    if(synthDescription.filepath.empty()) return {};
+    return ofFilePath::join(ofFilePath::getEnclosingDirectory(synthDescription.filepath, false), defName + ".scsyndef");
+}
+
+std::vector<std::string> scSynthdef::requiredSynthdefFiles(){
+    // What buildSynth() will make: the current build, or while that one is
+    // being compiled the one still running
+    std::vector<std::string> files;
+    for(const auto& defName : {getSynthdefFilename(), builtSynthdef}){
+        const std::string file = synthdefFile(defName);
+        if(file.empty() || !ofFile::doesFileExist(file, false)) continue;
+        if(std::find(files.begin(), files.end(), file) == files.end()) files.push_back(file);
+    }
+    return files;
+}
+
+bool scSynthdef::isSynthdefLoaded(const std::string& defName) const {
+    const std::string file = synthdefFile(defName);
+    return file.empty() || scSynthdefCompiler::get().isLoaded(file);
+}
+
+void scSynthdef::waitForSynthdefLoad(const std::string& defName){
+    // As while a build is compiled: the synths took parameters sized for the
+    // count that was asked for, so they are paused until they are replaced
+    // (a few milliseconds: one file to read)
+    waitingForSynthdef = true;
+    for(auto &synth : synths) synth.second->run(false);
+    scSynthdefCompiler::get().load(this, defName, synthdefFile(defName), [this, defName](scSynthdefCompiler::Result){
+        if(!waitingForSynthdef || getSynthdefFilename() != defName) return;   // superseded
+        waitingForSynthdef = false;
+        variableChanged = true;
+        numChannels = numChannels;   // read by now: build it
+    });
 }
 
 void scSynthdef::waitForSynthdef(const std::string& defName){

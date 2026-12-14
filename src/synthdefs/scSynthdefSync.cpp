@@ -1334,7 +1334,8 @@ void scSynthdefSync::finish(){
     scSynthdefCompiler::get().refreshPaths();
     if(reloadCallback) reloadCallback();
     // Definitions using new UGens fail to load until the servers restart
-    for(auto* manager : servers) if(manager) manager->loadDefs(true);
+    // Everything again, or with Load Only Used SynthDefs what was loaded
+    for(auto* manager : servers) if(manager) manager->reloadDefs();
     for(const auto& name : report.changedSynths) scSynthdef::reloadAll(name);
 }
 
