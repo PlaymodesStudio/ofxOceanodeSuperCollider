@@ -13,8 +13,11 @@
 //            While the gate stays up a new pitch glides (legato) and nothing restarts.
 //  sweep     the slave's frequency as a ratio of the master's: from \ratiostart at the note to
 //            \ratioend after \sweeptime seconds (\sweepcurve 0 = a straight line in Hz, negative
-//            falls fast first and slows down, positive late). \ratiomod adds semitones to the
-//            ratio (cable an LFO or an envelope into it: it moves at audio rate).
+//            falls fast first and slows down, positive late). \sweepmode Loop: the sweep is
+//            periodic, it starts again every \sweeptime seconds for as long as the note lasts
+//            (each note restarts it from \ratiostart); Once: it falls once and stays at \ratioend.
+//            \ratiomod adds semitones to the ratio (cable an LFO or an envelope into it: it moves
+//            at audio rate).
 //            Ratios below 1 give the master's period with less inside it.
 //            Each time the ratio crosses a whole number the sound pulses once (the slave's last,
 //            partial tooth shrinks to a sliver at the reset): the sweep's speed in whole ratios
@@ -43,6 +46,7 @@
 ~synthCreator.value("SyncPro", {|n|
 	var pitch, gate, attack, decay, sustain, release, glide, levels;
 	var ratioStart, ratioEnd, sweepTime, sweepCurve, ratioMod, shape, pw;
+	var sweepMode;
 	var syncFade, syncFloor, unison, detune, body, bodyTone, bodyDecay, bodySustain, bodyOct, syncHP, soft, drive, cutp, res, cutEnv;
 	var offsets = [0, -1, 1];                                  // in units of \detune
 	var logcosh = { |v| v.abs + (1 + (-2 * v.abs).exp).log - 2.log };
@@ -67,6 +71,7 @@
 	ratioEnd   = OceanodeParameterLag.kr(\ratioend, 5.5, n, 0.5, 48, "vf", 1/30, true).asArray;
 	sweepTime  = OceanodeParameter.kr(\sweeptime, 1.0, n, 0.01, 8, "vf").asArray;
 	sweepCurve = OceanodeParameter.kr(\sweepcurve, -1.5, n, -8, 8, "vf").asArray;
+	sweepMode  = OceanodeParameterDropdown.kr(\sweepmode, 0, n, "Loop:Once").asArray;
 	ratioMod   = OceanodeParameterLag.ar(\ratiomod, 0, n, -48, 48, "vf", 1/30, true).asArray;
 	shape      = OceanodeParameterLag.ar(\shape, 0, n, 0, 1, "vf", 1/30, true).asArray;
 	pw         = OceanodeParameterLag.ar(\pw, 0.5, n, 0.01, 1, "vf", 1/30, true).asArray;
@@ -96,7 +101,14 @@
 		var level = Latch.ar(g, trig);
 		var open = SetResetFF.ar(trig, g <= 0.001);               // from the reset to the gate's fall
 		var env = EnvGen.ar(Env.adsr(attack[c], decay[c], sustain[c], release[c], 1, -4), open) * Lag.ar(level, 0.003);
-		var sweep = EnvGen.ar(Env([1, 1, 0], [0, sweepTime[c]], sweepCurve[c]), trig);
+		// the sweep 1 -> 0: a ramp each note restarts, periodic (Loop) or held at its end (Once),
+		// bent as an Env curve would bend it
+		var swRaw = Sweep.ar(trig, sweepTime[c].max(0.01).reciprocal);
+		var swPh = Select.ar(K2A.ar(sweepMode[c]), [swRaw.wrap(0, 1), swRaw.clip(0, 1)]);
+		var swCu = sweepCurve[c];
+		var swFlat = swCu.abs < 0.001;
+		var swSafe = Select.kr(swFlat, [swCu, 1]);
+		var sweep = 1 - Select.ar(K2A.ar(swFlat), [(1 - (swSafe * swPh).exp) / (1 - swSafe.exp), swPh]);
 		var syncEnv = EnvGen.ar(Env([1, 1, 0], [0, syncFade[c]], 0), trig);   // 1 -> 0: syncFloor -> full, a straight line in dB
 		var bodyEnv = EnvGen.ar(Env([1, 1, bodySustain[c]], [0, bodyDecay[c]], -2), trig);
 		var f0 = Lag.ar(pitch[c], glide[c]).midicps;
