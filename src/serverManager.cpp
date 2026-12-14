@@ -651,6 +651,15 @@ static std::string synthdefFolderKey(const std::string& folder){
 void serverManager::requireSynthdefFolder(const std::string& requested){
     const std::string folder = synthdefFolderKey(requested);
     if(folder.empty()) return;
+    if(loadsUsedOnly() && !requiringForGraph){
+        // A Box's setup() asks every server; this one loads the folder when
+        // the Box enters a graph here (recomputeGraph), if it ever does
+        const std::string defaults = synthdefFolderKey(ofToDataPath(std::string(SYNTHDEF_DIRECTORY) + "/Defaults", true)) + "/";
+        if(folder.rfind(defaults, 0) == 0){
+            const std::string name = folder.substr(defaults.size(), folder.find('/', defaults.size()) - defaults.size());
+            if(scLazyDefaults::lazy().count(name)) return;
+        }
+    }
     // Still held back with its bank: loaded now like any other (below)
     deferredPreloadFolders.erase(folder);
     if(requiredSynthdefFolders.count(folder)){
@@ -761,8 +770,10 @@ void serverManager::synthdefNotFound(const std::string& name){
         << ". Loading it and building the graph again.";
     if(!asked){
         // A Box's folder as a whole; one build of a generic SynthDef
+        requiringForGraph = true;
         if(inDefaults || !loadsUsedOnly()) requireSynthdefFolder(folder);
         else requireSynthdefFile(file);
+        requiringForGraph = false;
     }
     if(synthdefSyncID < 0){ server->requestNRTSync(); requestSynthdefSync(); }
     rebuildAfterSynthdefLoad = true;
@@ -775,8 +786,10 @@ void serverManager::rebuildGraphAfterMissingSynthdef(){
             everythingRequired = true;
             ofLogWarning("serverManager") << "A SynthDef was not on the server: loading every Box folder and the folders of the nodes in use, and building the graph again";
             const std::string defaults = ofToDataPath(std::string(SYNTHDEF_DIRECTORY) + "/Defaults", true);
+            requiringForGraph = true;
             for(const auto& name : scLazyDefaults::lazy()) requireSynthdefFolder(defaults + "/" + name);
             for(auto* node : nodesList) if(node != nullptr) requireSynthdefFolder(node->requiredSynthdefFolder());
+            requiringForGraph = false;
             if(synthdefSyncID < 0){ server->requestNRTSync(); requestSynthdefSync(); }
             rebuildAfterSynthdefLoad = true;
         }
@@ -1875,15 +1888,16 @@ void serverManager::recomputeGraph(){
         // (a macro loaded from its window, a node added by hand): its folder
         // is loaded now, and the graph waits for it below.
         if(audioMixer || preferences.loadOnPreset) {
+            requiringForGraph = true;
             for(auto* node:newNodesList){
                 // The one build a SynthDef node plays, when it knows it
                 const auto files = loadsUsedOnly() ? node->requiredSynthdefFiles() : std::vector<std::string>();
                 if(files.empty()) requireSynthdefFolder(node->requiredSynthdefFolder());
                 else for(const auto& file : files) requireSynthdefFile(file);
-                // The Defaults folders left out at boot (asked for when the
-                // node was made too: scNode::setContainer)
+                // The Defaults folders left out at boot
                 requireLazyDefaultsFor(node->nodeName());
             }
+            requiringForGraph = false;
         }
         if(audioMixer) {
             if(areRequiredSynthdefsLoading()) {

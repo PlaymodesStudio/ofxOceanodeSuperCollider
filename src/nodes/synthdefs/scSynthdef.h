@@ -153,7 +153,12 @@ protected:
     std::string synthdefFile(const std::string& defName) const;
     bool isSynthdefLoaded(const std::string& defName) const;
     // Something of this node is on a server (Voice Mode: its voices' group)
-    virtual bool hasLiveSynths() const { return !synths.empty(); }
+    virtual std::set<ofxSCServer*> liveServers() const {
+        std::set<ofxSCServer*> servers;
+        for(const auto& synth : synths) servers.insert(synth.first);
+        return servers;
+    }
+    bool hasLiveSynths() const { return !liveServers().empty(); }
     void waitForSynthdefLoad(const std::string& defName);
     // inChannels and the input / output bus controls of the synth on server
     void resendBusesToSynth(ofxSCServer* server);

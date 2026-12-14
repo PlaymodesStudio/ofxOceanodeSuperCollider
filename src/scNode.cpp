@@ -9,8 +9,6 @@
 #include "ofxSuperCollider.h"
 #include "audio/scAudioRouting.h"
 #include "nodes/recording/scBake.h"
-#include "serverManager.h"
-#include "synthdefs/scSynthdefCompiler.h"
 
 #ifdef OFXOCEANODE_HAS_NODE_CONTEXT_MENU
 bool scNode::drawNodeContextMenu(){
@@ -89,12 +87,6 @@ int nodePort::getBusIndex(ofxSCServer* server) const{
     const int bypassed = nodeRef->getBypassedOutputBus(server, index);
     if(bypassed >= 0) return bypassed;
     return nodeRef->getOutputBusIndex(server, index);
-}
-
-void scNode::setContainer(ofxOceanodeContainer* container){
-    ofxOceanodeNodeModel::setContainer(container);
-    for(auto* manager : scSynthdefCompiler::get().getServers())
-        if(manager) manager->requireLazyDefaultsFor(nodeName());
 }
 
 scNode::scNode(std::string name) : ofxOceanodeNodeModel("SC " + name){

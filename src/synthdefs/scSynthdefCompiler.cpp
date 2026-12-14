@@ -109,18 +109,18 @@ void scSynthdefCompiler::request(void* owner, const Target& target, Callback cal
     job.lastRequestFrame = ofGetFrameNum();
 }
 
-bool scSynthdefCompiler::isLoaded(const std::string& file) const {
+bool scSynthdefCompiler::isLoaded(const std::string& file, const std::set<ofxSCServer*>& on) const {
     for(auto* manager : servers){
-        if(!manager) continue;
+        if(!manager || !on.count(manager->getServer())) continue;
         if(!manager->isSynthdefFileRequired(file)) return false;
         if(manager->loadsUsedOnly() && manager->areRequiredSynthdefsLoading()) return false;
     }
     return true;
 }
 
-void scSynthdefCompiler::load(void* owner, const std::string& defName, const std::string& file, Callback callback){
+void scSynthdefCompiler::load(void* owner, const std::string& defName, const std::string& file, const std::set<ofxSCServer*>& on, Callback callback){
     cancel(owner);
-    for(auto* manager : servers) if(manager) manager->requireSynthdefFile(file);
+    for(auto* manager : servers) if(manager && on.count(manager->getServer())) manager->requireSynthdefFile(file);
     auto inserted = jobs.emplace(defName, Job());
     Job& job = inserted.first->second;
     if(inserted.second){

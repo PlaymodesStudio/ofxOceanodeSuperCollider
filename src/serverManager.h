@@ -253,8 +253,9 @@ public:
     bool isSynthdefFileRequired(const std::string& file) const;
     bool loadsUsedOnly() const { return preferences.loadOnPreset && preferences.loadUsedOnly; }
     // The Defaults folders left out at boot that this node needs
-    // (scLazyDefaults.h): asked for when the node is made and again when it
-    // enters a graph, which waits for them.
+    // (scLazyDefaults.h), asked for when it enters a graph of this server,
+    // which waits for them. Only then: a Box asks every server for its
+    // folders in setup(), and it plays on one (requiringForGraph).
     void requireLazyDefaultsFor(const std::string& nodeName);
     // After SynthDefs were installed or rebuilt (Sync, Load Defs), or a
     // preference now wants more of them: sends the builds the running server
@@ -436,6 +437,10 @@ private:
     
     std::set<std::string> requiredSynthdefFolders;   // see requireSynthdefFolder
     std::set<std::string> requiredSynthdefFiles;     // see requireSynthdefFile
+    // Load Only Used SynthDefs: a folder scLazyDefaults leaves out at boot is
+    // only loaded for a node that is in a graph here (or for a SynthDef that
+    // was found missing), not for a node's setup(), which asks all servers.
+    bool requiringForGraph = false;
     // "SynthDef not found" answers already reported (synthdefNotFound)
     std::set<std::string> reportedMissingSynthdefs;
     void synthdefNotFound(const std::string& name);

@@ -803,7 +803,7 @@ std::vector<std::string> scSynthdef::requiredSynthdefFiles(){
 
 bool scSynthdef::isSynthdefLoaded(const std::string& defName) const {
     const std::string file = synthdefFile(defName);
-    return file.empty() || scSynthdefCompiler::get().isLoaded(file);
+    return file.empty() || scSynthdefCompiler::get().isLoaded(file, liveServers());
 }
 
 void scSynthdef::waitForSynthdefLoad(const std::string& defName){
@@ -812,7 +812,7 @@ void scSynthdef::waitForSynthdefLoad(const std::string& defName){
     // (a few milliseconds: one file to read)
     waitingForSynthdef = true;
     for(auto &synth : synths) synth.second->run(false);
-    scSynthdefCompiler::get().load(this, defName, synthdefFile(defName), [this, defName](scSynthdefCompiler::Result){
+    scSynthdefCompiler::get().load(this, defName, synthdefFile(defName), liveServers(), [this, defName](scSynthdefCompiler::Result){
         if(!waitingForSynthdef || getSynthdefFilename() != defName) return;   // superseded
         waitingForSynthdef = false;
         variableChanged = true;

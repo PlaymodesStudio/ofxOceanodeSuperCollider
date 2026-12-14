@@ -18,9 +18,11 @@
 #define scSynthdefCompiler_h
 
 #include "ofMain.h"
+#include <set>
 #include <future>
 
 class serverManager;
+class ofxSCServer;
 
 class scSynthdefCompiler {
 public:
@@ -49,8 +51,9 @@ public:
     // "Load Only Used SynthDefs": a build that exists but that a server may
     // not have read. isLoaded: every server was asked for it and none is
     // still reading. load: asks them and calls back (Ready) once they have.
-    bool isLoaded(const std::string& file) const;
-    void load(void* owner, const std::string& defName, const std::string& file, Callback callback);
+    // `on`: the servers the node has synths on (the others never play it)
+    bool isLoaded(const std::string& file, const std::set<ofxSCServer*>& on) const;
+    void load(void* owner, const std::string& defName, const std::string& file, const std::set<ofxSCServer*>& on, Callback callback);
 
     // Every frame, at the top level of the ImGui frame.
     void drawPopups();

@@ -358,7 +358,11 @@ protected:
 
     // N Chan or Voice Mode changed and the build exists: run it in place of
     // what runs now, whichever of the two ways each is
-    bool hasLiveSynths() const override { return !synths.empty() || !states.empty(); }
+    std::set<ofxSCServer*> liveServers() const override {
+        auto servers = scSynthdef::liveServers();
+        for(const auto& state : states) servers.insert(state.first);
+        return servers;
+    }
 
     void replaceSynths() override {
         if(!wantsVoices()){

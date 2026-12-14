@@ -423,6 +423,7 @@ bool scPulsarBox::synthdefsReady(){
     std::vector<std::string> files;
     for(auto* manager : scSynthdefCompiler::get().getServers()){
         if(!manager || !manager->loadsUsedOnly()) continue;
+        if(!states.count(manager->getServer())) continue;   // it does not play there
         if(files.empty()) files = requiredSynthdefFiles();
         for(const auto& file : files){
             if(manager->isSynthdefFileRequired(file)) continue;

@@ -65,7 +65,7 @@ struct scSynthdefCompiler {
     void request(void* owner,Target target,function<void(Result)> callback){pending[owner]={target,callback};}
     // a build that exists and the server has not read (Load Only Used SynthDefs)
     vector<string> loads;
-    void load(void* owner,const string& defName,const string& file,function<void(Result)> callback){Target target;target.defName=defName;pending[owner]={target,callback};loads.push_back(file);}
+    void load(void* owner,const string& defName,const string& file,const set<ofxSCServer*>&,function<void(Result)> callback){Target target;target.defName=defName;pending[owner]={target,callback};loads.push_back(file);}
     void finish(void* owner,Result result){auto callback=pending.at(owner).callback;pending.erase(owner);callback(result);}
 };
 struct scSynthdef {
@@ -93,7 +93,8 @@ struct scSynthdef {
     bool isSynthdefCompiled(const string& n)const{return compiled.count(n);}
     // Load Only Used SynthDefs: off (everything compiled is on the server) unless usedOnly
     bool usedOnly=false;set<string> onServer;
-    bool hasLiveSynths()const{return !synths.empty();}
+    set<ofxSCServer*> liveServers()const{set<ofxSCServer*> s;for(auto& p:synths)s.insert(p.first);return s;}
+    bool hasLiveSynths()const{return !liveServers().empty();}
     string synthdefFile(const string& n)const{return "/defs/"+n+".scsyndef";}
     bool isSynthdefLoaded(const string& n)const{return !usedOnly || onServer.count(n);}
     void waitForSynthdefLoad(const string&);
