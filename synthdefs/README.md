@@ -89,10 +89,68 @@ the new synth: `BandPassBank32`, `64`, `128` and `MultibandPanaz`; and
 | `spectralPanner` | Bands 1..256 | `spectralPanner32` |
 | `SlinkFilterBank` | Bands 1..256 | `SlinkFilter` (at 32) |
 | `MultibandPanazBank` | Bands 1..256 | `MultibandPanaz` (Bands = N Chan) |
+| `SpectralDelay` | Bands 1..2048, 512 | `SpectralDelay512` |
+| `MonoSpectralDelay` | Bands 1..2048, 512 | `MonoSpectralDelay512` |
 
-A variable of 1 must build too (the Sync makes the metadata SynthDef with
-every variable at 1): a control of one value is not an array, so index or
-reshape it through `.asArray`. Mind the name: a synth called `Additive` would
+#### A default for the variable
+
+A variable starts a new node at 1 unless the synth names another value:
+
+    }, ..., variables: ["Modes"], variableDimensions: [256], variableDefaults: [60]);
+
+The node's parameter then starts at 60, the Sync's mono and stereo builds and
+the metadata SynthDef are made at 60, and a preset saved before the synth had
+the variable opens at 60 too. So a synth with a fixed count inside can take it
+as a variable **without changing its name**, when the default is the count it
+had. These did (2026-12-15); each builds the same graph as before at its
+default (`tools/synthdef_share/same_at_size.py`):
+
+| Synth | Variable | Default |
+|---|---|---|
+| `ChebyShaper` | Harmonics 1..256 | 64 |
+| `SubharmonicShaper` | Dividers 1..32 | 8 |
+| `Choose`, `MetroChoose` | MaxSize 1..256 | 24 |
+| `MetroSequentialIndex`, `MetroSequentialPh` | MaxSteps 1..256 | 64 |
+| `Quantizer` | MaxValues 1..256 | 32 |
+| `FormsLegacy` | Oscillators 1..2048 | 1080 |
+| `MetalResonator`, `MetalPercussion` | Modes 1..256 | 60 |
+| `SpectralAnalyzer` | Bands 1..128 (also its output channels) | 100 |
+| `BasicSampler` | Voices 1..128 | 32 |
+| `FDNReverb` | Order 1..6 (2^Order delay lines) | 4 |
+| `WoodBlock`, `Gamelan` | Modes 1..12 | 12 |
+
+`tools/migrate_variable_size_synths.py` writes that size into the node files
+of existing presets, so they do not depend on the default (an app built before
+defaults existed starts the variable at 1). Two things to mind:
+
+- a variable must not be called as one of the synth's controls is shown
+  (`partials` shows as Partials: FormsLegacy's variable is Oscillators);
+- a control whose name carries the old size keeps it (`harmonics_64`).
+
+`MetalResonator` draws random numbers while it builds (`0.2.rand`), so every
+build of it differs: a recompile changes how its presets sound when Harmony is
+above 0, as it always did.
+
+#### Multiband processors with any number of bands
+
+The three- and five-band processors have named controls per band and channel
+(`lowdrive`, `midgain`), so a version with a band count cannot be the same
+synth. These are new, beside the old ones, with one value per band in vector
+controls and the bands spread evenly in pitch between `lowfreq` and
+`highfreq`:
+
+| Synth | Bands | Same samples at the old size as |
+|---|---|---|
+| `MultibandDistortionBank` | 1..32, 3 | `MultibandDistortion` (type Tanh), `MultibandHardClip` (Hard) |
+| `MultibandDriveBank` | 1..32, 3 | `MultibandDrive` |
+| `MultibandCompressorBank` | 1..32, 5 | `MultiBandCompressor` (its crossovers set to the same spread; within rounding) |
+| `MultibandSeparatorBank` | 1..32, 3 | `MultibandSeparator` (all bands on one output, 128 channels at most) |
+
+`OTT` stays three bands: its bands have tuned constants of their own.
+
+A variable of 1 must build too: a control of one value is not an array, so
+index or reshape it through `.asArray`, and `(2..count)` counts down when
+count is 1. Mind the name: a synth called `Additive` would
 build `Additive32_2` for 32 channels and 2 partials, which is `Additive32_`'s
 stereo build.
 
