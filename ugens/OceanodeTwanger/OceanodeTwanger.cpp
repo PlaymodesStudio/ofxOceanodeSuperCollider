@@ -198,7 +198,7 @@ void TwangerVoice_next(TwangerVoice* unit, int inNumSamples) {
         bool changed = false;
         if (g > 0.f && unit->prevGate <= 0.f) {
             unit->held = true; unit->vel = std::min(g, 1.f); unit->note = p;
-            unit->pending = unit->mWorld->mBufLength; changed = true;
+            unit->pending = FULLBUFLENGTH; changed = true;
             for (int u = 0; u < unison; ++u) startEnvelopes(unit->sub[u], unit->vel);
         } else if (g > 0.f && unit->pending > 0 && g > unit->vel) {
             unit->vel = std::min(g, 1.f); unit->note = p; changed = true;

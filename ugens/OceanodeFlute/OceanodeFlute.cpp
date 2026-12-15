@@ -382,7 +382,7 @@ void FluteVoice_next(FluteVoice* unit, int inNumSamples) {
 
 void FluteVoice_Ctor(FluteVoice* unit) {
     const double sr = SAMPLERATE;
-    unit->block = unit->mWorld->mBufLength;
+    unit->block = FULLBUFLENGTH;   // this synth's block (SC 3.15: a synth can have its own)
     // the longest period (MIDI 0) and a jet up to twice it
     long nb = 1, nj = 1;
     while (nb < 0.13 * sr + unit->block + 16) nb <<= 1;

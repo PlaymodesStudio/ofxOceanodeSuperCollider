@@ -78,7 +78,7 @@ static void PV_MaskFilter_next(PV_MaskFilter* unit, int inNumSamples) {
     PV_GET_BUF
 
     const int K = (int)unit->mNumInputs - kMask;
-    const float sr = (float)unit->mWorld->mFullRate.mSampleRate;
+    const float sr = (float)FULLRATE;   // this synth's rate (SC 3.15: a synth can be resampled)
     const float binHz = sr / (float)buf->samples;
     const float lo = sc_max(1.f, ZIN0(kLow));
     const float hi = sc_max(lo * 1.001f, ZIN0(kHigh));
@@ -89,7 +89,8 @@ static void PV_MaskFilter_next(PV_MaskFilter* unit, int inNumSamples) {
     const bool hold = ZIN0(kHold) > 0.5f;
 
     // Per-bin smoothing coefficients from the measured frame period
-    const float frameDur = unit->blocks * (float)BUFLENGTH / (float)unit->mWorld->mFullRate.mSampleRate;
+    // (FULLBUFLENGTH: this unit runs at control rate, where BUFLENGTH is 1)
+    const float frameDur = unit->blocks * (float)FULLBUFLENGTH / sr;
     unit->blocks = 0;
     const float attack = ZIN0(kAttack), release = ZIN0(kRelease);
     const float ca = attack > 0.f ? std::exp(-frameDur / attack) : 0.f;
