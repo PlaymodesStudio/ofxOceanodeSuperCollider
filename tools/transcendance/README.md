@@ -88,6 +88,18 @@ nor is "cut itself" (cut groups) on the four WASP channels.
 The preview plays four seconds each of the dry growl and FM bass. The original
 states are in source/wasp-recovered.json.
 
+## Into an existing preset
+
+integrate_202.py adds the growl, WASP #4 and the FM bass to a preset that is
+already there (GENERATIVE_MUSIC/202--TRANSCENDANCE), keeping its own nodes.
+The growl and #4 play one voice each, as FL's cut itself does. The Peak
+Controller sweeps are nodes on the canvas: Phasor, Random Generator, Ranger,
+then the filter's Cutp. Phasor Div is the period in beats and an estimate.
+The bass insert's recorded automation stays as timeline curves, without the
+pan sweep because that path is mono. The pad gets a high pass after its node,
+driven the same way; its Mix takes it out. check_202.py loads the result
+through the timeline model.
+
 ## Contents and loading
 
 - `Presets/TRANSCENDANCE/1--TRANSCENDANCE`: surviving arrangement, WASPs omitted.

@@ -34,8 +34,10 @@ def render(test,old=False,stress=1,rate=44100,mono=False):
     send(.02,'gain',[1]*voices)
     gate=[0]*voices;pitch=[60]*voices;idx=0
     for line in lines[1:]:
-        f,k,v=map(float,line.split())
+        f,k,v=map(float,line.split()[:3])
         t=.1+f/sr
+        # optional fourth column: the voice's FCut, as wasp_probe takes it
+        if v and len(line.split())>3:send(t,'notecut',[float(line.split()[3])*512]*voices)
         if stress>1:
             send(t,'pitch',[k]*voices);send(t,'gate',[v]*voices);continue
         if v:

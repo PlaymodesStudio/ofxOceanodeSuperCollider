@@ -97,3 +97,16 @@ the first differ (about 2 dB, another beating). Keeping the phases and the
 slip with FM on brought the pattern's band error from 2.0 to 0.45 dB but its
 level 3.4 dB down and the envelope match from 0.88 to 0.79, so WaspVoice
 still starts FM carriers together.
+
+## Cut itself
+
+All four WASP channels have their cut group set to cut itself. wasp_probe.cpp
+kills the sounding voices before each note when WASP_CUT is set. With that,
+the two dual voices stay in phase on every note that interrupts the last one;
+the slip only appears after a voice has ended by itself (a gap of about 0.8 s
+with this release). One WaspVoice retriggered does the same: same phases over
+a sweep of gaps, and a waveform correlation of 0.98 to 0.998 with the DLL on a
+state without noise or LFO. WASP #4 over the first 16 beats, with cut and
+per-note cutoff, gives an envelope correlation of 0.997 and the same level.
+The earlier p15 to p18 renders and the WASP-reference solos were made without
+cut and without per-note cutoff: they are dry engine renders, not FL bounces.
