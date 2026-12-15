@@ -1,4 +1,5 @@
 #include "../../../audio/scSynthControlBatch.h"
+#include "scBoxWindow.h"
 #include "../shared/scDroneMode.h"
 #include "../../../audio/scFxRouting.h"
 //
@@ -2103,6 +2104,7 @@ void scAnalogBox::drawWindow() {
     ImGui::SetNextWindowSize(ImVec2(1200 * z, 800 * z), ImGuiCond_FirstUseEver);
     bool open = showWindow.get();
     const std::string title = getWindowId();
+    scBoxWindowOnTop();
     if(!ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)){
         ImGui::End();
         if(!open) showWindow = false;

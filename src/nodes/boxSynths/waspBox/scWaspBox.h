@@ -1,5 +1,6 @@
 #pragma once
 #include "../../synthdefs/scSynthdef.h"
+#include "scBoxWindow.h"
 #include "../shared/scKeyboardPiano.h"
 #include "ofImage.h"
 #include "ofxOceanodeShared.h"
@@ -69,6 +70,7 @@ class scWaspBox final : public scSynthdef {
             ImGui::SetNextWindowSize(ImVec2(473, 600), ImGuiCond_FirstUseEver);
         }
         bool open = true;
+        scBoxWindowOnTop();
         if (ImGui::Begin(getWindowId().c_str(), &open, flags)) {
             piano.beginContent(getParameter<Floats>("Pitch"), getParameter<Floats>("Gate"),
                                numChannels.get());

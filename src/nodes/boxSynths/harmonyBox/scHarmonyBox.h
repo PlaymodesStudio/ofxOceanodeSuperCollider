@@ -47,6 +47,7 @@
 #pragma once
 
 #include "../../../ofxOceanodeSuperColliderConfig.h"
+#include "scBoxWindow.h"
 #include "../../../scNode.h"
 #include "../../../audio/scSynthControlBatch.h"
 #include "../../../ui/scTimelineMenu.h"
@@ -929,6 +930,7 @@ Key: <note> <mode>
     void drawWindow(){
         bool open = showWindow.get();
         ImGui::SetNextWindowSize(ImVec2(1000.0f, 620.0f), ImGuiCond_FirstUseEver);
+        scBoxWindowOnTop();
         if(ImGui::Begin(getWindowId().c_str(), &open)){
             ImGui::PushID(this);
             drawHeader();

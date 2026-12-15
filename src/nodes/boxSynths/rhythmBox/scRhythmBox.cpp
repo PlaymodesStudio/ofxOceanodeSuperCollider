@@ -4,6 +4,7 @@
 //
 
 #include "scRhythmBox.h"
+#include "scBoxWindow.h"
 #include "../../../samples/scSampleEmbedding.h"
 #include "../../../ui/scTypedValue.h"
 #include "../../../audio/scSynthControlBatch.h"
@@ -1704,6 +1705,7 @@ void scRhythmBox::drawSequencerWindow() {
     ImGui::SetNextWindowSize(ImVec2(1100 * zoom, 660 * zoom), ImGuiCond_FirstUseEver);
 
     bool open = showWindow.get();
+    scBoxWindowOnTop();
     if(ImGui::Begin(title.c_str(), &open,
                     ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
         if(!open) { showWindow = false; browser.stopPreview(); ImGui::End(); return; }

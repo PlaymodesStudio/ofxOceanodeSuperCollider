@@ -47,6 +47,7 @@
 #pragma once
 
 #include "../../../ofxOceanodeSuperColliderConfig.h"
+#include "scBoxWindow.h"
 
 
 #include "../../../scNode.h"
@@ -1068,6 +1069,7 @@ private:
         const std::string title = getWindowId();
         bool open = showWindow.get();
         ImGui::SetNextWindowSize(ImVec2(1160.0f, 820.0f), ImGuiCond_FirstUseEver);
+        scBoxWindowOnTop();
         if(ImGui::Begin(title.c_str(), &open)){
             ImGui::PushID(this);
             ImGui::AlignTextToFramePadding();

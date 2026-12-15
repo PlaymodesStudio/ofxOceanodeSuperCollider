@@ -1,4 +1,5 @@
 #include "../shared/scDroneMode.h"
+#include "scBoxWindow.h"
 //
 //  scPolyComb.cpp
 //  ofxOceanodeSuperCollider
@@ -2121,6 +2122,7 @@ void scPolyComb::drawWindow() {
     ImGui::SetNextWindowSize(ImVec2(1150 * z, 760 * z), ImGuiCond_FirstUseEver);
     bool open = showWindow.get();
     const std::string title = getWindowId();
+    scBoxWindowOnTop();
     if(!ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)){
         ImGui::End();
         if(!open) showWindow = false;

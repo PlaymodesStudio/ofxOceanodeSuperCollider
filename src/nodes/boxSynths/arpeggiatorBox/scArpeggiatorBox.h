@@ -1,4 +1,5 @@
 #include "../../../audio/scSynthControlBatch.h"
+#include "scBoxWindow.h"
 //
 //  scArpeggiatorBox.h
 //  ofxOceanodeSuperCollider
@@ -1611,6 +1612,7 @@ private:
         const std::string title = getWindowId();
         bool open = showWindow.get();
         ImGui::SetNextWindowSize(ImVec2(1180.0f, 860.0f), ImGuiCond_FirstUseEver);
+        scBoxWindowOnTop();
         if(ImGui::Begin(title.c_str(), &open)){
             ImGui::PushID(this);
             drawHeader();

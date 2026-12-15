@@ -1,4 +1,5 @@
 #include "../shared/scDroneMode.h"
+#include "scBoxWindow.h"
 #include "../../../audio/scFxRouting.h"
 #include "scAbyssBox.h"
 #include "../shared/scGlobalPitch.h"
@@ -654,6 +655,7 @@ void scAbyssBox::drawWindow() {
     const float z=ofxOceanodeShared::getZoomLevel();
     ImGui::SetNextWindowSize(ImVec2(1150*z,850*z),ImGuiCond_FirstUseEver);
     bool open=show.get();
+    scBoxWindowOnTop();
     if(!ImGui::Begin(getWindowId().c_str(),&open,ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse)) {
         ImGui::End();if(!open) show=false;return;
     }

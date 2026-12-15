@@ -1,4 +1,5 @@
 #include "../shared/scDroneMode.h"
+#include "scBoxWindow.h"
 #include "../../../audio/scFxRouting.h"
 #include "scFMBox.h"
 #include "../shared/scGlobalPitch.h"
@@ -884,6 +885,7 @@ void scFMBox::drawWindow() {
     ImGui::SetNextWindowSize(ImVec2(1100*z,780*z),ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSizeConstraints(ImVec2(540*z,400*z),ImVec2(FLT_MAX,FLT_MAX));
     bool open=show.get();
+    scBoxWindowOnTop();
     if(!ImGui::Begin(getWindowId().c_str(),&open,ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse)) {
         ImGui::End();if(!open) show=false;return;
     }

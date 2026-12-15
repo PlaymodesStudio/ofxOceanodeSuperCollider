@@ -6,6 +6,7 @@
 //
 
 #include "scPulsarBox.h"
+#include "scBoxWindow.h"
 #include "../../../serverManager.h"
 #include "../../../synthdefs/scSynthdefCompiler.h"
 #include "../shared/scSynthdefIndex.h"
@@ -1127,6 +1128,7 @@ void scPulsarBox::drawWindow() {
     const std::string title = getWindowId();
     bool open = showWindow.get();
     ImGui::SetNextWindowSize(ImVec2(1180.0f, 860.0f), ImGuiCond_FirstUseEver);
+    scBoxWindowOnTop();
     if(ImGui::Begin(title.c_str(), &open)){
         {
             keyboardPiano.beginContent(pitchP, gate, voices());

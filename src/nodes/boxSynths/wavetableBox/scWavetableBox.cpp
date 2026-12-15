@@ -1,4 +1,5 @@
 #include "../../../audio/scSynthControlBatch.h"
+#include "scBoxWindow.h"
 #include "../shared/scDroneMode.h"
 //
 //  scWavetableBox.cpp
@@ -1712,6 +1713,7 @@ void scWavetableBox::drawWindow(){
     const std::string title = getWindowId();
     bool open = showWindow.get();
     ImGui::SetNextWindowSize(ImVec2(920.0f, 680.0f), ImGuiCond_FirstUseEver);
+    scBoxWindowOnTop();
     if(ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)){
         ImGui::PushID(this);
         drawHeader();

@@ -1,4 +1,5 @@
 #include "../../../audio/scSynthControlBatch.h"
+#include "scBoxWindow.h"
 #include "../../../audio/scFxRouting.h"
 //
 //  scSlicerBox.cpp
@@ -1769,6 +1770,7 @@ void scSlicerBox::drawWindow(){
     const std::string title = getWindowId();
     bool open = showWindow.get();
     ImGui::SetNextWindowSize(ImVec2(1120.0f, 720.0f), ImGuiCond_FirstUseEver);
+    scBoxWindowOnTop();
     if(ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)){
         ImGui::PushID(this);
         windowHovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);

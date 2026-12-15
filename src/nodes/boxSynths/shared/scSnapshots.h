@@ -33,6 +33,7 @@
 #pragma once
 
 #include "ofMain.h"
+#include "scBoxWindow.h"
 #include "imgui.h"
 #include "scSnapshotManager.h"
 #include "scMorphPolicies.h"
@@ -907,6 +908,7 @@ public:
     void drawManageWindow() {
         if(!manager.windowOpen) return;
         ImGui::SetNextWindowSize(ImVec2(440, 560), ImGuiCond_FirstUseEver);
+        scBoxWindowOnTop();
         if(ImGui::Begin((host.title + " snapshots##scSnapManager").c_str(), &manager.windowOpen)) {
             ImGui::TextDisabled("SNAPSHOTS: click a number to recall, drag it to move; type to rename");
             ImGui::PushID("slots");

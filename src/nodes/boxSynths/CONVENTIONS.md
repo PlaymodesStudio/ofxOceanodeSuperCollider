@@ -26,6 +26,9 @@ that individual nodes currently implement.
 - Open the window with `ImGui::Begin(getWindowId(), ...)`, not the title.
   Inside a MacroMixer source it names the source, so the window stays apart
   from the patch's own and MacroMixer opens and closes it.
+- Call `scBoxWindowOnTop()` (`shared/scBoxWindow.h`) right before that
+  `ImGui::Begin`: floating, the window is always in front of the application's
+  windows (canvas included) and only closing it hides it.
 - Respect UI zoom. Controls must remain reachable when resizing the window;
   the piano stays below a scrollable content area.
 

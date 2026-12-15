@@ -1,4 +1,5 @@
 #include "scAnimaBox.h"
+#include "scBoxWindow.h"
 #include "scAnimaBoxData.h"
 #include "../shared/scGlobalPitch.h"
 #include "../../../audio/scFxRouting.h"
@@ -892,6 +893,7 @@ void scAnimaBox::drawWindow() {
     const float z = zoom();
     ImGui::SetNextWindowSize(ImVec2(1250 * z, 860 * z), ImGuiCond_FirstUseEver);
     bool open = show.get();
+    scBoxWindowOnTop();
     if(!ImGui::Begin(getWindowId().c_str(), &open, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
         ImGui::End(); if(!open) show = false; return;
     }

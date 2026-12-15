@@ -9,6 +9,7 @@
 //
 
 #include "scDrumKitBox.h"
+#include "scBoxWindow.h"
 #include "../../../ui/scTypedValue.h"
 #include "ofxOceanodeShared.h"
 #include <cmath>
@@ -332,6 +333,7 @@ void scDrumKitBox::drawWindow() {
     ImGui::SetNextWindowSize(ImVec2(1180 * z, 800 * z), ImGuiCond_FirstUseEver);
     bool open = showWindow.get();
     const std::string title = getWindowId();   // apart from the patch's own inside a MacroMixer source
+    scBoxWindowOnTop();
     if(!ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
         windowHovered = false;
         browser.stopPreview();

@@ -1,4 +1,5 @@
 #include "../../../audio/scControlBusBatch.h"
+#include "scBoxWindow.h"
 #include "../shared/scDroneMode.h"
 //
 //  scGrainBoxPoly.cpp
@@ -4850,6 +4851,7 @@ void scGrainBoxPoly::drawGrainBoxWindow() {
     ImGui::SetNextWindowSize(ImVec2(1150 * zoom, 760 * zoom), ImGuiCond_FirstUseEver);
     std::string winTitle = getWindowId();
     bool open = showWindow.get();
+    scBoxWindowOnTop();
     if(!ImGui::Begin(winTitle.c_str(), &open,
                      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
         if(!open) showWindow = false;

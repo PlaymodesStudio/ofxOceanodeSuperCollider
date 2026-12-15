@@ -4,6 +4,7 @@
 //
 
 #include "scMetroBox.h"
+#include "scBoxWindow.h"
 
 
 #include "../../../audio/scSynthControlBatch.h"
@@ -1364,6 +1365,7 @@ void scMetroBox::drawWindow() {
     const std::string title = getWindowId();
     bool open = showWindow.get();
     ImGui::SetNextWindowSize(ImVec2(1220.0f, 760.0f), ImGuiCond_FirstUseEver);
+    scBoxWindowOnTop();
     if(ImGui::Begin(title.c_str(), &open)) {
         ImGui::PushID(this);
 

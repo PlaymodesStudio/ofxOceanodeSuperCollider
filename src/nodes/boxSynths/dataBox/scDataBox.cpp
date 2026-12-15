@@ -4,6 +4,7 @@
 //
 
 #include "scDataBox.h"
+#include "scBoxWindow.h"
 #include "../../../samples/scSampleEmbedding.h"
 #include "../../../serverManager.h"
 #include "ofxSCServer.h"
@@ -563,6 +564,7 @@ void scDataBox::drawWindow(){
     const std::string title = getWindowId();
     ImGui::SetNextWindowSize(ImVec2(900 * zoom, 540 * zoom), ImGuiCond_FirstUseEver);
     bool open = showWindow.get();
+    scBoxWindowOnTop();
     if(ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)){
         if(!open) showWindow = false;
 

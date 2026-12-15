@@ -15,6 +15,7 @@
 #pragma once
 
 #include "ofMain.h"
+#include "scBoxWindow.h"
 #include "imgui.h"
 
 #include <algorithm>
@@ -111,6 +112,7 @@ struct scSnapshotManager {
     void drawWindow(const std::string& title) {
         if(!windowOpen) return;
         ImGui::SetNextWindowSize(ImVec2(420, 460), ImGuiCond_FirstUseEver);
+        scBoxWindowOnTop();
         if(ImGui::Begin((title + "##scSnapManager").c_str(), &windowOpen)) {
             ImGui::TextDisabled("Click a number to recall, drag it to move. Type to rename.");
             drawList();

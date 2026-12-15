@@ -4,6 +4,7 @@
 //
 
 #include "scSampleBox.h"
+#include "scBoxWindow.h"
 #include "../shared/scGlobalPitch.h"
 #include "../../../samples/scSampleEmbedding.h"
 #include "../../../ui/scTypedValue.h"
@@ -1901,6 +1902,7 @@ void scSampleBox::drawWindow() {
     ImGui::SetNextWindowSize(ImVec2(1120 * z, 760 * z), ImGuiCond_FirstUseEver);
     bool open = showWindow.get();
     const std::string title = getWindowId();
+    scBoxWindowOnTop();
     if(!ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
         windowHovered = false;
         browser.stopPreview();

@@ -1,4 +1,5 @@
 #include "../shared/scDroneMode.h"
+#include "scBoxWindow.h"
 #include "../../../audio/scFxRouting.h"
 #include "scPhysicalBox.h"
 #include "../shared/scGlobalPitch.h"
@@ -1061,6 +1062,7 @@ void scPhysicalBox::drawWindow() {
     const float z = zoom();
     ImGui::SetNextWindowSize(ImVec2(1180 * z, 860 * z), ImGuiCond_FirstUseEver);
     bool open = show.get();
+    scBoxWindowOnTop();
     if(!ImGui::Begin(getWindowId().c_str(), &open, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
         ImGui::End(); if(!open) show = false; return;
     }

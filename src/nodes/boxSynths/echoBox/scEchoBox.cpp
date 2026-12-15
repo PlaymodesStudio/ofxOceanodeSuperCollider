@@ -1,4 +1,5 @@
 #include "../../../audio/scSynthControlBatch.h"
+#include "scBoxWindow.h"
 #include "../../../audio/scFxRouting.h"
 //
 //  scEchoBox.cpp
@@ -994,6 +995,7 @@ void scEchoBox::drawWindow() {
     ImGui::SetNextWindowSize(ImVec2(1080 * z, 760 * z), ImGuiCond_FirstUseEver);
     bool open = showWindow.get();
     const std::string title = getWindowId();
+    scBoxWindowOnTop();
     if(!ImGui::Begin(title.c_str(), &open)){ ImGui::End(); if(!open) showWindow = false; return; }
     if(!open){ showWindow = false; ImGui::End(); return; }
     const float w = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;

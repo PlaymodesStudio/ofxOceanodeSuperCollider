@@ -1,4 +1,5 @@
 #include "../../../audio/scSynthControlBatch.h"
+#include "scBoxWindow.h"
 //
 //  scAdditiveBox.cpp
 //  ofxOceanodeSuperCollider
@@ -2768,6 +2769,7 @@ void scAdditiveBox::drawWindow(){
     const std::string title = getWindowId();
     bool open = showWindow.get();
     ImGui::SetNextWindowSize(ImVec2(1180.0f, 900.0f), ImGuiCond_FirstUseEver);
+    scBoxWindowOnTop();
     if(ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)){
         keyboardPiano.beginContent(pitch, gate, numVoicesClamped());
         windowDrawn = true;

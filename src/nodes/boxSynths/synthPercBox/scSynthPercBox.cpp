@@ -1,4 +1,5 @@
 #include "scSynthPercBox.h"
+#include "scBoxWindow.h"
 #include "../../../audio/scSynthControlBatch.h"
 #include "../../../ofxOceanodeSuperColliderConfig.h"
 #include "imgui.h"
@@ -556,6 +557,7 @@ void scSynthPercBox::drawWindow() {
     const float z = zoom();
     ImGui::SetNextWindowSize(ImVec2(1500 * z, 900 * z), ImGuiCond_FirstUseEver);
     bool open = show.get();
+    scBoxWindowOnTop();
     if(!ImGui::Begin(getWindowId().c_str(), &open)) { ImGui::End(); if(!open) show = false; return; }
     if(!open) { show = false; ImGui::End(); return; }
     const float w = ImGui::GetContentRegionAvail().x;
