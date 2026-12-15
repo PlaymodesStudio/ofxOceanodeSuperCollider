@@ -122,11 +122,6 @@ public:
         states[makeKey(trackId, clipId)].timestretch = timestretch;
     }
 
-    // Arrives before the clip's updateWaveClip: the semitones it is transposed by.
-    void setWaveClipTranspose(const std::string& trackId, const std::string& clipId, float semitones) override {
-        states[makeKey(trackId, clipId)].transposeSemitones = semitones;
-    }
-
     // Arrives before the clip's updateWaveClip: how a clip that repeats its
     // slice plays it (0 played beats: the slice once).
     void setWaveClipRepeat(const std::string& trackId, const std::string& clipId,
@@ -227,11 +222,6 @@ private:
         // Stretched in time by grains (the pitch stays) instead of read at
         // another speed: a synthdef of its own, waveTrackStretchPlayerN.
         bool timestretch = false;
-        // Semitones above its pitch. A transposed clip plays through the
-        // grains as well, timestretched or not: they are what moves the
-        // pitch without moving the speed.
-        float transposeSemitones = 0.0f;
-        bool grains() const { return timestretch || transposeSemitones != 0.0f; }
         // The track's filter (0 off, 1 low-pass, 2 high-pass, 3 band-pass).
         int filterType = 0;
         float filterFreq = 20000.0f;
@@ -245,7 +235,7 @@ private:
     struct Voice {
         std::string filePath;
         int numChannels = 0;
-        bool grains = false;   // waveTrackStretchPlayerN instead of waveTrackPlayerN
+        bool timestretch = false;
         std::vector<ofxSCBuffer*> buffers;
         ofxSCSynth* synth = nullptr;
         // Server this voice lives on (ofxSCNode::getServer() is protected).
@@ -366,7 +356,7 @@ private:
         if(server == nullptr || state.numChannels <= 0 || state.numChannels > 16 || state.filePath.empty()) return;
         auto& voice = voices[server][key];
         if(voice.synth != nullptr && (voice.filePath != state.filePath || voice.numChannels != state.numChannels ||
-                                      voice.grains != state.grains()))
+                                      voice.timestretch != state.timestretch))
             freeVoice(voice);
         if(voice.synth != nullptr) return;
         // A missing file is looked for again every 2 s, not stat'ed per clip
@@ -384,13 +374,13 @@ private:
         if(missing != missingCheckedMs.end()) missingCheckedMs.erase(missing);
         voice.filePath = state.filePath;
         voice.numChannels = state.numChannels;
-        voice.grains = state.grains();
+        voice.timestretch = state.timestretch;
         for(int ch = 0; ch < state.numChannels; ++ch) {
             auto* buffer = new ofxSCBuffer(0, 0, server);
             buffer->readChannel(path, {ch});
             voice.buffers.push_back(buffer);
         }
-        voice.synth = new ofxSCSynth((state.grains() ? "waveTrackStretchPlayer" : "waveTrackPlayer") +
+        voice.synth = new ofxSCSynth((state.timestretch ? "waveTrackStretchPlayer" : "waveTrackPlayer") +
                                      ofToString(state.numChannels), server);
         voice.server = server;
         for(int ch = 0; ch < state.numChannels; ++ch)
@@ -529,7 +519,7 @@ private:
             // Not the stretch player either: Warp1's grains in flight would be
             // frozen and heard again at the next entry (the plain player reads
             // its buffer statelessly, so a paused voice resumes identically).
-            if(!voice.grains &&
+            if(!voice.timestretch &&
                !voice.paused && voice.playZeroSince >= 0.0 && ++voice.inactiveFrames >= 2 &&
                now - voice.playZeroSince >= kPauseAfterSec &&
                voice.server != nullptr && !voice.server->isNRTCapturing()) {
@@ -571,7 +561,7 @@ private:
         voice.inactiveSent.clear();
         voice.playZeroSince = -1.0;
         voice.inactiveFrames = 0;
-        std::vector<std::pair<std::string, float>> params{
+        sendParams(voice, {
             {"clipStartBeat", 0.0f},
             {"clipLenBeats", static_cast<float>(state.contentDurationBeats)},
             {"sourceStartBeat", static_cast<float>(state.sourceStartBeat)},
@@ -588,13 +578,7 @@ private:
             {"beatTransport", static_cast<float>(resetSourceBeat)},
             {"jump", static_cast<float>(voice.jumpCounter)},
             {"play", 1.0f}
-        };
-        // The grain player alone has a pitch apart from its speed.
-        if(voice.grains) {
-            params.push_back({"pitchRate", std::pow(2.0f, state.transposeSemitones / 12.0f)});
-            params.push_back({"keepPitch", state.timestretch ? 1.0f : 0.0f});
-        }
-        sendParams(voice, params, resume);
+        }, resume);
         voice.lastSourceBeat = state.sourceBeat;
     }
 

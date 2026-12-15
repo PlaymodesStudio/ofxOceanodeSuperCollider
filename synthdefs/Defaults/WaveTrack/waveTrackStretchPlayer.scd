@@ -7,9 +7,8 @@ if(thisProcess.nowExecutingPath.notNil) {
 };
 
 // The timestretching twin of waveTrackPlayer: the same read head, clip mapping,
-// gates and controls, but the buffer is read by overlapping grains (GrainBuf), so
-// the speed the head moves at no longer changes the pitch. It also plays the
-// clips that are transposed: the pitch moves, the speed of the head does not.
+// gates and controls, but the buffer is read by overlapping grains (Warp1), so
+// the speed the head moves at no longer changes the pitch.
 waveTrackDir = d +/+ "/waveTrackStretchPlayer";
 File.mkdir(d);
 File.mkdir(waveTrackDir);
@@ -44,21 +43,15 @@ File.mkdir(waveTrackDir);
         var filterFreqIn = \filterFreq.kr(20000);
         var filterRes = \filterRes.kr(0);
         // Grains: their length in seconds and how many overlap. Their pitch is
-        // pitchRate times the file's own (keepPitch 1: a timestretched clip,
-        // whatever the speed of the read head) or times the pitch that speed
-        // gives, as waveTrackPlayer plays it (keepPitch 0: a clip at tape
-        // speed that is only transposed).
+        // the file's own (pitchRate 1), whatever the speed of the read head.
         var grainSize = \grainSize.kr(0.08).clip(0.01, 1);
         var pitchRate = \pitchRate.kr(1);
-        var keepPitch = \keepPitch.kr(1);
-        var jitterMax = \grainJitter.kr(0.015).clip(0, 0.1);
         var overlaps = 8;
 
         var clipDurSec, phaseRate, correctPhase, resetTrig, startPhase, phase;
         var sourcePhase, bufferPhase, inRange, playEnv, endFade, sig, gainSmooth;
         var looping, totalPhase, loopPhase, slicePhase;
         var filterFreq, filterRq;
-        var tapePitch, grainPitch, grainTrig, jitterAmount, jitterSec, grainGain;
 
         // Seconds needed to traverse the whole clip content at rate 1.
         // clipLenBeats, sourceStartBeat and sourceFileDurationBeats are all
@@ -118,32 +111,14 @@ File.mkdir(waveTrackDir);
         // stays closed afterwards; no sample after the slice end is heard.
         endFade = ((totalPhase - phase) * clipDurSec / playbackRate.max(1e-6) / 0.003).clip(0, 1);
 
-        // Grains at a regular pace, the same ones for every channel (one
-        // trigger, one place in the file), so the channels of a file stay in
-        // phase with each other. tapePitch is the speed of the read head, in
-        // the file's seconds per second: the pitch waveTrackPlayer gives it.
-        tapePitch = playbackRate * BufDur.kr(bufs[0]) * bpm / (60 * sourceFileDurationBeats);
-        grainPitch = pitchRate * Select.kr(keepPitch > 0, [tapePitch, 1]);
-        grainTrig = Impulse.ar(overlaps / grainSize);
-        // Grains whose pitch is not the head's speed, each started exactly
-        // where the head is, cancel each other at most frequencies (a comb,
-        // and the pitch does not move). So each starts a random few
-        // milliseconds off instead, the further the more the two differ:
-        // none when they agree, where the grains add back up to the file.
-        jitterAmount = ((tapePitch - grainPitch).abs * 0.5 / jitterMax.max(0.0001)).clip(0, 1);
-        jitterSec = jitterAmount * jitterMax * TRand.ar(-1, 1, grainTrig);
-        // Grains out of step add up to less than grains in step (about 7 dB
-        // less, of 8): part of it is given back, not all, as they also peak
-        // higher than the file does.
-        grainGain = (2 / overlaps) * (1 + (0.6 * jitterAmount));
-
         sig = bufs.collect({|buf|
-            // Each grain plays from the head's place in the file (0..1) at
-            // grainPitch, backwards for a reversed clip. Hanning grains
-            // overlapping N times sum to N / 2, taken back out by grainGain.
-            var pos = (bufferPhase + (jitterSec / BufDur.kr(buf).max(0.001))).clip(0, 1);
-            GrainBuf.ar(1, grainTrig, grainSize, buf, grainPitch * Select.kr(reverse > 0, [1, -1]),
-                pos, 4, 0, -1, 64) * grainGain;
+            // The pointer is the read head's place in the file (0..1); each
+            // grain plays from there at the file's pitch, backwards for a
+            // reversed clip. No randomness: the channels of one file stay
+            // in phase with each other. Hanning grains overlapping N times
+            // sum to N / 2, taken back out here.
+            Warp1.ar(1, buf, bufferPhase, pitchRate * Select.kr(reverse > 0, [1, -1]),
+                grainSize, -1, overlaps, 0, 4) * (2 / overlaps);
         });
 
         // gain arrives once per GUI frame (clip gain, track volume, fades and
