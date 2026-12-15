@@ -1,0 +1,63 @@
+(
+// Cymbal builds its 100 resonators whatever Resonum says. This one builds as
+// many as its Resonators variable (1..1000): fewer cost less, more ring
+// denser. Resonum still mutes the ones above it; it starts at 1000, all of
+// them. With Resonators = 100 this is Cymbal's graph; Cymbal is kept for the
+// presets that use it.
+~synthCreator.value("CymbalBank", {|n, variables|
+	var minFreq, maxFreq, resonNum, locut, hicut, time, thwackLevel, resoLevel, loDriveLevel, att, gate, amp;
+	var lodriver, locutoffenv, hidriver, hicutoffenv, freqs, res, thwack;
+	var maxResonators = variables[0];
+
+	// Control parameters
+	minFreq = OceanodeParameterLag.ar(\minfreq, 300, n, 0, 20000, "vf", 1/30, true);
+	maxFreq = OceanodeParameterLag.ar(\maxfreq, 20000, n, 0, 20000, "vf", 1/30, true);
+	locut = OceanodeParameterLag.ar(\locut, 20000, n, 0, 20000, "vf", 1/30, true);
+	hicut = OceanodeParameterLag.ar(\hicut, 10000, n, 0, 20000, "vf", 1/30, true);
+	time = OceanodeParameterLag.ar(\time, 5, n, 0.001, 20, "vf", 1/30, true);
+	att = OceanodeParameterLag.ar(\att, 1, n, 1, 10, "vf", 1/30, true);
+	thwackLevel = OceanodeParameterLag.ar(\thwacklevel, 1, n, 0, 1, "vf", 1/30, true);
+	resoLevel = OceanodeParameterLag.ar(\resolevel, 1, n, 0, 1, "vf", 1/30, true);
+	loDriveLevel = OceanodeParameterLag.ar(\lodrivelevel, 2, n, 0, 4, "vf", 1/30, true);
+	resonNum = OceanodeParameterLag.kr(\resonum, 1000, n, 1, 1000, "vi", 1/30, true);
+	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
+
+	// Output level with proper curve scaling
+	amp = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true);
+
+	// Detect gate onset
+	gate = Trig.ar(gate, 0.01);
+
+	// Generate resonator frequencies when gate triggers
+	freqs = { TExpRand.kr(minFreq, maxFreq, gate) } ! maxResonators;
+
+	// Generate envelopes
+	locutoffenv = EnvGen.ar(Env.perc(0.5 * att, time), gate) * locut + 10;
+	lodriver = LPF.ar(WhiteNoise.ar(0.1), locutoffenv);
+
+	hicutoffenv = 10001 - (EnvGen.ar(Env.perc(1 * att, time/2.5), gate) * hicut);
+	hidriver = HPF.ar(WhiteNoise.ar(0.1), hicutoffenv);
+	hidriver = hidriver * EnvGen.ar(Env.perc(1 * att, time/1.6, 0.25), gate);
+
+	thwack = EnvGen.ar(Env.perc(0.001 * att, 0.001, 1), gate) * thwackLevel;
+
+	// Create resonators
+	res = Mix.fill(maxResonators, { |i|
+		var isActive = i < resonNum;
+		Ringz.ar(
+			lodriver + hidriver + thwack,
+			freqs[i],
+			time
+		) * isActive
+	}) / maxResonators * resoLevel;
+
+	// Mix final signal
+	res = (res + (lodriver * loDriveLevel) + thwack) * amp;
+
+	// Output
+	OceanodeVoice.mark(floor: 0.01);
+	Out.ar(OceanodeOutput.kr(\out), res);
+	// Identical UGens built once per channel or band become one (same output)
+	OceanodeShare.mark;
+}, description: "Physical model of a cymbal with any number of resonators", category: "Source/PhysicalModelling", variables: ["Resonators"], variableDimensions: [1000]);
+)

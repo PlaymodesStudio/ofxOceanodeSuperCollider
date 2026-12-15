@@ -66,11 +66,26 @@ speakers) takes it from a variable instead of fixing it in its name:
     }, ..., variables: ["Bands"], variableDimensions: [2048]);
 
 The node shows `Bands` (1..2048) and a count with no build is compiled when it
-is asked for (`BandPassBank<n>_<bands>`). `Effect/Filter/bandpassbank_bands.scd`
-and `Source/Additive/additivebank.scd` (2026-12-14) are that for the families
-that had one source per size; the fixed ones (`BandPassBank1024`,
-`Additive512_`...) stay for the presets that use them, and at their size the
-new ones build the same graph. Mind the name: a synth called `Additive` would
+is asked for (`BandPassBank<n>_<bands>`). The families that had one source per
+size have one of these beside them (2026-12-14/15); the fixed ones stay for
+the presets that use them, and at their sizes the new ones build the same
+graph:
+
+| Variable synth | Variable | Same graph as |
+|---|---|---|
+| `BandPassBank` | Bands 1..2048 | `BandPassBank1024` |
+| `MonoBandPassBank` | Bands 1..2048 | `MonoBandPassBank6` ... `1200_` |
+| `MonoBandPassBankPanX` | Bands 1..2048 | `MonoBandPassBank128PanX`, `256PanX` |
+| `AdditiveBank` | Partials 1..2048 | `Additive32_` ... `1200_` |
+| `CustomResonator` | Partials 1..1024 | `CustomResonator_8_`, `_16_`, `_32_` |
+| `CustomResonatorFreqs` | Partials 1..1024 | `CustomResonator_128` |
+| `CustomResonatorPan` | Partials 1..1024 | `CustomResonator256_`, `512_` |
+| `CymbalBank` | Resonators 1..1000 | `Cymbal` (at 100) |
+| `CymbalResonatorBank` | Resonators 1..1000 | `CymbalResonator` (at 100) |
+
+A variable of 1 must build too (the Sync makes the metadata SynthDef with
+every variable at 1): a control of one value is not an array, so index or
+reshape it through `.asArray`. Mind the name: a synth called `Additive` would
 build `Additive32_2` for 32 channels and 2 partials, which is `Additive32_`'s
 stereo build.
 
