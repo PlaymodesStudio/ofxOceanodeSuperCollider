@@ -9,7 +9,7 @@ What it builds, from the original FLP's settings:
 - One WaspBox per part. The growl and #4 play one voice ("cut itself" on the FL
   channels: a new note kills the last one, and Wasp_Eng then keeps its two dual
   voices in phase). The bass keeps eight voices for its chords.
-- FL insert 10 for the growl and #4, each on its own mono path: MultibandDrive
+- FL insert 10 for the growl and #4, each on its own stereo path: MultibandDrive
   (for Predatohm), PhaserPro, RHPF, PeakFilter (Parametric EQ band 4).
 - The master Peak Controller's LFO output on that band's frequency as nodes:
   Phasor -> Random Generator -> Ranger -> Cutp. Period and range are node values.
@@ -73,7 +73,7 @@ def main(package,target):
         mixer['Num_Inputs']=str(len(strips));mixer['mixerPro']['numTracks']=len(strips)
         return name
 
-    def part(key,title,old_track,old_node,voices,x,y,mono):
+    def part(key,title,old_track,old_node,voices,x,y,mono,per_note=True):
         data={**src(old_node),'N_Chan':str(voices),'Show':False,'Pins':False,'expanded':False}
         box=node('SC WaspBox*',free('SC WaspBox*'),x,y,data)
         o=old[old_track];olane=o['clips'][0]['lanes'][0]
@@ -81,7 +81,8 @@ def main(package,target):
         pitch=binding(t,'wasp_%s_pitch'%key,box+'/Pitch',','.join(['60']*voices))
         gate=binding(t,'wasp_%s_gate'%key,box+'/Gate',','.join(['0']*voices))
         handles=[]
-        for eid in olane.get('expressionIds',[]):
+        # per_note: the FLP's Mod X and Mod Y as cutoff and resonance handles
+        for eid in olane.get('expressionIds',[]) if per_note else []:
             b=next(b for b in o['bindings'] if b['id']==eid)
             handles.append((eid,binding(t,'wasp_%s_%s'%(key,b['parameterPath'].split('/')[1].lower()),
                                         box+'/'+b['parameterPath'].split('/')[1],b['defaultValue'])))
@@ -94,7 +95,7 @@ def main(package,target):
             dur=min([n['durationBeats']]+[later[0]-n['startBeat']] if later else [n['durationBeats']])
             lane['pianoNotes'].append({**note_model,'pitch':n['pitch'],'startBeat':n['startBeat'],'durationBeats':dur,
                 'velocity':n['velocity'],'probability':1.,'mutation':0.,'mutationGroup':0,
-                'expression':{new:n['expression'][eid] for eid,new in handles}})
+                **({'expression':{new:n['expression'][eid] for eid,new in handles}} if handles else {})})
         lane.update(id='wasp_lane_'+key,name=title,bindingIds=[pitch,gate]+[h for _,h in handles],pianoPitchBindingId=pitch,
                     pianoGateBindingId=gate,pianoVelocityBindingId='',expressionIds=[h for _,h in handles],
                     pianoMonophonic=mono,pianoLowPitch=24,pianoHighPitch=96)
@@ -118,17 +119,23 @@ def main(package,target):
     for n,(key,title,trk,oldnode) in enumerate([('growl','WASP growl','WASP 2 growl','SC_WaspBox*_1'),('4','WASP #4','WASP #4','SC_WaspBox*_4')]):
         y=Y+n*330
         box=part(key,title,trk,oldnode,1,X,y,True)
-        drive=fx('MultibandDrive',X+420,y,'SC_MultibandDrive*_1',1)
-        phaser=fx('PhaserPro',X+740,y,'SC_PhaserPro*_1',1)
-        hp=fx('RHPF',X+1060,y,'SC_RHPF*_1',1)
-        wah=fx('PeakFilter',X+1380,y,'SC_PeakFilter*_3',1)
+        # The engine is mono, as the original. The insert is stereo: the voice
+        # goes to both channels and the phaser's Spread moves them apart, then
+        # the strip's ping-pong echo.
+        up=node('SC NtoM*',free('SC NtoM*'),X+300,y+170,{'N_Chan':'1','NumOut':'2','Level':1,'expanded':False})
+        drive=fx('MultibandDrive',X+420,y,'SC_MultibandDrive*_1',2)
+        # Mix by ear (the user's value): FL's slot was at 73 %, but PhaserPro at
+        # that level colours the sound far more than Fruity Phaser did.
+        phaser=fx('PhaserPro',X+740,y,'SC_PhaserPro*_1',2,Spread=.5,Mix=.25)
+        hp=fx('RHPF',X+1060,y,'SC_RHPF*_1',2)
+        wah=fx('PeakFilter',X+1380,y,'SC_PeakFilter*_3',2)
         name=strip('GROWL' if key=='growl' else 'WASP 4','Growl',sat={'on':False},
                    bands=[[45.,0.,1.],[250.,0.,1.],[1300.,0.,1.],[4000.,0.,1.],[12000.,-10.,1.]])
-        for a,b in zip([box,drive,phaser,hp],[drive,phaser,hp,wah]):wire(a,'Out',b,'In')
+        for a,b in zip([box,up,drive,phaser,hp],[up,drive,phaser,hp,wah]):wire(a,'Out',b,'In')
         wire(wah,'Out','SC_Mixer_Pro_1',name);wire(sweep,'Output',wah,'Cutp')
 
     y=Y+760
-    bass=part('bass','WASP FM bass','WASP FM bass','SC_WaspBox*_2',8,X,y,False)
+    bass=part('bass','WASP FM bass','WASP FM bass','SC_WaspBox*_2',8,X,y,False,per_note=False)
     # Stereo: the eight voices are spread from left to right. FL insert 13's
     # effects were switched and swept by recorded automation only: neither they
     # nor those curves are added, the part is its notes.

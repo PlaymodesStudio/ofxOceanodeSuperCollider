@@ -95,10 +95,17 @@ already there (GENERATIVE_MUSIC/202--TRANSCENDANCE), keeping its own nodes.
 The growl and #4 play one voice each, as FL's cut itself does. The Peak
 Controller sweeps are nodes on the canvas: Phasor, Random Generator, Ranger,
 then the filter's Cutp. Phasor Div is the period in beats and an estimate.
-The bass is its notes only, stereo with its eight voices spread from left to
-right: the insert's effects and recorded automation are left out on request. The preset's own pad is not touched:
+The bass is its notes only, without per-note cutoff or resonance handles,
+stereo with its eight voices spread from left to right: the insert's effects and recorded automation are left out on request. The preset's own pad is not touched:
 the FL pad's Peak Controller link to its filter is left out on purpose.
 check_202.py loads the result through the timeline model.
+
+macros_202.py then wraps each WASP part in a local macro with one audio
+output: the WaspBox, its effects and, for the growl parts, their Phasor,
+Random Generator and Ranger, which follow the transport with one value a
+beat and share a seed. The root timeline reaches the WaspBox inside as
+"Macro N::SC_WaspBox*_k/Pitch". It also adds FL channel 1 (Toxic2) as a
+piano track on a SteamPipeBox left at its defaults.
 
 ## Contents and loading
 
