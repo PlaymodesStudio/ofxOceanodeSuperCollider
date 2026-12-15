@@ -106,6 +106,8 @@ def main():
  for f in args.recovered.glob('*.wav'):shutil.copy2(f,out/'samples'/f.name)
  audio=waves(out,args.refs,tracks[4])
  for count in (8,10):build_preset(out,names[:count],tracks[:count],audio)
+ from wasp_automation import upgrade
+ upgrade(out/"Presets/TRANSCENDANCE/2--TRANSCENDANCE WITH WASP",args.original_flp,tracks[8:10])
  # Snapshots are kept separate from machine-local slots.
  for label,pad in [('TRANSCENDANCE Keys',False),('TRANSCENDANCE Pad',True)]:
   snd=analog_sound(pad);write(out/'nodeSnapshots/AnalogBox/Presets'/f'{label}.json',{'controls':snd['analogBox'],'matrix':snd['analogBoxModMatrix'],'lfos':snd['analogBoxModLfos'],'envs':snd['analogBoxModEnvs'],'exts':0,'params':snd['analogBoxModParams']})
@@ -135,7 +137,7 @@ def build_preset(out,names,tracks,audio):
     effect=p.sc('PhaserPro',2,{'Stages':6,'Rate':2.5,'Depth':3,'Center':76,'Feedback':.44,'Mix':9350/12800},730,y)
    p.connect(source,'Out',effect,'In');source=effect
   keys.append(source)
-  manifest.append(dict(name=name,nodes=timeline_targets,notes=len(tracks[i])))
+  manifest.append(dict(name=name,nodes=[t.replace('SC_Wasp*_','SC_WaspBox*_') for t in timeline_targets],notes=len(tracks[i])))
   for target in timeline_targets:
    timeline_tracks.append(piano_track(len(timeline_tracks)+1,name,target,tracks[i],i==7,nv))
  keys.insert(0,p.add('SC Timeline Wave Track',{'Wave_Track':'0','Volume':'1','Playback_Rate':'1'},0,-350))

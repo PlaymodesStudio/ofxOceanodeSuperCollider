@@ -10,6 +10,7 @@
 #include "ofxOceanode.h"
 #include "scStart.h"
 #include "nodes/synthdefs/scSynthdef.h"
+#include "nodes/boxSynths/waspBox/scWaspBox.h"
 #include "nodes/synthdefs/scSynthdefVoices.h"
 #include "nodes/synthdefs/scOldSynthdef.h"
 #include "scNode.h"
@@ -59,7 +60,9 @@ void refreshSynthdefModels(ofxOceanode &o){
 						// name is the scNode's "SC <name>*".
 						const std::string category = desc.category.empty() ? "SuperCollider" : "SuperCollider/" + desc.category;
 						const std::string nodeName = "SC " + desc.name + "*";
-						if(desc.name == "FeedbackNode"){
+						if(desc.name == "WaspBox"){
+                            o.refreshModelNamed<scWaspBox>(nodeName, "SuperCollider/boxSynths", desc);
+                        }else if(desc.name == "FeedbackNode"){
 							o.refreshModelNamed<scFeedbackNode>(nodeName, "SuperCollider/Routing", desc);
 						}else if(scSynthdefVoices::isVoiceDef(desc)){
 							// played as voices: one synth per note, any vector size

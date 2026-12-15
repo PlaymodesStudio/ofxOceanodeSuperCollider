@@ -2,11 +2,9 @@
 
 Generated package: `output/TRANSCENDANCE`.
 
-This is a reconstruction draft, not a verified sonic match. The surviving
-eight channels, samples, note data, arrangement and recovered source settings
-are included. A second preset enables two recovered WASP tracks. WASP remains
-an approximation of the documented original synth; ReWasp hosts the original
-Windows DLL and does not provide its DSP implementation.
+The first preset uses the eight surviving channels. The second adds two
+WaspBox parts fitted against dry renders from the original Windows engine.
+The reconstruction is approximate. See WASP-host.md for the test conditions.
 
 ## Piano-roll octave variation
 
@@ -43,17 +41,35 @@ speed mappings need comparison with an isolated original render. AnalogBox's
 voice limit can shorten overlapping long pad release tails.
 
 Mixer Pro runs the tempo-synced echoes, reverbs, EQ, saturation and
-compression. The only separate insert nodes are ChorusPro and PhaserPro.
+compression. The WASP preset uses additional inserts for the recorded mixer automation.
 One pad AnalogBox feeds ChorusPro directly. Each oscillator's Ch Detune
 sets the full span in cents, distributed evenly around Fine across channels.
 The pad uses −11 and +15 cents. A negative span reverses channel order.
 Mono and zero detune use one voice bank. Mixer Pro controls levels.
 
-Wasp circuit 1 exposes the full model. Circuits 2 and 3 use fixed oscillator
-and filter types for the growl and FM bass. The upper notes fold down one
-octave in those two circuits. The WAV preview contains six seconds of both
-synths before mixer effects, normalized for listening. The FL states remain
-in source/wasp-recovered.json.
+## WaspBox and automation
+
+WaspBox uses a native SuperCollider UGen per voice. The growl has four voices
+and the FM bass has eight. Install the OceanodeWasp extension and WaspBox
+definitions with a compatible OceanAudio and Timeline build. The optional
+local panel reads Supercollider/WaspBox/Back.bmp. No artwork or DLL ships here.
+
+In the piano roll, open Targets → Note handles → Add note handle and select
+a writable numeric parameter. Select a handle to edit it in the velocity strip.
+Use a vector parameter for independent values on overlapping notes. NoteCut
+and NoteRes map FL Mod X and Y to offsets latched on attack. The mapping is
+an approximation. The growl also has a free-running filter LFO and envelope.
+
+WASP · Bass FX holds seven lanes for insert 13 across 64 beats. Filter cutoff,
+EQ band 4 frequency and pan follow FL pattern events. Four step lanes recreate
+the filter, overdrive, phaser and low EQ switches. Pan includes Balance bypass.
+The main sweeps occur in the last eight beats. Frequency scales and effect
+models differ from FL. External control links are omitted. The master Peak
+Controller link to insert 10 EQ is unresolved and has no recorded output.
+The insert 10 high-pass remains fixed. No synthetic sweep was added there.
+
+The preview plays four seconds each of the dry growl and FM bass. The original
+states are in source/wasp-recovered.json.
 
 ## Contents and loading
 

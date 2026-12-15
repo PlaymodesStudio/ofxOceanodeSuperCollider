@@ -1,0 +1,189 @@
+#pragma once
+#include "../../synthdefs/scSynthdef.h"
+#include "../shared/scKeyboardPiano.h"
+#include "ofImage.h"
+#include "ofxOceanodeShared.h"
+
+// Retain scSynthdef's vector controls, NRT scheduling, global tuning,
+// snapshots and dynamic channel compilation. The editor uses those same pins.
+class scWaspBox final : public scSynthdef {
+    ofParameter<bool> show, pins;
+    ofEventListener visibility;
+    scKeyboardPiano piano;
+    ofImage panel;
+    bool attempted = false;
+    using Floats = std::vector<float>;
+    struct Dial {
+        const char *key;
+        int x, y;
+    };
+    void compact(bool all) {
+        for (auto &spec : synthDescription.params) {
+            auto key = spec.first;
+            key[0] = toupper(key[0]);
+            if (key == "Pitch" || key == "Gate" || key == "Gain" || key == "Out" ||
+                !getParameterGroup().contains(key))
+                continue;
+            if (auto *p = dynamic_cast<ofxOceanodeAbstractParameter *>(&getParameterGroup().get(key))) {
+                auto f = p->getFlags();
+                p->setFlags(all ? f & ~ofxOceanodeParameterFlags_NoGuiWidget
+                                : f | ofxOceanodeParameterFlags_NoGuiWidget);
+            }
+        }
+    }
+    template <typename T> int read(const char *key) {
+        auto &v = getParameter<std::vector<T>>(key).get();
+        return v.empty() ? 0 : int(std::round(v[0]));
+    }
+    template <typename T> void write(const char *key, int value) {
+        auto &param = getParameter<std::vector<T>>(key);
+        auto v = param.get();
+        if (v.empty())
+            v.resize(1);
+        std::fill(v.begin(), v.end(), T(value));
+        param.set(v);
+    }
+    void editor() {
+        const float z = ofxOceanodeShared::getZoomLevel();
+        ImGui::SetNextWindowSize(ImVec2(875 * z, 665 * z), ImGuiCond_FirstUseEver);
+        bool open = true;
+        if (ImGui::Begin(getWindowId().c_str(), &open)) {
+            piano.beginContent(getParameter<Floats>("Pitch"), getParameter<Floats>("Gate"),
+                               numChannels.get());
+            if (!attempted) {
+                attempted = true;
+                panel.load("Supercollider/WaspBox/Back.bmp");
+            }
+            const float scale = std::max(.25f, ImGui::GetContentRegionAvail().x / 457.f);
+            const auto corner = ImGui::GetCursorScreenPos();
+            auto pos = [&](float x, float y) { return ImVec2(corner.x + scale * x, corner.y + scale * y); };
+            auto *dl = ImGui::GetWindowDrawList();
+            bool skin = panel.isAllocated();
+            if (skin) {
+                auto &tex = panel.getTexture().getTextureData();
+                dl->AddImage((ImTextureID)(uintptr_t)tex.textureID, corner, pos(457, 286), ImVec2(0, 0),
+                             ImVec2(tex.tex_t, tex.tex_u));
+            }
+            const Dial dials[] = {{"Cutoff", 25, 37},          {"Resonance", 65, 37},
+                                  {"Filterenv", 105, 37},      {"Osc1coarse", 158, 37},
+                                  {"Osc1fine", 198, 37},       {"Osc2coarse", 249, 37},
+                                  {"Osc2fine", 289, 37},       {"Osc3amount", 341, 37},
+                                  {"Pulsewidth", 391, 39},     {"Fm", 433, 39},
+                                  {"Lfo1amount", 60, 134},     {"Lfo1speed", 99, 134},
+                                  {"Lfo2amount", 60, 230},     {"Lfo2speed", 99, 230},
+                                  {"Ampattack", 143, 178},     {"Ampdecay", 183, 178},
+                                  {"Ampsustain", 222, 178},    {"Amprelease", 261, 178},
+                                  {"Filterattack", 315, 178},  {"Filterdecay", 354, 178},
+                                  {"Filtersustain", 394, 178}, {"Filterrelease", 433, 178},
+                                  {"Drive", 393, 255},         {"Tone", 433, 255}};
+            for (auto d : dials) {
+                int hi = std::string(d.key) == "Cutoff" ? 512 : 128;
+                int v = read<float>(d.key);
+                if (!skin) {
+                    if (ImGui::SliderInt(d.key, &v, 0, hi))
+                        write<float>(d.key, v);
+                    continue;
+                }
+                ImGui::SetCursorScreenPos(pos(d.x - 15, d.y - 15));
+                ImGui::InvisibleButton(d.key, ImVec2(30 * scale, 30 * scale));
+                if (ImGui::IsItemActivated())
+                    start = v;
+                if (ImGui::IsItemActive()) {
+                    v = std::clamp(start - int(ImGui::GetMouseDragDelta(0, 0).y * hi / (160 * scale)), 0, hi);
+                    if (v != read<float>(d.key))
+                        write<float>(d.key, v);
+                }
+                if (ImGui::IsItemHovered() || ImGui::IsItemActive())
+                    ImGui::SetTooltip("%s  %d", d.key, v);
+                float a = (.75f + 1.5f * v / hi) * PI;
+                dl->AddLine(pos(d.x + 6 * cos(a), d.y + 6 * sin(a)),
+                            pos(d.x + 13 * cos(a), d.y + 13 * sin(a)), IM_COL32(198, 255, 158, 255),
+                            2 * scale);
+            }
+            auto button = [&](const char *key, int x, int y, int index = -1) {
+                bool selected = index < 0 ? read<float>(key) > 0 : read<int>(key) == index;
+                ImGui::PushID(key);
+                ImGui::PushID(index);
+                if (skin) {
+                    ImGui::SetCursorScreenPos(pos(x - 5, y - 5));
+                    if (selected)
+                        dl->AddCircleFilled(pos(x, y), 3.3f * scale, IM_COL32(192, 255, 94, 255));
+                }
+                bool hit = skin
+                               ? ImGui::InvisibleButton("##switch", ImVec2(10 * scale, 10 * scale))
+                               : ImGui::RadioButton(
+                                     (std::string(key) + (index >= 0 ? " " + ofToString(index) : "")).c_str(),
+                                     selected);
+                if (hit) {
+                    if (index < 0)
+                        write<float>(key, !selected);
+                    else
+                        write<int>(key, index);
+                }
+                if (ImGui::IsItemHovered())
+                    ImGui::SetTooltip("%s", key);
+                ImGui::PopID();
+                ImGui::PopID();
+            };
+            for (int i = 0; i < 4; i++) {
+                button("Osc1shape", 147 + 19 * i, 77, i);
+                button("Osc2shape", 239 + 19 * i, 77, i);
+                button("Lfo1shape", 47 + 19 * i, 103, i);
+                button("Lfo2shape", 47 + 19 * i, 199, i);
+            }
+            for (int i = 0; i < 2; i++)
+                button("Osc3shape", 331 + 19 * i, 77, i);
+            for (int i = 0; i < 3; i++) {
+                button("Lfo1target", 5, 112 + 12 * i, i);
+                button("Lfo2target", 5, 208 + 12 * i, i);
+                button("Filtertype", 6 + 47 * i, 76, i);
+                button("Filtertype", 6 + 47 * i, 86, i + 3);
+            }
+            for (auto d : std::initializer_list<Dial>{{"Keytrack", 86, 8},
+                                                      {"Distortion", 371, 225},
+                                                      {"Dualvoice", 370, 86},
+                                                      {"Ringmod", 370, 76},
+                                                      {"Lfo1sync", 6, 151},
+                                                      {"Lfo1reset", 6, 162},
+                                                      {"Lfo2sync", 6, 247},
+                                                      {"Lfo2reset", 6, 258}})
+                button(d.key, d.x, d.y);
+            if (skin) {
+                for (int i = 0; i < 2; i++) {
+                    int x = i ? 294 : 124;
+                    auto y = [&](int j) { return read<float>(dials[14 + 4 * i + j].key) / 128.f; };
+                    float a = 48 * y(0), d = a + 48 * y(1), r = 154 - 48 * y(3), s = 153 - 39 * y(2) * y(2);
+                    ImVec2 path[] = {pos(x, 153), pos(x + a, 114), pos(x + d, s), pos(x + r, s),
+                                     pos(x + 154, 153)};
+                    dl->AddPolyline(path, 5, IM_COL32(157, 255, 201, 255), 0, 1.5f * scale);
+                }
+                ImGui::SetCursorScreenPos(pos(0, 286));
+                ImGui::Dummy(ImVec2(1, 1));
+            }
+            ImGui::TextDisabled(
+                "Drag vertically to tune. Enable Pins for automation, vector editing and precise values.");
+            scKeyboardPiano::endContent();
+        }
+        ImGui::End();
+        if (!open)
+            show = false;
+    }
+    int start = 0;
+
+  public:
+    explicit scWaspBox(synthdefDesc desc) : scSynthdef(std::move(desc)) {}
+    void setup() override {
+        scSynthdef::setup();
+        addParameter(show.set("Show", false));
+        addParameter(pins.set("Pins", false));
+        visibility = pins.newListener([this](bool &all) { compact(all); });
+        compact(false);
+    }
+    std::string getWindowTitle() override { return "WaspBox " + ofToString(getNumIdentifier()); }
+    ofParameter<bool> *getWindowToggle() override { return &show; }
+    void draw(ofEventArgs &) override {
+        if (show.get())
+            editor();
+        piano.finishFrame();
+    }
+};
