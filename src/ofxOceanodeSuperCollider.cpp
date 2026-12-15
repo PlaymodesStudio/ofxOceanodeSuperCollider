@@ -52,6 +52,10 @@ void refreshSynthdefModels(ofxOceanode &o){
 
 					}else if(desc.type == "events"){
 
+					}else if(desc.name == "RadioStation"){
+						// Only the shared-memory reader that Radio Station VLC and
+						// Pink Trombone create for themselves: as a node of its own
+						// it has no source to read, so it gets no menu entry.
 					}else{
 						// Refreshed, not just registered: registerModel keeps the
 						// first description of a name, so a SynthDef rebuilt with
