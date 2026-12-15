@@ -64,10 +64,10 @@ Use a vector parameter for independent values on overlapping notes. NoteCut
 and NoteRes map FL Mod X and Y to offsets latched on attack. The original
 engine reports support for both voice levels and adds 512 cutoff steps per
 unit of FCut, the same as WaspBox (probe host with FCut on a static state).
-How FL scales the Mod X byte is not known: (value-128)/256 is an estimate,
-used because /128 was heard as too wide. The MP3 cannot settle it. The dry
-LFO depth already matched the engine, so Lfo 1 amount stays at the recovered
-26. The growl's PhaserPro sweep has not been compared with FL's phaser. The growl also has a free-running filter LFO and envelope.
+FL passes a note's Mod X and Mod Y as voice levels in -1..1 with 0 neutral,
+so the FLP's byte is used as (value-128)/128: the project's own values at
+full depth. The dry LFO depth already matched the engine, so Lfo 1 amount
+stays at the recovered 26. The growl's PhaserPro sweep has not been compared with FL's phaser. The growl also has a free-running filter LFO and envelope.
 
 WASP · Bass FX holds seven lanes for insert 13 across 64 beats. Filter cutoff,
 EQ band 4 frequency and pan follow FL pattern events. Four step lanes recreate
@@ -95,10 +95,10 @@ already there (GENERATIVE_MUSIC/202--TRANSCENDANCE), keeping its own nodes.
 The growl and #4 play one voice each, as FL's cut itself does. The Peak
 Controller sweeps are nodes on the canvas: Phasor, Random Generator, Ranger,
 then the filter's Cutp. Phasor Div is the period in beats and an estimate.
-The bass insert's recorded automation stays as timeline curves, without the
-pan sweep because that path is mono. The pad gets a high pass after its node,
-driven the same way; its Mix takes it out. check_202.py loads the result
-through the timeline model.
+The bass is its notes only, stereo with its eight voices spread from left to
+right: the insert's effects and recorded automation are left out on request. The preset's own pad is not touched:
+the FL pad's Peak Controller link to its filter is left out on purpose.
+check_202.py loads the result through the timeline model.
 
 ## Contents and loading
 

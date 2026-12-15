@@ -13,8 +13,8 @@ What it builds, from the original FLP's settings:
   (for Predatohm), PhaserPro, RHPF, PeakFilter (Parametric EQ band 4).
 - The master Peak Controller's LFO output on that band's frequency as nodes:
   Phasor -> Random Generator -> Ranger -> Cutp. Period and range are node values.
-- FL insert 13 for the bass, with its recorded automation as timeline curves.
-- The pad's Peak Controller on a high-pass after the pad node, the same way.
+- The bass as its notes only: no insert effects and no automation curves.
+The target's own pad, keys, samples and strips are not touched.
 """
 import copy,json,sys
 from pathlib import Path
@@ -129,39 +129,13 @@ def main(package,target):
 
     y=Y+760
     bass=part('bass','WASP FM bass','WASP FM bass','SC_WaspBox*_2',8,X,y,False)
-    down=node('SC NtoM*',free('SC NtoM*'),X+420,y,{'N_Chan':'8','NumOut':'1','Level':1,'expanded':False})
-    chain=[down,fx('RHPF',X+740,y,'SC_RHPF*_2',1),fx('PeakFilter',X+1060,y,'SC_PeakFilter*_1',1),
-           fx('SoftSaturator',X+1380,y,'SC_SoftSaturator*_1',1),fx('PhaserPro',X+1700,y,'SC_PhaserPro*_2',1),
-           fx('PeakFilter',X+2020,y,'SC_PeakFilter*_2',1)]
+    # Stereo: the eight voices are spread from left to right. FL insert 13's
+    # effects were switched and swept by recorded automation only: neither they
+    # nor those curves are added, the part is its notes.
+    down=node('SC NtoM*',free('SC NtoM*'),X+420,y,{'N_Chan':'8','NumOut':'2','Level':1,'expanded':False})
     wire(bass,'Out',down,'In')
-    for a,b in zip(chain,chain[1:]):wire(a,'Out',b,'In')
-    wire(chain[-1],'Out','SC_Mixer_Pro_1',strip('WASP BASS','Bass'))
-    # Insert 13's automation is recorded in the FLP: it stays as timeline curves.
-    renamed={'SC_RHPF*_2':chain[1],'SC_PeakFilter*_1':chain[2],'SC_SoftSaturator*_1':chain[3],'SC_PhaserPro*_2':chain[4],'SC_PeakFilter*_2':chain[5]}
-    o=old['WASP · Bass FX'];t,clip=new_track('bassfx','WASP · Bass FX',dict(r=120,g=170,b=215));t['collapsed']=True
-    for olane in o['clips'][0]['lanes']:
-        b=next(b for b in o['bindings'] if b['id']==olane['bindingIds'][0])
-        owner,param=b['parameterPath'].split('/')
-        if owner not in renamed:continue          # the pan sweep: this path is mono
-        key=binding(t,'wasp_bassfx_%d'%len(t['bindings']),renamed[owner]+'/'+param,b['defaultValue'])
-        lane=copy.deepcopy(lane_model)
-        lane.update(id=key+'_lane',name=olane['name'],laneType='Curve',bindingIds=[key],valueMin=float(olane['valueMin']),
-                    valueMax=float(olane['valueMax']),curveInterpolation=olane['curveInterpolation'],
-                    curvePoints=[dict(beat=float(p['beat']),value=float(p['value'])) for p in olane['curvePoints']],curveClamp=True,
-                    pianoPitchBindingId='',pianoGateBindingId='',expressionIds=[])
-        clip['lanes'].append(lane)
-
-    # The pad: FL insert 17 had a Fruity Filter (high pass) whose cutoff its own
-    # Peak Controller drove: random, base 1536/65536, volume 230/256, about
-    # 0.84 s. Mix on the new RHPF takes it out again.
-    pad=next((n for n in graph if n.startswith('SC_polycombBox')),None)
-    if pad and 'SC_Mixer_Pro_1' in graph[pad].get('Out',{}):
-        inlet=graph[pad]['Out'].pop('SC_Mixer_Pro_1')
-        px,py=modules['SC polycombBox']['01']
-        hp=node('SC RHPF*',free('SC RHPF*'),px+330,py,{'N_Chan':'2','expanded':True,'Cutp':40.,'Q':.3,'Mix':1.})
-        graph[pad]['Out'][hp]={'In':None};graph[hp]={'Out':{'SC_Mixer_Pro_1':inlet}}
-        wire(random('pad',px,py-330,2.45,1536/65536,1536/65536+230/256),'Output',hp,'Cutp')
-
+    wire(down,'Out','SC_Mixer_Pro_1',strip('WASP BASS','Bass'))
+    # The target's pad is left exactly as it is: nothing is inserted after it.
     index['nodes']=sorted(set(index['nodes']))
     for name,ports in graph.items():
         for dests in ports.values():

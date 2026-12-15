@@ -49,12 +49,12 @@ def upgrade(folder,flp,parts):
             lane['bindingIds'].append(key)
             for note in lane['pianoNotes']:
                 src=bykey[(note['startBeat'],note['pitch'])]
-                # Wasp_Eng adds 512 cutoff steps per unit of the voice's FCut
-                # (measured on the DLL; WaspBox does the same). FL's Mod X/Y
-                # byte is taken as (value-128)/256: an estimate, chosen because
-                # /128 was heard as too wide. Resonance scale is unmeasured,
-                # and no recovered note raises it.
-                note.setdefault('expression',{})[key]=.5+(src[field]-128)/512.
+                # FL hands a note's Mod X and Mod Y to the plugin as voice levels
+                # in -1..1 with 0 neutral (the SDK's level params), so the FLP's
+                # byte is (value-128)/128. Wasp_Eng adds 512 cutoff steps per
+                # unit (measured on the DLL; WaspBox does the same), and the
+                # handle spans -1..1: its 0..1 value is the byte over 256.
+                note.setdefault('expression',{})[key]=src[field]/256.
     # Pattern event ID 223 holds triples of tick, destination, and raw value.
     # Decode the mixer group into insert and slot. Effects are separate from notes.
     automation=collections.defaultdict(list)
