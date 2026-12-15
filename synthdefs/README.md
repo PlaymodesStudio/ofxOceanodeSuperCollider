@@ -82,6 +82,9 @@ graph:
 | `CustomResonatorPan` | Partials 1..1024 | `CustomResonator256_`, `512_` |
 | `CymbalBank` | Resonators 1..1000 | `Cymbal` (at 100) |
 | `CymbalResonatorBank` | Resonators 1..1000 | `CymbalResonator` (at 100) |
+| `spectralPanner` | Bands 1..256 | `spectralPanner32` |
+| `SlinkFilterBank` | Bands 1..256 | `SlinkFilter` (at 32) |
+| `MultibandPanazBank` | Bands 1..256 | `MultibandPanaz` (Bands = N Chan) |
 
 A variable of 1 must build too (the Sync makes the metadata SynthDef with
 every variable at 1): a control of one value is not an array, so index or
