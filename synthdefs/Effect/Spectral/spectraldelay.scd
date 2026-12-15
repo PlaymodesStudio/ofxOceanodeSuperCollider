@@ -1,16 +1,18 @@
 (
-~synthCreator.value("SpectralDelay512", {|n|
+// The spectral delay with as many bands as its Bands variable says (1..2048,
+// 512 unless set): what SpectralDelay512 was, at any size.
+~synthCreator.value("SpectralDelay", {|n, variables|
 	var input, inputStored, output, levels, finalOutput, mix, freqs, qs, amps, delays, decays, mappedDecays, send;
-	var numBands = 512;
+	var numBands = variables[0];
 	var scaling = 1/numBands.sqrt;  // Compensate for band summation
 
 	// Get parameter arrays
 	// An audio cable into \pitcharray (over 16 bands) is taken as it is, without Global Pitch: see OceanodeGlobalPitch (2026-12-13).
-	freqs = OceanodeParameterLag.ar(\pitcharray, 60, numBands, 0, 130, "vf", 1/30, true).midicps;
-	qs = OceanodeParameterLag.ar(\qarray, 1, numBands, 0.005, 1, "vf", 1/30, true);
-	amps = OceanodeParameterLag.ar(\amparray, 1, numBands, 0, 1, "vf", 1/30, true);
-	delays = OceanodeParameterLag.ar(\delayarray, 0, numBands, 0, 2000, "vf", 1/30, true)/1000.0;
-	decays = OceanodeParameterLag.ar(\decayarray, 0, numBands, 0, 1, "vf", 1/30, true);
+	freqs = OceanodeParameterLag.ar(\pitcharray, 60, numBands, 0, 130, "vf", 1/30, true).asArray.midicps;
+	qs = OceanodeParameterLag.ar(\qarray, 1, numBands, 0.005, 1, "vf", 1/30, true).asArray;
+	amps = OceanodeParameterLag.ar(\amparray, 1, numBands, 0, 1, "vf", 1/30, true).asArray;
+	delays = OceanodeParameterLag.ar(\delayarray, 0, numBands, 0, 2000, "vf", 1/30, true).asArray/1000.0;
+	decays = OceanodeParameterLag.ar(\decayarray, 0, numBands, 0, 1, "vf", 1/30, true).asArray;
 	send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
 
 	// Get input signal and store original for mix mix
@@ -51,5 +53,5 @@
 
 	// Output the signal
 	Out.ar(OceanodeOutput.kr(\out), finalOutput);
-}, description: "512-band spectral delay with multichannel support", category: "Effect/Spectral");
+}, description: "Spectral delay with any number of bands and multichannel support", category: "Effect/Spectral", variables: ["Bands"], variableDimensions: [2048], variableDefaults: [512]);
 )

@@ -16,6 +16,14 @@ position stays.
   CymbalResonator                                -> CymbalResonatorBank     Resonators 100
   spectralPanner32                               -> spectralPanner          Bands 32
   SlinkFilter                                    -> SlinkFilterBank         Bands 32
+  SpectralDelay512, MonoSpectralDelay512         -> (Mono)SpectralDelay     Bands 512
+
+Second round, same day: fifteen synths kept their name and take the size they always had as a variable
+with that default (ChebyShaper Harmonics 64, Choose and MetroChoose MaxSize 24, MetroSequentialIndex /
+Ph MaxSteps 64, Quantizer MaxValues 32, FormsLegacy Oscillators 1080, MetalResonator and
+MetalPercussion Modes 60, SpectralAnalyzer Bands 100, BasicSampler Voices 32, FDNReverb Order 4,
+WoodBlock and Gamelan Modes 12, SubharmonicShaper Dividers 8). Their nodes are not renamed: the size
+is written into each node's file unless it is already there.
 
 Each pair was rendered in scsynth -N from OceanAudio's installed build of the old synth and a build of
 the new one at that size: the samples are the same. Not moved, because their installed builds (2025) are
@@ -61,6 +69,29 @@ MAP["Cymbal"] = ("CymbalBank", "Resonators", 100)
 MAP["CymbalResonator"] = ("CymbalResonatorBank", "Resonators", 100)
 MAP["spectralPanner32"] = ("spectralPanner", "Bands", 32)
 MAP["SlinkFilter"] = ("SlinkFilterBank", "Bands", 32)
+MAP["SpectralDelay512"] = ("SpectralDelay", "Bands", 512)
+MAP["MonoSpectralDelay512"] = ("MonoSpectralDelay", "Bands", 512)
+
+# Synths that kept their name and now take the size they always had as a variable with that default
+# (2026-12-15, second round). Their nodes get the size written into the node's file, so a preset does
+# not depend on the default: an app built before variables had defaults starts them at 1.
+SAME = {
+    "ChebyShaper": ("Harmonics", 64),
+    "SubharmonicShaper": ("Dividers", 8),
+    "Choose": ("MaxSize", 24),
+    "MetroChoose": ("MaxSize", 24),
+    "MetroSequentialIndex": ("MaxSteps", 64),
+    "MetroSequentialPh": ("MaxSteps", 64),
+    "Quantizer": ("MaxValues", 32),
+    "FormsLegacy": ("Oscillators", 1080),
+    "MetalResonator": ("Modes", 60),
+    "MetalPercussion": ("Modes", 60),
+    "SpectralAnalyzer": ("Bands", 100),
+    "BasicSampler": ("Voices", 32),
+    "FDNReverb": ("Order", 4),
+    "WoodBlock": ("Modes", 12),
+    "Gamelan": ("Modes", 12),
+}
 
 BACKUP = "Presets_backup_VariableSize"
 MODULE = re.compile(r"^SC (.+?)(\*?)$")
@@ -113,6 +144,38 @@ def plan(folder):
     return modules, ids, files, moves
 
 
+def plan_same(folder, files):
+    """Node files of the SAME synths that do not name their size yet: {file name: new text}."""
+    try:
+        with open(os.path.join(folder, "modules.json"), encoding="utf-8") as fh:
+            modules = json.load(fh)
+    except (OSError, ValueError, UnicodeDecodeError):
+        return {}, {}
+    if not isinstance(modules, dict):
+        return {}, {}
+    contents, counts = {}, {}
+    for key in modules:
+        match = MODULE.match(key)
+        if not match or match.group(1) not in SAME or not isinstance(modules[key], dict):
+            continue
+        variable, value = SAME[match.group(1)]
+        for number in node_ids(modules, key):
+            filename = "SC_%s%s_%d.json" % (match.group(1), match.group(2), number)
+            if filename not in files:
+                continue   # the node takes the default
+            try:
+                with open(os.path.join(folder, filename), encoding="utf-8") as fh:
+                    values = json.load(fh)
+            except (OSError, ValueError, UnicodeDecodeError):
+                continue
+            if not isinstance(values, dict) or variable in values:
+                continue
+            values[variable] = str(value)   # as N_Chan is stored
+            contents[filename] = json.dumps(values, indent=4)
+            counts[match.group(1)] = counts.get(match.group(1), 0) + 1
+    return contents, counts
+
+
 def rewrite_ids(text, ids):
     # longest first, and never inside a longer id (SC_X*_1 is not part of SC_X*_12)
     for old in sorted(ids, key=len, reverse=True):
@@ -131,13 +194,17 @@ def migrate(data, dry):
         if "modules.json" not in files:
             continue
         planned = plan(root)
-        if planned is None:
+        same_contents, same_counts = plan_same(root, files)
+        if planned is None and not same_contents:
             continue
-        modules, ids, node_files, moves = planned
+        if planned is None:
+            modules, ids, node_files, moves = None, {}, {}, []
+        else:
+            modules, ids, node_files, moves = planned
         # Everything is worked out before anything is written
-        contents = {"modules.json": json.dumps(modules, indent=4) + "\n"}
+        contents = {} if modules is None else {"modules.json": json.dumps(modules, indent=4) + "\n"}
         renames = {}
-        for filename in sorted(files):
+        for filename in sorted(files if planned is not None else []):
             path = os.path.join(root, filename)
             if not filename.endswith(".json") or filename == "modules.json":
                 continue
@@ -156,9 +223,14 @@ def migrate(data, dry):
                 renames[filename] = target
             if updated != original:
                 contents[filename] = updated
+        for filename, text in same_contents.items():
+            # (a renamed node's file is not one of these: the two sets of synths are apart)
+            contents[filename] = text
+        for name, count in same_counts.items():
+            counts[name] = counts.get(name, 0) + count
         missing = [f for f in node_files if f not in files]
         folders += 1
-        nodes += len(moves)
+        nodes += len(moves) + sum(same_counts.values())
         renumbered += sum(1 for m in moves if m[2] != m[3])
         for m in moves:
             counts[m[6]] = counts.get(m[6], 0) + 1
@@ -192,7 +264,7 @@ def main():
         for name, count in counts.items():
             total[name] = total.get(name, 0) + count
     for name in sorted(total):
-        print("  %-26s %4d  -> %s %s %s" % ((name, total[name]) + MAP[name]))
+        print("  %-26s %4d  -> %s %s %s" % ((name, total[name]) + (MAP[name] if name in MAP else (name,) + SAME[name])))
     print(("Would migrate" if dry else "Migrated") + " %d nodes." % sum(total.values()))
 
 

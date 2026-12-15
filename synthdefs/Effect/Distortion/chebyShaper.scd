@@ -1,8 +1,10 @@
 (
-~synthCreator.value("ChebyShaper", {|n|
+// Harmonics (1..256, 64 unless set) is how many Chebyshev terms it has. The
+// control keeps its old name, harmonics_64, whatever the count.
+~synthCreator.value("ChebyShaper", {|n, variables|
 	var input, output, chebyPolys, harmonicAmps;
 	var drive, mix, levels;
-	var numHarmonics = 64;
+	var numHarmonics = variables[0];
 
 	// Input signal
 	input = In.ar(OceanodeInput.kr(\in), n);
@@ -13,7 +15,7 @@
 	levels = OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true);
 
 	// Harmonic amplitudes array (32 harmonics)
-	harmonicAmps = OceanodeParameterLag.ar(\harmonics_64, 1, numHarmonics, 0, 2, "vf", 1/30, true);
+	harmonicAmps = OceanodeParameterLag.ar(\harmonics_64, 1, numHarmonics, 0, 2, "vf", 1/30, true).asArray;
 
 	// Process each channel individually
 	output = Array.fill(n, { |chanNum|
@@ -30,8 +32,10 @@
 		chebyPolys[1] = driveLimited;         // T_1(x) = x
 
 		// Generate T_2 through T_32 using recurrence relation
-		(2..numHarmonics).do { |harmonic|
-			chebyPolys[harmonic] = (2 * driveLimited * chebyPolys[harmonic-1]) - chebyPolys[harmonic-2];
+		if(numHarmonics >= 2) {   // ((2..1) would count down)
+			(2..numHarmonics).do { |harmonic|
+				chebyPolys[harmonic] = (2 * driveLimited * chebyPolys[harmonic-1]) - chebyPolys[harmonic-2];
+			};
 		};
 
 		// Combine harmonics: sum of h_n * T_n(x) for n = 1 to 32
@@ -58,5 +62,5 @@
 
 	// Identical UGens built once per channel or band become one (same output)
 	OceanodeShare.mark;
-}, description: "Chebyshev polynomial waveshaper with 32 controllable harmonics", category: "Effect/Distortion");
+}, description: "Chebyshev polynomial waveshaper with any number of controllable harmonics", category: "Effect/Distortion", variables: ["Harmonics"], variableDimensions: [256], variableDefaults: [64]);
 )

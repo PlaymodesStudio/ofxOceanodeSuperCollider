@@ -1,7 +1,8 @@
 (
-~synthCreator.value("MetalResonator", {|n|
+// Modes (1..256, 60 unless set) is how many resonances each channel has.
+~synthCreator.value("MetalResonator", {|n, variables|
 	var sig, input, modes;
-	var numModes = 60;
+	var numModes = variables[0];
 
 	// Main parameters with lag for smooth transitions
 	var fundamental = OceanodeParameterLag.ar(\pitch, 60, n, 0, 130, "vf", 1/30, true).midicps;
@@ -59,5 +60,5 @@
 	// Output the signal
 	Out.ar(OceanodeOutput.kr(\out), sig);
 
-}, description: "Metal resonator effect that applies metallic modal resonance to input audio", category: "Effect/Resonators");
+}, description: "Metal resonator effect that applies metallic modal resonance to input audio", category: "Effect/Resonators", variables: ["Modes"], variableDimensions: [256], variableDefaults: [60]);
 )

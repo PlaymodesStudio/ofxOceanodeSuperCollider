@@ -2,7 +2,9 @@
 // ------------------------------------------------------------
 // MetroSequentialIndex (Robust Reset Forcing)
 // ------------------------------------------------------------
-~synthCreator.value("MetroSequentialIndex", {|n|
+// MaxSteps (1..256, 64 unless set) is how long the index vector can be;
+// numsteps says how many of its steps are in use.
+~synthCreator.value("MetroSequentialIndex", {|n, variables|
 	var signals;
 	var hz, chance, reset, seed, reseed, fixednum, random;
 	var sequenceVector, numSteps;
@@ -13,7 +15,7 @@
 	var seedKr, reseedKr, randomKr, invertKr, invert;
 	var trigWithReset;
 	var phase, phaseRate, rawTrig;
-	var maxVectorSize = 64;
+	var maxVectorSize = variables[0];
 
 	// --- PARAMETERS ---
 	hz       = OceanodeParameterLag.ar(\hz, 1, n, 0.01, 60, "vf", 1/30, true);
@@ -23,9 +25,9 @@
 	reseed   = OceanodeParameter.kr(\reseed, 0, 1, 0, 1, "vi");
 	fixednum = OceanodeParameter.ar(\fixednum, 0, 1, 0, 1000, "vi");
 	random   = OceanodeParameter.kr(\random, 0, 1, 0, 1, "b");
-	numSteps = OceanodeParameter.kr(\numsteps, n, 1, 1, maxVectorSize, "vi");
+	numSteps = OceanodeParameter.kr(\numsteps, n, 1, 1, 256, "vi");
 	invert   = OceanodeParameter.kr(\invert, 0, 1, 0, 1, "b");
-	sequenceVector = OceanodeParameter.ar(\index, 0, maxVectorSize, 0, n-1, "vf");
+	sequenceVector = OceanodeParameter.ar(\index, 0, maxVectorSize, 0, n-1, "vf").asArray;
 
 	seedKr   = seed;
 	reseedKr = reseed;
@@ -118,5 +120,5 @@
 	Out.ar(OceanodeOutput.kr(\out), signals);
 	// Identical UGens built once per channel or band become one (same output)
 	OceanodeShare.mark;
-}, description: "Metro with Vector Index input (sequencable channel order)", category: "Modulation/Trigger");
+}, description: "Metro with Vector Index input (sequencable channel order)", category: "Modulation/Trigger", variables: ["MaxSteps"], variableDimensions: [256], variableDefaults: [64]);
 )

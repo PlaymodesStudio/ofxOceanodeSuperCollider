@@ -1,6 +1,8 @@
-~synthCreator.value("BasicSampler", {|n|
+// Voices (1..128, 32 unless set) is how many notes can sound at once with
+// Poly on: fewer voices cost less.
+~synthCreator.value("BasicSampler", {|n, variables|
     // --- Configuration ---
-    var numVoices = 32;
+    var numVoices = variables[0];
 
     // --- Variables ---
     var trig, k_trig, trigEdge, buf, spd, bucle, startPos, gain, latchSpd;
@@ -64,4 +66,4 @@
 
 	// Identical UGens built once per channel or band become one (same output)
 	OceanodeShare.mark;
-}, description: "Sampler with switchable Polyphony. If Poly is off, it behaves monophonically.", category: "Source/Sampler");
+}, description: "Sampler with switchable Polyphony. If Poly is off, it behaves monophonically.", category: "Source/Sampler", variables: ["Voices"], variableDimensions: [128], variableDefaults: [32]);

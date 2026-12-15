@@ -1,5 +1,7 @@
 (
-~synthCreator.value("Gamelan", {|n|
+// Modes (1..12, 12 unless set) is how many of its twelve resonances it builds:
+// fewer cost less and sound duller.
+~synthCreator.value("Gamelan", {|n, variables|
 	var freq, levels, thickness, damping, brightness, mallet, strikePos, detune;
 	var pairBalance, gate, sig, chanSig, exciter, modes, pair;
 	var nModes, modeRatios, adjustedRatios, modeDecays, modeAmps;
@@ -17,13 +19,13 @@
 	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 
 	// Fixed values
-	nModes = 12;
-	modeRatios = [1, 3.37, 6.75, 10.53, 14.96, 19.97, 25.61, 31.84, 38.69, 46.15, 54.23, 62.94];
+	nModes = variables[0];
+	modeRatios = [1, 3.37, 6.75, 10.53, 14.96, 19.97, 25.61, 31.84, 38.69, 46.15, 54.23, 62.94].keep(nModes);
 
 	// Generate signals for each channel
 	sig = n.collect({ |chan|
 		// Adjusted ratios based on thickness
-		adjustedRatios = modeRatios * (1 + (thickness[chan] * [0, 0.01, 0.02, 0.035, 0.05, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.19]));
+		adjustedRatios = modeRatios * (1 + (thickness[chan] * [0, 0.01, 0.02, 0.035, 0.05, 0.07, 0.09, 0.11, 0.13, 0.15, 0.17, 0.19].keep(nModes)));
 
 		// Mode decay rates
 		modeDecays = Array.fill(nModes, {|i|
@@ -92,5 +94,5 @@
 
 	// Identical UGens built once per channel or band become one (same output)
 	OceanodeShare.mark;
-}, description: "Gamelan percussion instrument model with adjustable parameters", category: "Source/PhysicalModelling");
+}, description: "Gamelan percussion instrument model with adjustable parameters", category: "Source/PhysicalModelling", variables: ["Modes"], variableDimensions: [12], variableDefaults: [12]);
 )

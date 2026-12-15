@@ -1,8 +1,10 @@
 (
-~synthCreator.value("SubharmonicShaper", {|n|
+// Dividers (1..32, 8 unless set) is how many subharmonics it makes (1/2, 1/3,
+// ...). The control keeps its old name, dividers_8, whatever the count.
+~synthCreator.value("SubharmonicShaper", {|n, variables|
 	var input, output;
 	var drive, mix, levels, sensitivity, lowpassFreq;
-	var numDividers = 8;
+	var numDividers = variables[0];
 	var dividerAmps;
 
 	// Input signal
@@ -16,7 +18,7 @@
 	lowpassFreq = OceanodeParameterLag.ar(\lowpass, 300, n, 50, 1000, "vf", 1/30, true);
 
 	// Frequency divider amplitudes (1/2, 1/3, 1/4, 1/5, 1/6, 1/7, 1/8, 1/9)
-	dividerAmps = OceanodeParameterLag.ar(\dividers_8, 0, numDividers, 0, 2, "vf", 1/30, true);
+	dividerAmps = OceanodeParameterLag.ar(\dividers_8, 0, numDividers, 0, 2, "vf", 1/30, true).asArray;
 
 	// Process each channel individually
 	output = Array.fill(n, { |chanNum|
@@ -82,5 +84,5 @@
 
 	// Identical UGens built once per channel or band become one (same output)
 	OceanodeShare.mark;
-}, description: "True subharmonic generator using frequency division and gating", category: "Effect/Distortion");
+}, description: "True subharmonic generator using frequency division and gating", category: "Effect/Distortion", variables: ["Dividers"], variableDimensions: [32], variableDefaults: [8]);
 )

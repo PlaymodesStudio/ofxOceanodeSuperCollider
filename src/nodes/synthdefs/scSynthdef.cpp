@@ -147,13 +147,14 @@ void scSynthdef::setup(){
     }));
     
     
-    for(auto variable : synthDescription.variables){
+    for(size_t variableIndex = 0; variableIndex < synthDescription.variables.size(); variableIndex++){
+        const auto variable = synthDescription.variables[variableIndex];
         if(!hasVariableParameter(variable.first)){
             lastVariableValues[variable.first] = variableValue(variable.first);
             continue;
         }
         ofParameter<int> var;
-        addParameter(var.set(variable.first, 1, 1, variable.second));
+        addParameter(var.set(variable.first, synthDescription.variableDefault(variableIndex), 1, variable.second));
         lastVariableValues[variable.first] = var;
         
         const std::string name = variable.first;
@@ -1161,6 +1162,11 @@ synthdefDesc scSynthdef::readAndCreateSynthdef(string file){
         currentDescription.variables.resize(variableNames.size());
         for(int i = 0; i < currentDescription.variables.size(); i++){
             currentDescription.variables[i] = std::make_pair(variableNames[i], ofToInt(variableDimensions[i]));
+        }
+        // "64:8", or nothing in metadata written before variables had defaults
+        const vector<string> variableDefaults = ofSplitString(getStringFromData(pdata[1]["variableDefaults"]), ":");
+        if(variableDefaults.size() == variableNames.size() && variableDefaults[0] != ""){
+            for(const auto& value : variableDefaults) currentDescription.variableDefaults.push_back(ofToInt(value));
         }
     }
     if(pdata.size() > 5){

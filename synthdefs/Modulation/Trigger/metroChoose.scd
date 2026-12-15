@@ -15,23 +15,25 @@
 // Outputs: out      = every pulse
 //          firstout = the first pulse after a new interval is picked
 // ------------------------------------------------------------
-~synthCreator.value("MetroChoose", {|n|
+// MaxSize (1..256, 24 unless set) is how many values it holds; size says how
+// many of them are in use.
+~synthCreator.value("MetroChoose", {|n, variables|
 	var mode, trigger, bpm, size, values, weights, repeat, repeatN, chance, reset, seed, reseed, duplicate;
 	var reseedK, reseedTrig, startTrig, resetTrig, chooseTrig, totalWeight, normWeights, cumulativeWeights;
 	var beatDur, secs, freeChain, freeTrigs, randomValue, beats, holdTrigs, trigs, gate;
 	var repeatOdds, repeatSkip, repeatCount;
-	var maxSize = 24;
+	var maxSize = variables[0];
 	var minDur = 0.002; // seconds
 
 	// ————— 1) parameters —————
 	mode      = OceanodeParameterDropdown.kr(\mode, 0, 1, "Free:Trigger");
 	trigger   = OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi").asArray.collect {|x| x > 0.5 };
 	bpm       = OceanodeParameterLag.ar(\bpm, 120, 1, 1, 999, "vf", 1/30, true);
-	size      = OceanodeParameter.kr(\size, 4, 1, 1, maxSize, "vi");
-	values    = OceanodeParameter.ar(\values, 1, maxSize, 0, 64, "vf");
-	weights   = OceanodeParameter.ar(\weights, 1, maxSize, 0, 1, "vf");
-	repeat    = OceanodeParameter.ar(\repeat, 0, maxSize, 0, 1, "vf");
-	repeatN   = OceanodeParameter.ar(\repeatn, 1, maxSize, 0, 64, "vi");
+	size      = OceanodeParameter.kr(\size, 4, 1, 1, 256, "vi");
+	values    = OceanodeParameter.ar(\values, 1, maxSize, 0, 64, "vf").asArray;
+	weights   = OceanodeParameter.ar(\weights, 1, maxSize, 0, 1, "vf").asArray;
+	repeat    = OceanodeParameter.ar(\repeat, 0, maxSize, 0, 1, "vf").asArray;
+	repeatN   = OceanodeParameter.ar(\repeatn, 1, maxSize, 0, 64, "vi").asArray;
 	chance    = OceanodeParameter.ar(\chance, 1, n, 0, 1, "vf");
 	reset     = OceanodeParameter.ar(\reset, 0, n, 0, 1, "vi").asArray.collect {|x| x > 0.5 };
 	duplicate = OceanodeParameterDropdown.kr(\duplicate, 0, 1, "Individual:Shared");
@@ -117,4 +119,4 @@
 	Out.ar(OceanodeOutput.kr(\firstout), Array.fill(n, {|i| (trigs[i] > 1.5) * gate[i] }));
 },
 description: "Metro picking weighted random beat durations: a new one every pulse (with per-value repeats) or one per trigger, looped until the next",
-category: "Modulation/Trigger");
+category: "Modulation/Trigger", variables: ["MaxSize"], variableDimensions: [256], variableDefaults: [24]);

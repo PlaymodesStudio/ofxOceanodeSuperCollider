@@ -1,5 +1,7 @@
 (
-~synthCreator.value("FDNReverb", {|n|
+// Order (1..6, 4 unless set) sets the number of delay lines, 2^Order: 4 is the
+// 16 lines it always had, 5 and 6 are denser (32, 64), 1..3 lighter.
+~synthCreator.value("FDNReverb", {|n, variables|
     var src, monoSrc, sig, delrd, localout, deltimesSec, decayCoef;
     var wetL, wetR, sigout;
     var m, dtimes, nlines;
@@ -14,34 +16,28 @@
     var wetLPPitch   = OceanodeParameterLag.kr(\lpf, 120.0,    n, 0.0,   130.0,  "vf", 1/30, true).midicps.asArray[0];
     var mix          = OceanodeParameterLag.kr(\mix,          0.5,    n, 0.0,   1.0,    "vf", 1/30, true).asArray[0];
 
-    // 16 prime-based delay times (samples @ 44100 Hz)
-    // Sum ≈ 1.35 sec — enough modal density for smooth decay at any RT
+    // Prime delay times (samples @ 44100 Hz); the first 2^Order are used.
+    // The first 16 sum to about 1.35 s: enough modal density for a smooth
+    // decay at any RT. (The 48 after them were added for Order 5 and 6.)
     dtimes = [2791, 1327, 5443, 2957, 5077, 5417, 1601, 3541,
-              1697, 3989, 5861, 4177, 2351, 3271, 1361, 3733];
-    nlines = 16;
+              1697, 3989, 5861, 4177, 2351, 3271, 1361, 3733,
+              4349, 5323, 5437, 3671, 4831, 3187, 5101, 1367,
+              4787, 3463, 3299, 3137, 1423, 3769, 3823, 4111,
+              2441, 3889, 1487, 3119, 3407, 1481, 2551, 1531,
+              5279, 5197, 3167, 3461, 4889, 2003, 4231, 5557,
+              4919, 5743, 2699, 3739, 1657, 3643, 1993, 1373,
+              5807, 4457, 3253, 5507, 2557, 3881, 3847, 3931];
+    nlines = (2 ** variables[0]).asInteger;
+    dtimes = dtimes.keep(nlines);
 
-    // Hadamard 16 mixing matrix, scaled by 1/sqrt(16) = 0.25
+    // Hadamard mixing matrix (Sylvester's: the sign of entry i, j is the
+    // parity of the bits i and j share), scaled by 1/sqrt(lines)
     // Ensures energy-preserving feedback and maximum diffusion
-    m = [
-        [ 1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1],
-        [ 1, -1,  1, -1,  1, -1,  1, -1,  1, -1,  1, -1,  1, -1,  1, -1],
-        [ 1,  1, -1, -1,  1,  1, -1, -1,  1,  1, -1, -1,  1,  1, -1, -1],
-        [ 1, -1, -1,  1,  1, -1, -1,  1,  1, -1, -1,  1,  1, -1, -1,  1],
-        [ 1,  1,  1,  1, -1, -1, -1, -1,  1,  1,  1,  1, -1, -1, -1, -1],
-        [ 1, -1,  1, -1, -1,  1, -1,  1,  1, -1,  1, -1, -1,  1, -1,  1],
-        [ 1,  1, -1, -1, -1, -1,  1,  1,  1,  1, -1, -1, -1, -1,  1,  1],
-        [ 1, -1, -1,  1, -1,  1,  1, -1,  1, -1, -1,  1, -1,  1,  1, -1],
-        [ 1,  1,  1,  1,  1,  1,  1,  1, -1, -1, -1, -1, -1, -1, -1, -1],
-        [ 1, -1,  1, -1,  1, -1,  1, -1, -1,  1, -1,  1, -1,  1, -1,  1],
-        [ 1,  1, -1, -1,  1,  1, -1, -1, -1, -1,  1,  1, -1, -1,  1,  1],
-        [ 1, -1, -1,  1,  1, -1, -1,  1, -1,  1,  1, -1, -1,  1,  1, -1],
-        [ 1,  1,  1,  1, -1, -1, -1, -1, -1, -1, -1, -1,  1,  1,  1,  1],
-        [ 1, -1,  1, -1, -1,  1, -1,  1, -1,  1, -1,  1,  1, -1,  1, -1],
-        [ 1,  1, -1, -1, -1, -1,  1,  1, -1, -1,  1,  1,  1,  1, -1, -1],
-        [ 1, -1, -1,  1, -1,  1,  1, -1, -1,  1,  1, -1,  1, -1, -1,  1],
-    ] * 0.25;
+    m = Array.fill(nlines, {|i|
+        Array.fill(nlines, {|j| if((i bitAnd: j).asBinaryDigits(8).sum.even) { 1 } { -1 } })
+    }) * nlines.sqrt.reciprocal;
 
-    // Input: sum to mono, apply predelay, fan into all 16 lines
+    // Input: sum to mono, apply predelay, fan into all the lines
     src     = In.ar(OceanodeInput.kr(\in), n);
     monoSrc = src.asArray.mean;
     monoSrc = DelayN.ar(monoSrc, 0.1, predelay);
@@ -94,5 +90,5 @@
 
 	// Identical UGens built once per channel or band become one (same output)
 	OceanodeShare.mark;
-}, description: "Jot FDN reverb — 16 delay lines, Hadamard mixing, RT60 decay, frequency-dependent absorption", category: "Effect/Time/Reverb");
+}, description: "Jot FDN reverb — 2^Order delay lines (16 unless set), Hadamard mixing, RT60 decay, frequency-dependent absorption", category: "Effect/Time/Reverb", variables: ["Order"], variableDimensions: [6], variableDefaults: [4]);
 )

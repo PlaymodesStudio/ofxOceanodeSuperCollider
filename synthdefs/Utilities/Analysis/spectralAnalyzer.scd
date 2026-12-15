@@ -1,7 +1,9 @@
 (
-~synthCreator.value("SpectralAnalyzer", {|n|
+// Bands (1..128, 100 unless set) is how many bands it measures, and how many
+// channels it puts out (an output port carries 128 at most).
+~synthCreator.value("SpectralAnalyzer", {|n, variables|
 	var signal, outputSignals;
-	var numBands = 100;
+	var numBands = variables[0];
 
 	// Parameters
 	var lpfFreq = OceanodeParameterLag.kr(\smoothing, 10, 1, 0.1, 100, "vf", 1/30, true);
@@ -43,5 +45,5 @@
 	// Output all bands
 	Out.ar(OceanodeOutput.kr(\out), outputSignals);
 
-}, description: "Divides the spectrum into 100 frequency bands", category: "Utilities/Analysis");
+}, description: "Divides the spectrum into any number of frequency bands (100 unless set)", category: "Utilities/Analysis", variables: ["Bands"], variableDimensions: [128], variableDefaults: [100]);
 )

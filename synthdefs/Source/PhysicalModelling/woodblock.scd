@@ -1,5 +1,7 @@
 (
-~synthCreator.value("WoodBlock", {|n|
+// Modes (1..12, 12 unless set) is how many of its twelve resonances it builds:
+// fewer cost less and sound duller.
+~synthCreator.value("WoodBlock", {|n, variables|
 	var freq, amp, strikePos, hardness, thickness, hollow, decay, bright, gate, sig;
 	var nModes, modeRatios;
 	var mode, excite, lpf, input;
@@ -26,8 +28,8 @@
 	input = In.ar(OceanodeInput.kr(\in), n);
 
 	// Fixed parameters
-	nModes = 12;
-	modeRatios = [1, 1.47, 2.09, 2.56, 3.39, 4.08, 4.87, 5.62, 6.15, 7.23, 8.17, 9.32];
+	nModes = variables[0];
+	modeRatios = [1, 1.47, 2.09, 2.56, 3.39, 4.08, 4.87, 5.62, 6.15, 7.23, 8.17, 9.32].keep(nModes);
 
 	// Generate per-channel signals
 	sig = n.collect({ |chan|
@@ -134,5 +136,5 @@
 	// Output with limiter for safety
 	OceanodeVoice.mark;
 	Out.ar(OceanodeOutput.kr(\out), Limiter.ar(sig, 0.9));
-}, description: "Physical model of a woodblock with adjustable material properties", category: "Source/PhysicalModelling");
+}, description: "Physical model of a woodblock with adjustable material properties", category: "Source/PhysicalModelling", variables: ["Modes"], variableDimensions: [12], variableDefaults: [12]);
 )

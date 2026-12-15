@@ -1054,7 +1054,8 @@ private:
         return std::regex_replace(text, std::regex(R"([.^$|()\[\]{}*+?\\])"), R"(\$&)");
     }
 
-    // The metadata SynthDef and the mono and stereo builds (every variable at 1)
+    // The metadata SynthDef and the mono and stereo builds (every variable at
+    // its default: any values, since the defaults are the source's to name)
     bool hasGenericBuilds(const std::string& name){
         fs::path folder;
         for(const auto& path : index[name + ".txarcmeta"]) if(fs::exists(path)){ folder = path.parent_path(); break; }
@@ -1063,7 +1064,7 @@ private:
             bool found = false;
             for(const auto& entry : fs::directory_iterator(folder)){
                 const std::string file = entry.path().filename().string();
-                if(startsWith(file, name + n) && std::regex_match(file.substr(name.size() + n.size()), std::regex(R"((_1)*\.scsyndef)"))){
+                if(startsWith(file, name + n) && std::regex_match(file.substr(name.size() + n.size()), std::regex(R"((_\d+)*\.scsyndef)"))){
                     found = true;
                     break;
                 }

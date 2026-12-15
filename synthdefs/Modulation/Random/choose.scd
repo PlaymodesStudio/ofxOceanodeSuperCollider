@@ -1,14 +1,16 @@
-~synthCreator.value("Choose", {|n|
+// MaxSize (1..256, 24 unless set) is how many values and weights it holds;
+// size says how many of them are in use.
+~synthCreator.value("Choose", {|n, variables|
 	var trigger, values, weights, size, duplicate, output, randomValue, cumulativeWeights, totalWeight, selectedValue;
 	var seed, reseed, normalRandom, seededRandom, instanceID;
 	var reseedTrig, combinedTrigger, sequenceCounter;
-	var maxSize = 24;
+	var maxSize = variables[0];
 
 	// Parameters
 	trigger = OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi").asArray.collect{|x| x > 0.5};
-	size = OceanodeParameter.kr(\size, 4, 1, 1, 24, "vi"); // Size of values/weights arrays
-	values = OceanodeParameter.ar(\values, 1, maxSize, -1024, 1024, "vf");
-	weights = OceanodeParameter.ar(\weights, 0, maxSize, 0, 1, "vf");
+	size = OceanodeParameter.kr(\size, 4, 1, 1, 256, "vi"); // Size of values/weights arrays
+	values = OceanodeParameter.ar(\values, 1, maxSize, -1024, 1024, "vf").asArray;
+	weights = OceanodeParameter.ar(\weights, 0, maxSize, 0, 1, "vf").asArray;
 	duplicate = OceanodeParameter.ar(\duplicate, 0, n, 0, 1, "vi");
 	seed = OceanodeParameter.kr(\seed, 0, 1, 0, 65536, "i"); // Single seed for all channels
 	reseed = OceanodeParameter.ar(\reseed, 0, n, 0, 1, "vi").asArray.collect{|x| x > 0.5};
@@ -98,4 +100,4 @@
 	// Output the selected values
 	Out.ar(OceanodeOutput.kr(\out), selectedValue);
 
-}, description: "Weighted random selection with immediate reseed output", category: "Modulation/Random");
+}, description: "Weighted random selection with immediate reseed output", category: "Modulation/Random", variables: ["MaxSize"], variableDimensions: [256], variableDefaults: [24]);

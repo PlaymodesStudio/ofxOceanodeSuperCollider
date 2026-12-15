@@ -1,7 +1,8 @@
 (
-~synthCreator.value("MetalPercussion", {|n|
+// Modes (1..256, 60 unless set) is how many resonances each channel has.
+~synthCreator.value("MetalPercussion", {|n, variables|
 	var sig, exciter, modes, exmode, input;
-	var numModes = 60;
+	var numModes = variables[0];
 
 	// Main parameters with lag for smooth transitions
 	var fundamental = OceanodeParameterLag.ar(\pitch, 60, n, 0, 130, "vf", 1/30, true).midicps;
@@ -82,5 +83,5 @@
 
 	// Identical UGens built once per channel or band become one (same output)
 	OceanodeShare.mark;
-}, description: "Metal percussion with harmonicity inharmonicity and decay control", category: "Source/PhysicalModelling");
+}, description: "Metal percussion with harmonicity inharmonicity and decay control", category: "Source/PhysicalModelling", variables: ["Modes"], variableDimensions: [256], variableDefaults: [60]);
 )

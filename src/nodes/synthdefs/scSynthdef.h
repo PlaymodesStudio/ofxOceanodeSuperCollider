@@ -28,6 +28,16 @@ struct synthdefDesc{
     string description;
     string category;
     vector<std::pair<string, int>> variables;
+    // The value a new node starts each variable with (the SynthDef's
+    // variableDefaults; 1 where it names none). Same order as `variables`.
+    // A preset saved before the synth had the variable has no value for it,
+    // so it opens at this one: the size the synth used to have.
+    vector<int> variableDefaults;
+    int variableDefault(size_t index) const {
+        if(index >= variables.size()) return 1;
+        const int value = index < variableDefaults.size() ? variableDefaults[index] : 1;
+        return std::max(1, std::min(value, std::max(1, variables[index].second)));
+    }
 };
 
 class scSynthdef : public scNode {

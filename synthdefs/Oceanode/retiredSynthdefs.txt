@@ -71,3 +71,9 @@ MonoBandPassBank6
 MonoBandPassBank64
 SlinkFilter
 spectralPanner32
+
+# Variable sizes, second round 2026-12-15: SpectralDelay and MonoSpectralDelay
+# take their bands as a variable (512 unless set).
+# tools/migrate_variable_size_synths.py moves presets to them.
+SpectralDelay512
+MonoSpectralDelay512

@@ -6,7 +6,9 @@
 //   e.g. index=[0,1,2,...] triggers channels in ascending order,
 //        index=[8,1,20,4,...] sends impulse 0→ch8, 1→ch1, 2→ch20, etc.
 // ------------------------------------------------------------
-~synthCreator.value("MetroSequentialPh", {|n|
+// MaxSteps (1..256, 64 unless set) is how long the index vector can be;
+// numsteps says how many of its steps are in use.
+~synthCreator.value("MetroSequentialPh", {|n, variables|
 	var signals;
 	var phasorIn, stepNum, trig, chance;
 	var seed, reseed, seedKr, reseedKr;
@@ -14,7 +16,7 @@
 	var currentStep, targetChannel;
 	var perChannelRand, perChannelSeeded;
 	var instanceID;
-	var maxVectorSize = 64;
+	var maxVectorSize = variables[0];
 
 	// --- PHASOR INPUT ---
 	// Single-channel AR phasor (0..1, wrapping)
@@ -24,8 +26,8 @@
 	chance         = OceanodeParameterLag.ar(\chance, 1, n, 0, 1, "vf", 1/30, true);
 	seed           = OceanodeParameter.kr(\seed, 0, 1, 0, 65536, "i");
 	reseed         = OceanodeParameter.kr(\reseed, 0, 1, 0, 1, "vi");
-	numSteps       = OceanodeParameter.kr(\numsteps, n, 1, 1, maxVectorSize, "vi");
-	sequenceVector = OceanodeParameter.ar(\index, 0, maxVectorSize, 0, n-1, "vf");
+	numSteps       = OceanodeParameter.kr(\numsteps, n, 1, 1, 256, "vi");
+	sequenceVector = OceanodeParameter.ar(\index, 0, maxVectorSize, 0, n-1, "vf").asArray;
 
 	seedKr     = seed;
 	reseedKr   = reseed;
@@ -77,5 +79,5 @@
 	Out.ar(OceanodeOutput.kr(\out), signals);
 },
 description: "Phasor-driven sequential trigger: n impulses per cycle, channel order set by index vector",
-category: "Modulation/Trigger");
+category: "Modulation/Trigger", variables: ["MaxSteps"], variableDimensions: [256], variableDefaults: [64]);
 )

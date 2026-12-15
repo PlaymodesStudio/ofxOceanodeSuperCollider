@@ -1,11 +1,13 @@
 (
-~synthCreator.value("Quantizer", { |n|
+// MaxValues (1..256, 32 unless set) is how many values qlist holds; qsize
+// says how many of them are in use.
+~synthCreator.value("Quantizer", { |n, variables|
     var source;
     var flatQraw, qArr;
     var qSizeRaw, qSize, outSig, quant;
     var amountRaw, amtArr;
     var levelsRaw, lvlArr;
-    var maxEntries = 32;
+    var maxEntries = variables[0];
 
     // 1) Input audio (n channels)
     source = In.ar(OceanodeInput.kr(\in), n);
@@ -15,7 +17,7 @@
     qArr = flatQraw.asArray;
 
     // 3) Number of valid entries (same for all channels)
-    qSizeRaw = OceanodeParameter.kr(\qsize, 1, 1, 1, maxEntries, "i");
+    qSizeRaw = OceanodeParameter.kr(\qsize, 1, 1, 1, 256, "i");
     qSize = qSizeRaw;
 
     // 4) Quant amount & smoothed levels (audio-rate, per channel)
@@ -50,6 +52,6 @@
 	OceanodeShare.mark;
 },
 description: "Quantizes input signal to nearest values in qlist (all channels use same qlist)",
-category: "Utilities/Math"
+category: "Utilities/Math", variables: ["MaxValues"], variableDimensions: [256], variableDefaults: [32]
 );
 )

@@ -123,7 +123,7 @@ finish = {
 // Oceanode's SynthDef sources: one SynthDef for n channels and the given
 // variable values, instead of files for every channel count
 ~maxVoices = channels;
-~synthCreator = { |name, func, description = "", category = "", variables, variableDimensions|
+~synthCreator = { |name, func, description = "", category = "", variables, variableDimensions, variableDefaults|
 	var names = (variables ? []).asArray, dims = (variableDimensions ? []).asArray;
 	var values = names.collect { |v, i| (varValues[i] ? 1).clip(1, (dims[i] ? 1).max(1)) };
 	var def = SynthDef(name.asSymbol, {
