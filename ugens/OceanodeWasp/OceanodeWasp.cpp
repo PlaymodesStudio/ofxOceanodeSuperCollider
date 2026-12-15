@@ -139,6 +139,7 @@ struct Filter {
 };
 struct Voice {
     uint32_t ph[3] = {}, lfo[2] = {};
+    uint32_t last[3] = {}; // phase steps of the last block, for the dual slip
     Envelope amp, env;
     Filter filter;
     float hx[2] = {}, hy[2] = {}, tx = 0, ty = 0;
@@ -302,20 +303,29 @@ static void WaspVoice_next(WaspVoice *unit, int count) {
             }
             out[i] += x * volume;
         }
+        v.last[0] = delta[0];
+        v.last[1] = delta[1];
+        v.last[2] = delta[0] >> 1;
     }
     if (unison)
         e.voice[1] = e.voice[0];
     if (!held && e.voice[0].amp.level < 1.e-7f) {
         e.active = false;
         // Keep phase for independent oscillators. Start fresh FM carriers together.
-        for (auto &v : e.voice) {
-            auto a = v.ph[0], b = v.ph[1], sub = v.ph[2];
+        // Dual: Wasp_Eng runs one of the two voices for one host block more
+        // than the other after every note, so their oscillators slip apart by
+        // that block at the note's pitch and the next note sounds combed.
+        // Measured on the DLL at block sizes 256 and 600; 256 is used here.
+        const bool slip = u[40] != 0;
+        for (int j = 0; j < 2; j++) {
+            auto &v = e.voice[j];
+            uint32_t ph[3] = {v.ph[0], v.ph[1], v.ph[2]};
+            if (j == 0 && slip)
+                for (int k = 0; k < 3; k++)
+                    ph[k] += 256u * v.last[k];
             v = Voice{};
-            if (!u[10]) {
-                v.ph[0] = a;
-                v.ph[1] = b;
-                v.ph[2] = sub;
-            }
+            if (!u[10])
+                std::copy(ph, ph + 3, v.ph);
         }
     }
 }

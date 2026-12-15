@@ -16,7 +16,8 @@ defs=package/'Supercollider/Synthdefs/boxSynths/WaspBox'
 sr=44100
 names='osc1shape osc1coarse osc1fine osc2shape osc2coarse osc2fine osc3shape osc3amount oscmix pulsewidth fm ringmod ampattack ampdecay ampsustain amprelease filterattack filterdecay filtersustain filterrelease keytrack filtertype cutoff resonance filterenv lfo1shape lfo1target lfo1amount lfo1speed lfo1sync lfo1reset lfo2shape lfo2target lfo2amount lfo2speed lfo2sync lfo2reset distortion drive tone dualvoice'.split()
 
-def render(test,old=False,stress=1,rate=44100):
+def render(test,old=False,stress=1,rate=44100,mono=False):
+    # mono: every note on the first voice, so its two dual voices keep their history
     lines=(ref/(test+'.txt')).read_text().splitlines()
     dur=int(lines[0].split()[2])/sr
     ev={}
@@ -38,7 +39,7 @@ def render(test,old=False,stress=1,rate=44100):
         if stress>1:
             send(t,'pitch',[k]*voices);send(t,'gate',[v]*voices);continue
         if v:
-            j=idx%voices;idx+=1;pitch[j]=k;gate[j]=v
+            j=0 if mono else idx%voices;idx+=1;pitch[j]=k;gate[j]=v
             send(t,'pitch',pitch)
         else:
             for j in range(voices):

@@ -32,11 +32,12 @@ if len(sys.argv)>1:
     cases=cases.rsplit('}',1)[0]+r'''
     model.fromJson(ofLoadJson(INPUT));
     const auto& tracks=model.getTracks();
-    assert(tracks.size()==11);
-    for(int i:{2,3}){
+    assert(tracks.size()==14);
+    for(int i:{2,3,5,6}){
         auto& t=tracks.at(i);
         auto& l=t.clips.at(0).lanes.at(0);
         std::cerr<<t.name<<" "<<l.expressionIds.size()<<" "<<l.pianoNotes.size()<<"\n";
+        assert(l.pianoNotes.size()==(i==2 ? 48 : i==3 ? 75 : i==5 ? 11 : 8));
         assert(l.expressionIds.size()==2 && l.pianoVelocityBindingId.empty());
         for(const auto& note:l.pianoNotes)assert(note.expression.size()==2);
     }

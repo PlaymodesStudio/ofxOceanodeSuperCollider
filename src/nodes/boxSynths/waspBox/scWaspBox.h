@@ -44,24 +44,48 @@ class scWaspBox final : public scSynthdef {
         param.set(v);
     }
     void editor() {
-        const float z = ofxOceanodeShared::getZoomLevel();
-        ImGui::SetNextWindowSize(ImVec2(875 * z, 665 * z), ImGuiCond_FirstUseEver);
+        if (!attempted) {
+            attempted = true;
+            panel.load("Supercollider/WaspBox/Back.bmp");
+            // One texel per unit, never blended with its neighbours.
+            if (panel.isAllocated())
+                panel.getTexture().setTextureMinMagFilter(GL_NEAREST, GL_NEAREST);
+        }
+        const bool skin = panel.isAllocated();
+        // Pixel perfect: the artwork is drawn at exactly its own resolution,
+        // whatever that is, and the window is made to fit it. No zoom, no
+        // stretching with the window. The dial layout is that of the
+        // 457 pixel wide original and follows a skin of another size.
+        const float imageW = skin ? panel.getWidth() : 457, imageH = skin ? panel.getHeight() : 286;
+        const float scale = imageW / 457.f;
+        int flags = 0;
+        if (skin) {
+            if (windowH <= 0)
+                windowH = imageH + 120;
+            ImGui::SetNextWindowSize(ImVec2(imageW + 2 * ImGui::GetStyle().WindowPadding.x, windowH),
+                                     ImGuiCond_Always);
+            flags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+        } else {
+            ImGui::SetNextWindowSize(ImVec2(473, 600), ImGuiCond_FirstUseEver);
+        }
         bool open = true;
-        if (ImGui::Begin(getWindowId().c_str(), &open)) {
+        if (ImGui::Begin(getWindowId().c_str(), &open, flags)) {
             piano.beginContent(getParameter<Floats>("Pitch"), getParameter<Floats>("Gate"),
                                numChannels.get());
-            if (!attempted) {
-                attempted = true;
-                panel.load("Supercollider/WaspBox/Back.bmp");
-            }
-            const float scale = std::max(.25f, ImGui::GetContentRegionAvail().x / 457.f);
-            const auto corner = ImGui::GetCursorScreenPos();
+            // The piano footer changes height when it is unfolded: grow or
+            // shrink the window by what the panel and its hint line lack.
+            if (skin)
+                windowH = std::round(ImGui::GetWindowHeight() + imageH + ImGui::GetStyle().ItemSpacing.y +
+                                     ImGui::GetTextLineHeightWithSpacing() -
+                                     ImGui::GetContentRegionAvail().y);
+            auto corner = ImGui::GetCursorScreenPos();
+            corner = ImVec2(std::floor(corner.x), std::floor(corner.y));
             auto pos = [&](float x, float y) { return ImVec2(corner.x + scale * x, corner.y + scale * y); };
             auto *dl = ImGui::GetWindowDrawList();
-            bool skin = panel.isAllocated();
             if (skin) {
                 auto &tex = panel.getTexture().getTextureData();
-                dl->AddImage((ImTextureID)(uintptr_t)tex.textureID, corner, pos(457, 286), ImVec2(0, 0),
+                dl->AddImage((ImTextureID)(uintptr_t)tex.textureID, corner,
+                             ImVec2(corner.x + imageW, corner.y + imageH), ImVec2(0, 0),
                              ImVec2(tex.tex_t, tex.tex_u));
             }
             const Dial dials[] = {{"Cutoff", 25, 37},          {"Resonance", 65, 37},
@@ -157,11 +181,10 @@ class scWaspBox final : public scSynthdef {
                                      pos(x + 154, 153)};
                     dl->AddPolyline(path, 5, IM_COL32(157, 255, 201, 255), 0, 1.5f * scale);
                 }
-                ImGui::SetCursorScreenPos(pos(0, 286));
-                ImGui::Dummy(ImVec2(1, 1));
+                ImGui::SetCursorScreenPos(ImVec2(corner.x, corner.y + imageH));
+                ImGui::Dummy(ImVec2(imageW, 0));
             }
-            ImGui::TextDisabled(
-                "Drag vertically to tune. Enable Pins for automation, vector editing and precise values.");
+            ImGui::TextDisabled("Drag dials up or down. Pins: automation and exact values.");
             scKeyboardPiano::endContent();
         }
         ImGui::End();
@@ -169,6 +192,7 @@ class scWaspBox final : public scSynthdef {
             show = false;
     }
     int start = 0;
+    float windowH = 0;
 
   public:
     explicit scWaspBox(synthdefDesc desc) : scSynthdef(std::move(desc)) {}

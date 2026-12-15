@@ -2,7 +2,7 @@
 
 Generated package: `output/TRANSCENDANCE`.
 
-The first preset uses the eight surviving channels. The second adds two
+The first preset uses the eight surviving channels. The second adds four
 WaspBox parts fitted against dry renders from the original Windows engine.
 The reconstruction is approximate. See WASP-host.md for the test conditions.
 
@@ -50,23 +50,40 @@ Mono and zero detune use one voice bank. Mixer Pro controls levels.
 ## WaspBox and automation
 
 WaspBox uses a native SuperCollider UGen per voice. The growl has four voices
-and the FM bass has eight. Install the OceanodeWasp extension and WaspBox
+and the FM bass has eight. WASP #3 and #4 share the growl's sound and FL
+insert 10, each with its own phaser, high-pass and Mixer Pro strip. Both were
+disabled in the saved channel rack. The MP3 is 15-20 dB stronger at 92.5 Hz
+on #3's long F#1 notes (beats 10.5 and 42.5) than at the same beats of the
+other bars, so #3 sounds. #4 is the growl around second 2 of the MP3 and sounds too. Install the OceanodeWasp extension and WaspBox
 definitions with a compatible OceanAudio and Timeline build. The optional
 local panel reads Supercollider/WaspBox/Back.bmp. No artwork or DLL ships here.
 
 In the piano roll, open Targets → Note handles → Add note handle and select
-a writable numeric parameter. Select a handle to edit it in the velocity strip.
+a writable numeric parameter. Each handle gets its own strip above VEL.
 Use a vector parameter for independent values on overlapping notes. NoteCut
-and NoteRes map FL Mod X and Y to offsets latched on attack. The mapping is
-an approximation. The growl also has a free-running filter LFO and envelope.
+and NoteRes map FL Mod X and Y to offsets latched on attack. The original
+engine reports support for both voice levels and adds 512 cutoff steps per
+unit of FCut, the same as WaspBox (probe host with FCut on a static state).
+How FL scales the Mod X byte is not known: (value-128)/256 is an estimate,
+used because /128 was heard as too wide. The MP3 cannot settle it. The dry
+LFO depth already matched the engine, so Lfo 1 amount stays at the recovered
+26. The growl's PhaserPro sweep has not been compared with FL's phaser. The growl also has a free-running filter LFO and envelope.
 
 WASP · Bass FX holds seven lanes for insert 13 across 64 beats. Filter cutoff,
 EQ band 4 frequency and pan follow FL pattern events. Four step lanes recreate
 the filter, overdrive, phaser and low EQ switches. Pan includes Balance bypass.
 The main sweeps occur in the last eight beats. Frequency scales and effect
-models differ from FL. External control links are omitted. The master Peak
-Controller link to insert 10 EQ is unresolved and has no recorded output.
-The insert 10 high-pass remains fixed. No synthetic sweep was added there.
+models differ from FL. External (MIDI) control links are omitted.
+
+FL insert 10 carries WASP #2, #3 and #4: mda Combo (D.I. model, drive 0),
+Predatohm "Light distortion", Fruity Phaser at 73 %, mda Combo, Fruity Filter
+(high pass), Parametric EQ at 59 %, Compressor, Delay 2. MultibandDrive
+stands in for Predatohm. The EQ's band 4 (+9.2 dB) frequency is linked to the
+master Peak Controller "mostruo": peak follower plus a random LFO (base 0.21,
+depth 0.75, about 0.42 s). WASP · Growl FX holds that random sweep as steps
+on each part's PeakFilter. The follower part is not modelled. The pad's own
+Peak Controller to Fruity Filter cutoff link (insert 17) is not built yet,
+nor is "cut itself" (cut groups) on the four WASP channels.
 
 The preview plays four seconds each of the dry growl and FM bass. The original
 states are in source/wasp-recovered.json.

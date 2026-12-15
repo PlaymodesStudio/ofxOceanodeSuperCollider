@@ -95,8 +95,8 @@ def main():
  tracks=[arrange(patterns,rec['playlist'],i) for i in range(8)]
  # Two identical processed GOLEM hits in the isolated FL insert export.
  tracks[1]=[dict(position=t,length=24,key=60,velocity=128) for t in (2976,6000)]
- tracks.extend([arrange(old,rec['playlist'],15),arrange(old,rec['playlist'],18)])
- names=[c['name'] for c in rec['channels']]+['WASP 2 growl','WASP FM bass'];write(out/'source/recovered.json',rec);shutil.copy2(HERE/'wasp-recovered.json',out/'source/wasp-recovered.json')
+ tracks.extend(arrange(old,rec['playlist'],ch) for ch in (15,18,16,17))
+ names=[c['name'] for c in rec['channels']]+['WASP 2 growl','WASP FM bass','WASP #3','WASP #4'];write(out/'source/recovered.json',rec);shutil.copy2(HERE/'wasp-recovered.json',out/'source/wasp-recovered.json')
  # Write independently editable per-channel MIDI, and a pattern library for future live arrangement.
  for i,(name,ns) in enumerate(zip(names,tracks)):
   midi(out/'midi'/str(i+1)/'arrangement.mid',ns)
@@ -105,9 +105,9 @@ def main():
  (out/'samples').mkdir(exist_ok=True)
  for f in args.recovered.glob('*.wav'):shutil.copy2(f,out/'samples'/f.name)
  audio=waves(out,args.refs,tracks[4])
- for count in (8,10):build_preset(out,names[:count],tracks[:count],audio)
+ for count in (8,12):build_preset(out,names[:count],tracks[:count],audio)
  from wasp_automation import upgrade
- upgrade(out/"Presets/TRANSCENDANCE/2--TRANSCENDANCE WITH WASP",args.original_flp,tracks[8:10])
+ upgrade(out/"Presets/TRANSCENDANCE/2--TRANSCENDANCE WITH WASP",args.original_flp,tracks[8:])
  # Snapshots are kept separate from machine-local slots.
  for label,pad in [('TRANSCENDANCE Keys',False),('TRANSCENDANCE Pad',True)]:
   snd=analog_sound(pad);write(out/'nodeSnapshots/AnalogBox/Presets'/f'{label}.json',{'controls':snd['analogBox'],'matrix':snd['analogBoxModMatrix'],'lfos':snd['analogBoxModLfos'],'envs':snd['analogBoxModEnvs'],'exts':0,'params':snd['analogBoxModParams']})
@@ -123,11 +123,11 @@ def build_preset(out,names,tracks,audio):
    source=m.add('SC analogBox',analog_sound(i==7),0,y)
    timeline_targets.append(source)
   else:
-   raw=json.loads((HERE/'wasp-recovered.json').read_text())[str(15 if i==8 else 18)]
+   raw=json.loads((HERE/'wasp-recovered.json').read_text())[str((15,18,16,17)[i-8])]
    mapping={'1_shape':'Osc1shape','1_crs':'Osc1coarse','1_fine':'Osc1fine','2_shape':'Osc2shape','2_crs':'Osc2coarse','2_fine':'Osc2fine','3_shape':'Osc3shape','3_amt':'Osc3amount','12_fade':'Oscmix','pw':'Pulsewidth','fm':'Fm','ringmod':'Ringmod','amp_A':'Ampattack','amp_D':'Ampdecay','amp_S':'Ampsustain','amp_R':'Amprelease','fil_A':'Filterattack','fil_D':'Filterdecay','fil_S':'Filtersustain','fil_R':'Filterrelease','fil_kbtrack':'Keytrack','fil_qtype':'Filtertype','fil_cut':'Cutoff','fil_res':'Resonance','fil_env':'Filterenv','dist_on':'Distortion','dist_drv':'Drive','dist_tone':'Tone','dualvoice':'Dualvoice'}
    for li in [1,2]:
     for src,dst in [('shape','shape'),('target','target'),('amt','amount'),('spd','speed'),('sync','sync'),('reset','reset')]:mapping[f'lfo{li}_{src}']=f'Lfo{li}{dst}'
-   snd=m.sc('Wasp',nv,{**{dst:raw[src] for src,dst in mapping.items()},'Circuit':str(i-6),'Gain':.31 if i==8 else .27},0,y);timeline_targets.append(snd)
+   snd=m.sc('Wasp',nv,{**{dst:raw[src] for src,dst in mapping.items()},'Circuit':str(i-6),'Gain':.27 if i==9 else .31},0,y);timeline_targets.append(snd)
    source=m.sc('NtoM',nv,{'NumOut':'2','Level':1},400,y);m.connect(snd,'Out',source,'In')
   # Only the two effects with no equivalent on a mixer strip need nodes.
   if i in (7,8):
@@ -141,10 +141,13 @@ def build_preset(out,names,tracks,audio):
   for target in timeline_targets:
    timeline_tracks.append(piano_track(len(timeline_tracks)+1,name,target,tracks[i],i==7,nv))
  keys.insert(0,p.add('SC Timeline Wave Track',{'Wave_Track':'0','Volume':'1','Playback_Rate':'1'},0,-350))
- labels=['Waves','Keys','Pad','Growl','Bass'][:len(keys)]
+ labels=['Waves','Keys','Pad','Growl','Bass','WASP #3','WASP #4'][:len(keys)]
  strips=[]
  for label in labels:
   strip=dict(name=label,level=1.,balance=0.,server=0,output=0,solo=False,mute=False,color=[246,183,70] if label=='Keys' else [105,185,170])
+  # Both were disabled in the saved channel rack, but both are heard in
+  # the MP3 (#4 is the growl around second 2), so both sound.
+  if label in ('WASP #3','WASP #4'):label='Growl'
   if label in ('Keys','Pad','Growl'):
    send={'Keys':101/128,'Pad':14/128,'Growl':51/128*6500/12800}[label]
    strip['echo']=dict(on=True,beats=True,delayBeats=3 if label=='Keys' else 2,feed=.5,cutoff=120,resonance=0,pingpong=1.,mix=send**2/(1+send**2))
@@ -170,6 +173,6 @@ def build_preset(out,names,tracks,audio):
  output=p.add('SC Output',{'Chan':'0','Server':'0','Delay_Ms':'0'},1500,0);p.connect(summ,'Out S1',output,'In')
  preset=out/'Presets/TRANSCENDANCE'/('1--TRANSCENDANCE' if len(names)==8 else '2--TRANSCENDANCE WITH WASP');p.write(preset);write(preset/'transport.json',{'bpm':175.0})
  write(preset/'timeline.json',{'version':11,'timebase':'Beats','timeSignature':{'numerator':4,'denominator':4},'loop':{'enabled':True,'startBeat':0,'endBeat':64},'playOnPresetLoad':False,'scheduling':{'enabled':True,'lookaheadMs':120},'tempo':{'enabled':False,'points':[]},'view':{'pixelsPerSecond':140,'scrollX':0},'tracks':timeline_tracks+audio,'markers':[],'clipGroups':[]})
- if len(names)==10:write(out/'tracks.json',manifest)
+ if len(names)==12:write(out/'tracks.json',manifest)
  print('Wrote',preset)
 if __name__=='__main__':main()

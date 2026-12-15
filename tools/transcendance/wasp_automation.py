@@ -49,7 +49,12 @@ def upgrade(folder,flp,parts):
             lane['bindingIds'].append(key)
             for note in lane['pianoNotes']:
                 src=bykey[(note['startBeat'],note['pitch'])]
-                note.setdefault('expression',{})[key]=src[field]/256.
+                # Wasp_Eng adds 512 cutoff steps per unit of the voice's FCut
+                # (measured on the DLL; WaspBox does the same). FL's Mod X/Y
+                # byte is taken as (value-128)/256: an estimate, chosen because
+                # /128 was heard as too wide. Resonance scale is unmeasured,
+                # and no recovered note raises it.
+                note.setdefault('expression',{})[key]=.5+(src[field]-128)/512.
     # Pattern event ID 223 holds triples of tick, destination, and raw value.
     # Decode the mixer group into insert and slot. Effects are separate from notes.
     automation=collections.defaultdict(list)
@@ -84,6 +89,20 @@ def upgrade(folder,flp,parts):
     growl=effect('RHPF',1,730,1470,Cutp=20,Q=.15,Mix=1)
     graph[growl]=graph['SC_PhaserPro*_1']
     graph['SC_PhaserPro*_1']={'Out':{growl:{'In':None}}}
+    # FL #3 and #4 share insert 10 with #2. Keep the same insert settings
+    # on independent paths so each part can be unmuted from Mixer Pro.
+    for i in range(3,len(parts)+1):
+        y=i*600+600
+        source='SC_NtoM*_'+str(i)
+        for kind in ('PhaserPro','RHPF'):
+            params=get('SC_'+kind+'*_1')
+            params.pop('N_Chan')
+            params.pop('expanded',None)
+            node=effect(kind,i,730,y,**params)
+            graph[node]=graph[source]
+            graph[source]={'Out':{node:{'In':None}}}
+            source=node
+            y+=270
     hp=effect('RHPF',2,730,1800,Cutp=20,Q=.239,Mix=0)
     eq=effect('PeakFilter',1,1050,1800,Cutp=20,Db=7/60,Rq=.55,Mix=1,Levels=1)
     drive=effect('SoftSaturator',1,1370,1800,Amount=.33,Mix=0)
@@ -113,6 +132,32 @@ def upgrade(folder,flp,parts):
     panstate=series(6,0x1f00,float)
     assert panstate[-1]==(56,1)
     curve('Balance',pan,'Balance',-1,1,[(0,0),(56-1/96,0)]+series(6,0,lambda x:asfloat(x)*2-1))
+    # FL insert 10, shared by WASP #2, #3 and #4, as far as existing effects go.
+    # Slot 1 was Predatohm ("Light distortion"): MultibandDrive stands in.
+    # Slot 5 was a Parametric EQ at 59 % whose band 4 (+9.2 dB) frequency is
+    # driven by the master Peak Controller "mostruo" (internal link, event
+    # 227): peak follower plus a random LFO, base 13824/65536, depth 192/256,
+    # speed 20643 (about 0.42 s by FL's time curve). The random LFO is drawn
+    # here as steps; the part that follows the master level is not modelled.
+    import random
+    rng=random.Random(2007)
+    period=.4217*175/60
+    sweep=[(k*period,pitch(13824/65536+192/256*rng.random())) for k in range(int(64/period)+1)]
+    clip=dict(id='wasp_growl_fx_clip',name='Insert 10',startBeat=0,durationBeats=64,contentDurationBeats=64,
+              contentStretch=1,repeatContent=False,muted=False,lanes=[])
+    fx=dict(id='wasp_growl_fx_track',name='WASP · Growl FX',collapsed=True,color=dict(r=120,g=200,b=160,a=255),
+            isWaveTrack=False,bindings=[],clips=[clip])
+    tracks.append(fx)
+    def after(source,node):
+        graph[node]=graph[source]
+        graph[source]={'Out':{node:{'In':None}}}
+    for n,i in enumerate([1]+list(range(3,len(parts)+1))):
+        y=(i if i>1 else 2)*600+(870 if i>1 else 0)
+        drive=effect('MultibandDrive',n+1,1050,y,Lowdrive=0,Middrive=9,Highdrive=6,Mix=1)
+        after('SC_NtoM*_'+str(i),drive)
+        wah=effect('PeakFilter',n+3,1050,y+270,Cutp=sweep[0][1],Db=9.2/60,Rq=.55,Mix=7600/12800,Levels=1)
+        after('SC_RHPF*_'+str(i),wah)
+        curve('EQ band 4 frequency '+('#2' if i==1 else '#%d'%i),wah,'Cutp',20,135,sweep,True)
     put('connections',graph);put('modules',modules);put('timeline',timeline)
     if (folder/'.oceanode-node-files.json').exists():
         index=get('.oceanode-node-files')

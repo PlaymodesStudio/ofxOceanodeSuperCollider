@@ -68,3 +68,32 @@ measure establishes phase or waveform identity. Noise, LFO phase, filter
 response and FM remain approximate. Other presets have less coverage.
 Run check_expression.py with the second preset's timeline.json to test
 overlapping notes, persistence and imported lanes against the timeline addon.
+
+## Per-note cutoff probe
+
+wasp_probe.cpp is wasp_host.cpp with two more columns per score line, FCut
+and FRes, and a print of FPD_UseVoiceLevels (the engine answers 1 for both).
+Build it like the reference host, against a copy of ReWasp's flhost.cpp in
+which FLHost::NoteOn sets lp.FCut and lp.FRes from the globals g_fcut and
+g_fres. On a static state, each 1/16 of FCut moved the filter as far as 32
+steps of the cutoff control: 512 steps per unit, both ways, until it clips.
+
+## Stage by stage, and the dual voice slip
+
+wasp_ab.py plays the growl state with a few controls overridden on both
+engines and prints levels, octave-band spectra and envelopes per note. Saw,
+noise, sub, filter, filter envelope and distortion agree within about 1 dB.
+
+Dual Voice did not: in Wasp_Eng one of the two voices runs one host block
+longer than the other after every note. The oscillators keep their phase
+between notes, so the pair slips apart by one block at each note's pitch and
+every later note is combed differently. Two saws with a phase offset fit the
+DLL's output exactly, at host blocks of 256 and of 600 samples. WaspVoice
+slips its first voice by 256 samples when a note ends. FL's own block size
+in 2007 is unknown, and voices are shared out differently in OceanAudio, so
+the comb of a given note differs from the original while its kind is the same.
+The FM bass is open: with one voice it matches, with Dual its notes after
+the first differ (about 2 dB, another beating). Keeping the phases and the
+slip with FM on brought the pattern's band error from 2.0 to 0.45 dB but its
+level 3.4 dB down and the envelope match from 0.88 to 0.79, so WaspVoice
+still starts FM carriers together.
