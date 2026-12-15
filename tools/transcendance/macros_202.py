@@ -70,7 +70,9 @@ def main(target,recovered=None,flp=None):
                 if i==1:data.update(Sync_To_Transport='1',Seed=SEED)
                 put(new,data,folder);inner_nodes.append(new+'.json')
                 inner_modules.setdefault(kind_of(new)[0],{})['01']=[wx+dx,wy+260]
-            inner_graph['Phasor_1']={'Phase':{'Random_Generator_1':{'Phase':None}}}
+            # On the transport a Random Generator draws from (Seed, Step, Phase):
+            # without the Phasor's Cycle on its Step it repeats one value.
+            inner_graph['Phasor_1']={'Phase':{'Random_Generator_1':{'Phase':None}},'Cycle':{'Random_Generator_1':{'Step':None}}}
             inner_graph['Random_Generator_1']={'Output':{'Ranger_1':{'Input':None}}}
             inner_graph['Ranger_1']={'Output':{wah:{'Cutp':None}}}
         put('modules',inner_modules,folder);put('connections',inner_graph,folder)

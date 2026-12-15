@@ -1,12 +1,15 @@
-// WaspBox control bridge. A single native voice renders each timeline lane.
+// WaspBox control bridge. N Chan is the number of piano voices, one native
+// voice each. Channels is the number of outputs: every voice's two dual
+// voices go to the even and the odd outputs (both summed on a single one).
 (
-~synthCreator.value("WaspBox", {|n|
+~synthCreator.value("WaspBox", {|n, variables|
     var gate, pitch, osc1shape, osc2shape, osc3shape, coarse1, coarse2, fine1, fine2;
     var sub, mix, pw, fm, ring, dual, aa, ad, as, ar, fa, fd, fs, fr;
     var track, filtertype, cutoff, resonance, envamount, dist, drive, tone;
     var shape1, target1, amount1, speed1, sync1, reset1;
     var shape2, target2, amount2, speed2, sync2, reset2, bpm, gain;
-    var parameter, noteCut, noteRes, sig;
+    var parameter, noteCut, noteRes, sig, m, first, second;
+    m = variables[0];
     parameter = {|name, value, lo=0, hi=128| OceanodeParameter.kr(name, value, n, lo, hi, "vf") };
     gate = OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf");
     pitch = parameter.(\pitch, 60, 0, 127);
@@ -45,6 +48,9 @@
             speed2[i], sync2[i], reset2[i], dist[i], drive[i], tone[i],
             dual[i], bpm[i], noteCut[i], noteRes[i]) * gain[i]
     };
+    first = Mix(sig.collect(_[0]));
+    second = Mix(sig.collect(_[1]));
+    sig = if(m == 1) { [first + second] } { m.collect{|c| if(c.even) { first } { second } } };
     Out.ar(OceanodeOutput.kr(\out),sig);
-},description:"WaspBox. Dual voice oscillators, sub, FM, two envelopes, two LFOs, six filters and drive. NoteCut and NoteRes latch timeline offsets on each gate.",category:"boxSynths");
+},description:"WaspBox. Dual voice oscillators, sub, FM, two envelopes, two LFOs, six filters and drive. N Chan is the voices and Channels the outputs with the dual voices on even and odd ones. NoteCut and NoteRes are per note offsets followed while the key is down.",category:"boxSynths",variables:["Channels"],variableDimensions:[16]);
 )

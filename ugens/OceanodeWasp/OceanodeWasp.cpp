@@ -169,7 +169,8 @@ struct WaspVoice : Unit {
 };
 static void WaspVoice_next(WaspVoice *unit, int count) {
     auto &e = unit->engine;
-    float *out = OUT(0);
+    // Two outputs: the dual voices, one each. A single voice goes to both.
+    float *out = OUT(0), *out2 = OUT(1);
     float gate = IN0(0), sr = SAMPLERATE;
     const bool held = gate > 0;
     // Skip oscillator, filter and envelope setup on idle channels.
@@ -203,14 +204,21 @@ static void WaspVoice_next(WaspVoice *unit, int count) {
     if (held && !e.pressed) {
         e.active = true;
         e.velocity = gate;
-        e.noteCut = IN0(44);
-        e.noteRes = IN0(45);
         for (auto &v : e.voice) {
             v.amp.stage = v.env.stage = 0;
         }
     }
+    // The note's own cutoff and resonance are read while the key is down, as
+    // Wasp_Eng reads its voice levels: a slide in the piano roll moves them.
+    // They stay where they were through the release.
+    if (held) {
+        e.velocity = gate; // the gate is a level: a slide may move it too
+        e.noteCut = IN0(44);
+        e.noteRes = IN0(45);
+    }
     e.pressed = held;
     std::fill_n(out, count, 0.f);
+    std::fill_n(out2, count, 0.f);
     if (!e.active)
         return;
     float midi = std::clamp(IN0(1), 0.f, 127.f);
@@ -236,7 +244,6 @@ static void WaspVoice_next(WaspVoice *unit, int count) {
                         e.voice[0].ph[1] == e.voice[1].ph[1] && e.voice[0].ph[2] == e.voice[1].ph[2] &&
                         e.voice[0].amp.level == e.voice[1].amp.level;
     const int voices = u[40] && !unison ? 2 : 1;
-    const float volume = e.velocity * (unison ? 2.f : 1.f);
     if (voices == 2 && !e.voice[1].amp.level && e.voice[0].amp.level > 0)
         e.voice[1] = e.voice[0];
     for (int j = 0; j < voices; j++) {
@@ -301,7 +308,11 @@ static void WaspVoice_next(WaspVoice *unit, int count) {
                 v.tx = x;
                 x = .5f * v.ty;
             }
-            out[i] += x * volume;
+            x *= e.velocity;
+            if (voices == 2)
+                (j ? out2 : out)[i] = x;
+            else
+                out[i] = out2[i] = unison ? x : .5f * x; // (the two sum as before)
         }
         v.last[0] = delta[0];
         v.last[1] = delta[1];

@@ -107,6 +107,25 @@ beat and share a seed. The root timeline reaches the WaspBox inside as
 "Macro N::SC_WaspBox*_k/Pitch". It also adds FL channel 1 (Toxic2) as a
 piano track on a SteamPipeBox left at its defaults.
 
+add_wasp3_202.py adds WASP #3 as a fourth macro, track and strip, and sums
+the bass to one centred channel. The growl macros have no phaser: it was
+taken out on request.
+
+WaspBox has two counts since then: N Chan is the piano voices, Channels the
+outputs, with each voice's two dual voices on the even and the odd outputs
+(WaspVoice has two outputs; their sum is what it was). stereo_202.py sets
+Channels 2 in the macros and takes the NtoM nodes out. The bass, whose dual
+voices are detuned, is wide that way; the growl sound's pair is in unison,
+so its two outputs carry the same signal.
+
+WASP #3 has four slide notes in the FLP (flag 8), seven once arranged, which
+arrange() in build.py skips. Each glides the sounding note to its pitch and
+Mod X over its length: F#1 to F1 on the long notes, and cutoff sweeps on three
+notes of the last bar. The timeline piano roll has slide notes for this
+(ofxOceanodeTimeline: a note's "slide", key G in the roll), WaspVoice follows
+NoteCut and NoteRes while the key is down, and slides_202.py puts the FLP's
+slides into the preset's rolls. check_slide.py tests the glide.
+
 ## Contents and loading
 
 - `Presets/TRANSCENDANCE/1--TRANSCENDANCE`: surviving arrangement, WASPs omitted.

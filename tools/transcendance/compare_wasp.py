@@ -16,14 +16,15 @@ defs=package/'Supercollider/Synthdefs/boxSynths/WaspBox'
 sr=44100
 names='osc1shape osc1coarse osc1fine osc2shape osc2coarse osc2fine osc3shape osc3amount oscmix pulsewidth fm ringmod ampattack ampdecay ampsustain amprelease filterattack filterdecay filtersustain filterrelease keytrack filtertype cutoff resonance filterenv lfo1shape lfo1target lfo1amount lfo1speed lfo1sync lfo1reset lfo2shape lfo2target lfo2amount lfo2speed lfo2sync lfo2reset distortion drive tone dualvoice'.split()
 
-def render(test,old=False,stress=1,rate=44100,mono=False):
+def render(test,old=False,stress=1,rate=44100,mono=False,outputs=1,stereo=False):
     # mono: every note on the first voice, so its two dual voices keep their history
     lines=(ref/(test+'.txt')).read_text().splitlines()
     dur=int(lines[0].split()[2])/sr
     ev={}
     def add(t,*m):ev.setdefault(t,[]).extend(m)
     voices=8 if test=='p18' and not old else 4
-    name=('Wasp4_3' if test.endswith('18') else 'Wasp4_2') if old else 'WaspBox'+str(voices)
+    # WaspBox<voices>_<outputs>: one output here, the dual voices summed as Wasp_Eng does
+    name=('Wasp4_3' if test.endswith('18') else 'Wasp4_2') if old else 'WaspBox%d_%d'%(voices,outputs)
     path=(work/'wasp-efficient/0/Wasp' if old else defs)/(name+'.scsyndef')
     add(0,message('/d_recv',path.read_bytes()))
     for i in range(stress):
@@ -54,7 +55,8 @@ def render(test,old=False,stress=1,rate=44100,mono=False):
     r=subprocess.run([sc/'scsynth','-N',score,'_',work/'compare.wav',str(rate),'WAV','float','-o',str(voices),'-i','0','-D','0','-w','4096','-U',str(sc/'plugins')+':'+str(plugins)],capture_output=True,text=True)
     elapsed=time.monotonic()-start
     assert not r.returncode and not any(k in r.stdout+r.stderr for k in ['FAILURE','ERROR','exception','not installed']), (r.stdout+r.stderr)[:1200]
-    x=sf.read(work/'compare.wav')[0].sum(1)[round(.1*rate):][:round(dur*rate)]
+    x=sf.read(work/'compare.wav')[0]
+    x=(x[:,:2] if stereo else x.sum(1))[round(.1*rate):][:round(dur*rate)]
     assert np.isfinite(x).all() and abs(x).max()>1e-5
     return x,elapsed
 

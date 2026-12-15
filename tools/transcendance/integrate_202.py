@@ -10,7 +10,7 @@ What it builds, from the original FLP's settings:
   channels: a new note kills the last one, and Wasp_Eng then keeps its two dual
   voices in phase). The bass keeps eight voices for its chords.
 - FL insert 10 for the growl and #4, each on its own stereo path: MultibandDrive
-  (for Predatohm), PhaserPro, RHPF, PeakFilter (Parametric EQ band 4).
+  (for Predatohm), RHPF, PeakFilter (Parametric EQ band 4).
 - The master Peak Controller's LFO output on that band's frequency as nodes:
   Phasor -> Random Generator -> Ranger -> Cutp. Period and range are node values.
 - The bass as its notes only: no insert effects and no automation curves.
@@ -120,18 +120,16 @@ def main(package,target):
         y=Y+n*330
         box=part(key,title,trk,oldnode,1,X,y,True)
         # The engine is mono, as the original. The insert is stereo: the voice
-        # goes to both channels and the phaser's Spread moves them apart, then
-        # the strip's ping-pong echo.
+        # goes to both channels, then the strip's ping-pong echo.
         up=node('SC NtoM*',free('SC NtoM*'),X+300,y+170,{'N_Chan':'1','NumOut':'2','Level':1,'expanded':False})
         drive=fx('MultibandDrive',X+420,y,'SC_MultibandDrive*_1',2)
-        # Mix by ear (the user's value): FL's slot was at 73 %, but PhaserPro at
-        # that level colours the sound far more than Fruity Phaser did.
-        phaser=fx('PhaserPro',X+740,y,'SC_PhaserPro*_1',2,Spread=.5,Mix=.25)
+        # No phaser: PhaserPro changed the sound more than anything else in the
+        # chain and was taken out on request (FL's slot was a Fruity Phaser at 73 %).
         hp=fx('RHPF',X+1060,y,'SC_RHPF*_1',2)
         wah=fx('PeakFilter',X+1380,y,'SC_PeakFilter*_3',2)
         name=strip('GROWL' if key=='growl' else 'WASP 4','Growl',sat={'on':False},
                    bands=[[45.,0.,1.],[250.,0.,1.],[1300.,0.,1.],[4000.,0.,1.],[12000.,-10.,1.]])
-        for a,b in zip([box,up,drive,phaser,hp],[up,drive,phaser,hp,wah]):wire(a,'Out',b,'In')
+        for a,b in zip([box,up,drive,hp],[up,drive,hp,wah]):wire(a,'Out',b,'In')
         wire(wah,'Out','SC_Mixer_Pro_1',name);wire(sweep,'Output',wah,'Cutp')
 
     y=Y+760
