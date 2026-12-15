@@ -116,7 +116,7 @@ private:
     ofParameter<float> satDrive,satBias,satTone,satOutput,satMix;
     ofParameter<float> envCurves[1][3];
     ofParameter<bool> originalEnvelope;
-    ofParameter<bool> steamPipe2, legato;
+    ofParameter<bool> steamPipe2, legato, perfectTuning;
     ofParameter<float> noiseEnvelopeAmount;
     // Pulse: the automatic gates (scPulseGate); their vis after the spreader's
     static constexpr int VIS_PULSE=112, VIS_PAN=VIS_PULSE+scPulseGate::VIS_SIZE, VIS_SIZE=VIS_PAN+16;

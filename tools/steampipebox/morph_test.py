@@ -17,6 +17,7 @@ cpp = r'''
 #include <cassert>
 #include <iostream>
 #include "PrimaryCompat.h"
+#include "PerfectTuning.h"
 #include "FeedbackMorph.h"
 inline double clip(double x,double a,double b){return std::clamp(x,a,b);}
 inline double min(double a,double b){return std::min(a,b);}

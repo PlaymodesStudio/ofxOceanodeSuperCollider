@@ -2,6 +2,7 @@
 // Changes belong in those kernels; regenerate before building. No runtime JIT.
 #include "SC_PlugIn.h"
 #include "PrimaryCompat.h"
+#include "PerfectTuning.h"
 #include "FeedbackMorph.h"
 #include <algorithm>
 #include <cmath>
@@ -52,6 +53,7 @@ struct PipeKernel {
  double _noise_resonance=0;
  double _noise_velocity_track=0;
  double _offset=0;
+ double _perfect_tuning=0;
  double _pitch=0;
  double _polarity=0;
  double _push=0;
@@ -63,6 +65,7 @@ struct PipeKernel {
  double _sustain=0;
  double _symmetry=0;
  double _tune=0;
+ double _tune_mod=0;
  double _tune_mw=0;
  double _velocity=0;
  double _velocity_amount=0;
@@ -197,6 +200,10 @@ struct PipeKernel {
  double t=0;
  double tune=0;
  double tune_mw=0;
+ double tuned_ap=0;
+ double tuned_hp=0;
+ double tuned_lp=0;
+ double tuned_pitch=0;
  double vel_amt=0;
  double velocity=0;
  double vib_amount=0;
@@ -204,6 +211,8 @@ struct PipeKernel {
  double vib_freq=0;
  double vib_phase=0;
  double white=0;
+ PerfectTuner perfect;
+ template<class... A> double perfectTune(A... a) {return perfect.tune(a...);}
 double midiCps(double p) {
 return (niPitch(p));
 }
@@ -357,6 +366,7 @@ void sample() {
 (vib_delay_samples=0);
 (main_delay=clip(niDelay(main_pitch,sample_correction,srate),2.0,(main_size-3.0)));
 ((_steampipe2>=0.5) ? ([&]() -> double {(comp_hp=((hp0+((((hp1-hp0))*clip(mod_wheel,0,1))))+((((pitch-60))*hp_key_track))));(comp_lp=((lp0+((((lp1-lp0))*clip(mod_wheel,0,1))))+((((pitch-60))*lp_key_track))));(phase_hp=((0.3330000042915344*atan((midiCps(comp_hp)/main_frequency)))/6.283185307179586));(phase_lp=(((-0.5)*atan((main_frequency/max(0.1,midiCps(comp_lp)))))/6.283185307179586));return (main_delay=clip(((niDelay(main_pitch,0,srate)*(((1+phase_hp)+phase_lp)))+sample_correction),2,(main_size-3)));}()) : 0.0);
+((_perfect_tuning>=0.5) ? ([&]() -> double {(tuned_pitch=((((pitch+bend)+((mod_wheel*tune_mw)))+(sin(vib_phase)*vib_amount))+_tune_mod));(tuned_hp=((hp0+((((hp1-hp0))*clip(mod_wheel,0,1))))+((((pitch-60))*hp_key_track))));(tuned_lp=((lp0+((((lp1-lp0))*clip(mod_wheel,0,1))))+((((pitch-60))*lp_key_track))));(tuned_ap=(clip(niDelay(((((pitch+bend)+ap_tune)+ap_fine)+((mod_wheel*ap_mw))),ap_sample_correction,srate),2.0,(ap_size-3.0))+1));return (main_delay=clip(perfectTune(pipe_output,((2764.601535159018*pow(2.0,(((tuned_pitch-69))/12.0)))/srate),((tune+fine)-_tune_mod),(ap_tune+ap_fine),polarity_control,clip(ap_on,0,1),clip(diffusion,(-1),1),tuned_ap,min(0.99,f32((midiCps(tuned_hp)*f32((6.2829999923706055/srate))))),min(0.99,f32((midiCps(tuned_lp)*f32((6.2829999923706055/srate))))),_steampipe2),2,(main_size-3)));}()) : 0.0);
 (pipe_delayed=f32(((((_steampipe2>=0.5) ? readH(main_ofs,main_size,main_w,main_delay) : readL(main_ofs,main_size,main_w,main_delay)))+1e-12)));
 (ap_pitch=((((pitch+bend)+ap_tune)+ap_fine)+((mod_wheel*ap_mw))));
 (ap_frequency=max(0.1,midiCps(ap_pitch)));
@@ -712,37 +722,41 @@ k._noise_velocity_track = INRATE(33)==calc_FullRate ? IN(33)[i] : IN0(33);
 if(unit->morphActive) unit->other._noise_velocity_track=k._noise_velocity_track;
 k._offset = INRATE(34)==calc_FullRate ? IN(34)[i] : IN0(34);
 if(unit->morphActive) unit->other._offset=k._offset;
-k._pitch = INRATE(35)==calc_FullRate ? IN(35)[i] : IN0(35);
+k._perfect_tuning = INRATE(35)==calc_FullRate ? IN(35)[i] : IN0(35);
+if(unit->morphActive) unit->other._perfect_tuning=k._perfect_tuning;
+k._pitch = INRATE(36)==calc_FullRate ? IN(36)[i] : IN0(36);
 if(unit->morphActive) unit->other._pitch=k._pitch;
-k._polarity = INRATE(36)==calc_FullRate ? IN(36)[i] : IN0(36);
+k._polarity = INRATE(37)==calc_FullRate ? IN(37)[i] : IN0(37);
 if(unit->morphActive) unit->other._polarity=k._polarity;
-k._push = INRATE(37)==calc_FullRate ? IN(37)[i] : IN0(37);
+k._push = INRATE(38)==calc_FullRate ? IN(38)[i] : IN0(38);
 if(unit->morphActive) unit->other._push=k._push;
-k._release = INRATE(38)==calc_FullRate ? IN(38)[i] : IN0(38);
+k._release = INRATE(39)==calc_FullRate ? IN(39)[i] : IN0(39);
 if(unit->morphActive) unit->other._release=k._release;
-k._release_damp = INRATE(39)==calc_FullRate ? IN(39)[i] : IN0(39);
+k._release_damp = INRATE(40)==calc_FullRate ? IN(40)[i] : IN0(40);
 if(unit->morphActive) unit->other._release_damp=k._release_damp;
-k._sample_correction = INRATE(40)==calc_FullRate ? IN(40)[i] : IN0(40);
+k._sample_correction = INRATE(41)==calc_FullRate ? IN(41)[i] : IN0(41);
 if(unit->morphActive) unit->other._sample_correction=k._sample_correction;
-k._soft_hard = INRATE(41)==calc_FullRate ? IN(41)[i] : IN0(41);
+k._soft_hard = INRATE(42)==calc_FullRate ? IN(42)[i] : IN0(42);
 if(unit->morphActive) unit->other._soft_hard=k._soft_hard;
-k._steampipe2 = INRATE(42)==calc_FullRate ? IN(42)[i] : IN0(42);
+k._steampipe2 = INRATE(43)==calc_FullRate ? IN(43)[i] : IN0(43);
 if(unit->morphActive) unit->other._steampipe2=k._steampipe2;
-k._sustain = INRATE(43)==calc_FullRate ? IN(43)[i] : IN0(43);
+k._sustain = INRATE(44)==calc_FullRate ? IN(44)[i] : IN0(44);
 if(unit->morphActive) unit->other._sustain=k._sustain;
-k._symmetry = INRATE(44)==calc_FullRate ? IN(44)[i] : IN0(44);
+k._symmetry = INRATE(45)==calc_FullRate ? IN(45)[i] : IN0(45);
 if(unit->morphActive) unit->other._symmetry=k._symmetry;
-k._tune = INRATE(45)==calc_FullRate ? IN(45)[i] : IN0(45);
+k._tune = INRATE(46)==calc_FullRate ? IN(46)[i] : IN0(46);
 if(unit->morphActive) unit->other._tune=k._tune;
-k._tune_mw = INRATE(46)==calc_FullRate ? IN(46)[i] : IN0(46);
+k._tune_mod = INRATE(47)==calc_FullRate ? IN(47)[i] : IN0(47);
+if(unit->morphActive) unit->other._tune_mod=k._tune_mod;
+k._tune_mw = INRATE(48)==calc_FullRate ? IN(48)[i] : IN0(48);
 if(unit->morphActive) unit->other._tune_mw=k._tune_mw;
-k._velocity = INRATE(47)==calc_FullRate ? IN(47)[i] : IN0(47);
+k._velocity = INRATE(49)==calc_FullRate ? IN(49)[i] : IN0(49);
 if(unit->morphActive) unit->other._velocity=k._velocity;
-k._velocity_amount = INRATE(48)==calc_FullRate ? IN(48)[i] : IN0(48);
+k._velocity_amount = INRATE(50)==calc_FullRate ? IN(50)[i] : IN0(50);
 if(unit->morphActive) unit->other._velocity_amount=k._velocity_amount;
-k._vibrato_amount = INRATE(49)==calc_FullRate ? IN(49)[i] : IN0(49);
+k._vibrato_amount = INRATE(51)==calc_FullRate ? IN(51)[i] : IN0(51);
 if(unit->morphActive) unit->other._vibrato_amount=k._vibrato_amount;
-k._vibrato_frequency = INRATE(50)==calc_FullRate ? IN(50)[i] : IN0(50);
+k._vibrato_frequency = INRATE(52)==calc_FullRate ? IN(52)[i] : IN0(52);
 if(unit->morphActive) unit->other._vibrato_frequency=k._vibrato_frequency;
 sampleAllpassMorph(k,unit->other,unit->morphActive,unit->morphMode,98304);
 OUT(0)[i]=std::isfinite(k.out0) ? k.out0 : 0;
@@ -752,7 +766,7 @@ OUT(1)[i]=std::isfinite(k.out1) ? k.out1 : 0;
 void SteamPipeVoice_Ctor(SteamPipeVoice* unit) {
  new (&unit->dsp) PipeKernel();auto& k=unit->dsp;k.srate=SAMPLERATE;
  new (&unit->other) PipeKernel();unit->morphActive=false;unit->morphMode=0;
- if(unit->mNumInputs!=51 || unit->mNumOutputs!=2) {
+ if(unit->mNumInputs!=53 || unit->mNumOutputs!=2) {
   Print("SteamPipeVoice: incompatible SynthDef; recompile steampipeBox.scd\n");
   SETCALC(ClearUnitOutputs);ClearUnitOutputs(unit,1);return;
  }

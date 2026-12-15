@@ -244,6 +244,20 @@ _steampipe2>=0.5 ? (
     phase_lp=-0.5*atan(main_frequency/max(0.1,midiCps(comp_lp)))/6.283185307179586;
     main_delay=clip(niDelay(main_pitch,0,srate)*(1+phase_hp+phase_lp)+sample_correction,2,main_size-3);
 );
+// Perfect Tuning (PerfectTuning.h): Tune, Fine, Sample Correction and the phase
+// macros above stop being corrections. The note is pitch + bend + wheel +
+// vibrato + Tune modulation; the Tune knobs only choose the octave.
+_perfect_tuning>=0.5 ? (
+    tuned_pitch=pitch+bend+(mod_wheel*tune_mw)+sin(vib_phase)*vib_amount+_tune_mod;
+    tuned_hp=hp0+((hp1-hp0)*clip(mod_wheel,0,1))+((pitch-60)*hp_key_track);
+    tuned_lp=lp0+((lp1-lp0)*clip(mod_wheel,0,1))+((pitch-60)*lp_key_track);
+    tuned_ap=clip(niDelay(pitch+bend+ap_tune+ap_fine+(mod_wheel*ap_mw),ap_sample_correction,srate),2.0,ap_size-3.0)+1;
+    main_delay=clip(perfectTune(pipe_output,2764.601535159018*pow(2.0,(tuned_pitch-69)/12.0)/srate,
+        tune+fine-_tune_mod,ap_tune+ap_fine,
+        polarity_control,clip(ap_on,0,1),clip(diffusion,-1,1),tuned_ap,
+        min(0.99,f32(midiCps(tuned_hp)*f32(6.2829999923706055/srate))),
+        min(0.99,f32(midiCps(tuned_lp)*f32(6.2829999923706055/srate))),_steampipe2),2,main_size-3);
+);
 pipe_delayed = f32((_steampipe2>=0.5 ? readH(main_ofs,main_size,main_w,main_delay) : readL(main_ofs, main_size, main_w, main_delay))+1e-12);
 
 ap_pitch = pitch + bend + ap_tune + ap_fine + (mod_wheel * ap_mw);

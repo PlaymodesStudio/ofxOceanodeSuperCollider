@@ -7,6 +7,7 @@ pre='''#include <cmath>
 #include <algorithm>
 #include <vector>
 #include "PrimaryCompat.h"
+#include "PerfectTuning.h"
 inline double clip(double x,double a,double b){return std::clamp(x,a,b);}
 inline double min(double a,double b){return std::min(a,b);}
 inline double max(double a,double b){return std::max(a,b);}

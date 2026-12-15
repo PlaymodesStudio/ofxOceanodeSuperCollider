@@ -89,7 +89,9 @@ SynthDef(\SteamPipeBoxVoice, {
         \noise_env, p.(\noise_env,0).clip(0,120),
         \legato, p.(\legato,0),
         \steampipe2, p.(\steampipe2,0),
+        \perfect_tuning, p.(\perfect_tuning,0),
         \tune, (p.(\tune,1.4173221588134766)+m.(\mtune)).clip(-60,60),
+        \tune_mod, m.(\mtune),   // Perfect Tuning: the knob picks the octave, its modulation still bends the note
         \fine, p.(\fine,-0.10236221551895142).clip(-1,1),
         \sample_correction, p.(\sample_correction,-1.5354330837726593).clip(-5,0),
         \tune_mw, p.(\tune_mw,-1.2125983238220215).clip(-2,2),

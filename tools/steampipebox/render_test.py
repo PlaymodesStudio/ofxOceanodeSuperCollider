@@ -58,7 +58,7 @@ def main():
  def ordered(path):
   return sorted(set(re.findall(r'(?<![A-Za-z0-9_])(_[A-Za-z0-9_]+)',re.sub(r'//[^\n]*','',path.read_text()))))
  values={c['sc']:bank[0]['values'][c['name']] for c in controls}
- values.update(pitch=60,gate=1,velocity=1,bpm=120,amp_original=1,amp_curve0=-4,amp_curve1=-4,amp_curve2=-4,steampipe2=1,noise_env=24,legato=1)
+ values.update(pitch=60,gate=1,velocity=1,bpm=120,amp_original=1,amp_curve0=-4,amp_curve1=-4,amp_curve2=-4,steampipe2=1,noise_env=24,legato=1,perfect_tuning=0,tune_mod=0)
  def args(path):return ','.join('DC.ar('+str(values[p[1:]])+')' for p in ordered(path))
  source='Archive.archiveDir="/tmp";\nSynthDef(\\SteamPipeBoxTimingTest,{var sig=SteamPipeVoice.ar(['+args(FOLDER/'steamPipeBox.eel2')+']);Out.ar(0,[sig[0],sig[0]]);}).writeDefFile("'+str(a.output)+'");\n0.exit;\n'
  source=source.replace('0.exit;', 'SynthDef(\\SteamPipeBoxCableInput,{var edge=DelayN.ar(Impulse.ar(0),0.01,48/SampleRate.ir);Out.ar(200,Trig1.ar(edge,0.2)*0.25);Out.ar(201,DC.ar(0.8));}).writeDefFile("'+str(a.output)+'");\n0.exit;')

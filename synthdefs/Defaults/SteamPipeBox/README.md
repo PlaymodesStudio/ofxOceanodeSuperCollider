@@ -109,6 +109,73 @@ compensation. The phase macros use ArcTan in cycles: HP coefficient
 `0.3330000042915344`, LP coefficient `-0.5`. The original delay/interpolation
 path remains the default. Switching modes retains the delay buffers.
 
+## Perfect Tuning
+
+The pipe's pitch is not set by its delay alone. The delay read is interpolated,
+the diffusion allpass and the HP / LP formant filters sit inside the same
+feedback loop, and each adds its own phase at the note; the blown, saturating
+pipe then settles on a period none of its partials has alone. The original
+answers with three correction knobs (Tune, Fine, Sample Correction) set by ear
+against A440, and the factory states are typically 50 to 140 cents from the
+played note, by a different amount on every key and at every sample rate.
+SteamPipe 2's phase macros (`0.333` / `-0.5` x arctan) only reduce it.
+
+The Sound tab's **Perfect Tuning** switch (`perfect_tuning`, off by default,
+`ugens/OceanodeSteamPipe/PerfectTuning.h`) replaces the corrections:
+
+1. *Register.* Tune + Fine and the allpass decide, as ratios that are the same
+   on every key, where the resonances of delay + allpass + polarity fall.
+   Without the allpass the fundamental is taken (an inverted pipe sounds an
+   octave down unless Tune brings it back, as in the factory states). With the
+   allpass the pipe is inharmonic: the lowest resonance near an octave of the
+   note is taken. Up to three semitones from an octave counts as the
+   original's mistuning (factory states carry up to 2.65) and goes to that
+   octave; further away is meant, and goes to the nearest semitone. So Tune
+   around +12 is an octave up, +5 a fourth up, and +1 or +2 nothing.
+2. *Solve.* The exact phase of every element of the loop (both interpolators,
+   the allpass with its own interpolated read, the forward-Euler HP and LP with
+   their 0.99 cap) is evaluated at the first five partials of the note. The
+   delay each partial needs is averaged, weighted by how long the loop sustains
+   that partial, so a high-pass near the note does not pull the audible
+   partials flat to tune a fundamental that is hardly there.
+3. *Trim.* The first four partials of the pipe's output are compared with
+   references at the note (I / Q, two one-pole lowpasses), weighted by their
+   power, and the delay is trimmed (at most a tenth of a period, time constant
+   about 65 ms at C4) until the loudest of them agree. This is what removes
+   the shift of the blown pipe, which no formula for the free resonance has.
+
+The note is pitch + bend + wheel x Tune MW + vibrato + Tune modulation. Fine and
+Sample Correction do nothing in this mode; the Tune knob only chooses the
+register as above, its modulation (`tune_mod`) still bends the note. Allpass Tune, Fine and
+Sample Correction keep shaping the allpass, and so the spectrum.
+
+Measured by `tools/steampipebox/tuning_test.py` on the 259 factory states at
+C2, C3, C4, A4 and C6, counting the notes that have a pitch (they repeat):
+
+| | median error | within 5 cents | within 10 cents |
+| --- | --- | --- | --- |
+| original, allpass off | 59 cents | 6 % | 8 % |
+| solve alone (no trim), allpass off | 3.8 cents | 63 % | 90 % |
+| Perfect Tuning, allpass off | 0.8 cents | 79 % | 85 % |
+| original, allpass on | 62 cents | 1 % | 2 % |
+| Perfect Tuning, allpass on | 0.9 cents | 68 % | 80 % |
+
+The error is to the nearest octave of the note (a pipe an octave down is in
+tune, one a fifth up is not). The figures are the same within a few points at
+44.1 and 96 kHz and with SteamPipe 2's interpolation. A note on a new voice is
+a median 4 cents off (worst 15) in its first 120 ms and settled by 300 ms; the
+trim stays with the voice for its next note. What stays off: sounds that jump
+to another resonance (a fifth or an octave up, as they do in the original; the
+trim cannot follow them, which is why it lowers the 10-cent column a little),
+inverted plucks whose partials are spread by 30 cents (the loudest are
+centred, not all), and strongly diffused bells, where one resonance is in tune
+and the rest stay where the allpass puts them. Cost: about 0.4 % of a core
+more per voice while it is on.
+
+With the switch off nothing changes: the 172 original voice renders stay
+bit-identical (`v2_test.py`). Snapshots stored before the switch existed leave
+it as it is set.
+
 **Env -> cutoff** in the Steam section adds the Steam envelope to noise-filter
 pitch, after keyboard/velocity tracking (0..120 semitones, default 0).
 **Legato** on the Steam envelope card suppresses retriggers from positive gate

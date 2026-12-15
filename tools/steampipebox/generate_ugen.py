@@ -65,10 +65,11 @@ def translate(path,name):
  params=sorted(set(re.findall(r'(?<![A-Za-z0-9_])(_[A-Za-z0-9_]+)',source)))
  # All non-local identifiers are persistent kernel state (EEL defaults to zero).
  ids=set(re.findall(r'\b[A-Za-z_]\w*\b',init+sample));fnnames={f[0] for f in functions}
- builtins={'sin','cos','tan','atan','exp','pow','sqrt','floor','ceil','abs','min','max','mod','clip','buf','srate','f32','niPitch','niTimeRate','niDelay','niFilterF','niFilterD'}
+ builtins={'sin','cos','tan','atan','exp','pow','sqrt','floor','ceil','abs','min','max','mod','clip','buf','srate','f32','niPitch','niTimeRate','niDelay','niFilterF','niFilterD','perfectTune'}
  globals_=ids-builtins-fnnames
  code=f'struct {name} {{\n double* buf=nullptr; double srate=48000;\n'
  code+=''.join(f' double {v}=0;\n' for v in sorted(globals_))
+ if 'perfectTune' in ids:code+=' PerfectTuner perfect;\n template<class... A> double perfectTune(A... a) {return perfect.tune(a...);}\n'
  for fn,args,local,body in functions:
   argv=[a.strip() for a in args.split(',') if a.strip()];loc=[a.strip() for a in local.split(',') if a.strip()]
   expr=Parser('('+body+')').expression()
@@ -87,6 +88,7 @@ def main():
 // Changes belong in those kernels; regenerate before building. No runtime JIT.
 #include "SC_PlugIn.h"
 #include "PrimaryCompat.h"
+#include "PerfectTuning.h"
 #include "FeedbackMorph.h"
 #include <algorithm>
 #include <cmath>

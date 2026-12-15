@@ -25,5 +25,8 @@ installed apps, user presets or unrelated synths.
 - `steampipe2_presets.py`: capture the 87 native V2 instrument snapshots. The
   subsequent `import_ensemble.py` run keeps that capture and adds a separate
   V2 bank, with R66 reverb approximations and unmapped voice settings documented.
+- `tuning_test.py`: Perfect Tuning. Sounding pitch of every factory state at five pitches, off and on,
+  at 44.1 / 48 / 96 kHz and both interpolators; the knobs that stop detuning; a render through scsynth.
+  `--list` prints every state. Takes a few minutes.
 - `v2_test.py`: compares all 172 old voice renders against `v1-voice-reference.json`
   and checks four-point interpolation, phase compensation, legato and cutoff depth.
