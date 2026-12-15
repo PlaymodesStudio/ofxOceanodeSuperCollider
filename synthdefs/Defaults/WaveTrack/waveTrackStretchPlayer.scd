@@ -31,6 +31,12 @@ File.mkdir(waveTrackDir);
         var sourceFileDurationBeats = \sourceFileDurationBeats.kr(4).max(1 / 1024);
         var playbackRate = \playbackRate.kr(1).max(0);
         var reverse = \reverse.kr(0);
+        // A clip that repeats its slice: the source beats the whole clip
+        // plays, every pass counted (0: the slice once), and where in the
+        // slice the first pass starts. beatTransport then runs on through
+        // the passes, from 0 to playedBeats.
+        var playedBeats = \playedBeats.kr(0);
+        var loopOffsetBeats = \loopOffsetBeats.kr(0);
         // The track's filter: 0 off, 1 low-pass, 2 high-pass, 3 band-pass;
         // its cutoff in Hz and its resonance (0..1).
         var filterType = \filterType.kr(0);
@@ -44,6 +50,7 @@ File.mkdir(waveTrackDir);
 
         var clipDurSec, phaseRate, correctPhase, resetTrig, startPhase, phase;
         var sourcePhase, bufferPhase, inRange, playEnv, endFade, sig, gainSmooth;
+        var looping, totalPhase, loopPhase, slicePhase;
         var filterFreq, filterRq;
 
         // Seconds needed to traverse the whole clip content at rate 1.
@@ -55,7 +62,11 @@ File.mkdir(waveTrackDir);
         phaseRate = playbackRate / clipDurSec;   // normalised phase per second
 
         // Transport phase, used ONLY as the value latched at a reset.
-        correctPhase = ((beatTransport - clipStartBeat) / clipLenBeats).clip(0, 1);
+        // The phase counts slices: 1 is the end of a clip that plays its
+        // slice once, totalPhase the end of one that repeats it.
+        looping = playedBeats > 0;
+        totalPhase = Select.kr(looping, [1, playedBeats / clipLenBeats]);
+        correctPhase = ((beatTransport - clipStartBeat) / clipLenBeats).clip(0, totalPhase);
 
         // `jump` is a reset request. Any change of its value (a C++ counter,
         // or the legacy 0 -> 1 flag) fires exactly one reset in the control
@@ -74,22 +85,31 @@ File.mkdir(waveTrackDir);
         // until the C++ gate caught up on the next GUI frame).
         phase = startPhase + Sweep.ar(K2A.ar(resetTrig), phaseRate);
 
-        sourcePhase = Select.ar(reverse > 0, [phase.clip(0, 1), 1 - phase.clip(0, 1)]);
+        // A repeating clip reads its slice with a head of its own that wraps
+        // at the slice end: it is reset with the other one and moves at the
+        // same rate, but stays in 0..1, so its precision does not fall off
+        // with the number of passes played.
+        loopPhase = Phasor.ar(K2A.ar(resetTrig), phaseRate * SampleDur.ir, 0, 1,
+            (startPhase + (loopOffsetBeats / clipLenBeats)).wrap(0, 1));
+        slicePhase = Select.ar(looping, [phase.clip(0, 1), loopPhase]);
+        sourcePhase = Select.ar(reverse > 0, [slicePhase, 1 - slicePhase]);
         bufferPhase = ((sourceStartBeat + (sourcePhase * clipLenBeats)) /
             sourceFileDurationBeats).clip(0, 1);
 
         // Legacy standalone-node gate. The timeline node always sends a
-        // clip-relative transport inside [0, clipLenBeats).
-        inRange = (beatTransport >= clipStartBeat) * (beatTransport < (clipStartBeat + clipLenBeats));
+        // clip-relative transport inside [0, clipLenBeats), or inside
+        // [0, playedBeats) for a clip that repeats.
+        inRange = (beatTransport >= clipStartBeat) *
+            (beatTransport < (clipStartBeat + (clipLenBeats * totalPhase)));
         // Keep the first sample intact: even a 2 ms attack removes much of a
         // kick transient. Retain a short release for stops and seeks.
         playEnv = EnvGen.ar(Env.asr(0, 1, 0.003), gate: play * inRange);
 
-        // The slice ends when the AUDIO read head reaches its end, not when a
+        // The clip ends when the AUDIO read head reaches its end, not when a
         // GUI frame notices the playhead left the clip. The fade is computed
-        // from the remaining audio time so it finishes exactly at phase 1 and
+        // from the remaining audio time so it finishes exactly at its last phase and
         // stays closed afterwards; no sample after the slice end is heard.
-        endFade = ((1 - phase) * clipDurSec / playbackRate.max(1e-6) / 0.003).clip(0, 1);
+        endFade = ((totalPhase - phase) * clipDurSec / playbackRate.max(1e-6) / 0.003).clip(0, 1);
 
         sig = bufs.collect({|buf|
             // The pointer is the read head's place in the file (0..1); each

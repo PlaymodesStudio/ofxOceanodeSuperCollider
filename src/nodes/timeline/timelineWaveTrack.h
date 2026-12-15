@@ -122,6 +122,15 @@ public:
         states[makeKey(trackId, clipId)].timestretch = timestretch;
     }
 
+    // Arrives before the clip's updateWaveClip: how a clip that repeats its
+    // slice plays it (0 played beats: the slice once).
+    void setWaveClipRepeat(const std::string& trackId, const std::string& clipId,
+                           double playedSourceBeats, double loopOffsetBeats) override {
+        DesiredState& state = states[makeKey(trackId, clipId)];
+        state.playedSourceBeats = std::max(0.0, playedSourceBeats);
+        state.loopOffsetBeats = loopOffsetBeats;
+    }
+
     // Arrives before the clip's updateWaveClip: its track's filter.
     void setWaveClipFilter(const std::string& trackId, const std::string& clipId,
                            int type, float cutoffHz, float resonance) override {
@@ -195,6 +204,13 @@ private:
         double contentDurationBeats = 4.0;
         double sourceStartBeat = 0.0;
         double sourceFileDurationBeats = 4.0;
+        // A clip that repeats its slice: the source beats the whole clip
+        // plays, every pass counted (0: the slice once), and where in the
+        // slice the first pass starts. sourceBeat runs on through the passes.
+        double playedSourceBeats = 0.0;
+        double loopOffsetBeats = 0.0;
+        // Where the clip's audio ends, in the beats sourceBeat counts.
+        double endSourceBeat() const { return playedSourceBeats > 0.0 ? playedSourceBeats : contentDurationBeats; }
         float gain = 0.0f;
         // Source beats per timeline beat, as computed by the timeline. Used
         // to predict where the transport should be on the next frame.
@@ -453,7 +469,7 @@ private:
             // of the last slice, so let the synth finish on its own.
             if(voice.lastSourceBeat >= 0.0 && state.transportPlaying && state.audible) {
                 const double remainingSec =
-                    (state.contentDurationBeats - voice.lastSourceBeat) / sourceBeatsPerSecond;
+                    (state.endSourceBeat() - voice.lastSourceBeat) / sourceBeatsPerSecond;
                 if(remainingSec < kNaturalEndWindowSec) {
                     voice.tailing = true;
                     // Remaining time at the synth's actual rate (which
@@ -461,7 +477,7 @@ private:
                     const double audioBeatsPerSecond =
                         std::max(1e-3, static_cast<double>(state.playbackRate)) * state.bpm / 60.0;
                     const double remainingAudioSec = std::max(0.0,
-                        (state.contentDurationBeats - voice.lastSourceBeat) / audioBeatsPerSecond);
+                        (state.endSourceBeat() - voice.lastSourceBeat) / audioBeatsPerSecond);
                     voice.tailUntil = now + std::min(remainingAudioSec, kNaturalEndWindowSec) + kTailGraceSec;
                 }
             }
@@ -475,6 +491,8 @@ private:
                 {"clipLenBeats", static_cast<float>(state.contentDurationBeats)},
                 {"sourceStartBeat", static_cast<float>(state.sourceStartBeat)},
                 {"sourceFileDurationBeats", static_cast<float>(state.sourceFileDurationBeats)},
+                {"playedBeats", static_cast<float>(state.playedSourceBeats)},
+                {"loopOffsetBeats", static_cast<float>(state.loopOffsetBeats)},
                 {"bpm", state.bpm},
                 {"playbackRate", state.playbackRate},
                 {"reverse", state.reverse ? 1.0f : 0.0f},
@@ -548,6 +566,8 @@ private:
             {"clipLenBeats", static_cast<float>(state.contentDurationBeats)},
             {"sourceStartBeat", static_cast<float>(state.sourceStartBeat)},
             {"sourceFileDurationBeats", static_cast<float>(state.sourceFileDurationBeats)},
+            {"playedBeats", static_cast<float>(state.playedSourceBeats)},
+            {"loopOffsetBeats", static_cast<float>(state.loopOffsetBeats)},
             {"bpm", state.bpm},
             {"playbackRate", state.playbackRate},
             {"reverse", state.reverse ? 1.0f : 0.0f},
