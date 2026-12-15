@@ -1150,8 +1150,15 @@ void scSteamPipeBox::drawSoundTab(float w) {
             std::string label=c->p.getName();
             for(const auto& prefix:{std::string("Allpass "),std::string("Noise "),std::string("Feedback ")})
                 if(label.rfind(prefix,0)==0) {label.erase(0,prefix.size());break;}
+            // Perfect Tuning ignores the pipe's fine corrections; Tune stays, it picks the register
+            const bool ignored=perfectTuning.get() && (c->sc=="fine" || c->sc=="sample_correction");
+            if(ignored) ImGui::BeginDisabled();
             drawCompactControl(*c,cw,label);
-            if(ImGui::IsItemHovered() && !c->help.empty()) ImGui::SetTooltip("%s",c->help.c_str());
+            if(ignored) ImGui::EndDisabled();
+            if(ignored && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Not used while Perfect Tuning is on.");
+            else if(perfectTuning.get() && c->sc=="tune" && ImGui::IsItemHovered())
+                ImGui::SetTooltip("Perfect Tuning is on: Tune only picks the register.\nWithin 3 semitones of an octave it is that octave, further away the nearest semitone.");
+            else if(ImGui::IsItemHovered() && !c->help.empty()) ImGui::SetTooltip("%s",c->help.c_str());
         }
         if(i==3 || i==6) {ImGui::EndGroup();ImGui::EndGroup();ImGui::Spacing();}
     }
