@@ -10,7 +10,10 @@
 
 #include "ofThread.h"
 #include "serverManager.h"
+#include "scServerVersion.h"
 #include <atomic>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <cstdlib>
 #include <mutex>
@@ -39,7 +42,8 @@ public:
         }else if(ofDirectory::doesDirectoryExist("/Applications/SuperCollider.app/Contents/Resources/")){
             scPath = "/Applications/SuperCollider.app/Contents/Resources/scsynth";
         }else{
-            ofLog() << "No ScSynth found on the system";
+            ofLogError("scStart") << "No scsynth found. Install the one this addon is tested with: "
+                                     "<addon>/tools/install_scsynth.sh <app>/bin/data";
         }
     }
     
@@ -67,6 +71,7 @@ public:
     }
       
     void threadedFunction(){
+        checkServerVersion();
         while(reboot){
             uint64_t launchTime = ofGetElapsedTimeMillis();
             scPreferences launchPrefs;
@@ -178,6 +183,48 @@ public:
     }
     
 private:
+    // Once per app run: the version of the scsynth found, against the one the
+    // addon is tested with (scServerVersion.h). Another version still runs,
+    // but its UGens can start differently (3.14 changed the first sample of
+    // many) and plugins built for another version may not load.
+    void checkServerVersion(){
+#ifndef TARGET_WIN32
+        static std::atomic<bool> checked{false};
+        if(scPath.empty() || checked.exchange(true)) return;
+        std::string quoted = "'";
+        for(char c : scPath) quoted += (c == '\'' ? std::string("'\\''") : std::string(1, c));
+        quoted += "'";
+        const std::string output = ofSystem(quoted + " -v 2>/dev/null");   // "scsynth 3.14.1 (Built from ...)"
+        const std::string prefix = "scsynth ";
+        const auto at = output.find(prefix);
+        if(at == std::string::npos){
+            ofLogWarning("scStart") << "Could not read the version of " << scPath;
+            return;
+        }
+        const auto from = at + prefix.size();
+        const std::string version = output.substr(from, output.find_first_of(" \n", from) - from);
+        // The UGen set is not in "scsynth -v": install_scsynth.sh writes it to
+        // Scsynth/VERSION ("3.14.1", then "ugens 3.13.0"). A server without
+        // that file (SuperCollider.app, a hand-made folder) has its own UGens.
+        std::string ugens = version;
+        std::ifstream stamp(std::filesystem::path(scPath).parent_path().parent_path() / "VERSION");
+        for(std::string line; std::getline(stamp, line); ){
+            if(line.rfind("ugens ", 0) == 0) ugens = line.substr(6);
+        }
+        const std::string install = " Install the tested one with <addon>/tools/install_scsynth.sh <app>/bin/data";
+        if(version != OCEANODE_SCSYNTH_VERSION){
+            ofLogWarning("scStart") << "scsynth is version " << version << " (" << scPath << "); this addon is tested with "
+                << OCEANODE_SCSYNTH_VERSION << "." << install;
+        }else if(ugens != OCEANODE_SCSYNTH_UGENS){
+            ofLogWarning("scStart") << "scsynth " << version << " runs the UGens of " << ugens << " (" << scPath
+                << "); this addon is tested with those of " << OCEANODE_SCSYNTH_UGENS
+                << ", and presets can sound different." << install;
+        }else{
+            ofLogNotice("scStart") << "scsynth " << version << " with the UGens of " << ugens << " (" << scPath << ")";
+        }
+#endif
+    }
+
     // scsynth's console goes to the Log window. A UGen can print the same line
     // thousands of times a second (GrainBuf's "Too many grains!" on every
     // rejected trigger), so a run of identical lines is logged once, followed

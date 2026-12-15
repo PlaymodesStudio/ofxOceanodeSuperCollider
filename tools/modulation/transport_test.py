@@ -30,7 +30,7 @@ def render(kind,random=False,noise=False,hold=0,steps=9):
   score+=bundle(when,[message('/s_new',kind,node,1,1,*args)])
  for when,pos,run,bpm,hard,aid in [(1.31,2.6,0,120,2,2),(1.61,2.6,1,120,3,3),(2.,0,1,120,4,4),(2.71,1.42,1,60,5,5)]:
   score+=bundle(when,[message('/n_set',100,'anchorPos',float(pos),'run',float(run),'bpm',float(bpm),'anchorHard',float(hard),'anchorId',float(aid))])
- score+=bundle(4,[message('/c_set',0,0.)]);name=kind+('-random'if random else '-noise'if noise else '-hold'if hold else '')
+ score+=bundle(4,[message('/c_set',0,0.),message('/g_freeAll',0)]);name=kind+('-random'if random else '-noise'if noise else '-hold'if hold else '')
  osc=w/(name+'.osc');osc.write_bytes(score);wav=w/(name+'.wav')
  r=subprocess.run([str(server),'-N',str(osc),'_',str(wav),'48000','WAV','float','-o','3','-i','0','-c','2048','-a','256','-D','0','-U',str(server.parent/'plugins')],capture_output=True,text=True,timeout=30)
  assert r.returncode==0,r.stdout+r.stderr

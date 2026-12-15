@@ -603,15 +603,27 @@ void serverManager::initialize(){
     server->sendInitializationSyncMessage();
 }
 
+// Asks scsynth to quit, with nothing left in its tree: scsynth 3.14 unloads
+// its plugins before it deletes the nodes still alive, and then crashes in a
+// UGen's destructor on the way out (a crash report for every restart).
+void serverManager::sendQuit(){
+    if(server == nullptr) return;
+    ofxOscMessage freeAll;
+    freeAll.setAddress("/g_freeAll");
+    freeAll.addIntArg(0);
+    server->sendMsg(freeAll);
+    ofxOscMessage quit;
+    quit.setAddress("/quit");
+    server->sendMsg(quit);
+}
+
 void serverManager::kill(){
     clearFoldedWaveforms();
     clearTransportGates(true);
     initialized = false;
     if(server != nullptr) server->resetBootState();
     if(preferences.local && sc != nullptr){
-        ofxOscMessage m;
-        m.setAddress("/quit");
-        server->sendMsg(m);
+        sendQuit();
         sc->killServer();
     }
 }
@@ -622,9 +634,7 @@ void serverManager::prepareForRestart(){
     initialized = false;
     if(server != nullptr) server->resetBootState();
     if(preferences.local){
-        ofxOscMessage m;
-        m.setAddress("/quit");
-        if(server != nullptr) server->sendMsg(m);
+        sendQuit();
         if(sc == nullptr) sc = new scStart(preferences);
         sc->setPreferences(preferences);
         sc->killServer();
@@ -1352,8 +1362,13 @@ void serverManager::resendAllParametersForNRT(){
     }
 }
 
+// One block of an NRT render (renderNRT passes the same block size and rate)
+double serverManager::nrtBlockSeconds() const{
+    return preferences.hardwareSampleRate > 0 ? (double)std::max(1, preferences.blockSize) / preferences.hardwareSampleRate : 0.0;
+}
+
 bool serverManager::writeNRTScore(const std::string& path, double endTime) const{
-    return server != nullptr && server->writeNRTScore(path, endTime);
+    return server != nullptr && server->writeNRTScore(path, endTime, {}, nrtBlockSeconds());
 }
 
 bool serverManager::writeNRTStemScore(const std::string& path, double endTime, int bus) const{
@@ -1377,7 +1392,7 @@ bool serverManager::writeNRTStemScore(const std::string& path, double endTime, i
     redirect.addIntArg(outputNode);
     redirect.addStringArg("in");
     redirect.addFloatArg((float)bus);
-    return server->writeNRTScore(path, endTime, {redirect});
+    return server->writeNRTScore(path, endTime, {redirect}, nrtBlockSeconds());
 }
 
 bool serverManager::writeNRTBakeScore(const std::string& path, double endTime, int bus, int channels,
@@ -1421,7 +1436,7 @@ bool serverManager::writeNRTBakeScore(const std::string& path, double endTime, i
     tap.addStringArg("out");
     tap.addFloatArg(0.0f);
     extras.push_back(tap);
-    return server->writeNRTScore(path, endTime, extras);
+    return server->writeNRTScore(path, endTime, extras, nrtBlockSeconds());
 }
 
 bool serverManager::hasConnectedOutput() const{

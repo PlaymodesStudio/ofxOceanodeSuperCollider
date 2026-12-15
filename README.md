@@ -9,6 +9,47 @@ white speaker with a cross on a red button when muted. Adjusting either slider w
 outputs muted; unmuting restores the selected level. The existing controller
 preferences save action stores this volume.
 
+## Installing scsynth
+
+The addon is tested with one SuperCollider server, named in
+`src/scServerVersion.h`: **scsynth 3.14.1 running the server's own UGens as
+built for 3.13.0**. After adding the addon to an app, install it into the app's
+data folder (macOS):
+
+```bash
+tools/install_scsynth.sh <app>/bin/data
+```
+
+It downloads the two official SuperCollider releases, checks their sha256 and
+copies only the server, its UGens and the library it links (about 28 MB) into
+`data/Supercollider/Scsynth`. A different server already there is kept beside
+it as `Scsynth_<version>`. The app looks there first, then in
+`/Applications/SuperCollider.app`, and logs a warning at launch when the server
+or the UGen set it found is another one.
+
+Why 3.13's UGens: 3.14 changed how many UGens start (EnvGen, the LF
+oscillators, Phasor, Sweep, Trig, Delay1, Decay…) and was built with another
+compiler. With 3.14's own UGens, 536 of the 804 installed SynthDef families
+gave different samples and about 27 measurably different sound; with 3.13's,
+802 give the same samples as on 3.13 and the other two differ from themselves
+on any server. (One build per family, one test score; 208 families are silent
+with it, so for those "same" says little.) Both versions share plugin API 3,
+so the files load as they are. What this gives up is 3.14's UGen fixes, such
+as PanAz no longer crashing the server with a negative width.
+`--native-ugens` installs 3.14.1's own instead; the set not in use is kept in
+`Scsynth/ugens_<version>`. SuperCollider 3.15 cannot load either set, so this
+question returns then.
+
+scsynth 3.14 crashes on quit when synths are still alive (it unloads its
+plugins first), and an NRT render then ends with exit status 139 although
+the file is written. The app therefore frees every node before `/quit`, and
+its NRT scores do so one block after their end (freeing in the last bundle
+would silence the last block). A score of your own should do the same.
+
+`python3 tools/scsynth_version_test/run.py <app>/bin/data <Scsynth A> <Scsynth B>`
+renders one build of every installed SynthDef with two servers and compares the
+samples: run it before changing the server.
+
 ## PolyComb morphing
 
 Local snapshots and MacroMixer share PolyComb's sound-morph engine, including

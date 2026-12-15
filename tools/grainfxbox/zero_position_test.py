@@ -55,7 +55,7 @@ def render(name, block=64, static=False, aligned=True, late=0):
         for k in range(28):
             score += r.bundle(3+k*.6, [r.message('/n_set', 101, 'value', 0. if k % 2 == 0 else ((k % 8)+1)/8)])
     duration = 3. if static else 20.
-    score += r.bundle(duration, [r.message('/c_set', 0, 0.)])
+    score += r.bundle(duration, [r.message('/c_set', 0, 0.), r.message('/g_freeAll', 0)])
     osc = w/(name+'.osc')
     wav = w/(name+'.wav')
     osc.write_bytes(score)

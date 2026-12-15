@@ -32,7 +32,7 @@ def render(name,ending=3,mode=2,enabled=1,freq=1,restart=0,report=1):
  score=bundle(0,[message('/d_recv',p.read_bytes())for p in defs]+[message('/g_new',1,0,0)])
  score+=bundle(.01,[message('/s_new','GoGate',100,1,1),message('/s_new','ModRamp1',101,1,1,'out',700.,'gate',32.,'ending',float(ending),'trigmode',float(mode),'enabled',float(enabled),'freq',float(freq),'restartsec',float(restart),'reportdone',float(report),'pow',.4,'bipow',-.2),message('/s_new','GoProbe',102,1,1)])
  for t,g in [(.5,1),(2,0),(2.5,1)]:score+=bundle(t,[message('/n_set',100,'gate',float(g))])
- score+=bundle(4,[message('/c_set',0,0.)]);osc=work/(name+'.osc');osc.write_bytes(score);wav=work/(name+'.wav')
+ score+=bundle(4,[message('/c_set',0,0.),message('/g_freeAll',0)]);osc=work/(name+'.osc');osc.write_bytes(score);wav=work/(name+'.wav')
  r=subprocess.run([str(server),'-N',str(osc),'_',str(wav),'48000','WAV','float','-o','2','-i','0','-c','2048','-a','256','-D','0','-U',str(plugins)],capture_output=True,text=True,timeout=30)
  assert r.returncode==0,r.stdout+r.stderr
  data,ch,sr=read_wav(wav);x=np.array(data).reshape(-1,ch)

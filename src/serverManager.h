@@ -104,6 +104,7 @@ public:
     void boot();
     void initialize();
     void kill();
+    void sendQuit();   // frees every node, then /quit
     void prepareForRestart();
     void loadDefs(bool loadAll = false);
     void setSynthdefReloadCallback(std::function<void()> callback){ synthdefReloadCallback = callback; }
@@ -129,6 +130,7 @@ public:
     // are skipped, so a track with nothing patched in produces no file.
     std::vector<NRTStem> getNRTStems() const;
     bool writeNRTScore(const std::string& path, double endTime = -1.0) const;
+    double nrtBlockSeconds() const;
     // Same capture, but the file-writing synth reads `bus` instead.
     bool writeNRTStemScore(const std::string& path, double endTime, int bus) const;
     // Bake (scBake): the same capture, but the file is `channels` channels of

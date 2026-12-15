@@ -25,7 +25,7 @@ def render(name):
  setup.append(message('/s_new','LoopProbe',110,1,1));score+=bundle(.01,setup)
  for loop in range(1,8):
   score+=bundle(.01+loop*8*.6,[message('/n_set',100,'anchorPos',0.,'anchorRandomPos',float(loop*8),'anchorId',float(loop+1),'anchorHard',float(loop+1))])
- score+=bundle(.01+64*.6,[message('/c_set',0,0.)]);osc=w/(name+'.osc');osc.write_bytes(score);wav=w/(name+'.wav')
+ score+=bundle(.01+64*.6,[message('/c_set',0,0.),message('/g_freeAll',0)]);osc=w/(name+'.osc');osc.write_bytes(score);wav=w/(name+'.wav')
  r=subprocess.run([str(server),'-N',str(osc),'_',str(wav),'48000','WAV','float','-o','4','-i','0','-c','2048','-a','256','-D','0','-U',str(server.parent/'plugins')],capture_output=True,text=True,timeout=30)
  assert r.returncode==0,r.stdout+r.stderr
  data,ch,sr=read_wav(wav);x=np.array(data).reshape(-1,ch)
