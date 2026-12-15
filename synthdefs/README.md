@@ -67,11 +67,15 @@ speakers) takes it from a variable instead of fixing it in its name:
 
 The node shows `Bands` (1..2048) and a count with no build is compiled when it
 is asked for (`BandPassBank<n>_<bands>`). The families that had one source per
-size have one of these beside them (2026-12-14/15); the fixed ones stay for
-the presets that use them, and at their sizes the new ones build the same
-graph:
+size became one of these (2026-12-14/15). At the old sizes they sound the
+same, sample for sample, so the fixed ones were retired
+(`Oceanode/retiredSynthdefs.txt`) and `tools/migrate_variable_size_synths.py`
+moves presets to the new names with the size set; run it on a data folder
+when its app syncs. Kept, because their installed builds (2025) do not match
+the new synth: `BandPassBank32`, `64`, `128` and `MultibandPanaz`; and
+`CustomResonator_64_`, which has a curve on levels and send.
 
-| Variable synth | Variable | Same graph as |
+| Variable synth | Variable | Replaces |
 |---|---|---|
 | `BandPassBank` | Bands 1..2048 | `BandPassBank1024` |
 | `MonoBandPassBank` | Bands 1..2048 | `MonoBandPassBank6` ... `1200_` |

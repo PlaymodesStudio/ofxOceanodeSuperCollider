@@ -34,3 +34,40 @@ MonoBandPassBank32
 # formants, voice types, formant shift. tools/migrate_synth_renames.py moves
 # presets to the new name.
 VowelFilter
+
+# Replaced 2026-12-15 by synths that take their size as a variable
+# (BandPassBank, MonoBandPassBank, MonoBandPassBankPanX, AdditiveBank,
+# CustomResonator, CustomResonatorFreqs, CustomResonatorPan, CymbalBank,
+# CymbalResonatorBank, spectralPanner, SlinkFilterBank): each of these is the
+# new one at one size, sample for sample. tools/migrate_variable_size_synths.py
+# moves presets to the new names with the size set. Run it on a data folder
+# when its app syncs: without it a preset that names one of these opens
+# without that node.
+Additive1080_
+Additive1200_
+Additive128_
+Additive256_
+Additive32_
+Additive512_
+Additive64_
+BandPassBank1024
+BandPassBank256
+CustomResonator256_
+CustomResonator512_
+CustomResonator_128
+CustomResonator_16_
+CustomResonator_32_
+CustomResonator_8_
+Cymbal
+CymbalResonator
+MonoBandPassBank1080
+MonoBandPassBank1200_
+MonoBandPassBank128
+MonoBandPassBank128PanX
+MonoBandPassBank21
+MonoBandPassBank256
+MonoBandPassBank256PanX
+MonoBandPassBank6
+MonoBandPassBank64
+SlinkFilter
+spectralPanner32
