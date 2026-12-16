@@ -45,6 +45,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "../shared/scBoxWidgets.h"
 
 class scEchoBox : public scNode {
 public:
@@ -201,13 +202,8 @@ private:
     void drawEchoMap(float w);
     void drawTapControls(int t, float w);
     void drawOutput(float w);
-    void sectionHeader(const char* title, float w, ofParameter<bool>* on = nullptr, ImU32 accent = 0);
-    void slider(ofParameter<float>& p, const char* label, float w, const char* fmt = "%.2f", bool log = false);
-    void sliderInt(ofParameter<int>& p, const char* label, float w);
-    void combo(ofParameter<int>& p, const char* label, float w);   // its names: dropdowns
-    void toggle(ofParameter<bool>& p, const char* label);
     void beatsSlider(Tap& tap, float w);
-    float labelW = 70.0f;
+    scBoxWidgets ui;   // the window's widgets (shared/scBoxWidgets.h); its labelW is the label column
     int selectedTap = 0;
     int selectTabNext = -1;
     float mapHeight = 0.0f;

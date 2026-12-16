@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <random>
 #include <cstring>
+#include "../../../audio/scLive.h"
 
 namespace {
 namespace pal {
@@ -31,15 +32,6 @@ float zoom() { return ofxOceanodeShared::getZoomLevel(); }
 // the rows' own scale: knobs, pads, envelopes (user: a third bigger than the first version)
 constexpr float ROW_SCALE = 1.33f;
 float ui() { return zoom() * ROW_SCALE; }
-bool liveBus(ofxSCServer* s, ofxSCBus* b, bool audio) {
-    if(!s || !b || b->index < 0) return false;
-    auto& buses = audio ? s->audioBusses : s->controlBusses;
-    return b->index < int(buses.size()) && buses[b->index] == b;
-}
-void dropBus(ofxSCServer* s, ofxSCBus*& b, bool audio) {
-    if(liveBus(s, b, audio)) b->free();
-    delete b; b = nullptr;
-}
 float at(const std::vector<float>& v, int i, float fallback) { return i < int(v.size()) ? v[i] : fallback; }
 const char* INPUT_MODES[] = {"Kit", "Notes"};
 // Reaktor's key ranges (CLIX's file map overlaps NOIX's: the clean range is used)
@@ -213,11 +205,11 @@ void scSynthPercBox::createSynth(ofxSCServer* server) {
     st.root->create(0, 1);
     st.inBus = new ofxSCBus(RATE_AUDIO, 2 * NV, server);
     st.rowBus = new ofxSCBus(RATE_CONTROL, GENS, server);
-    bool ok = liveBus(server, st.inBus, true) && liveBus(server, st.rowBus, false);
+    bool ok = scLive::bus(server, st.inBus) && scLive::bus(server, st.rowBus);
     for(int g = 0; g < GENS && ok; ++g) if(const int n = spaceChannels(g)) {
         st.dry[g] = new ofxSCBus(RATE_AUDIO, n, server);
         st.pbus[g] = new ofxSCBus(RATE_CONTROL, 9, server);
-        ok = liveBus(server, st.dry[g], true) && liveBus(server, st.pbus[g], false);
+        ok = scLive::bus(server, st.dry[g]) && scLive::bus(server, st.pbus[g]);
     }
     if(!ok) { release(server, st); return; }
     st.created = true;
@@ -243,9 +235,9 @@ void scSynthPercBox::release(ofxSCServer* server, State& st) {
     for(auto*& s : st.space) { delete s; s = nullptr; }
     delete st.root; st.root = nullptr; st.created = false;
     st.inSent.clear();
-    dropBus(server, st.inBus, true); dropBus(server, st.rowBus, false);
-    for(auto*& b : st.dry) dropBus(server, b, true);
-    for(auto*& b : st.pbus) dropBus(server, b, false);
+    scLive::dropBus(server, st.inBus); scLive::dropBus(server, st.rowBus);
+    for(auto*& b : st.dry) scLive::dropBus(server, b);
+    for(auto*& b : st.pbus) scLive::dropBus(server, b);
 }
 void scSynthPercBox::free(ofxSCServer* s) { auto it = states.find(s); if(it != states.end()) { release(s, it->second); it->second.out = -1; } }
 void scSynthPercBox::moveSynthBefore(ofxSCServer* s, int id) { auto it = states.find(s); if(it != states.end() && it->second.created) it->second.root->moveBefore(id); }
@@ -360,7 +352,7 @@ void scSynthPercBox::update(ofEventArgs&) {
     snaps.update();
     // the pads the generators play (any source: cables, the timeline, notes): the window follows
     const float now = ofGetElapsedTimef();
-    for(auto& [s, st] : states) if(st.created && liveBus(s, st.rowBus, false)) {
+    for(auto& [s, st] : states) if(st.created && scLive::bus(s, st.rowBus)) {
         const auto rows = st.rowBus->readValues;
         if(now >= st.nextRead) { st.nextRead = now + 1.0f / 30; s->requestControlValues(st.rowBus->index, GENS); }
         for(int g = 0; g < GENS && g < int(rows.size()); ++g) {

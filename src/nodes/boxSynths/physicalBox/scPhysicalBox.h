@@ -23,6 +23,7 @@
 #include <array>
 #include <map>
 #include <memory>
+#include "../shared/scBoxWidgets.h"
 
 // PhysicalBox: a physical-modelling synth. Each voice is one PhysicalVoice
 // (ugens/OceanodePhysical): strike / bow / blow / scrape / external exciters
@@ -153,7 +154,7 @@ private:
     void drawPanTab(float);
     void sliderVec(ofParameter<std::vector<float>>&, const char*, float, const char* = "%.2f");
 
-    float labelW = 70;
+    scBoxWidgets ui;   // the window's widgets (shared/scBoxWidgets.h); its labelW is the label column
     void drawSoundTab(float);
     void drawHeader();
     void drawDisplay(float);
@@ -162,8 +163,6 @@ private:
     void drawSurface(ImVec2 a, float side, int kind, float presence);
     void drawMeters(ImVec2, ImVec2);
     bool droning() const;
-    void sliderInt(ofParameter<int>&, const char*, float);
-    void combo(ofParameter<int>&, const char*, float);
     void soundSlider(const std::string& sc, const char* label, float w);
     void soundGroup(const std::string& group, float w);
     ofParameter<float>& soundParam(const std::string&);
@@ -173,8 +172,6 @@ private:
     static constexpr int BODY_ICON = 1000;
     void sectionHeader(const char*, float, ofParameter<bool>* = nullptr, ImU32 = 0, const char* help = nullptr, int icon = -1);
     void drawBodyPicture(float);
-    void slider(ofParameter<float>&, const char*, float, const char* = "%.2f", bool = false);
-    void toggle(ofParameter<bool>&, const char*);
     void updateStages(ofxSCServer*, State&);
     void routeChain(State&);
     float stageOn(int) const;

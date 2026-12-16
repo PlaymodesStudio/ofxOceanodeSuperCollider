@@ -26,14 +26,9 @@
 #include <filesystem>
 #include <numeric>
 #include <random>
+#include "../../../audio/scLive.h"
 
 namespace {
-bool liveControlBus(ofxSCServer* s, ofxSCBus* b) {
-    return s && b && b->index >= 0 && b->index < (int)s->controlBusses.size() && s->controlBusses[b->index] == b;
-}
-bool liveAudioBus(ofxSCServer* s, ofxSCBus* b) {
-    return s && b && b->index >= 0 && b->index < (int)s->audioBusses.size() && s->audioBusses[b->index] == b;
-}
 std::vector<float> expand(const std::vector<float>& v, int n, float fallback = 0.0f) {
     if(v.empty()) return std::vector<float>(n, fallback);
     std::vector<float> out(v);
@@ -44,14 +39,7 @@ float first(const std::vector<float>& v, float fallback = 0.0f) { return v.empty
 
 // ── Palette (GrainBox's) ─────────────────────────────────────────────────────
 namespace pal {
-const ImU32 canvas     = IM_COL32( 11,  12,  14, 255);
-const ImU32 border     = IM_COL32( 46,  50,  58, 255);
-const ImU32 grid       = IM_COL32(255, 255, 255,  14);
-const ImU32 gridStrong = IM_COL32(255, 255, 255,  34);
-const ImU32 header     = IM_COL32( 30,  32,  38, 255);
-const ImU32 headerText = IM_COL32(205, 205, 215, 255);
-const ImU32 textDim    = IM_COL32(150, 150, 160, 255);
-const ImU32 accent     = IM_COL32(150, 165, 255, 255);   // periwinkle
+using namespace scBoxPal;   // the shared colours; this Box's own below
 const ImU32 envAmp     = IM_COL32(150, 165, 255, 235);
 const ImU32 envMod     = IM_COL32(236, 178,  96, 235);
 }
@@ -79,6 +67,12 @@ std::pair<int,int> filterChoice(int type) {
 // ════════════════════════════════════════════════════════════════════════════
 
 scPolyComb::scPolyComb(std::vector<serverManager*> s, bool renderer) : scNode("polycombBox"), servers(std::move(s)), voiceRenderer(renderer) {
+    // the window's widgets: this Box's marks, menu, modulation overlay and names
+    ui.mark = [this](const std::string& k){ publishedUnderline(k); };
+    ui.menu = [this](const std::string& k){ publishMenu(k); };
+    ui.overlay = [this](const std::string& k, float v, float lo, float hi, bool lg){ modulation.drawOverlay(k, v, lo, hi, lg); };
+    ui.items = [this](const std::string& k){ return dropdowns.names(k); };
+    ui.accent = pal::accent;
     description = "Polyphonic comb-resonator synth. Gate takes Oceanode values and audio-rate gates together. "
                   "Oscillators with FM, filters, comb, ring mod, sine shaper, envelopes, LFOs and a modulation "
                   "matrix, spread over the speakers, then EQ, echo and reverb. Built from small synths: only the "
@@ -942,16 +936,16 @@ void scPolyComb::routeVoice(ServerState& st) {
 
 void scPolyComb::ensureBuses(ofxSCServer* server, ServerState& st) {
     auto audio = [&](ofxSCBus*& b, int channels){
-        if(liveAudioBus(server, b)) return;
+        if(scLive::bus(server, b)) return;
         delete b;
         b = new ofxSCBus(RATE_AUDIO, channels, server);
-        if(!liveAudioBus(server, b)){ b->free(); delete b; b = nullptr; }
+        if(!scLive::bus(server, b)){ b->free(); delete b; b = nullptr; }
     };
     auto control = [&](ofxSCBus*& b, int channels){
-        if(liveControlBus(server, b)) return;
+        if(scLive::bus(server, b)) return;
         delete b;
         b = new ofxSCBus(RATE_CONTROL, channels, server);
-        if(!liveControlBus(server, b)){ b->free(); delete b; b = nullptr; }
+        if(!scLive::bus(server, b)){ b->free(); delete b; b = nullptr; }
     };
     st.server = server;
     ofxSCBus* oldGate = st.gateBus;
@@ -1034,8 +1028,8 @@ void scPolyComb::freeAll(ofxSCServer* server, ServerState& st) {
     delete st.root;
     st.root = nullptr;
     st.created = false;
-    auto audio = [&](ofxSCBus*& b){ if(b && liveAudioBus(server, b)) b->free(); delete b; b = nullptr; };
-    auto control = [&](ofxSCBus*& b){ if(b && liveControlBus(server, b)) b->free(); delete b; b = nullptr; };
+    auto audio = [&](ofxSCBus*& b){ if(b && scLive::bus(server, b)) b->free(); delete b; b = nullptr; };
+    auto control = [&](ofxSCBus*& b){ if(b && scLive::bus(server, b)) b->free(); delete b; b = nullptr; };
     audio(st.gateBus); audio(st.envBus); audio(st.fmBus); audio(st.oscBus); audio(st.voiceBus);
     for(auto*& b : st.insBus) audio(b);
     audio(st.scratch);
@@ -1075,7 +1069,7 @@ void scPolyComb::rebuildOutput() {
         if(st.spread){ st.spread->free(); delete st.spread; st.spread = nullptr; }
         for(auto& f : st.fx){
             if(f.synth){ f.synth->free(); delete f.synth; f.synth = nullptr; }
-            if(f.in && liveAudioBus(server, f.in)) f.in->free();
+            if(f.in && scLive::bus(server, f.in)) f.in->free();
             delete f.in;
             f.in = nullptr;
             f.running = false; f.offAt = -1.0f;
@@ -1206,10 +1200,10 @@ void scPolyComb::updateStages(ofxSCServer* server, ServerState& st) {
     for(int s = 0; s < NumStages; s++){
         auto& f = st.fx[s];
         if(stageOn(s)){
-            if(!liveAudioBus(server, f.in)){
+            if(!scLive::bus(server, f.in)){
                 delete f.in;
                 f.in = new ofxSCBus(RATE_AUDIO, outChannels.get(), server);
-                if(!liveAudioBus(server, f.in)){ f.in->free(); delete f.in; f.in = nullptr; continue; }
+                if(!scLive::bus(server, f.in)){ f.in->free(); delete f.in; f.in = nullptr; continue; }
                 if(f.synth) f.synth->set("in", f.in->index);
             }
             if(!f.synth){
@@ -1308,7 +1302,7 @@ void scPolyComb::update(ofEventArgs& args) {
     visValues.clear();
     if(showWindow.get()){
         for(auto& [server, st] : states){
-            if(!st.created || !liveControlBus(server, st.visBlock)) continue;
+            if(!st.created || !scLive::bus(server, st.visBlock)) continue;
             visValues = st.visBlock->readValues;
             if(now >= nextVisRead){
                 nextVisRead = now + 1.0f / 30.0f;
@@ -1914,10 +1908,10 @@ void scPolyComb::reg(ofParameter<T>& p, std::function<void()> send) {
 // ════════════════════════════════════════════════════════════════════════════
 
 namespace {
-float zoom() { return ofxOceanodeShared::getZoomLevel(); }
-float gapW() { return 12.0f * zoom(); }
+using scBoxLayout::zoom;
+using scBoxLayout::gapW;
 float colW(float w, int n) { return (w - gapW() * (n - 1)) / n; }
-void nextCol() { ImGui::EndGroup(); ImGui::SameLine(0, gapW()); ImGui::BeginGroup(); }
+using scBoxLayout::nextCol;
 void canvas(ImDrawList* dl, ImVec2 a, ImVec2 b) {
     dl->AddRectFilled(a, b, pal::canvas, 3.0f * zoom());
     dl->AddRect(a, b, pal::border, 3.0f * zoom());
@@ -1940,31 +1934,6 @@ float biquadDb(int type, float f, float fc, float q, float sr = 48000.0f) {
 
 
 
-void scPolyComb::sectionHeader(const char* title, float w, ofParameter<bool>* on, ImU32 accent) {
-    const float z = zoom();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    const ImVec2 cur = ImGui::GetCursorScreenPos();
-    const float bh = ImGui::GetFrameHeight() + 6.0f * z;
-    dl->AddRectFilled(cur, ImVec2(cur.x + w, cur.y + bh), pal::header, 3.0f * z);
-    dl->AddLine(ImVec2(cur.x, cur.y + bh), ImVec2(cur.x + w, cur.y + bh), accent ? accent : pal::accent, 1.5f * z);
-    ImGui::SetCursorScreenPos(ImVec2(cur.x + 6.0f * z, cur.y + 3.0f * z));
-    if(on){
-        bool v = on->get();
-        ImGui::PushID(title);
-        if(ImGui::Checkbox("##on", &v)) *on = v;
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s on / off", title);
-        publishMenu(on->getEscapedName());
-        ImGui::PopID();
-        ImGui::SameLine(0, 4.0f * z);
-    }
-    ImGui::AlignTextToFramePadding();
-    ImGui::PushStyleColor(ImGuiCol_Text, pal::headerText);
-    ImGui::TextUnformatted(title);
-    ImGui::PopStyleColor();
-    ImGui::SetCursorScreenPos(ImVec2(cur.x, cur.y + bh + 4.0f * z));
-    ImGui::Dummy(ImVec2(w, 0.0f));
-}
-
 void scPolyComb::slider(ofParameter<float>& p, const char* label, float w, const char* fmt, bool log) {
     const float z = zoom();
     const std::string key = p.getEscapedName();
@@ -1974,8 +1943,8 @@ void scPolyComb::slider(ofParameter<float>& p, const char* label, float w, const
     ImGui::TextUnformatted(label);
     publishedUnderline(key);
     ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
+    ImGui::SetCursorPosX(x0 + ui.labelW * z);
+    ImGui::SetNextItemWidth(std::max(30.0f * z, w - ui.labelW * z));
     float v = p.get();
     const float step=pccontrol::step(key);
     ImGuiSliderFlags flags=log?ImGuiSliderFlags_Logarithmic:0;
@@ -1999,8 +1968,8 @@ void scPolyComb::sliderVec(ofParameter<std::vector<float>>& p, const char* label
     ImGui::TextUnformatted(label);
     publishedUnderline(key);
     ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    const float sw = std::max(30.0f * z, w - labelW * z);
+    ImGui::SetCursorPosX(x0 + ui.labelW * z);
+    const float sw = std::max(30.0f * z, w - ui.labelW * z);
     const float lo = first(p.getMin(), 0.0f), hi = first(p.getMax(), 1.0f);
     const auto& values = p.get();
     if(values.size() > 1){
@@ -2032,49 +2001,6 @@ void scPolyComb::sliderVec(ofParameter<std::vector<float>>& p, const char* label
     }
     publishMenu(key);
     ImGui::PopID();
-}
-
-void scPolyComb::sliderInt(ofParameter<int>& p, const char* label, float w) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    publishedUnderline(key);
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
-    int v = p.get();
-    if(ImGui::SliderInt("##v", &v, p.getMin(), p.getMax())) p.set(v);
-    publishMenu(key);
-    ImGui::PopID();
-}
-
-void scPolyComb::combo(ofParameter<int>& p, const char* label, float w) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    const auto items = dropdowns.names(key);
-    if(items.empty()) return;
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    publishedUnderline(key);
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
-    int v = std::clamp(p.get(), 0, (int)items.size() - 1);
-    if(ImGui::Combo("##v", &v, items.data(), (int)items.size())) p.set(v);
-    publishMenu(key);
-    ImGui::PopID();
-}
-
-void scPolyComb::toggle(ofParameter<bool>& p, const char* label) {
-    bool v = p.get();
-    if(ImGui::Checkbox(label, &v)) p.set(v);
-    publishedUnderline(p.getEscapedName());
-    publishMenu(p.getEscapedName());
 }
 
 // The ADSR display: drag its points (times, sustain), Alt+drag a segment
@@ -2135,15 +2061,15 @@ void scPolyComb::drawWindow() {
     // ── Header: voices, channels, master, gate mode, voices' levels ─────────
     {
         const float x0 = ImGui::GetCursorPosX();
-        labelW = 54.0f;
-        ImGui::BeginGroup(); sliderInt(voices, "Voices", 170 * z); ImGui::EndGroup();
+        ui.labelW = 54.0f;
+        ImGui::BeginGroup(); ui.sliderInt(voices, "Voices", 170 * z); ImGui::EndGroup();
         ImGui::SameLine(0, 12 * z);
-        ImGui::BeginGroup(); sliderInt(outChannels, "Channels", 170 * z); ImGui::EndGroup();
+        ImGui::BeginGroup(); ui.sliderInt(outChannels, "Channels", 170 * z); ImGui::EndGroup();
         ImGui::SameLine(0, 12 * z);
         ImGui::BeginGroup(); slider(master, "Master", 170 * z, "%.2f"); ImGui::EndGroup();
         ImGui::SameLine(0, 12 * z);
-        labelW = 64.0f;
-        toggle(drone, "Drone");
+        ui.labelW = 64.0f;
+        ui.toggle(drone, "Drone");
         if(ImGui::IsItemHovered())
             ImGui::SetTooltip("Drone: every voice plays continuously. Unchecked: follow Gate.");
         ImGui::SameLine(0, 6 * z);
@@ -2179,7 +2105,7 @@ void scPolyComb::drawWindow() {
             ImGui::BeginChild((std::string("##pcTab") + name).c_str(), ImVec2(0, 0), false);
             ImGui::Spacing();
             const float tw = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;
-            labelW = 70.0f;
+            ui.labelW = 70.0f;
             body(tw);
             ImGui::EndChild();
             ImGui::EndTabItem();
@@ -2206,8 +2132,8 @@ void scPolyComb::drawAmpCard(float w) {
     ImGui::PushID("ampCard");
     ImGui::BeginGroup();
     const ImU32 col = pal::envAmp;
-    sectionHeader("Amp Envelope", w, nullptr, col);
-    labelW = 58.0f;
+    ui.sectionHeader("Amp Envelope", w, nullptr, col);
+    ui.labelW = 58.0f;
     envelopeEditor("##ampEnv", ampA, ampD, ampS, ampR, ampCA, ampCD, ampCR, w, 110 * z, col, VIS_AMP);
     slider(ampA, "Attack", w, "%.3f s", true);
     slider(ampD, "Decay", w, "%.3f s", true);
@@ -2220,9 +2146,9 @@ void scPolyComb::drawAmpCard(float w) {
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted("Curves");
         ImGui::SameLine();
-        ImGui::SetCursorPosX(x0 + labelW * z);
+        ImGui::SetCursorPosX(x0 + ui.labelW * z);
         const float sp = ImGui::GetStyle().ItemSpacing.x;
-        const float cw = (w - labelW * z - 2 * sp) / 3.0f;
+        const float cw = (w - ui.labelW * z - 2 * sp) / 3.0f;
         const char* fmts[3] = {"A %.1f", "D %.1f", "R %.1f"};
         for(int k = 0; k < 3; k++){
             if(k) ImGui::SameLine();
@@ -2238,7 +2164,7 @@ void scPolyComb::drawAmpCard(float w) {
     slider(velSens, "Vel Sens", w, "%.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("How much Velocity sets the level (0: not at all)");
     ImGui::TextColored(ImColor(pal::textDim), "Follows each voice's gate.");
-    labelW = 70.0f;
+    ui.labelW = 70.0f;
     ImGui::EndGroup();
     ImGui::PopID();
 }
@@ -2252,7 +2178,7 @@ void scPolyComb::drawOscTab(float w) {
     const float qw = colW(w, 4);
     const float mixW = qw * 2 + gapW();
     ImGui::BeginGroup();
-    sectionHeader("Oscillators", mixW);
+    ui.sectionHeader("Oscillators", mixW);
     struct Fader { ofParameter<std::vector<float>>* p; const char* name; ImU32 color; };
     const Fader faders[] = {
         {&oscSaw, "Saw", IM_COL32(150, 165, 255, 255)}, {&oscTri, "Tri", IM_COL32(120, 200, 255, 255)},
@@ -2296,8 +2222,8 @@ void scPolyComb::drawOscTab(float w) {
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Dust grains per second: the note's frequency, down this many octaves\n(0: as the note; -10: about a thousand times sparser)");
     ImGui::EndGroup();
     nextCol();
-    labelW = 80.0f;
-    sectionHeader("FM", qw, &fmOn);
+    ui.labelW = 80.0f;
+    ui.sectionHeader("FM", qw, &fmOn);
     sliderVec(fmAmt, "Amount", qw, "%.3f");
     {   // ratio, snapped to useful ratios unless Snap is off
         const std::string key = fmRatio.getEscapedName();
@@ -2306,8 +2232,8 @@ void scPolyComb::drawOscTab(float w) {
         ImGui::TextUnformatted("Ratio");
         publishedUnderline(key);
         ImGui::SameLine();
-        ImGui::SetCursorPosX(x0 + labelW * z);
-        ImGui::SetNextItemWidth(qw - labelW * z);
+        ImGui::SetCursorPosX(x0 + ui.labelW * z);
+        ImGui::SetNextItemWidth(qw - ui.labelW * z);
         float v = first(fmRatio.get(), 1.0f);
         if(ImGui::SliderFloat("##ratio", &v, 0.0625f, 32.0f, "%.3f", ImGuiSliderFlags_Logarithmic)){
             if(fmSnap.get()){
@@ -2322,14 +2248,14 @@ void scPolyComb::drawOscTab(float w) {
         publishMenu(key);
     }
     slider(fmFb, "Feedback", qw, "%.2f");
-    toggle(fmSnap, "Snap ratio");
+    ui.toggle(fmSnap, "Snap ratio");
     nextCol();
-    sectionHeader("Tremolo", qw);
+    ui.sectionHeader("Tremolo", qw);
     slider(tremRate, "Trem Rate", qw, "%.2f Hz");
     slider(tremRand, "Rate Rnd", qw, "%.2f");
     slider(tremDepth, "Trem Depth", qw, "%.2f");
     slider(tremRound, "Roundness", qw, "%.2f");
-    labelW = 70.0f;
+    ui.labelW = 70.0f;
     ImGui::EndGroup();
     ImGui::Spacing();
     const auto divider=ImGui::GetCursorScreenPos();
@@ -2337,7 +2263,7 @@ void scPolyComb::drawOscTab(float w) {
     ImGui::Dummy(ImVec2(w,12*z));
     const float sw = colW(w, 3);
     ImGui::BeginGroup();
-    sectionHeader("Independent Sub", sw, &subOn);
+    ui.sectionHeader("Independent Sub", sw, &subOn);
     slider(subLevel, "Level", sw, "%.3f");
     slider(subTranspose, "Transpose", sw, "%+.0f st");
     slider(subFineTune, "Fine Tune", sw, "%+.3f st");
@@ -2346,19 +2272,19 @@ void scPolyComb::drawOscTab(float w) {
     slider(subS, "Sustain", sw, "%.2f");
     slider(subR, "Release", sw, "%.3f s", true);
     ImGui::EndGroup(); ImGui::SameLine(0, gapW()); ImGui::BeginGroup();
-    sectionHeader("Sub Vibrato", sw);
+    ui.sectionHeader("Sub Vibrato", sw);
     slider(subVibRate, "Vib Rate", sw, "%.2f Hz");
     slider(subVibAmt, "Vib Amp", sw, "%.2f st");
     slider(subVibRand, "Rate Rnd", sw, "%.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("A random rate offset for the independent sub's single vibrato oscillator");
     ImGui::EndGroup(); ImGui::SameLine(0, gapW()); ImGui::BeginGroup();
-    sectionHeader("Sub Envelope", sw, nullptr, pal::envAmp);
+    ui.sectionHeader("Sub Envelope", sw, nullptr, pal::envAmp);
     envelopeEditor("##subEnv", subA, subD, subS, subR, subCA, subCD, subCR, sw, 90*z, pal::envAmp, VIS_SUB);
-    labelW = 100.0f;
+    ui.labelW = 100.0f;
     slider(subCA, "Attack curve", sw, "%.1f");
     slider(subCD, "Decay curve", sw, "%.1f");
     slider(subCR, "Release curve", sw, "%.1f");
-    labelW = 70.0f;
+    ui.labelW = 70.0f;
     ImGui::EndGroup();
 
 }
@@ -2413,10 +2339,10 @@ void scPolyComb::drawFilterTab(float w) {
         return ofToString(first(v, 60.0f), 1) + "  (" + (hz >= 1000 ? ofToString(hz / 1000.0f, 2) + " kHz)" : ofToString(hz, 0) + " Hz)");
     };
     ImGui::BeginGroup();
-    sectionHeader("Filter", cw, &filterOn);
-    combo(filterModel, "Model", cw);
+    ui.sectionHeader("Filter", cw, &filterOn);
+    ui.combo(filterModel, "Model", cw);
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("PolyComb 1.7: the original's 4-pole ladder\n(resonance takes some of the lows, 1 self-oscillates)");
-    combo(fType, "Type", cw);
+    ui.combo(fType, "Type", cw);
     std::string f1 = hzFormat(cutoff.get());
     sliderVec(cutoff, "Cutoff", cw, f1.c_str());
     sliderVec(res, "Resonance", cw, "%.2f");
@@ -2424,10 +2350,10 @@ void scPolyComb::drawFilterTab(float w) {
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("1: the cutoff follows the note (one octave per octave)");
     response(fType.get(), first(cutoff.get(), 100.0f), first(res.get(), 0.3f), pal::accent);
     nextCol();
-    sectionHeader("Post Filter", cw, &postOn);
-    combo(postFilterModel, "Model", cw);
+    ui.sectionHeader("Post Filter", cw, &postOn);
+    ui.combo(postFilterModel, "Model", cw);
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("PolyComb 1.7: the original's 4-pole ladder\n(resonance takes some of the lows, 1 self-oscillates)");
-    combo(postType, "Type", cw);
+    ui.combo(postType, "Type", cw);
     std::string f2 = hzFormat(postCut.get());
     sliderVec(postCut, "Cutoff", cw, f2.c_str());
     sliderVec(postRes, "Resonance", cw, "%.2f");
@@ -2447,10 +2373,10 @@ void scPolyComb::drawResonatorTab(float w) {
     const float z = zoom();
     const float cw = colW(w, 3);
     ImGui::BeginGroup();
-    sectionHeader("Comb", cw, &combOn);
+    ui.sectionHeader("Comb", cw, &combOn);
     const bool follow = combMode.get() == 0;
     if(!internalPitch()){
-        combo(combMode, "Pitch", cw);
+        ui.combo(combMode, "Pitch", cw);
         sliderVec(combPitch, follow ? "Interval" : "Note", cw, follow ? "%+.2f st" : "%.2f");
     }
     slider(combSatLevel,"Sat Level",cw,"%.1f dB");
@@ -2482,8 +2408,8 @@ void scPolyComb::drawResonatorTab(float w) {
         ImGui::Dummy(ImVec2(cw, h));
     }
     nextCol();
-    sectionHeader("Ring Modulator", cw, &ringOn);
-    combo(ringPitchSource,"Source",cw);
+    ui.sectionHeader("Ring Modulator", cw, &ringOn);
+    ui.combo(ringPitchSource,"Source",cw);
     if(ringPitchSource.get()==0)sliderVec(ringPitch,"Pitch",cw,"%.1f MIDI");
     sliderVec(ringTranspose,"Transpose",cw,"%+.2f st");
     slider(ringRatio, "Ratio", cw, "x%.3f");
@@ -2495,7 +2421,7 @@ void scPolyComb::drawResonatorTab(float w) {
     sliderVec(ringMix, "Amount", cw, "%.2f");
     drawRingPitchVector(cw);
     nextCol();
-    sectionHeader("Sine Shaper", cw, &shaperOn);
+    ui.sectionHeader("Sine Shaper", cw, &shaperOn);
     sliderVec(drive, "Drive", cw, "%.2f");
     sliderVec(shaperMix, "Mix", cw, "%.2f");
     {   // its transfer curve: in -> out
@@ -2527,7 +2453,7 @@ void scPolyComb::drawFxTab(float w) {
     const float cw = colW(w, 5);
     ImGui::BeginGroup();
     // EQ: one column
-    sectionHeader("EQ", cw, &eqOn);
+    ui.sectionHeader("EQ", cw, &eqOn);
     for(int b = 0; b < 5; b++) eqEditor.bands[b] = {eqFreq[b].get(), eqGain[b].get(), eqShape[b].get()};
     eqEditor.dbRange = 24.0f; eqEditor.gainLimit = 24.0f;
     eqEditor.qMin = 0.1f; eqEditor.qMax = 20.0f; eqEditor.slopeMin = 0.1f; eqEditor.slopeMax = 4.0f;
@@ -2562,7 +2488,7 @@ void scPolyComb::drawFxTab(float w) {
     if(!eqOn.get()) ImGui::EndDisabled();
     ImGui::TextColored(ImColor(pal::textDim), "Drag the bands;\nright-click one for values.");
     nextCol();
-    sectionHeader("Blur", cw, &blurOn);
+    ui.sectionHeader("Blur", cw, &blurOn);
     if(!blurOn.get()) ImGui::BeginDisabled();
     slider(blurAmount, "Amount", cw, "%.2f");
     slider(blurTime, "Time", cw, "%.1f ms", true);
@@ -2576,13 +2502,13 @@ void scPolyComb::drawFxTab(float w) {
     ImGui::TextColored(ImColor(pal::textDim), "Smears attacks through eight allpasses: Amount = how many, Time = the shortest, Density = their tails. No echo, no feedback.");
     ImGui::PopTextWrapPos();
     nextCol();
-    sectionHeader("Echo", cw, &echoOn);
+    ui.sectionHeader("Echo", cw, &echoOn);
     if(!echoOn.get()) ImGui::BeginDisabled();
-    combo(echoModel, "Model", cw);
+    ui.combo(echoModel, "Model", cw);
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("MixerPro: the shared echo. PolyComb 1.7: the original's delay\n"
                                                  "(a resonant lowpass and a highpass in the loop, L / R lines).");
     const bool original = echoModel.get() == 1;
-    toggle(echoBeats, "Sync to tempo");
+    ui.toggle(echoBeats, "Sync to tempo");
     if(echoBeats.get()){
         static const std::vector<std::pair<const char*, float>> notes = {
             {"1/32", 0.125f}, {"1/16T", 1.0f / 6.0f}, {"1/16", 0.25f}, {"1/8T", 1.0f / 3.0f}, {"1/16D", 0.375f},
@@ -2596,8 +2522,8 @@ void scPolyComb::drawFxTab(float w) {
         ImGui::TextUnformatted("Delay");
         publishedUnderline(echoBeatVal.getEscapedName());
         ImGui::SameLine();
-        ImGui::SetCursorPosX(x0 + labelW * z);
-        ImGui::SetNextItemWidth(cw - labelW * z);
+        ImGui::SetCursorPosX(x0 + ui.labelW * z);
+        ImGui::SetNextItemWidth(cw - ui.labelW * z);
         if(ImGui::SliderInt("##echoNote", &k, 0, (int)notes.size() - 1, notes[k].first)) echoBeatVal = notes[k].second;
         publishMenu(echoBeatVal.getEscapedName());
     }else{
@@ -2617,8 +2543,8 @@ void scPolyComb::drawFxTab(float w) {
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted("Filter");
         ImGui::SameLine();
-        ImGui::SetCursorPosX(x0 + labelW * z);
-        ImGui::SetNextItemWidth(cw - labelW * z);
+        ImGui::SetCursorPosX(x0 + ui.labelW * z);
+        ImGui::SetNextItemWidth(cw - ui.labelW * z);
         const auto types = dropdowns.names(echoFilter.getEscapedName());
         int ft = std::clamp(echoFilter.get(), 0, (int)types.size() - 1);
         if(ImGui::Combo("##echoFilter", &ft, types.data(), (int)types.size())) echoFilter = ft;
@@ -2629,7 +2555,7 @@ void scPolyComb::drawFxTab(float w) {
     slider(echoMix, "Mix", cw, "%.2f");
     if(!echoOn.get()) ImGui::EndDisabled();
     nextCol();
-    sectionHeader("Reverb", cw, &rvbOn);
+    ui.sectionHeader("Reverb", cw, &rvbOn);
     if(!rvbOn.get()) ImGui::BeginDisabled();
     slider(rvbMix, "Mix", cw, "%.2f");
     slider(rvbDecay, "Decay", cw, "%.2f s", true);
@@ -2639,7 +2565,7 @@ void scPolyComb::drawFxTab(float w) {
     slider(rvbSpread, "Spread", cw, "%+.2f");
     if(!rvbOn.get()) ImGui::EndDisabled();
     nextCol();
-    sectionHeader("Reverb Tone", cw);
+    ui.sectionHeader("Reverb Tone", cw);
     if(!rvbOn.get()) ImGui::BeginDisabled();
     slider(rvbLowpass, "Lowpass", cw, "%.0f Hz", true);
     slider(rvbHiDamp, "Hi Damp", cw, "%.1f dB");
@@ -2657,7 +2583,7 @@ void scPolyComb::drawFxTab(float w) {
 // MixerPro's transfer curve, reduction meter and compressor controls.
 void scPolyComb::drawCompPanel(float w) {
     const float z=zoom(), cw=colW(w,3);
-    sectionHeader("Compressor", w, &compOn, IM_COL32(255,190,90,255));
+    ui.sectionHeader("Compressor", w, &compOn, IM_COL32(255,190,90,255));
     ImGui::BeginGroup();
     const bool enabled=compOn.get();
     const float side=std::min(cw-20*z,180*z);
@@ -2702,7 +2628,7 @@ void scPolyComb::drawCompPanel(float w) {
     slider(compRatio,"Ratio",cw,"%.1f : 1",true);
     slider(compKnee,"Knee",cw,"%.1f dB");
     slider(compMakeup,"Makeup",cw,"%.1f dB");
-    toggle(compAuto,"Auto makeup");
+    ui.toggle(compAuto,"Auto makeup");
     if(!enabled) ImGui::EndDisabled();
     nextCol();
     if(!enabled) ImGui::BeginDisabled();
@@ -2730,8 +2656,8 @@ void scPolyComb::drawPanTab(float w) {
         return (ImU32)col;
     };
     ImGui::BeginGroup();
-    sectionHeader("Placement", cw);
-    combo(spreadMode, "Mode", cw);
+    ui.sectionHeader("Placement", cw);
+    ui.combo(spreadMode, "Mode", cw);
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Spread: evenly across the speakers\nChannels: voice 1 on speaker 1, voice 2 on speaker 2...\n"
                                                  "Manual: each voice where you put it (drag it, or the Pan vector)");
     if(spreadMode.get() == 0){
@@ -2739,7 +2665,7 @@ void scPolyComb::drawPanTab(float w) {
         slider(spreadCenter, "Center", cw, "%+.2f");
     }
     if(spreadMode.get() == 2) sliderVec(panP, "Pan", cw, "%.2f");
-    if(c > 2) combo(spreadLayout, "Speakers", cw);
+    if(c > 2) ui.combo(spreadLayout, "Speakers", cw);
     ImGui::Spacing();
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + cw);
     ImGui::TextColored(ImColor(pal::textDim), "%d voices on %d speaker%s. Drag a voice to place it (Shift: onto a speaker). "
@@ -2749,7 +2675,7 @@ void scPolyComb::drawPanTab(float w) {
     if(c == 1) ImGui::TextColored(ImColor(pal::envMod), "One channel: nothing to pan.");
     nextCol();
     const float vw = 2 * cw + gapW();
-    sectionHeader("Speakers", vw);
+    ui.sectionHeader("Speakers", vw);
     {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const float h = ring ? std::min(vw, 340.0f * z) : std::max(120.0f * z, nv * 18.0f * z + 40 * z);
@@ -2845,22 +2771,22 @@ void scPolyComb::drawPanTab(float w) {
 
 // ── Pitch & Harmony: External, then the oscillators' and resonators' maps ────
 void scPolyComb::drawPitchTab(float w) {
-    const float z=zoom(),savedLabel=labelW;
+    const float z=zoom(),savedLabel=ui.labelW;
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,ImVec2(6*z,3*z));
-    toggle(pitchExternal,"Incoming pitches");
+    ui.toggle(pitchExternal,"Incoming pitches");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("On: use the incoming Pitch values directly. Off: expand a scale with the maps below.");
     ImGui::SameLine(0,12*z);
     if(!pitchExternal.get())ImGui::BeginDisabled();
-    toggle(expandPitch,"Expand pitches");
+    ui.toggle(expandPitch,"Expand pitches");
     if(!pitchExternal.get())ImGui::EndDisabled();
     if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))ImGui::SetTooltip("More voices than incoming pitches: repeat the pitches, 12 semitones higher each time.\nOff: the extra voices take the last pitch. Also for an audio-rate Pitch cable.");
     ImGui::SameLine(0,12*z);
-    toggle(scramble,"Scramble pitches");
+    ui.toggle(scramble,"Scramble pitches");
     ImGui::SameLine(0,12*z);
-    labelW=72;
-    ImGui::BeginGroup();combo(pitchShiftMode,"Transpose",245*z);ImGui::EndGroup();
+    ui.labelW=72;
+    ImGui::BeginGroup();ui.combo(pitchShiftMode,"Transpose",245*z);ImGui::EndGroup();
     ImGui::SameLine(0,12*z);
-    toggle(combMapOn,"Resonators: own map");
+    ui.toggle(combMapOn,"Resonators: own map");
     if(w<1100*z)ImGui::NewLine();else ImGui::SameLine(0,12*z);
     ImGui::TextDisabled("Pitch %s / %.1f   |   %d voices",scPitchMapView::noteName(first(pitch.get(),60)).c_str(),first(pitch.get(),60),n());
     const bool sideBySide=w>=1320*z;
@@ -2872,28 +2798,28 @@ void scPolyComb::drawPitchTab(float w) {
     ImGui::BeginGroup();
     drawMapColumn(combMap,"comb",cw,true);
     ImGui::EndGroup();
-    labelW=savedLabel;ImGui::PopStyleVar();
+    ui.labelW=savedLabel;ImGui::PopStyleVar();
 }
 
 void scPolyComb::drawMapColumn(MapParams& edits,const char* id,float w,bool comb) {
     const bool inherited=comb&&!combMapped();
     const bool disableMap=inherited||(!comb&&!internalPitch());
     auto& m=inherited?oscMap:edits;
-    const float z=zoom(),savedLabel=labelW;
+    const float z=zoom(),savedLabel=ui.labelW;
     const ImU32 accent=comb?pal::envMod:pal::accent;
     ImGui::PushID(id);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,ImVec2(4*z,1*z));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,ImVec2(5*z,2*z));
-    sectionHeader(comb?"Resonators map":"Oscillators map",w,nullptr,accent);
+    ui.sectionHeader(comb?"Resonators map":"Oscillators map",w,nullptr,accent);
     const float columnGap=12*z;
     const float left=(w-2*columnGap)/3, right=left, tuning=left;
     ImGui::BeginGroup();
     ImGui::TextColored(ImColor(accent),"1  SCALE / SEQUENCE");
     if(disableMap)ImGui::BeginDisabled();
-    labelW=45;
+    ui.labelW=45;
     const int previousMode=m.mode.get();
     const bool previousRestoring=restoring;restoring=true;
-    combo(m.mode,"Map",left);
+    ui.combo(m.mode,"Map",left);
     if(previousMode!=m.mode.get()){
         if(m.mode.get()==pcmap::ModeTable){
             m.interval.set(1);m.octaveJump.set(1);
@@ -2905,7 +2831,7 @@ void scPolyComb::drawMapColumn(MapParams& edits,const char* id,float w,bool comb
     const int mode=m.mode.get();
     const bool user=mode==pcmap::ModeTable,tones=mode==pcmap::ModeTones,harmonic=mode==pcmap::ModeHarmonic;
     if(harmonic){
-        labelW=65;slider(m.harmonicBase,"Base note",left,"%.0f");
+        ui.labelW=65;slider(m.harmonicBase,"Base note",left,"%.0f");
         ImGui::TextDisabled("%s  /  MIDI %.0f",scPitchMapView::noteName(m.harmonicBase.get()).c_str(),m.harmonicBase.get());
     }else{
         const float x0=ImGui::GetCursorPosX();
@@ -2973,23 +2899,23 @@ void scPolyComb::drawMapColumn(MapParams& edits,const char* id,float w,bool comb
     auto ticks=[&](ofParameter<float>& p,const char* label,float width,float quantum,const char* format){
         const float x0=ImGui::GetCursorPosX();
         ImGui::AlignTextToFramePadding();ImGui::TextUnformatted(label);publishedUnderline(p.getEscapedName());
-        ImGui::SameLine();ImGui::SetCursorPosX(x0+labelW*z);
-        ImGui::SetNextItemWidth(std::max(30*z,width-labelW*z));
+        ImGui::SameLine();ImGui::SetCursorPosX(x0+ui.labelW*z);
+        ImGui::SetNextItemWidth(std::max(30*z,width-ui.labelW*z));
         const std::string widget="##ticks-"+p.getEscapedName();
         float value=p.get();
         if(scwidgets::quantizedSlider(widget.c_str(),value,p.getMin(),p.getMax(),quantum,format))p.set(value);
         publishMenu(p.getEscapedName());
     };
-    labelW=78;
+    ui.labelW=78;
     if(user){
         ticks(m.octaveJump,"Octave jump",left,.25f,"%.2f oct");
         if(ImGui::IsItemHovered())ImGui::SetTooltip("Distance between repeats of the small scale. 1 = next octave; 0.25 = three semitones. Step selects whole scale degrees independently.");
     }
-    labelW=90;
+    ui.labelW=90;
     {   // Present the one-based stored offset as a zero-based UI position.
         const float x0=ImGui::GetCursorPosX();
         ImGui::AlignTextToFramePadding();ImGui::TextUnformatted("Start index");publishedUnderline(m.first.getEscapedName());
-        ImGui::SameLine();ImGui::SetCursorPosX(x0+labelW*z);ImGui::SetNextItemWidth(std::max(30*z,right-labelW*z));
+        ImGui::SameLine();ImGui::SetCursorPosX(x0+ui.labelW*z);ImGui::SetNextItemWidth(std::max(30*z,right-ui.labelW*z));
         int start=(int)std::lround(m.first.get()-1);
         if(ImGui::SliderInt("##start-index",&start,0,n()-1))m.first.set((float)start+1);
         publishMenu(m.first.getEscapedName());
@@ -3008,7 +2934,7 @@ void scPolyComb::drawMapColumn(MapParams& edits,const char* id,float w,bool comb
     ImGui::BeginGroup();
     ImGui::TextColored(ImColor(accent),"2  INDEX GEOMETRY");
     if(disableMap)ImGui::BeginDisabled();
-    labelW=90;
+    ui.labelW=90;
     slider(m.indexSkew,"Skew",right,"%+.2f");
     if(ImGui::IsItemHovered())ImGui::SetTooltip("Same morph waveform as Classic LFO. -1: rising; 0: symmetric; +1: falling.");
     slider(m.indexRoundness,"Roundness",right,"%.2f");
@@ -3016,16 +2942,16 @@ void scPolyComb::drawMapColumn(MapParams& edits,const char* id,float w,bool comb
     slider(m.indexPW,"PW",right,"%.2f");
     ticks(m.indexWaves,"Num waves",right,.25f,"%.2f");
     if(ImGui::IsItemHovered())ImGui::SetTooltip("How many copies of the index geometry fit across the voices. 1: one pass; 2: repeat twice; 0: all at the start.");
-    sliderInt(m.indexCycleShift,"Cycle shift",right);
+    ui.sliderInt(m.indexCycleShift,"Cycle shift",right);
     if(ImGui::IsItemHovered())ImGui::SetTooltip("Whole-index shift added on each waveform cycle, before the remaining geometry and pitch mapping. 0: exact repeats; +1: each repeat starts one index higher; -1: lower. Wraps within the active voice range.");
-    sliderInt(m.indexSymmetry,"Symmetry",right);
+    ui.sliderInt(m.indexSymmetry,"Symmetry",right);
     slider(m.indexComb,"Comb",right,"%.2f");
     ticks(m.indexQuantize,"Group size",right,1.f,m.indexQuantize.get()>0?"%.0f":"off");
     slider(m.indexRandom,"Scatter",right,"%.2f");
-    sliderInt(m.indexSeed,"Seed",right);
-    toggle(m.indexSeedOnGate,"New seed on gate");
+    ui.sliderInt(m.indexSeed,"Seed",right);
+    ui.toggle(m.indexSeedOnGate,"New seed on gate");
     if(ImGui::IsItemHovered())ImGui::SetTooltip("Choose a fresh Scatter seed when any Oceanode/timeline Gate voice rises from zero. Held gates and note-offs keep it. Audio-rate gate cables do not regenerate this CPU pitch map.");
-    toggle(m.indexInvert,"Reverse");
+    ui.toggle(m.indexInvert,"Reverse");
     slider(m.indexPow,"Pow",right,"%+.2f");
     if(ImGui::IsItemHovered())ImGui::SetTooltip("Applied last, normalized to the final index range. 0: linear; +1: maximum logarithmic; -1: maximum exponential. Preserves symmetry and range.");
     if(disableMap)ImGui::EndDisabled();
@@ -3033,13 +2959,13 @@ void scPolyComb::drawMapColumn(MapParams& edits,const char* id,float w,bool comb
     ImGui::SameLine(0,columnGap);
     ImGui::BeginGroup();
     ImGui::TextColored(ImColor(accent),"3  TUNING / VIBRATO");
-    labelW=90;
+    ui.labelW=90;
     if(!comb&&!internalPitch())ImGui::BeginDisabled();
     ticks(edits.transpose,"Transpose",tuning,1.f,"%+.0f st");
     slider(edits.offset,"Fine tune",tuning,"%+.3f st");
     if(!comb&&!internalPitch())ImGui::EndDisabled();
     if(disableMap||(!user&&!tones))ImGui::BeginDisabled();
-    combo(m.quantize,"Note snap",tuning);
+    ui.combo(m.quantize,"Note snap",tuning);
     if(disableMap||(!user&&!tones))ImGui::EndDisabled();
     ImGui::Spacing();
     slider(comb?combGlide:glide,"Glide",tuning,"%.3f s",true);
@@ -3064,14 +2990,14 @@ void scPolyComb::drawMapColumn(MapParams& edits,const char* id,float w,bool comb
     }
     ImGui::TextColored(ImColor(accent),"GENERATED NOTES  /  %d voices, indices 0..%d",n(),n()-1);
     scPitchMapView::result(comb?resonatorPitches():oscillatorPitches(),positions,w,132*z,z,inherited?pal::textDim:accent);
-    labelW=savedLabel;ImGui::PopStyleVar(2);ImGui::PopID();
+    ui.labelW=savedLabel;ImGui::PopStyleVar(2);ImGui::PopID();
 }
 
 // ── Delta: the matrix's last source, set here (the LFOs it watches) ───────────
 void scPolyComb::drawDeltaCard(float w) {
     const float cw = std::min(w, colW(w, 3));
     ImGui::Spacing();
-    sectionHeader("Delta", cw);
+    ui.sectionHeader("Delta", cw);
     ImGui::TextColored(ImColor(pal::textDim), "How much two LFOs moved: route it in Routing.");
     auto lfoCombo = [&](ofParameter<int>& p, const char* label){
         const float z = zoom();
@@ -3080,8 +3006,8 @@ void scPolyComb::drawDeltaCard(float w) {
         ImGui::TextUnformatted(label);
         publishedUnderline(p.getEscapedName());
         ImGui::SameLine();
-        ImGui::SetCursorPosX(x0 + labelW * z);
-        ImGui::SetNextItemWidth(std::max(30.0f * z, cw - labelW * z));
+        ImGui::SetCursorPosX(x0 + ui.labelW * z);
+        ImGui::SetNextItemWidth(std::max(30.0f * z, cw - ui.labelW * z));
         const char* names[NUM_LFOS] = {"LFO 1", "LFO 2", "LFO 3", "LFO 4", "LFO 5", "LFO 6", "LFO 7", "LFO 8"};
         int v = std::clamp(p.get(), 0, NUM_LFOS - 1);
         if(ImGui::Combo((std::string("##") + p.getEscapedName()).c_str(), &v, names, NUM_LFOS)) p.set(v);

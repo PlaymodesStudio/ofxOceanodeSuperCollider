@@ -11,29 +11,17 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include "../../../audio/scLive.h"
 
 namespace {
 namespace pal {
-const ImU32 canvas     = IM_COL32( 11,  12,  14, 255);
-const ImU32 border     = IM_COL32( 46,  50,  58, 255);
-const ImU32 header     = IM_COL32( 30,  32,  38, 255);
-const ImU32 headerText = IM_COL32(205, 205, 215, 255);
-const ImU32 textDim    = IM_COL32(150, 150, 160, 255);
+using namespace scBoxPal;   // the shared colours; this Box's own below
 const ImU32 accent     = IM_COL32(120, 200, 190, 255);   // sea green
 }
-float zoom() { return ofxOceanodeShared::getZoomLevel(); }
-float gapW() { return 12.0f * zoom(); }
-float colW(float w, int n) { return std::max(1.0f, (w - gapW() * (n - 1)) / n); }
-void nextCol() { ImGui::EndGroup(); ImGui::SameLine(0, gapW()); ImGui::BeginGroup(); }
-bool liveBus(ofxSCServer* s, ofxSCBus* b, bool audio) {
-    if(!s || !b || b->index < 0) return false;
-    auto& buses = audio ? s->audioBusses : s->controlBusses;
-    return b->index < int(buses.size()) && buses[b->index] == b;
-}
-void dropBus(ofxSCServer* s, ofxSCBus*& b, bool audio) {
-    if(liveBus(s, b, audio)) b->free();
-    delete b; b = nullptr;
-}
+using scBoxLayout::zoom;
+using scBoxLayout::gapW;
+using scBoxLayout::colW;
+using scBoxLayout::nextCol;
 float first(const std::vector<float>& v, int i, float fallback) { return v.empty() ? fallback : v[i % v.size()]; }
 int rnd(double x) { return (int)std::floor(x + 0.5); }                       // Reaktor Quantize, step 1
 double fmodf_(double a, double b) { return b == 0 ? 0 : a - b * std::floor(a / b); }   // Reaktor Modulo
@@ -56,6 +44,13 @@ const char* NOTE_NAMES[12] = {"C","C#","D","D#","E","F","F#","G","G#","A","A#","
 }
 
 scAnimaBox::scAnimaBox(std::vector<serverManager*> s) : scNode("animaBox"), servers(std::move(s)) {
+    // the window's widgets: this Box's marks, menu, modulation overlay and names
+    ui.mark = [this](const std::string& k){ mark(k); };
+    ui.menu = [this](const std::string& k){ menu(k); };
+    ui.overlay = [this](const std::string& k, float v, float lo, float hi, bool lg){ mod.drawOverlay(k, v, lo, hi, lg); };
+    ui.items = [this](const std::string& k){ return dropdowns.names(k); };
+    ui.accent = pal::accent;
+    ui.onTooltip = "%s on / off (off: no CPU)";
     description = "AnimaMundi (Reaktor) as a Box: a Body (oscillators or the live input) excites up to 120 "
                   "resonant bands tuned to the Scale input (ChordBox, SC Pitch...), their energy and resonance "
                   "moved by spatial LFOs. Post filter, Delay and MetaVerb from the ensemble, Box effects. "
@@ -526,7 +521,7 @@ void scAnimaBox::createSynth(ofxSCServer* server) {
     st.exc = new ofxSCBus(RATE_AUDIO, 2, server);
     st.bankOut = new ofxSCBus(RATE_AUDIO, channels.get(), server);
     st.vis = new ofxSCBus(RATE_CONTROL, VIS_SIZE, server);
-    if(!liveBus(server, st.gates, true) || !liveBus(server, st.exc, true) || !liveBus(server, st.bankOut, true) || !liveBus(server, st.vis, false)) { release(server, st); return; }
+    if(!scLive::bus(server, st.gates) || !scLive::bus(server, st.exc) || !scLive::bus(server, st.bankOut) || !scLive::bus(server, st.vis)) { release(server, st); return; }
     st.builtBands = bands.get(); st.builtChannels = channels.get(); st.created = true;
     mod.create(server, st.groups[SlSrc]->nodeID, st.groups[SlRoute]->nodeID, st.gates->index);
     st.body = new ofxSCSynth("AnimaBody", server);
@@ -544,14 +539,14 @@ void scAnimaBox::createSynth(ofxSCServer* server) {
 void scAnimaBox::release(ofxSCServer* server, State& st) {
     if(st.created && st.root) st.root->free();
     if(st.created) mod.free(server, false);
-    for(auto& f : st.fx) { delete f.synth; f.synth = nullptr; dropBus(server, f.in, true); f.running = false; f.offAt = -1; f.sent.clear(); }
+    for(auto& f : st.fx) { delete f.synth; f.synth = nullptr; scLive::dropBus(server, f.in); f.running = false; f.offAt = -1; f.sent.clear(); }
     delete st.body; st.body = nullptr; delete st.post; st.post = nullptr;
     for(auto*& b : st.bank) { delete b; b = nullptr; }
     for(auto& m : st.sent) m.clear();
     st.bodySent.clear(); st.postSent.clear();
     for(auto*& g : st.groups) { delete g; g = nullptr; }
     delete st.root; st.root = nullptr; st.created = false;
-    dropBus(server, st.gates, true); dropBus(server, st.exc, true); dropBus(server, st.bankOut, true); dropBus(server, st.vis, false);
+    scLive::dropBus(server, st.gates); scLive::dropBus(server, st.exc); scLive::dropBus(server, st.bankOut); scLive::dropBus(server, st.vis);
 }
 void scAnimaBox::free(ofxSCServer* s) { auto it = states.find(s); if(it != states.end()) { release(s, it->second); it->second.out = -1; } }
 void scAnimaBox::rebuild() {
@@ -616,10 +611,10 @@ void scAnimaBox::updateStages(ofxSCServer* server, State& st) {
         auto& f = st.fx[s];
         if(stageOn(s) > 0) {
             if(!f.synth && !scFxDefinitionsReady(servers, server)) continue;
-            if(!liveBus(server, f.in, true)) {
+            if(!scLive::bus(server, f.in)) {
                 delete f.in;
                 f.in = new ofxSCBus(RATE_AUDIO, channels.get(), server);
-                if(!liveBus(server, f.in, true)) { f.in->free(); delete f.in; f.in = nullptr; continue; }
+                if(!scLive::bus(server, f.in)) { f.in->free(); delete f.in; f.in = nullptr; continue; }
                 if(f.synth) f.synth->set("in", f.in->index);
             }
             if(!f.synth) {
@@ -879,7 +874,7 @@ void scAnimaBox::update(ofEventArgs&) {
         f.offAt = -1; f.running = false; routeChain(st); if(f.synth) f.synth->run(false);
     }
     if(!show.get()) return;
-    for(auto& [s, st] : states) if(st.created && liveBus(s, st.vis, false)) {
+    for(auto& [s, st] : states) if(st.created && scLive::bus(s, st.vis)) {
         live = st.vis->readValues;
         if(now >= nextRead) { nextRead = now + 1.0f / 25; s->requestControlValues(st.vis->index, VIS_SIZE); }
         break;
@@ -909,7 +904,7 @@ void scAnimaBox::drawWindow() {
             ImGui::BeginChild((std::string("##animaTab") + name).c_str(), ImVec2(0, 0), false);
             ImGui::Spacing();
             const float tw = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;
-            labelW = 70; body(tw);
+            ui.labelW = 70; body(tw);
             ImGui::EndChild(); ImGui::EndTabItem();
         };
         tab("Sound", [this](float tw){ drawSoundTab(tw); });
@@ -929,85 +924,29 @@ void scAnimaBox::drawHeader() {
     auto next = [&](float width, float gap = 12.0f) {
         if(ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + gap * z + width <= right) ImGui::SameLine(0, gap * z);
     };
-    labelW = 54;
-    ImGui::BeginGroup(); sliderInt(bands, "Bands", 190 * z); ImGui::EndGroup(); next(170 * z);
-    ImGui::BeginGroup(); sliderInt(channels, "Channels", 170 * z); ImGui::EndGroup(); next(170 * z);
-    ImGui::BeginGroup(); slider(master, "Master", 170 * z, "%.2f"); ImGui::EndGroup(); next(190 * z);
-    toggle(drone, "Drone");
+    ui.labelW = 54;
+    ImGui::BeginGroup(); ui.sliderInt(bands, "Bands", 190 * z); ImGui::EndGroup(); next(170 * z);
+    ImGui::BeginGroup(); ui.sliderInt(channels, "Channels", 170 * z); ImGui::EndGroup(); next(170 * z);
+    ImGui::BeginGroup(); ui.slider(master, "Master", 170 * z, "%.2f"); ImGui::EndGroup(); next(190 * z);
+    ui.toggle(drone, "Drone");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Drone: the Body plays continuously. Unchecked: it follows Gate (the keyboard).");
     next(ImGui::CalcTextSize("Reset LFOs").x + ImGui::GetStyle().FramePadding.x * 2);
     if(ImGui::Button("Reset LFOs")) resetLFOs.trigger();
-    labelW = 70;
+    ui.labelW = 70;
 }
-void scAnimaBox::sectionHeader(const char* title, float w, ofParameter<bool>* on, ImU32 accent) {
-    const float z = zoom();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    const ImVec2 cur = ImGui::GetCursorScreenPos();
-    const float bh = ImGui::GetFrameHeight() + 6.0f * z;
-    dl->AddRectFilled(cur, ImVec2(cur.x + w, cur.y + bh), pal::header, 3.0f * z);
-    dl->AddLine(ImVec2(cur.x, cur.y + bh), ImVec2(cur.x + w, cur.y + bh), accent ? accent : pal::accent, 1.5f * z);
-    ImGui::SetCursorScreenPos(ImVec2(cur.x + 6.0f * z, cur.y + 3.0f * z));
-    if(on) {
-        bool val = on->get();
-        ImGui::PushID(title);
-        if(ImGui::Checkbox("##on", &val)) *on = val;
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s on / off (off: no CPU)", title);
-        menu(on->getEscapedName());
-        ImGui::PopID();
-        ImGui::SameLine(0, 4.0f * z);
-    }
-    ImGui::AlignTextToFramePadding();
-    ImGui::PushStyleColor(ImGuiCol_Text, pal::headerText);
-    ImGui::TextUnformatted(title);
-    ImGui::PopStyleColor();
-    ImGui::SetCursorScreenPos(ImVec2(cur.x, cur.y + bh + 4.0f * z));
-    ImGui::Dummy(ImVec2(w, 0.0f));
-}
-void scAnimaBox::slider(ofParameter<float>& p, const char* label, float w, const char* fmt, bool log) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(label); mark(key);
-    ImGui::SameLine(); ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
-    float val = p.get();
-    if(ImGui::SliderFloat("##v", &val, p.getMin(), p.getMax(), fmt, log ? ImGuiSliderFlags_Logarithmic : 0)) p.set(val);
-    mod.drawOverlay(key, val, p.getMin(), p.getMax(), log);
-    menu(key);
-    ImGui::PopID();
-}
-void scAnimaBox::sliderInt(ofParameter<int>& p, const char* label, float w) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(label); mark(key);
-    ImGui::SameLine(); ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
-    int val = p.get();
-    if(ImGui::SliderInt("##v", &val, p.getMin(), p.getMax())) p.set(val);
-    menu(key);
-    ImGui::PopID();
-}
-void scAnimaBox::toggle(ofParameter<bool>& p, const char* label) {
-    bool val = p.get();
-    if(ImGui::Checkbox(label, &val)) p.set(val);
-    mark(p.getEscapedName()); menu(p.getEscapedName());
-}
-// one sound control: a slider, a combo (named options) or a log-time slider
+// one sound control: a slider, a ui.combo (named options) or a log-time slider
 void scAnimaBox::control(const std::string& name, float w, const char* label, const char* fmt, bool log) {
     auto it = soundByName.find(name); if(it == soundByName.end()) return;
     auto& c = *it->second;
     const std::string key = c.p.getEscapedName();
-    if(!c.discrete) { slider(c.p, label ? label : name.c_str(), w, fmt, log); }
+    if(!c.discrete) { ui.slider(c.p, label ? label : name.c_str(), w, fmt, log); }
     else {
         const float z = zoom();
         ImGui::PushID(key.c_str());
         const float x0 = ImGui::GetCursorPosX();
         ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(label ? label : name.c_str()); mark(key);
-        ImGui::SameLine(); ImGui::SetCursorPosX(x0 + labelW * z);
-        ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
+        ImGui::SameLine(); ImGui::SetCursorPosX(x0 + ui.labelW * z);
+        ImGui::SetNextItemWidth(std::max(30.0f * z, w - ui.labelW * z));
         const auto items = dropdowns.names(key);
         int k = std::clamp(rnd(c.p.get()), 0, (int)items.size() - 1);
         if(ImGui::Combo("##v", &k, items.data(), (int)items.size())) c.p = float(k);
@@ -1020,11 +959,11 @@ void scAnimaBox::scaleEditor(float w) {
     const float z = zoom();
     const std::string key = scale.getEscapedName();
     ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted("Scale");
-    ImGui::SameLine(); ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, labelW * z - ImGui::CalcTextSize("Scale").x - ImGui::GetStyle().ItemSpacing.x));
+    ImGui::SameLine(); ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ui.labelW * z - ImGui::CalcTextSize("Scale").x - ImGui::GetStyle().ItemSpacing.x));
     std::string text;
     for(size_t i = 0; i < scale.get().size(); ++i) text += (i ? ", " : "") + ofToString(scale.get()[i], 3);
     char buf[512]; std::snprintf(buf, sizeof(buf), "%s", text.c_str());
-    ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
+    ImGui::SetNextItemWidth(std::max(30.0f * z, w - ui.labelW * z));
     const bool cabled = scaleConnected();
     if(cabled) ImGui::BeginDisabled();
     if(ImGui::InputText("##scale", buf, sizeof(buf), ImGuiInputTextFlags_EnterReturnsTrue)) {
@@ -1037,9 +976,9 @@ void scAnimaBox::scaleEditor(float w) {
 }
 void scAnimaBox::drawSoundTab(float w) {
     const float cw = colW(w, 5);
-    labelW = 92;
+    ui.labelW = 92;
     ImGui::BeginGroup();
-    sectionHeader("Body", cw);
+    ui.sectionHeader("Body", cw);
     for(auto* n : {"Osc A", "Osc B", "Source A", "Source B"}) control(n, cw);
     control("Body Octave", cw, "Octave", "%.0f"); control("Body Transpose", cw, "Transpose", "%.0f st");
     control("Body Detune", cw, "Detune", "%.2f st"); control("Geiger Regularity", cw, "Geiger Reg.");
@@ -1047,7 +986,7 @@ void scAnimaBox::drawSoundTab(float w) {
     control("Input Gain", cw); control("Body Level", cw);
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Envelope times: Reaktor log time, 0 = 1 ms, 20 = 10 ms, 40 = 100 ms, 60 = 1 s, 80 = 10 s");
     nextCol();
-    sectionHeader("Harmony", cw);
+    ui.sectionHeader("Harmony", cw);
     scaleEditor(cw);
     for(auto* n : {"Tuning", "Scale Input", "Root"}) control(n, cw);
     control("Octave", cw, nullptr, "%.0f"); control("Key", cw, nullptr, "%.0f"); control("Mode", cw, nullptr, "%.0f");
@@ -1058,22 +997,22 @@ void scAnimaBox::drawSoundTab(float w) {
     control("Random Abs", cw, "Rnd Up Only"); control("Random Every", cw, "Every (beats)", "%.3f", true);
     control("Octave Random", cw, "Rnd Octave"); control("Octave Range", cw, "Oct Range", "%.0f"); control("Octave Up Only", cw, "Oct Up Only");
     nextCol();
-    sectionHeader("Pitch Index", cw);
+    ui.sectionHeader("Pitch Index", cw);
     for(auto* n : {"Step", "Index Cycles", "Index Offset", "Repeat", "Comb", "Index Invert", "Symmetry", "Index Random",
                    "Index Pow", "Index Quantize", "Index Skew", "Index Round", "Index Edge"}) control(n, cw);
     drawIndexView(cw, 70 * zoom());
     nextCol();
-    sectionHeader("Pitch Modifiers", cw);
+    ui.sectionHeader("Pitch Modifiers", cw);
     control("Band Octave", cw, "Octave", "%.0f"); control("Semitone", cw, nullptr, "%.0f st"); control("Fine", cw, nullptr, "%.2f st");
     control("Detune", cw, nullptr, "%.2f st"); control("Detune Extra", cw, "Detune +", "%.1f st");
     control("Vibrato", cw, nullptr, "%.3f st"); control("Vibrato Rate", cw, "Vib Rate", "%.2f Hz"); control("Vibrato Poly", cw, "Vib Poly");
     control("Glide", cw, nullptr, "%.0f ms");
     ImGui::Spacing();
-    sectionHeader("Post Filter", cw);
+    ui.sectionHeader("Post Filter", cw);
     control("Post Type", cw, "Type"); control("Post Cutoff", cw, "Cutoff", "%.1f"); control("Post Reson", cw, "Reson", "%.1f dB");
     control("Post Gain Correction", cw, "Gain Corr.");
     nextCol();
-    sectionHeader("Bands", cw);
+    ui.sectionHeader("Bands", cw);
     control("Energy", cw); control("Reso", cw, nullptr, "%.1f dB"); control("Resonance Fine", cw, "Reso Fine", "%.4f");
     control("Stereo Detune", cw, "Pair Detune", "%.2f st"); control("Gain", cw, nullptr, "%.2f");
     control("Pan Width", cw); if(channels.get() > 2) control("Speaker Layout", cw, "Speakers");
@@ -1084,7 +1023,7 @@ void scAnimaBox::drawSoundTab(float w) {
         control("Pluck Sustain", cw, "Sustain"); control("Pluck Release", cw, "Release", "%.0f");
     }
     ImGui::EndGroup();
-    labelW = 70;
+    ui.labelW = 70;
     ImGui::Spacing();
     drawBandView(w, 150 * zoom());
 }
@@ -1155,9 +1094,9 @@ void scAnimaBox::drawBandsTab(float w) {
 void scAnimaBox::drawFxTab(float w) {
     const float z = zoom();
     const float cw = colW(w, 5);
-    labelW = 80;
+    ui.labelW = 80;
     ImGui::BeginGroup();
-    sectionHeader("Delay", cw, &delayOn);
+    ui.sectionHeader("Delay", cw, &delayOn);
     if(!delayOn.get()) ImGui::BeginDisabled();
     control("Delay Beats", cw, "Beats", "%.2f"); control("Delay Divider", cw, "Divider", "%.2f");
     control("Delay Feedback", cw, "Feedback"); control("Delay Wet", cw, "Wet"); control("Delay Mode", cw, "Filter");
@@ -1165,13 +1104,13 @@ void scAnimaBox::drawFxTab(float w) {
     if(!delayOn.get()) ImGui::EndDisabled();
     ImGui::TextColored(ImColor(pal::textDim), "Time: Beats / Divider beats");
     nextCol();
-    sectionHeader("MetaVerb", cw, &verbOn);
+    ui.sectionHeader("MetaVerb", cw, &verbOn);
     if(!verbOn.get()) ImGui::BeginDisabled();
     control("MetaVerb Size", cw, "Size", "%.3f"); control("MetaVerb Lo Cut", cw, "Lo Cut", "%.3f");
     control("MetaVerb Hi Cut", cw, "Hi Cut", "%.3f"); control("MetaVerb Mix", cw, "Mix");
     if(!verbOn.get()) ImGui::EndDisabled();
     nextCol();
-    sectionHeader("EQ", cw, &eqOn);
+    ui.sectionHeader("EQ", cw, &eqOn);
     for(int b = 0; b < 5; b++) eqEditor.bands[b] = {eqFreq[b].get(), eqGain[b].get(), eqShape[b].get()};
     eqEditor.dbRange = 24.0f; eqEditor.gainLimit = 24.0f;
     eqEditor.qMin = 0.1f; eqEditor.qMax = 20.0f; eqEditor.slopeMin = 0.1f; eqEditor.slopeMax = 4.0f;
@@ -1193,18 +1132,18 @@ void scAnimaBox::drawFxTab(float w) {
         for(int b = 0; b < 5; b++) { eqFreq[b] = eqEditor.bands[b].freqHz; eqGain[b] = eqEditor.bands[b].gainDb; eqShape[b] = eqEditor.bands[b].shape; }
     if(!eqOn.get()) ImGui::EndDisabled();
     nextCol();
-    sectionHeader("Saturation", cw, &satOn);
+    ui.sectionHeader("Saturation", cw, &satOn);
     if(!satOn.get()) ImGui::BeginDisabled();
-    slider(satDrive, "Drive", cw, "%.1f dB"); slider(satBias, "Bias", cw, "%.2f"); slider(satTone, "Tone", cw, "%.0f Hz", true);
-    slider(satOutput, "Output", cw, "%+.1f dB"); slider(satMix, "Mix", cw, "%.2f");
+    ui.slider(satDrive, "Drive", cw, "%.1f dB"); ui.slider(satBias, "Bias", cw, "%.2f"); ui.slider(satTone, "Tone", cw, "%.0f Hz", true);
+    ui.slider(satOutput, "Output", cw, "%+.1f dB"); ui.slider(satMix, "Mix", cw, "%.2f");
     if(!satOn.get()) ImGui::EndDisabled();
     nextCol();
-    sectionHeader("Reverb", cw, &rvbOn);
+    ui.sectionHeader("Reverb", cw, &rvbOn);
     if(!rvbOn.get()) ImGui::BeginDisabled();
-    slider(rvbMix, "Mix", cw, "%.2f"); slider(rvbDecay, "Decay", cw, "%.2f s", true); slider(rvbSize, "Size", cw, "%.1f");
-    slider(rvbPredelay, "Predelay", cw, "%.0f ms"); slider(rvbLate, "Late", cw, "%.2f"); slider(rvbLowpass, "Lowpass", cw, "%.0f Hz", true);
+    ui.slider(rvbMix, "Mix", cw, "%.2f"); ui.slider(rvbDecay, "Decay", cw, "%.2f s", true); ui.slider(rvbSize, "Size", cw, "%.1f");
+    ui.slider(rvbPredelay, "Predelay", cw, "%.0f ms"); ui.slider(rvbLate, "Late", cw, "%.2f"); ui.slider(rvbLowpass, "Lowpass", cw, "%.0f Hz", true);
     if(!rvbOn.get()) ImGui::EndDisabled();
     ImGui::EndGroup();
     ImGui::TextColored(ImColor(pal::textDim), "Bands -> Post Filter -> Saturation -> EQ -> Delay -> MetaVerb -> Reverb. An effect switched off costs no CPU.");
-    labelW = 70;
+    ui.labelW = 70;
 }

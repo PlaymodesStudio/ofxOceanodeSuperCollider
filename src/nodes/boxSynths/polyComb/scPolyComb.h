@@ -53,6 +53,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "../shared/scBoxWidgets.h"
 
 class scPolyComb : public scNode {
     scKeyboardPiano keyboardPiano;
@@ -397,16 +398,12 @@ private:
     void drawMapColumn(MapParams& m, const char* id, float w, bool comb);
     void drawDeltaCard(float w);
     int panDragVoice = -1;
-    void sectionHeader(const char* title, float w, ofParameter<bool>* on = nullptr, ImU32 accent = 0);
     void slider(ofParameter<float>& p, const char* label, float w, const char* fmt = "%.2f", bool log = false);
     void sliderVec(ofParameter<std::vector<float>>& p, const char* label, float w, const char* fmt = "%.2f", bool log = false);
-    void sliderInt(ofParameter<int>& p, const char* label, float w);
-    void combo(ofParameter<int>& p, const char* label, float w);   // its names: dropdowns
-    void toggle(ofParameter<bool>& p, const char* label);
     void envelopeEditor(const char* id, ofParameter<float>& a, ofParameter<float>& d, ofParameter<float>& s,
                         ofParameter<float>& r, ofParameter<float>& ca, ofParameter<float>& cd, ofParameter<float>& cr,
                         float w, float h, ImU32 color, int visOffset);
-    float labelW = 70.0f;
+    scBoxWidgets ui;   // the window's widgets (shared/scBoxWidgets.h); its labelW is the label column
     std::shared_ptr<ofxOceanodeAbstractParameter> combPitchHandle;
     std::shared_ptr<ofxOceanodeAbstractParameter> voicesHandle;   // a connection drives Voices: snapshots leave it
     int userVoices = -1;              // the patch's own voice count (a preset, by hand): not a snapshot's

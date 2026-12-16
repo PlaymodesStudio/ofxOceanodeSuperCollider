@@ -61,6 +61,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "../../../audio/scLive.h"
 
 class serverManager;
 
@@ -181,7 +182,6 @@ private:
         ServerBuffers buffers;
         float startTime = 0;
     };
-    static bool bufferIsLive(ofxSCServer* server, ofxSCBuffer* buffer);
     static void releaseBuffer(ofxSCServer* server, ofxSCBuffer*& buffer);
     bool buffersReady(ofxSCServer* server) const;
     bool synthReady(ofxSCServer* server) const;     // file/sine buffers, and the live table in Live mode

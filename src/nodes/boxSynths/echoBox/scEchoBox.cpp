@@ -16,29 +16,13 @@
 #include <cmath>
 #include <complex>
 #include <filesystem>
+#include "../../../audio/scLive.h"
 
 namespace {
-bool liveControlBus(ofxSCServer* s, ofxSCBus* b) {
-    return s && b && b->index >= 0 && b->index < (int)s->controlBusses.size() && s->controlBusses[b->index] == b;
-}
-bool liveAudioBus(ofxSCServer* s, ofxSCBus* b) {
-    return s && b && b->index >= 0 && b->index < (int)s->audioBusses.size() && s->audioBusses[b->index] == b;
-}
-void dropBus(ofxSCServer* s, ofxSCBus*& b, bool audio) {
-    if(b && (audio ? liveAudioBus(s, b) : liveControlBus(s, b))) b->free();
-    delete b;
-    b = nullptr;
-}
 
 namespace pal {
-const ImU32 canvas     = IM_COL32( 11,  12,  14, 255);
-const ImU32 border     = IM_COL32( 46,  50,  58, 255);
-const ImU32 grid       = IM_COL32(255, 255, 255,  14);
+using namespace scBoxPal;   // the shared colours; this Box's own below
 const ImU32 gridStrong = IM_COL32(255, 255, 255,  38);
-const ImU32 header     = IM_COL32( 30,  32,  38, 255);
-const ImU32 headerText = IM_COL32(205, 205, 215, 255);
-const ImU32 textDim    = IM_COL32(150, 150, 160, 255);
-const ImU32 accent     = IM_COL32(150, 165, 255, 255);
 const unsigned char tapRGB[8][3] = {
     {150, 165, 255}, {236, 178,  96}, { 96, 200, 176}, {228, 122, 146},
     {170, 208, 112}, {186, 146, 232}, {108, 180, 232}, {232, 146, 104},
@@ -50,10 +34,10 @@ ImU32 tap(int t, int alpha = 255, float k = 1.0f) {
 }
 }
 
-float zoom() { return ofxOceanodeShared::getZoomLevel(); }
-float gapW() { return 12.0f * zoom(); }
+using scBoxLayout::zoom;
+using scBoxLayout::gapW;
 float colW(float w, int n) { return (w - gapW() * (n - 1)) / n; }
-void nextCol() { ImGui::EndGroup(); ImGui::SameLine(0, gapW()); ImGui::BeginGroup(); }
+using scBoxLayout::nextCol;
 void canvas(ImDrawList* dl, ImVec2 a, ImVec2 b) {
     dl->AddRectFilled(a, b, pal::canvas, 3.0f * zoom());
     dl->AddRect(a, b, pal::border, 3.0f * zoom());
@@ -82,6 +66,13 @@ std::string beatsLabel(float beats) {
 // ════════════════════════════════════════════════════════════════════════════
 
 scEchoBox::scEchoBox(std::vector<serverManager*> s) : scNode("EchoBox"), servers(std::move(s)) {
+    // the window's widgets: this Box's marks, menu, modulation overlay and names
+    ui.mark = [this](const std::string& k){ publishedUnderline(k); };
+    ui.menu = [this](const std::string& k){ publishMenu(k); };
+    ui.overlay = [this](const std::string& k, float v, float lo, float hi, bool lg){ modulation.drawOverlay(k, v, lo, hi, lg); };
+    ui.items = [this](const std::string& k){ return dropdowns.names(k); };
+    ui.accent = pal::accent;
+    ui.minW = 40;
     description = "Multi-tap echo: each tap with its own time (ms or beats), feedback, filter, diffusion that grows "
                   "with every repeat, saturation, shimmer, ping-pong across the channels, wow and freeze; then "
                   "SpaceMaster reverb on the echoes and ducking. Show opens the editor with the echo map; "
@@ -94,9 +85,9 @@ scEchoBox::~scEchoBox() {
         for(auto*& t : st.taps) if(t){ t->free(); delete t; t = nullptr; }
         if(st.rvb){ st.rvb->free(); delete st.rvb; }
         if(st.mix){ st.mix->free(); delete st.mix; }
-        dropBus(server, st.wetA, true);
-        dropBus(server, st.wetB, true);
-        dropBus(server, st.vis, false);
+        scLive::dropBus(server, st.wetA);
+        scLive::dropBus(server, st.wetB);
+        scLive::dropBus(server, st.vis);
         freeMod(server, st, true);
     }
     states.clear();
@@ -392,17 +383,17 @@ float scEchoBox::reverbTail() const { return std::min(30.0f, rvbDecay.get() + rv
 void scEchoBox::ensureBuses(ofxSCServer* server, ServerState& st) {
     const bool resize = st.builtChannels != n();
     auto audio = [&](ofxSCBus*& b){
-        if(liveAudioBus(server, b) && !resize) return;
-        dropBus(server, b, true);
+        if(scLive::bus(server, b) && !resize) return;
+        scLive::dropBus(server, b);
         b = new ofxSCBus(RATE_AUDIO, n(), server);
-        if(!liveAudioBus(server, b)){ b->free(); delete b; b = nullptr; }
+        if(!scLive::bus(server, b)){ b->free(); delete b; b = nullptr; }
     };
     audio(st.wetA);
     audio(st.wetB);
-    if(!liveControlBus(server, st.vis)){
-        dropBus(server, st.vis, false);
+    if(!scLive::bus(server, st.vis)){
+        scLive::dropBus(server, st.vis);
         st.vis = new ofxSCBus(RATE_CONTROL, MAX_TAPS + 3, server);
-        if(!liveControlBus(server, st.vis)){ st.vis->free(); delete st.vis; st.vis = nullptr; }
+        if(!scLive::bus(server, st.vis)){ st.vis->free(); delete st.vis; st.vis = nullptr; }
     }
 }
 
@@ -707,7 +698,7 @@ void scEchoBox::update(ofEventArgs&) {
     visValues.clear();
     if(showWindow.get()){
         for(auto& [server, st] : states){
-            if(!st.mix || !liveControlBus(server, st.vis)) continue;
+            if(!st.mix || !scLive::bus(server, st.vis)) continue;
             visValues = st.vis->readValues;
             if(now >= nextVisRead){
                 nextVisRead = now + 1.0f / 30.0f;
@@ -873,91 +864,6 @@ void scEchoBox::publishedUnderline(const std::string& key) const {
 // Window widgets (GrainBox's look)
 // ════════════════════════════════════════════════════════════════════════════
 
-void scEchoBox::sectionHeader(const char* title, float w, ofParameter<bool>* on, ImU32 accent) {
-    const float z = zoom();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    const ImVec2 cur = ImGui::GetCursorScreenPos();
-    const float bh = ImGui::GetFrameHeight() + 6.0f * z;
-    dl->AddRectFilled(cur, ImVec2(cur.x + w, cur.y + bh), pal::header, 3.0f * z);
-    dl->AddLine(ImVec2(cur.x, cur.y + bh), ImVec2(cur.x + w, cur.y + bh), accent ? accent : pal::accent, 1.5f * z);
-    ImGui::SetCursorScreenPos(ImVec2(cur.x + 6.0f * z, cur.y + 3.0f * z));
-    if(on){
-        bool v = on->get();
-        ImGui::PushID(title);
-        if(ImGui::Checkbox("##on", &v)) *on = v;
-        publishMenu(on->getEscapedName());
-        ImGui::PopID();
-        ImGui::SameLine(0, 4.0f * z);
-    }
-    ImGui::AlignTextToFramePadding();
-    ImGui::PushStyleColor(ImGuiCol_Text, pal::headerText);
-    ImGui::TextUnformatted(title);
-    ImGui::PopStyleColor();
-    ImGui::SetCursorScreenPos(ImVec2(cur.x, cur.y + bh + 4.0f * z));
-    ImGui::Dummy(ImVec2(w, 0.0f));
-}
-
-void scEchoBox::slider(ofParameter<float>& p, const char* label, float w, const char* fmt, bool log) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    publishedUnderline(key);
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(40.0f * z, w - labelW * z));
-    float v = p.get();
-    if(ImGui::SliderFloat("##v", &v, p.getMin(), p.getMax(), fmt, log ? ImGuiSliderFlags_Logarithmic : 0)) p.set(v);
-    modulation.drawOverlay(key, v, p.getMin(), p.getMax(), log);
-    publishMenu(key);
-    ImGui::PopID();
-}
-
-void scEchoBox::sliderInt(ofParameter<int>& p, const char* label, float w) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    publishedUnderline(key);
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(40.0f * z, w - labelW * z));
-    int v = p.get();
-    if(ImGui::SliderInt("##v", &v, p.getMin(), p.getMax())) p.set(v);
-    publishMenu(key);
-    ImGui::PopID();
-}
-
-void scEchoBox::combo(ofParameter<int>& p, const char* label, float w) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    const auto items = dropdowns.names(key);
-    if(items.empty()) return;
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    publishedUnderline(key);
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(40.0f * z, w - labelW * z));
-    int v = std::clamp(p.get(), 0, (int)items.size() - 1);
-    if(ImGui::Combo("##v", &v, items.data(), (int)items.size())) p.set(v);
-    publishMenu(key);
-    ImGui::PopID();
-}
-
-void scEchoBox::toggle(ofParameter<bool>& p, const char* label) {
-    bool v = p.get();
-    if(ImGui::Checkbox(label, &v)) p.set(v);
-    publishedUnderline(p.getEscapedName());
-    publishMenu(p.getEscapedName());
-}
-
 // Time in beats: note values (Shift while dragging: free)
 void scEchoBox::beatsSlider(Tap& tp, float w) {
     const float z = zoom();
@@ -968,8 +874,8 @@ void scEchoBox::beatsSlider(Tap& tp, float w) {
     ImGui::TextUnformatted("Time");
     publishedUnderline(key);
     ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(40.0f * z, w - labelW * z));
+    ImGui::SetCursorPosX(x0 + ui.labelW * z);
+    ImGui::SetNextItemWidth(std::max(40.0f * z, w - ui.labelW * z));
     if(ImGui::GetIO().KeyShift){
         float v = tp.beats.get();
         if(ImGui::SliderFloat("##free", &v, 0.0625f, 16.0f, "%.3f beats", ImGuiSliderFlags_Logarithmic)) tp.beats = v;
@@ -1003,12 +909,12 @@ void scEchoBox::drawWindow() {
 
     // ── Header: channels, mix, output, meters ────────────────────────────────
     {
-        labelW = 62.0f;
-        ImGui::BeginGroup(); sliderInt(channels, "Channels", 200 * z); ImGui::EndGroup();
+        ui.labelW = 62.0f;
+        ImGui::BeginGroup(); ui.sliderInt(channels, "Channels", 200 * z); ImGui::EndGroup();
         ImGui::SameLine(0, 16 * z);
-        ImGui::BeginGroup(); slider(mix, "Mix", 200 * z, "%.2f"); ImGui::EndGroup();
+        ImGui::BeginGroup(); ui.slider(mix, "Mix", 200 * z, "%.2f"); ImGui::EndGroup();
         ImGui::SameLine(0, 16 * z);
-        ImGui::BeginGroup(); slider(gain, "Output", 200 * z, "%.2f"); ImGui::EndGroup();
+        ImGui::BeginGroup(); ui.slider(gain, "Output", 200 * z, "%.2f"); ImGui::EndGroup();
         ImGui::SameLine(0, 16 * z);
         ImGui::TextColored(ImColor(pal::textDim), "%.1f BPM", currentBpm);
         // input / echoes meters, duck
@@ -1217,40 +1123,40 @@ void scEchoBox::drawTapControls(int t, float w) {
     Tap& tp = taps[t];
     const float cw = colW(w, 4);
     const ImU32 ac = pal::tap(t);
-    labelW = 70.0f;
+    ui.labelW = 70.0f;
     ImGui::PushID(t);
     ImGui::BeginGroup();
-    sectionHeader("Time & Feedback", cw, nullptr, ac);
-    combo(tp.unit, "Unit", cw);
+    ui.sectionHeader("Time & Feedback", cw, nullptr, ac);
+    ui.combo(tp.unit, "Unit", cw);
     if(tp.unit.get() == 1) beatsSlider(tp, cw);
-    else slider(tp.ms, "Time", cw, "%.1f ms", true);
+    else ui.slider(tp.ms, "Time", cw, "%.1f ms", true);
     if(tapSeconds(t) >= 3.999f) ImGui::TextColored(ImVec4(1, 0.6f, 0.4f, 1), "4 s at most");
-    slider(tp.feed, "Feedback", cw, "%.2f");
+    ui.slider(tp.feed, "Feedback", cw, "%.2f");
     if(tp.feed.get() > 1.0f && ImGui::IsItemHovered()) ImGui::SetTooltip("Above 1: it grows until the saturation holds it");
-    slider(tp.level, "Level", cw, "%.2f");
-    slider(tp.send, "Send", cw, "%.2f");
-    toggle(tp.freeze, "Freeze (hold the loop)");
+    ui.slider(tp.level, "Level", cw, "%.2f");
+    ui.slider(tp.send, "Send", cw, "%.2f");
+    ui.toggle(tp.freeze, "Freeze (hold the loop)");
     nextCol();
-    sectionHeader("Space", cw, nullptr, ac);
-    slider(tp.pingpong, "Ping-pong", cw, "%.2f");
+    ui.sectionHeader("Space", cw, nullptr, ac);
+    ui.slider(tp.pingpong, "Ping-pong", cw, "%.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("How much each repeat moves to the next channel");
-    combo(tp.bounce, "Direction", cw);
-    if(n() > 1) sliderInt(tp.rotate, "Start Ch", cw);
+    ui.combo(tp.bounce, "Direction", cw);
+    if(n() > 1) ui.sliderInt(tp.rotate, "Start Ch", cw);
     else ImGui::TextColored(ImColor(pal::textDim), "(one channel: no bouncing)");
-    slider(tp.spread, "Spread", cw, "%.2f");
+    ui.slider(tp.spread, "Spread", cw, "%.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Each channel diffuses and wobbles a little differently");
-    slider(tp.wowRate, "Wow Rate", cw, "%.2f Hz", true);
-    slider(tp.wowDepth, "Wow Depth", cw, "%.2f ms");
+    ui.slider(tp.wowRate, "Wow Rate", cw, "%.2f Hz", true);
+    ui.slider(tp.wowDepth, "Wow Depth", cw, "%.2f ms");
     nextCol();
-    sectionHeader("Tone", cw, nullptr, ac);
-    combo(tp.ftype, "Filter", cw);
+    ui.sectionHeader("Tone", cw, nullptr, ac);
+    ui.combo(tp.ftype, "Filter", cw);
     const float hz = 440.0f * std::pow(2.0f, (tp.cutoff.get() - 69.0f) / 12.0f);
     const std::string cf = ofToString(tp.cutoff.get(), 0) + "  (" + (hz >= 1000 ? ofToString(hz / 1000, 1) + " kHz)" : ofToString(hz, 0) + " Hz)");
     if(tp.ftype.get() == 0) ImGui::BeginDisabled();
-    slider(tp.cutoff, "Cutoff", cw, cf.c_str());
-    slider(tp.res, "Resonance", cw, "%.2f");
+    ui.slider(tp.cutoff, "Cutoff", cw, cf.c_str());
+    ui.slider(tp.res, "Resonance", cw, "%.2f");
     if(tp.ftype.get() == 0) ImGui::EndDisabled();
-    slider(tp.lowcut, "Low Cut", cw, "%.0f Hz", true);
+    ui.slider(tp.lowcut, "Low Cut", cw, "%.0f Hz", true);
     {   // what one trip around the loop does to the spectrum
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const float gh = 46.0f * z;
@@ -1277,14 +1183,14 @@ void scEchoBox::drawTapControls(int t, float w) {
         ImGui::Dummy(ImVec2(cw, gh));
     }
     nextCol();
-    sectionHeader("Color", cw, nullptr, ac);
-    slider(tp.blur, "Diffusion", cw, "%.2f");
+    ui.sectionHeader("Color", cw, nullptr, ac);
+    ui.slider(tp.blur, "Diffusion", cw, "%.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Each repeat runs through the diffuser again: the first is clear, the later ones melt");
-    slider(tp.blurTime, "Diff Time", cw, "%.1f ms", true);
-    slider(tp.drive, "Drive", cw, "%.1f dB");
+    ui.slider(tp.blurTime, "Diff Time", cw, "%.1f ms", true);
+    ui.slider(tp.drive, "Drive", cw, "%.1f dB");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Saturation in the loop: repeats get warmer and denser");
-    slider(tp.shiftMix, "Shimmer", cw, "%.2f");
-    slider(tp.shift, "Shim Pitch", cw, "%+.1f st");
+    ui.slider(tp.shiftMix, "Shimmer", cw, "%.2f");
+    ui.slider(tp.shift, "Shim Pitch", cw, "%+.1f st");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Each repeat is pitch-shifted by this much");
     ImGui::EndGroup();
     ImGui::PopID();
@@ -1293,33 +1199,33 @@ void scEchoBox::drawTapControls(int t, float w) {
 
 void scEchoBox::drawOutput(float w) {
     const float cw = colW(w, 3);
-    labelW = 70.0f;
+    ui.labelW = 70.0f;
     ImGui::BeginGroup();
-    sectionHeader("Output", cw);
-    slider(mix, "Mix", cw, "%.2f");
-    slider(gain, "Output", cw, "%.2f");
-    slider(duck, "Duck", cw, "%.2f");
+    ui.sectionHeader("Output", cw);
+    ui.slider(mix, "Mix", cw, "%.2f");
+    ui.slider(gain, "Output", cw, "%.2f");
+    ui.slider(duck, "Duck", cw, "%.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("The echoes step back while the input plays");
-    slider(duckRel, "Duck Rel", cw, "%.2f s", true);
+    ui.slider(duckRel, "Duck Rel", cw, "%.2f s", true);
     nextCol();
-    sectionHeader("Reverb on the echoes", cw, &rvbOn);
+    ui.sectionHeader("Reverb on the echoes", cw, &rvbOn);
     if(!rvbOn.get()) ImGui::BeginDisabled();
-    slider(rvbMix, "Mix", cw, "%.2f");
-    slider(rvbDecay, "Decay", cw, "%.2f s", true);
-    slider(rvbSize, "Size", cw, "%.1f");
-    slider(rvbPredelay, "Predelay", cw, "%.0f ms");
-    slider(rvbLate, "Late", cw, "%.2f");
-    slider(rvbSpread, "Spread", cw, "%+.2f");
+    ui.slider(rvbMix, "Mix", cw, "%.2f");
+    ui.slider(rvbDecay, "Decay", cw, "%.2f s", true);
+    ui.slider(rvbSize, "Size", cw, "%.1f");
+    ui.slider(rvbPredelay, "Predelay", cw, "%.0f ms");
+    ui.slider(rvbLate, "Late", cw, "%.2f");
+    ui.slider(rvbSpread, "Spread", cw, "%+.2f");
     if(!rvbOn.get()) ImGui::EndDisabled();
     nextCol();
-    sectionHeader("Reverb Tone", cw);
+    ui.sectionHeader("Reverb Tone", cw);
     if(!rvbOn.get()) ImGui::BeginDisabled();
-    slider(rvbLowpass, "Lowpass", cw, "%.0f Hz", true);
-    slider(rvbHiDamp, "Hi Damp", cw, "%.1f dB");
-    slider(rvbLoDamp, "Lo Damp", cw, "%.1f dB");
-    slider(rvbModRate, "Mod Rate", cw, "%.3f Hz", true);
-    slider(rvbSpin, "Spin", cw, "%.2f");
-    slider(rvbWander, "Wander", cw, "%.2f");
+    ui.slider(rvbLowpass, "Lowpass", cw, "%.0f Hz", true);
+    ui.slider(rvbHiDamp, "Hi Damp", cw, "%.1f dB");
+    ui.slider(rvbLoDamp, "Lo Damp", cw, "%.1f dB");
+    ui.slider(rvbModRate, "Mod Rate", cw, "%.3f Hz", true);
+    ui.slider(rvbSpin, "Spin", cw, "%.2f");
+    ui.slider(rvbWander, "Wander", cw, "%.2f");
     if(!rvbOn.get()) ImGui::EndDisabled();
     ImGui::EndGroup();
 }

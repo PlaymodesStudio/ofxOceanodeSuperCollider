@@ -10,6 +10,7 @@
 #include "../../../serverManager.h"
 #include "../../../synthdefs/scSynthdefCompiler.h"
 #include "../shared/scSynthdefIndex.h"
+#include "../../../audio/scLive.h"
 
 scPulsarBox::scPulsarBox(std::vector<serverManager*>) : scNode("PulsarBox") {
     description = "Pulsar synthesis: every voice emits pulses at its Fundamental (a rhythm below ~20 Hz, a pitch "
@@ -25,11 +26,11 @@ scPulsarBox::~scPulsarBox() {
         clearBanks(st);
         freeMod(server, st, true);
         if(st.gateBus){
-            if(pulsarbox::audioBusIsLive(server, st.gateBus)) st.gateBus->free();
+            if(scLive::bus(server, st.gateBus)) st.gateBus->free();
             delete st.gateBus;
             st.gateBus = nullptr;
         }
-        for(auto*& b : st.bufs) if(b){ if(pulsarbox::bufferIsLive(server, b)) b->free(); delete b; b = nullptr; }
+        for(auto*& b : st.bufs) if(b){ if(scLive::buffer(server, b)) b->free(); delete b; b = nullptr; }
     }
 }
 
@@ -762,7 +763,7 @@ void scPulsarBox::ensureBuffers(ofxSCServer* server) {
     auto& st = states[server];
     bool allocated = false;
     for(auto*& b : st.bufs){
-        if(b && pulsarbox::bufferIsLive(server, b)) continue;
+        if(b && scLive::buffer(server, b)) continue;
         delete b;
         b = new ofxSCBuffer(TABLE_N, 1, server);
         b->alloc();
@@ -782,7 +783,7 @@ void scPulsarBox::uploadTables(ofxSCServer* server, bool force) {
     for(int i = 0; i < 2 * LAYERS; i++){
         const auto& data = tables[i / 2][i % 2];
         auto* b = st.bufs[i];
-        if(!b || !pulsarbox::bufferIsLive(server, b) || data.size() != TABLE_N) continue;
+        if(!b || !scLive::buffer(server, b) || data.size() != TABLE_N) continue;
         if(!force && st.sentTables[i] == data) continue;
         st.sentTables[i] = data;
         constexpr int chunk = 1024;

@@ -54,6 +54,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "../shared/scBoxWidgets.h"
 
 class scAnalogBox : public scNode {
     scKeyboardPiano keyboardPiano;
@@ -364,16 +365,11 @@ private:
     void drawFxTab(float w);
     void drawPanTab(float w);
     int panDragVoice = -1;
-    void sectionHeader(const char* title, float w, ofParameter<bool>* on = nullptr, ImU32 accent = 0);
-    void slider(ofParameter<float>& p, const char* label, float w, const char* fmt = "%.2f", bool log = false);
     void sliderVec(ofParameter<std::vector<float>>& p, const char* label, float w, const char* fmt = "%.2f", bool log = false);
-    void sliderInt(ofParameter<int>& p, const char* label, float w);
-    void combo(ofParameter<int>& p, const char* label, float w);   // its names: dropdowns
     void syncDropdowns();
     std::array<int, 1 + MAX_FILTERS> dropdownSignature{};   // oscs(), comb filters: what the lists were built for
     bool dropdownSignatureValid = false;
-    void toggle(ofParameter<bool>& p, const char* label);
-    float labelW = 70.0f;
+    scBoxWidgets ui;   // the window's widgets (shared/scBoxWidgets.h); its labelW is the label column
     float matrixCell(int source, int target) const;
     void setMatrixCell(int source, int target, float v);
 

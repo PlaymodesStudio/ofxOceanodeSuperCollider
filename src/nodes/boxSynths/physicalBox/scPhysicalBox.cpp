@@ -11,34 +11,21 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include "../../../audio/scLive.h"
 
 namespace {
 namespace pal {
-const ImU32 canvas     = IM_COL32( 11,  12,  14, 255);
-const ImU32 border     = IM_COL32( 46,  50,  58, 255);
-const ImU32 grid       = IM_COL32(255, 255, 255,  14);
-const ImU32 header     = IM_COL32( 30,  32,  38, 255);
-const ImU32 headerText = IM_COL32(205, 205, 215, 255);
-const ImU32 textDim    = IM_COL32(150, 150, 160, 255);
+using namespace scBoxPal;   // the shared colours; this Box's own below
 const ImU32 accent     = IM_COL32(222, 170, 105, 255);   // brass
 const ImU32 exciter    = IM_COL32(245, 140,  90, 255);   // the contact
 const ImU32 pickup     = IM_COL32(106, 212, 196, 255);   // the pickups
 const ImU32 waveguide  = IM_COL32(150, 165, 255, 255);
 const ImU32 body       = IM_COL32(222, 170, 105, 255);
 }
-float zoom() { return ofxOceanodeShared::getZoomLevel(); }
-float gapW() { return 12.0f * zoom(); }
-float colW(float w, int n) { return std::max(1.0f, (w - gapW() * (n - 1)) / n); }
-void nextCol() { ImGui::EndGroup(); ImGui::SameLine(0, gapW()); ImGui::BeginGroup(); }
-bool liveBus(ofxSCServer* s, ofxSCBus* b, bool audio) {
-    if(!s || !b || b->index < 0) return false;
-    auto& buses = audio ? s->audioBusses : s->controlBusses;
-    return b->index < int(buses.size()) && buses[b->index] == b;
-}
-void dropBus(ofxSCServer* s, ofxSCBus*& b, bool audio) {
-    if(liveBus(s, b, audio)) b->free();
-    delete b; b = nullptr;
-}
+using scBoxLayout::zoom;
+using scBoxLayout::gapW;
+using scBoxLayout::colW;
+using scBoxLayout::nextCol;
 float first(const std::vector<float>& v, int i, float fallback) {
     return v.empty() ? fallback : v[i % v.size()];
 }
@@ -143,6 +130,12 @@ std::vector<std::string> familyNames() {
 }
 
 scPhysicalBox::scPhysicalBox(std::vector<serverManager*> s) : scNode("physicalBox"), servers(std::move(s)) {
+    // the window's widgets: this Box's marks, menu, modulation overlay and names
+    ui.mark = [this](const std::string& k){ mark(k); };
+    ui.menu = [this](const std::string& k){ menu(k); };
+    ui.overlay = [this](const std::string& k, float v, float lo, float hi, bool lg){ mod.drawOverlay(k, v, lo, hi, lg); };
+    ui.items = [this](const std::string& k){ return dropdowns.names(k); };
+    ui.accent = pal::accent;
     description = "Physical modelling: strike, bow, blow, scrape or feed audio into a waveguide (string to tube) "
                   "and a modal body (bars, glasses, bowls, bells, gongs, handpan, steel pan, drums, plates, blocks), coupled, with rattle, tension and "
                   "cascade, heard by two pickups. Every voice is its own instrument, so LFOs and envelopes "
@@ -210,11 +203,11 @@ void scPhysicalBox::setup() {
         ph.bpm = [this](){ return bpm; };
         ph.voices = [this](){ return voices.get(); };
         ph.section = [this](const char* t, float w, const char* help){ sectionHeader(t, w, nullptr, pal::pickup, help); };
-        ph.slider = [this](ofParameter<float>& p, const char* l, float w, const char* f, bool log){ slider(p, l, w, f, log); };
-        ph.toggle = [this](ofParameter<bool>& p, const char* l){ toggle(p, l); };
+        ph.slider = [this](ofParameter<float>& p, const char* l, float w, const char* f, bool log){ ui.slider(p, l, w, f, log); };
+        ph.toggle = [this](ofParameter<bool>& p, const char* l){ ui.toggle(p, l); };
         ph.mark = [this](const std::string& k){ mark(k); };
         ph.menu = [this](const std::string& k){ menu(k); };
-        ph.labelW = &labelW;
+        ph.labelW = &ui.labelW;
         pulse.setup(ph);
     }
     scheduled.add(gateIn.handle, gate); scheduled.add(pitchIn.handle, pitch);
@@ -625,7 +618,7 @@ void scPhysicalBox::flushSound() {
 // after it (a level held from Oceanode gate values played before would floor
 // every pulse's velocity)
 void scPhysicalBox::startPulse(ofxSCServer* server, State& st) {
-    if(!st.created || !st.groups[SlGate] || !liveBus(server, st.vis, false)) return;
+    if(!st.created || !st.groups[SlGate] || !scLive::bus(server, st.vis)) return;
     if(!pulse.start(server, st.groups[SlGate]->nodeID, st.vis->index + VIS_PULSE, st.builtVoices)) return;
     if(st.gate) {
         st.gate->free(); delete st.gate;
@@ -648,7 +641,7 @@ void scPhysicalBox::createSynth(ofxSCServer* server) {
     st.audio = new ofxSCBus(RATE_AUDIO, 32, server);
     st.silent = new ofxSCBus(RATE_AUDIO, 1, server);
     st.vis = new ofxSCBus(RATE_CONTROL, VIS_SIZE, server);
-    if(!liveBus(server, st.gates, true) || !liveBus(server, st.audio, true) || !liveBus(server, st.silent, true) || !liveBus(server, st.vis, false)) {
+    if(!scLive::bus(server, st.gates) || !scLive::bus(server, st.audio) || !scLive::bus(server, st.silent) || !scLive::bus(server, st.vis)) {
         release(server, st); return;
     }
     st.builtVoices = voices.get(); st.builtChannels = channels.get(); st.created = true;
@@ -667,7 +660,7 @@ void scPhysicalBox::createSynth(ofxSCServer* server) {
 void scPhysicalBox::release(ofxSCServer* server, State& st) {
     if(st.created && st.root) st.root->free();
     if(st.created) mod.free(server, false);
-    for(auto& f : st.fx) { delete f.synth; f.synth = nullptr; dropBus(server, f.in, true); f.running = false; f.offAt = -1; f.sent.clear(); }
+    for(auto& f : st.fx) { delete f.synth; f.synth = nullptr; scLive::dropBus(server, f.in); f.running = false; f.offAt = -1; f.sent.clear(); }
     delete st.gate; st.gate = nullptr; delete st.spread; st.spread = nullptr; st.spreadSent.clear();
     pulse.release(server);
     for(auto*& v : st.voices) { delete v; v = nullptr; }
@@ -676,7 +669,7 @@ void scPhysicalBox::release(ofxSCServer* server, State& st) {
     delete st.root; st.root = nullptr; st.created = false; st.droneSent = -1;
     st.pauser = -1; st.wokeAt.fill(0);
     for(auto& w : st.familyWake) w.clear();
-    dropBus(server, st.gates, true); dropBus(server, st.audio, true); dropBus(server, st.silent, true); dropBus(server, st.vis, false);
+    scLive::dropBus(server, st.gates); scLive::dropBus(server, st.audio); scLive::dropBus(server, st.silent); scLive::dropBus(server, st.vis);
 }
 void scPhysicalBox::free(ofxSCServer* s) { auto it = states.find(s); if(it != states.end()) { release(s, it->second); it->second.out = -1; } }
 // A new voice / speaker count: everything again, but in the old root's place
@@ -750,10 +743,10 @@ void scPhysicalBox::updateStages(ofxSCServer* server, State& st) {
         auto& f = st.fx[s];
         if(stageOn(s)){
             if(!f.synth && !scFxDefinitionsReady(servers, server)) continue;
-            if(!liveBus(server, f.in, true)){
+            if(!scLive::bus(server, f.in)){
                 delete f.in;
                 f.in = new ofxSCBus(RATE_AUDIO, channels.get(), server);
-                if(!liveBus(server, f.in, true)){ f.in->free(); delete f.in; f.in = nullptr; continue; }
+                if(!scLive::bus(server, f.in)){ f.in->free(); delete f.in; f.in = nullptr; continue; }
                 if(f.synth) f.synth->set("in", f.in->index);
             }
             if(!f.synth){
@@ -1053,7 +1046,7 @@ void scPhysicalBox::update(ofEventArgs&) {
         }
     }
     if(!show.get()) return;
-    for(auto& [s, st] : states) if(st.created && liveBus(s, st.vis, false)) {
+    for(auto& [s, st] : states) if(st.created && scLive::bus(s, st.vis)) {
         live = st.vis->readValues;
         if(now >= nextRead) { nextRead = now + 1.0f / (pulsing() ? 60 : 25); s->requestControlValues(st.vis->index, VIS_SIZE); }
         break;
@@ -1093,7 +1086,7 @@ void scPhysicalBox::drawWindow() {
             ImGui::BeginChild((std::string("##physTab") + name).c_str(), ImVec2(0, 0), false);
             ImGui::Spacing();
             const float tw = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;
-            labelW = 70;
+            ui.labelW = 70;
             body(tw);
             ImGui::EndChild();
             ImGui::EndTabItem();
@@ -1119,16 +1112,16 @@ void scPhysicalBox::drawHeader() {
     auto next = [&](float width, float gap = 12.0f) {
         if(ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + gap * z + width <= right) ImGui::SameLine(0, gap * z);
     };
-    labelW = 54;
-    ImGui::BeginGroup(); sliderInt(voices, "Voices", 170 * z); ImGui::EndGroup();
+    ui.labelW = 54;
+    ImGui::BeginGroup(); ui.sliderInt(voices, "Voices", 170 * z); ImGui::EndGroup();
     next(170 * z);
-    ImGui::BeginGroup(); sliderInt(channels, "Channels", 170 * z); ImGui::EndGroup();
+    ImGui::BeginGroup(); ui.sliderInt(channels, "Channels", 170 * z); ImGui::EndGroup();
     next(170 * z);
-    ImGui::BeginGroup(); slider(master, "Master", 170 * z, "%.2f"); ImGui::EndGroup();
-    next(190 * z); labelW = 64;
-    toggle(drone, "Drone");
+    ImGui::BeginGroup(); ui.slider(master, "Master", 170 * z, "%.2f"); ImGui::EndGroup();
+    next(190 * z); ui.labelW = 64;
+    ui.toggle(drone, "Drone");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Drone: every voice plays continuously. Unchecked: follow Gate.");
-    ImGui::SameLine(); toggle(pulseEnabled, "Pulse");
+    ImGui::SameLine(); ui.toggle(pulseEnabled, "Pulse");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Generate note gates from the Pulse panel. Takes precedence over Drone.");
     next(ImGui::CalcTextSize("pulsing").x, 6);
     ImGui::AlignTextToFramePadding();
@@ -1140,7 +1133,7 @@ void scPhysicalBox::drawHeader() {
     next(ImGui::CalcTextSize("Reset LFOs").x + ImGui::GetStyle().FramePadding.x * 2);
     if(ImGui::Button(pulsing() ? "Reset" : "Reset LFOs")) resetLFOs.trigger();
     if(ImGui::IsItemHovered()) ImGui::SetTooltip(pulsing() ? "Restart the LFOs and the pulse pattern" : "Restart the LFOs");
-    labelW = 70;
+    ui.labelW = 70;
 }
 
 void scPhysicalBox::drawDisplay(float w) {
@@ -1455,65 +1448,7 @@ void scPhysicalBox::sectionHeader(const char* title, float w, ofParameter<bool>*
     ImGui::SetCursorScreenPos(ImVec2(cur.x, cur.y + bh + 4.0f * z));
     ImGui::Dummy(ImVec2(w, 0.0f));
 }
-void scPhysicalBox::slider(ofParameter<float>& p, const char* label, float w, const char* fmt, bool log) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    mark(key);
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
-    float v = p.get();
-    if(ImGui::SliderFloat("##v", &v, p.getMin(), p.getMax(), fmt, log ? ImGuiSliderFlags_Logarithmic : 0)) p.set(v);
-    mod.drawOverlay(key, v, p.getMin(), p.getMax(), log);
-    menu(key);
-    ImGui::PopID();
-}
-void scPhysicalBox::toggle(ofParameter<bool>& p, const char* label) {
-    bool v = p.get();
-    if(ImGui::Checkbox(label, &v)) p.set(v);
-    mark(p.getEscapedName());
-    menu(p.getEscapedName());
-}
-void scPhysicalBox::sliderInt(ofParameter<int>& p, const char* label, float w) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    mark(key);
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
-    int v = p.get();
-    if(ImGui::SliderInt("##v", &v, p.getMin(), p.getMax())) p.set(v);
-    menu(key);
-    ImGui::PopID();
-}
-void scPhysicalBox::combo(ofParameter<int>& p, const char* label, float w) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    const auto items = dropdowns.names(key);
-    if(items.empty()) return;
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    mark(key);
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
-    int v = std::clamp(p.get(), 0, (int)items.size() - 1);
-    if(ImGui::Combo("##v", &v, items.data(), (int)items.size())) p.set(v);
-    menu(key);
-    ImGui::PopID();
-}
-
-// one sound control: a slider (Modes: whole numbers, Hold: a checkbox)
+// one sound control: a ui.slider (Modes: whole numbers, Hold: a checkbox)
 void scPhysicalBox::soundSlider(const std::string& sc, const char* label, float w) {
     auto* c = sound(sc);
     if(!c) return;
@@ -1524,8 +1459,8 @@ void scPhysicalBox::soundSlider(const std::string& sc, const char* label, float 
         ImGui::PushID(key.c_str());
         const float x0 = ImGui::GetCursorPosX();
         ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(label); mark(key);
-        ImGui::SameLine(); ImGui::SetCursorPosX(x0 + labelW * z);
-        ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
+        ImGui::SameLine(); ImGui::SetCursorPosX(x0 + ui.labelW * z);
+        ImGui::SetNextItemWidth(std::max(30.0f * z, w - ui.labelW * z));
         int v = std::clamp(int(std::lround(c->p.get())), 0, int(items.size()) - 1);
         if(ImGui::Combo("##v", &v, items.data(), int(items.size()))) c->p = float(v);
         menu(key);
@@ -1545,8 +1480,8 @@ void scPhysicalBox::soundSlider(const std::string& sc, const char* label, float 
         ImGui::PushID(key.c_str());
         const float x0 = ImGui::GetCursorPosX();
         ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(label); mark(key);
-        ImGui::SameLine(); ImGui::SetCursorPosX(x0 + labelW * z);
-        ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
+        ImGui::SameLine(); ImGui::SetCursorPosX(x0 + ui.labelW * z);
+        ImGui::SetNextItemWidth(std::max(30.0f * z, w - ui.labelW * z));
         int v = int(std::round(c->p.get()));
         if(ImGui::SliderInt("##v", &v, 1, physical::MAXM)) c->p = float(v);
         menu(key);
@@ -1558,7 +1493,7 @@ void scPhysicalBox::soundSlider(const std::string& sc, const char* label, float 
         fmt = shapeLabel(soundParam("bfamily").get(), c->p.get());
         for(size_t i = fmt.find('%'); i != std::string::npos; i = fmt.find('%', i + 2)) fmt.insert(i, "%");
     }
-    slider(c->p, label, w, fmt.c_str(), c->log);
+    ui.slider(c->p, label, w, fmt.c_str(), c->log);
 }
 void scPhysicalBox::soundGroup(const std::string& group, float w) {
     for(auto& c : soundControls) if(c->group == group) {
@@ -1571,7 +1506,7 @@ void scPhysicalBox::soundGroup(const std::string& group, float w) {
 void scPhysicalBox::drawSoundTab(float w) {
     const float cw = colW(w, 5);
     ImGui::BeginGroup();
-    labelW = 78;
+    ui.labelW = 78;
     sectionHeader("Strike", cw, nullptr, pal::exciter,
         "A hit: a short contact pulse on each new note (the gate's level is how hard).\n\n"
         "Strike: how much of it reaches the object (blend it with the other exciters).\n"
@@ -1621,7 +1556,7 @@ void scPhysicalBox::drawSoundTab(float w) {
         "Res Mix: how much of the resonator is heard.", physIcons::ResOff + std::clamp(int(std::round(soundParam("radiator").get())), 0, 5));
     soundGroup("Res", cw);
     nextCol();
-    labelW = 70;
+    ui.labelW = 70;
     sectionHeader("A  Waveguide", cw, nullptr, pal::waveguide,
         "Resonator A: a waveguide, a travelling wave in a string or a tube. Harmonic, singing, it carries the pitch.\n\n"
         "Tune: from the note. Decay: how long it rings. Brightness: how fast the highs die.\n"
@@ -1641,7 +1576,7 @@ void scPhysicalBox::drawSoundTab(float w) {
     drawBodyPicture(cw);
     soundGroup("B", cw);
     nextCol();
-    labelW = 78;
+    ui.labelW = 78;
     sectionHeader("Material & Coupling", cw, nullptr, 0,
         "What it is made of, and how the two resonators meet.\n\n"
         "Material: wood (highs die fast, short) to glass to metal (long, bright ring). The square pad above sets it with Excite / Listen.\n"
@@ -1674,7 +1609,7 @@ void scPhysicalBox::drawSoundTab(float w) {
         "Shimmer: each string slightly out of tune (cents): they beat against the note and each other.", physIcons::Strings);
     soundGroup("Symp", cw);
     ImGui::EndGroup();
-    labelW = 70;
+    ui.labelW = 70;
 }
 
 // the body as the object it is (crossfading between the two models Shape is
@@ -1750,8 +1685,8 @@ void scPhysicalBox::sliderVec(ofParameter<std::vector<float>>& p, const char* la
     ImGui::TextUnformatted(label);
     mark(key);
     ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    const float sw = std::max(30.0f * z, w - labelW * z);
+    ImGui::SetCursorPosX(x0 + ui.labelW * z);
+    const float sw = std::max(30.0f * z, w - ui.labelW * z);
     const auto& values = p.get();
     if(values.size() > 1) {
         const ImVec2 a = ImGui::GetCursorScreenPos(), size(sw, ImGui::GetFrameHeight());
@@ -1787,24 +1722,24 @@ void scPhysicalBox::drawPanTab(float w) {
     };
     const float width = soundParam("width").get();
     ImGui::BeginGroup();
-    labelW = 70;
+    ui.labelW = 70;
     sectionHeader("Placement", cw, nullptr, pal::pickup,
         "Where each voice sits on the speakers. Each voice is heard by two pickups (the small dots), Pickups apart.\n\n"
         "Spread: evenly across the speakers (Spread: how wide; Center: shifted). Channels: voice 1 on speaker 1, "
         "voice 2 on speaker 2... Manual: each voice where you put it: drag it in the view (Shift: onto a speaker), or "
         "set the Pan vector.\nSpeakers (more than 2): around a ring or along a line.\n\n"
         "To move them, route an LFO (or anything) to Pan in Routing: the filled dots show where each voice is now.", physIcons::Placement);
-    combo(placement, "Mode", cw);
+    ui.combo(placement, "Mode", cw);
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Spread: evenly across the speakers\nChannels: voice 1 on speaker 1, voice 2 on speaker 2...\n"
                                                  "Manual: each voice where you put it (drag it, or the Pan vector)");
     if(placement.get() == 0) {
         soundSlider("spread", "Spread", cw);
-        slider(spreadCenter, "Center", cw, "%+.2f");
+        ui.slider(spreadCenter, "Center", cw, "%+.2f");
     }
     if(placement.get() == 2) sliderVec(panP, "Pan", cw);
     soundSlider("width", "Pickups", cw);
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("How far apart each voice's two pickups sit (0: both on the voice)");
-    if(c > 2) combo(speakerLayout, "Speakers", cw);
+    if(c > 2) ui.combo(speakerLayout, "Speakers", cw);
     if(c == 1) ImGui::TextColored(ImColor(pal::exciter), "One channel: nothing to pan.");
     nextCol();
     const float vw = 2 * cw + gapW();
@@ -1909,11 +1844,11 @@ void scPhysicalBox::drawFxTab(float w) {
     static const std::string satHelp = std::string(scHelp::saturation) + scHelp::chain + " -> Space.";
     sectionHeader("Saturation", cw, &satOn, 0, satHelp.c_str(), physIcons::Saturate);
     if(!satOn.get()) ImGui::BeginDisabled();
-    slider(satDrive, "Drive", cw, "%.1f dB");
-    slider(satBias, "Bias", cw, "%.2f");
-    slider(satTone, "Tone", cw, "%.0f Hz", true);
-    slider(satOutput, "Output", cw, "%+.1f dB");
-    slider(satMix, "Mix", cw, "%.2f");
+    ui.slider(satDrive, "Drive", cw, "%.1f dB");
+    ui.slider(satBias, "Bias", cw, "%.2f");
+    ui.slider(satTone, "Tone", cw, "%.0f Hz", true);
+    ui.slider(satOutput, "Output", cw, "%+.1f dB");
+    ui.slider(satMix, "Mix", cw, "%.2f");
     if(!satOn.get()) ImGui::EndDisabled();
     ImGui::Spacing();
     sectionHeader("EQ", cw, &eqOn, 0, scHelp::eq, physIcons::Equalizer);
@@ -1952,7 +1887,7 @@ void scPhysicalBox::drawFxTab(float w) {
     nextCol();
     sectionHeader("Echo", cw, &echoOn, 0, scHelp::echo, physIcons::Echo);
     if(!echoOn.get()) ImGui::BeginDisabled();
-    toggle(echoBeats, "Sync to tempo");
+    ui.toggle(echoBeats, "Sync to tempo");
     if(echoBeats.get()){
         static const std::vector<std::pair<const char*, float>> notes = {
             {"1/32", 0.125f}, {"1/16T", 1.0f / 6.0f}, {"1/16", 0.25f}, {"1/8T", 1.0f / 3.0f}, {"1/16D", 0.375f},
@@ -1966,39 +1901,39 @@ void scPhysicalBox::drawFxTab(float w) {
         ImGui::TextUnformatted("Delay");
         mark(echoBeatVal.getEscapedName());
         ImGui::SameLine();
-        ImGui::SetCursorPosX(x0 + labelW * z);
-        ImGui::SetNextItemWidth(cw - labelW * z);
+        ImGui::SetCursorPosX(x0 + ui.labelW * z);
+        ImGui::SetNextItemWidth(cw - ui.labelW * z);
         if(ImGui::SliderInt("##echoNote", &k, 0, (int)notes.size() - 1, notes[k].first)) echoBeatVal = notes[k].second;
         menu(echoBeatVal.getEscapedName());
     }else{
-        slider(echoDelay, "Delay", cw, "%.3f s", true);
+        ui.slider(echoDelay, "Delay", cw, "%.3f s", true);
     }
-    slider(echoFeed, "Feedback", cw, "%.2f");
-    slider(echoCutoff, "Cutoff", cw, "%.0f (note)");
-    slider(echoResonance, "Resonance", cw, "%.2f");
-    combo(echoFilter, "Filter", cw);
-    slider(echoPingPong, "Ping-pong", cw, "%.2f");
-    slider(echoMix, "Mix", cw, "%.2f");
+    ui.slider(echoFeed, "Feedback", cw, "%.2f");
+    ui.slider(echoCutoff, "Cutoff", cw, "%.0f (note)");
+    ui.slider(echoResonance, "Resonance", cw, "%.2f");
+    ui.combo(echoFilter, "Filter", cw);
+    ui.slider(echoPingPong, "Ping-pong", cw, "%.2f");
+    ui.slider(echoMix, "Mix", cw, "%.2f");
     if(!echoOn.get()) ImGui::EndDisabled();
     nextCol();
     sectionHeader("Reverb", cw, &rvbOn, 0, scHelp::reverb, physIcons::Reverb);
     if(!rvbOn.get()) ImGui::BeginDisabled();
-    slider(rvbMix, "Mix", cw, "%.2f");
-    slider(rvbDecay, "Decay", cw, "%.2f s", true);
-    slider(rvbSize, "Size", cw, "%.1f");
-    slider(rvbPredelay, "Predelay", cw, "%.0f ms");
-    slider(rvbLate, "Late", cw, "%.2f");
-    slider(rvbSpread, "Spread", cw, "%+.2f");
+    ui.slider(rvbMix, "Mix", cw, "%.2f");
+    ui.slider(rvbDecay, "Decay", cw, "%.2f s", true);
+    ui.slider(rvbSize, "Size", cw, "%.1f");
+    ui.slider(rvbPredelay, "Predelay", cw, "%.0f ms");
+    ui.slider(rvbLate, "Late", cw, "%.2f");
+    ui.slider(rvbSpread, "Spread", cw, "%+.2f");
     if(!rvbOn.get()) ImGui::EndDisabled();
     nextCol();
     sectionHeader("Reverb Tone", cw, nullptr, 0, scHelp::reverbTone, physIcons::Reverb);
     if(!rvbOn.get()) ImGui::BeginDisabled();
-    slider(rvbLowpass, "Lowpass", cw, "%.0f Hz", true);
-    slider(rvbHiDamp, "Hi Damp", cw, "%.1f dB");
-    slider(rvbLoDamp, "Lo Damp", cw, "%.1f dB");
-    slider(rvbModRate, "Mod Rate", cw, "%.3f Hz", true);
-    slider(rvbSpin, "Spin", cw, "%.2f");
-    slider(rvbWander, "Wander", cw, "%.2f");
+    ui.slider(rvbLowpass, "Lowpass", cw, "%.0f Hz", true);
+    ui.slider(rvbHiDamp, "Hi Damp", cw, "%.1f dB");
+    ui.slider(rvbLoDamp, "Lo Damp", cw, "%.1f dB");
+    ui.slider(rvbModRate, "Mod Rate", cw, "%.3f Hz", true);
+    ui.slider(rvbSpin, "Spin", cw, "%.2f");
+    ui.slider(rvbWander, "Wander", cw, "%.2f");
     if(!rvbOn.get()) ImGui::EndDisabled();
     nextCol();
     sectionHeader("Space", cw, &spaceOn, pal::pickup,
@@ -2006,12 +1941,12 @@ void scPhysicalBox::drawFxTab(float w) {
         "Mix: dry / space. Time: how long it lasts. Damp: the highs dying in it. Diffusion: tank modulation depth.\n"
         "Low Cut: attenuates the low shelf. Freeze: holds the current space forever (a pad from what is playing).", physIcons::Space);
     if(!spaceOn.get()) ImGui::BeginDisabled();
-    slider(spaceMix, "Mix", cw, "%.2f");
-    slider(spaceTime, "Time", cw, "%.2f");
-    slider(spaceDamp, "Damp", cw, "%.2f");
-    slider(spaceDiff, "Diffusion", cw, "%.2f");
-    slider(spaceLowCut, "Low Cut", cw, "%.2f");
-    toggle(spaceFreeze, "Freeze");
+    ui.slider(spaceMix, "Mix", cw, "%.2f");
+    ui.slider(spaceTime, "Time", cw, "%.2f");
+    ui.slider(spaceDamp, "Damp", cw, "%.2f");
+    ui.slider(spaceDiff, "Diffusion", cw, "%.2f");
+    ui.slider(spaceLowCut, "Low Cut", cw, "%.2f");
+    ui.toggle(spaceFreeze, "Freeze");
     if(!spaceOn.get()) ImGui::EndDisabled();
     ImGui::EndGroup();
 }

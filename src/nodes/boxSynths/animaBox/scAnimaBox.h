@@ -19,6 +19,7 @@
 #include <map>
 #include <memory>
 #include <random>
+#include "../shared/scBoxWidgets.h"
 
 // AnimaBox: the Reaktor ensemble AnimaMundi (Santi Vilanova) as a Box synth.
 // A Body (oscillators or the live input, an ADSR on the note) excites up to 120
@@ -149,7 +150,7 @@ private:
     int placeBefore = -1;
     std::vector<float> live;
     ofJson initial;
-    float labelW = 70;
+    scBoxWidgets ui;   // the window's widgets (shared/scBoxWidgets.h); its labelW is the label column
 
     template<class T> void reg(ofParameter<T>&, std::function<void()>);
     SoundControl& add(const std::string& name, float def, float lo, float hi, const std::string& group,
@@ -198,10 +199,6 @@ private:
     void drawFxTab(float w);
     void drawBandView(float w, float h);
     void drawIndexView(float w, float h);
-    void sectionHeader(const char*, float, ofParameter<bool>* = nullptr, ImU32 = 0);
-    void slider(ofParameter<float>&, const char*, float, const char* = "%.2f", bool = false);
-    void sliderInt(ofParameter<int>&, const char*, float);
-    void toggle(ofParameter<bool>&, const char*);
     void control(const std::string& name, float w, const char* label = nullptr, const char* fmt = "%.2f", bool log = false);
     void scaleEditor(float w);
 };

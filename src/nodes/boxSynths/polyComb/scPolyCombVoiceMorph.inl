@@ -169,7 +169,7 @@ bool scPolyComb::adoptVoiceBank(int count) {
         modulation.adoptServerState(peer.modulation,server);
         st.modCreated=incoming.modCreated; incoming.modCreated=false;
         auto drop=[&](ofxSCBus*& bus,bool audio) {
-            if(bus && (audio ? liveAudioBus(server,bus) : liveControlBus(server,bus))) bus->free();
+            if(bus && (audio ? scLive::bus(server, bus) : scLive::bus(server, bus))) bus->free();
             delete bus; bus=nullptr;
         };
         for(auto* bus:{&st.gateBus,&st.envBus,&st.fmBus,&st.oscBus,&st.voiceBus,&st.scratch}) drop(*bus,true);
@@ -214,7 +214,7 @@ void scPolyComb::releaseVoiceMorphServer(ofxSCServer* server,ServerState& st) {
     for(auto& item:voicePeers) item.second.node->free(server);
     if(st.voiceMix) { st.voiceMix->free(); delete st.voiceMix; st.voiceMix=nullptr; }
     auto drop=[&](ofxSCBus*& bus) {
-        if(bus && liveAudioBus(server,bus)) bus->free();
+        if(bus && scLive::bus(server, bus)) bus->free();
         delete bus; bus=nullptr;
     };
     drop(st.voiceMainBus);
@@ -253,7 +253,7 @@ void scPolyComb::updateVoiceMorph(ofEventArgs& args) {
         it=voicePeers.erase(it);
         for(auto& [server,st]:states) {
             auto*& bus=st.voicePeerBuses[count-1];
-            if(bus && liveAudioBus(server,bus)) bus->free();
+            if(bus && scLive::bus(server, bus)) bus->free();
             delete bus; bus=nullptr;
         }
     }

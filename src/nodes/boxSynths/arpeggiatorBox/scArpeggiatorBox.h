@@ -69,6 +69,7 @@
 #include <random>
 #include <string>
 #include <vector>
+#include "../../../audio/scLive.h"
 
 class scArpeggiatorBox : public scNode {
 public:
@@ -97,7 +98,7 @@ public:
         for(auto& [server, st] : servers){
             if(st.synth){ st.synth->free(); delete st.synth; }
             if(st.buffer){ if(bufferLive(server, st)) st.buffer->free(); delete st.buffer; }
-            if(st.status){ if(busLive(server, st.status)) st.status->free(); delete st.status; }
+            if(st.status){ if(scLive::bus(server, st.status)) st.status->free(); delete st.status; }
         }
         servers.clear();
     }
@@ -255,10 +256,10 @@ public:
             server->requestNRTSync();
             invalidateServer(st);
         }
-        if(!busLive(server, st.status)){
+        if(!scLive::bus(server, st.status)){
             delete st.status;
             st.status = new ofxSCBus(RATE_CONTROL, 2, server);
-            if(!busLive(server, st.status)){ st.status->free(); delete st.status; st.status = nullptr; }
+            if(!scLive::bus(server, st.status)){ st.status->free(); delete st.status; st.status = nullptr; }
         }
     }
     void createSynth(ofxSCServer* server) override {
@@ -1110,7 +1111,7 @@ private:
     // The player's trigger count and Internal clock
     void readStatus(){
         for(auto& [server, st] : servers){
-            if(!st.synth || !busLive(server, st.status)) continue;
+            if(!st.synth || !scLive::bus(server, st.status)) continue;
             const auto& v = st.status->readValues;
             if(statusHold > 0) statusHold--;
             else if(v.size() >= 2){
@@ -1156,9 +1157,6 @@ private:
     bool bufferLive(ofxSCServer* server, const ServerState& st) const {
         return server && st.buffer && st.buffer->index >= 0 && st.buffer->index < (int)server->buffers.size()
             && server->buffers[st.buffer->index] == st.buffer;
-    }
-    static bool busLive(ofxSCServer* s, ofxSCBus* b){
-        return s && b && b->index >= 0 && b->index < (int)s->controlBusses.size() && s->controlBusses[b->index] == b;
     }
     void invalidateServer(ServerState& st){ st.slotChunk.fill(NONE); st.rowOrdinal.fill(NONE); }
 

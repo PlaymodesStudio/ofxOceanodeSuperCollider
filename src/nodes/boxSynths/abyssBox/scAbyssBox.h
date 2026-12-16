@@ -21,6 +21,7 @@
 #include <array>
 #include <map>
 #include <memory>
+#include "../shared/scBoxWidgets.h"
 
 // AbyssBox: the sound of ABYSS, the experimental noise synth for the M-VAVE
 // FM-1 (https://github.com/Tentacletunes/abyss), as a Box synth.
@@ -133,17 +134,12 @@ private:
     void sliderVec(ofParameter<std::vector<float>>&,const char*,float,const char* = "%.2f");
     scPulseGate pulse;
     bool pulsing() const { return pulseEnabled.get(); }
-    float labelW=70;
+    scBoxWidgets ui;   // the window's widgets (shared/scBoxWidgets.h); its labelW is the label column
     void drawSoundTab(float);
     void drawHeader();
     bool droning() const;
-    void sliderInt(ofParameter<int>&,const char*,float);
-    void combo(ofParameter<int>&,const char*,float);   // its names: dropdowns
     void drawCompactControl(SoundControl&,float,const std::string&);
     void drawFxTab(float);
-    void sectionHeader(const char*,float,ofParameter<bool>* =nullptr,ImU32=0);
-    void slider(ofParameter<float>&,const char*,float,const char* = "%.2f",bool=false);
-    void toggle(ofParameter<bool>&,const char*);
     void updateStages(ofxSCServer*,State&);
     void routeChain(State&);
     float stageOn(int) const;

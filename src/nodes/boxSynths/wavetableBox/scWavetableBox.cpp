@@ -15,6 +15,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include "../../../audio/scLive.h"
 
 namespace fs = std::filesystem;
 
@@ -688,14 +689,10 @@ void scWavetableBox::applyTable(Table decoded){
 // Buffers
 // ════════════════════════════════════════════════════════════════════════════
 
-bool scWavetableBox::bufferIsLive(ofxSCServer* server, ofxSCBuffer* buffer){
-    if(!server || !buffer || buffer->index < 0 || buffer->index >= (int)server->buffers.size()) return false;
-    return server->buffers[buffer->index] == buffer;
-}
 
 void scWavetableBox::releaseBuffer(ofxSCServer* server, ofxSCBuffer*& buffer){
     if(!buffer) return;
-    if(bufferIsLive(server, buffer)) buffer->free();
+    if(scLive::buffer(server, buffer)) buffer->free();
     delete buffer;
     buffer = nullptr;
 }
@@ -703,15 +700,15 @@ void scWavetableBox::releaseBuffer(ofxSCServer* server, ofxSCBuffer*& buffer){
 bool scWavetableBox::buffersReady(ofxSCServer* server) const {
     auto it = buffers.find(server);
     // B's sine always; the file table only when it is what plays
-    return it != buffers.end() && bufferIsLive(server, it->second.sine)
-        && (isLive() || bufferIsLive(server, it->second.table));
+    return it != buffers.end() && scLive::buffer(server, it->second.sine)
+        && (isLive() || scLive::buffer(server, it->second.table));
 }
 
 bool scWavetableBox::synthReady(ofxSCServer* server) const {
     if(!buffersReady(server)) return false;
     if(!isLive()) return true;
     auto it = live.find(server);
-    return it != live.end() && it->second.playing >= 0 && bufferIsLive(server, it->second.buffer[it->second.playing]);
+    return it != live.end() && it->second.playing >= 0 && scLive::buffer(server, it->second.buffer[it->second.playing]);
 }
 
 void scWavetableBox::loadBuffersOnServer(ofxSCServer* server){
@@ -879,7 +876,7 @@ void scWavetableBox::uploadLive(ofxSCServer* server){
     auto synth = synths.find(server);
     const bool hasSynth = synth != synths.end() && synth->second && synth->second->isCreated();
 
-    if(l.frames != liveDataFrames || !bufferIsLive(server, l.buffer[0]) || !bufferIsLive(server, l.buffer[1])){
+    if(l.frames != liveDataFrames || !scLive::buffer(server, l.buffer[0]) || !scLive::buffer(server, l.buffer[1])){
         // New size: silence the synth while it may read the old buffers,
         // allocate a new pair and upload once /b_alloc is done
         if(l.playing >= 0 && hasSynth) forOscillatorVoices(server, [&](){ synths.at(server)->run(false); });

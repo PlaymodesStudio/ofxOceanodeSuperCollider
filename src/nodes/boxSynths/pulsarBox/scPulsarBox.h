@@ -237,16 +237,6 @@ void fromText(const std::string& s, std::vector<T>& v){
 template<typename T>
 T valueFor(const std::vector<T>& v, int i, T fallback){ return v.empty() ? fallback : v[i % v.size()]; }
 
-inline bool bufferIsLive(ofxSCServer* server, ofxSCBuffer* buffer){
-    if(!server || !buffer || buffer->index < 0 || buffer->index >= (int)server->buffers.size()) return false;
-    return server->buffers[buffer->index] == buffer;
-}
-
-inline bool audioBusIsLive(ofxSCServer* server, ofxSCBus* bus){
-    if(!server || !bus || bus->index < 0 || bus->index >= (int)server->audioBusses.size()) return false;
-    return server->audioBusses[bus->index] == bus;
-}
-
 inline ImU32 layerColor(int g, float alpha = 1.0f){
     static const float c[4][3] = {{0.33f, 0.86f, 0.82f}, {0.95f, 0.64f, 0.34f}, {0.70f, 0.55f, 0.96f}, {0.55f, 0.88f, 0.42f}};
     return ImGui::GetColorU32(ImVec4(c[g][0], c[g][1], c[g][2], alpha));

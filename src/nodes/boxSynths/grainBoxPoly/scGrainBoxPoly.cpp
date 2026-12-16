@@ -19,6 +19,7 @@
 #include <cstring>
 #include <cstdint>
 #include <array>
+#include "../../../audio/scLive.h"
 
 namespace {
 ofJson gbpRoutedStretch(ofJson sound,int sources,int targets,const std::string& suffix="",float bpm=120,float regionSeconds=15.99f) {
@@ -263,10 +264,6 @@ ofBuffer gbpEncodeBSetn(int bufnum, const std::vector<float>& data) {
 
 // False for a bus object whose index the server no longer maps to it (server
 // rebooted, allocators reset): it must not be freed.
-bool gbpBusIsLive(ofxSCServer* srv, ofxSCBus* b) {
-    if(!srv || !b || b->index < 0 || b->index >= (int)srv->audioBusses.size()) return false;
-    return srv->audioBusses[b->index] == b;
-}
 } // namespace
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -322,13 +319,13 @@ scGrainBoxPoly::~scGrainBoxPoly() {
         }
 
         for(auto& [srv, bufs] : mainSample.bufs) {
-            for(auto* b : bufs) { if(b) { if(bufferIsLive(srv, b)) b->free(); delete b; } }
+            for(auto* b : bufs) { if(b) { if(scLive::buffer(srv, b)) b->free(); delete b; } }
         }
         mainSample.bufs.clear();
 
         for(auto& [srv, st] : fx) {
             for(auto* fs : st.synths) if(fs) { fs->free(); delete fs; }
-            for(auto* b : st.buses) if(b) { if(gbpBusIsLive(srv, b)) b->free(); delete b; }
+            for(auto* b : st.buses) if(b) { if(scLive::bus(srv, b)) b->free(); delete b; }
         }
         fx.clear();
 
@@ -1248,8 +1245,8 @@ void scGrainBoxPoly::ensureEngineBuses(Playhead& ph, ofxSCServer* srv) {
     auto& b = ph.ebus[srv];
     if(b.ctl && !gbpCtlBusIsLive(srv, b.ctl)) { delete b.ctl; b.ctl = nullptr; }
     if(b.ctl && b.ctl->channels != ctlBusSize(ph)) { b.ctl->free(); delete b.ctl; b.ctl = nullptr; }
-    if(b.clk && !gbpBusIsLive(srv, b.clk))    { delete b.clk; b.clk = nullptr; }
-    if(b.mix && !gbpBusIsLive(srv, b.mix))    { delete b.mix; b.mix = nullptr; }
+    if(b.clk && !scLive::bus(srv, b.clk))    { delete b.clk; b.clk = nullptr; }
+    if(b.mix && !scLive::bus(srv, b.mix))    { delete b.mix; b.mix = nullptr; }
     if(!b.ctl) {
         b.ctl = new ofxSCBus(RATE_CONTROL, ctlBusSize(ph), srv);
         if(b.ctl->index + b.ctl->channels > 16384)
@@ -1266,8 +1263,8 @@ void scGrainBoxPoly::freeEngineBuses(Playhead& ph, ofxSCServer* srv) {
     if(it == ph.ebus.end()) return;
     auto& b = it->second;
     if(b.ctl) { if(gbpCtlBusIsLive(srv, b.ctl)) b.ctl->free(); delete b.ctl; }
-    if(b.clk) { if(gbpBusIsLive(srv, b.clk))    b.clk->free(); delete b.clk; }
-    if(b.mix) { if(gbpBusIsLive(srv, b.mix))    b.mix->free(); delete b.mix; }
+    if(b.clk) { if(scLive::bus(srv, b.clk))    b.clk->free(); delete b.clk; }
+    if(b.mix) { if(scLive::bus(srv, b.mix))    b.mix->free(); delete b.mix; }
     ph.ebus.erase(it);
 }
 
@@ -1421,10 +1418,6 @@ const scGrainBoxPoly::SampleData& scGrainBoxPoly::sampleOf(const Playhead& ph) c
 // False for a buffer object whose index the server no longer maps to it: the
 // server rebooted (allocators reset) and the index may belong to someone else,
 // so it must neither be used nor /b_free'd.
-bool scGrainBoxPoly::bufferIsLive(ofxSCServer* srv, ofxSCBuffer* b) {
-    if(!srv || !b || b->index < 0 || b->index >= (int)srv->buffers.size()) return false;
-    return srv->buffers[b->index] == b;
-}
 
 // Per-voice trigger counters: +1 on each rising edge of the Trigger input.
 // SC fires on any increase, so a 1-then-0 pair landing in the same control
@@ -1703,7 +1696,7 @@ void scGrainBoxPoly::ensureEnvBuffer(Playhead& ph, ofxSCServer* srv) {
     if(!srv) return;
     auto it = ph.envBufs.find(srv);
     if(it != ph.envBufs.end() && it->second) {
-        if(bufferIsLive(srv, it->second)) return;
+        if(scLive::buffer(srv, it->second)) return;
         delete it->second;          // stale after a server reboot: not ours to free
         it->second = nullptr;
     }
@@ -1767,7 +1760,7 @@ void scGrainBoxPoly::freePlayheadSC(Playhead& ph) {
     }
     ph.synths.clear();
     for(auto& [srv, b] : ph.envBufs) {
-        if(b) { if(bufferIsLive(srv, b)) b->free(); delete b; }
+        if(b) { if(scLive::buffer(srv, b)) b->free(); delete b; }
     }
     ph.envBufs.clear();
     std::vector<ofxSCServer*> srvs;
@@ -2349,8 +2342,8 @@ void scGrainBoxPoly::switchPitchMode(Playhead& ph, int mode) {
 void scGrainBoxPoly::ensureLiveResources(Playhead& ph, ofxSCServer* srv) {
     if(!srv) return;
     auto& l = ph.liveSC[srv];
-    for(auto*& b : l.bufs) if(b && !bufferIsLive(srv, b)) { delete b; b = nullptr; }   // server rebooted
-    if(l.phaseBus && !gbpBusIsLive(srv, l.phaseBus)) { delete l.phaseBus; l.phaseBus = nullptr; }
+    for(auto*& b : l.bufs) if(b && !scLive::buffer(srv, b)) { delete b; b = nullptr; }   // server rebooted
+    if(l.phaseBus && !scLive::bus(srv, l.phaseBus)) { delete l.phaseBus; l.phaseBus = nullptr; }
     int srI = serverManager::getSampleRateForServer(srv);
     if(srI < 8000) srI = 48000;            // not reported yet (server booting)
     const float sr = (float)srI;
@@ -2363,8 +2356,8 @@ void scGrainBoxPoly::ensureLiveResources(Playhead& ph, ofxSCServer* srv) {
             b->alloc();                     // zeroed: reads silence until recorded
         }
     if(!l.phaseBus) l.phaseBus = new ofxSCBus(RATE_AUDIO, 1, srv);
-    if(l.fbBus && (!gbpBusIsLive(srv, l.fbBus) || l.fbBus->channels != MAX_CHANNELS)) {   // server rebooted
-        if(gbpBusIsLive(srv, l.fbBus)) l.fbBus->free();
+    if(l.fbBus && (!scLive::bus(srv, l.fbBus) || l.fbBus->channels != MAX_CHANNELS)) {   // server rebooted
+        if(scLive::bus(srv, l.fbBus)) l.fbBus->free();
         delete l.fbBus; l.fbBus = nullptr;
     }
     if(!l.fbBus) l.fbBus = new ofxSCBus(RATE_AUDIO, MAX_CHANNELS, srv);
@@ -2477,9 +2470,9 @@ void scGrainBoxPoly::freeLiveResources(Playhead& ph, ofxSCServer* srv) {
     freeLiveRecorder(ph, srv);
     auto it = ph.liveSC.find(srv);
     if(it == ph.liveSC.end()) return;
-    for(auto* b : it->second.bufs) if(b) { if(bufferIsLive(srv, b)) b->free(); delete b; }
-    if(it->second.phaseBus) { if(gbpBusIsLive(srv, it->second.phaseBus)) it->second.phaseBus->free(); delete it->second.phaseBus; }
-    if(it->second.fbBus) { if(gbpBusIsLive(srv, it->second.fbBus)) it->second.fbBus->free(); delete it->second.fbBus; }
+    for(auto* b : it->second.bufs) if(b) { if(scLive::buffer(srv, b)) b->free(); delete b; }
+    if(it->second.phaseBus) { if(scLive::bus(srv, it->second.phaseBus)) it->second.phaseBus->free(); delete it->second.phaseBus; }
+    if(it->second.fbBus) { if(scLive::bus(srv, it->second.fbBus)) it->second.fbBus->free(); delete it->second.fbBus; }
     ph.liveSC.erase(it);
     setOutFb(ph, srv);   // the output synth stops writing it
     ph.live.bufs.erase(srv);
@@ -2930,7 +2923,7 @@ void scGrainBoxPoly::planFx(ofxSCServer* srv) {
     fxPending = false;
     for(int s = 0; s < FX_COUNT; s++) if(snaps.morph.activation(fxOnP[s]) > 0 && !fxStageReady(s, srv)) fxPending = true;
     // stale buses (server reboot): not ours any more
-    for(auto*& b : st.buses) if(b && !gbpBusIsLive(srv, b)) { delete b; b = nullptr; }
+    for(auto*& b : st.buses) if(b && !scLive::bus(srv, b)) { delete b; b = nullptr; }
     st.buses.erase(std::remove(st.buses.begin(), st.buses.end(), nullptr), st.buses.end());
     while(st.buses.size() < st.plan.size())
         st.buses.push_back(new ofxSCBus(RATE_AUDIO, MAX_CHANNELS, srv));
@@ -3070,7 +3063,7 @@ void scGrainBoxPoly::freeFx(ofxSCServer* srv) {
     freeFxSynths(srv);
     auto f = fx.find(srv);
     if(f == fx.end()) return;
-    for(auto* b : f->second.buses) if(b) { if(gbpBusIsLive(srv, b)) b->free(); delete b; }
+    for(auto* b : f->second.buses) if(b) { if(scLive::bus(srv, b)) b->free(); delete b; }
     if(f->second.grBus) { if(gbpCtlBusIsLive(srv, f->second.grBus)) f->second.grBus->free(); delete f->second.grBus; }
     fx.erase(f);
 }
@@ -3099,7 +3092,7 @@ void scGrainBoxPoly::rebuildFx(ofxSCServer* srv) {
     createFxSynths(srv, true);
     if(fx.count(srv) && fx[srv].plan.empty()) {
         // no stage: release the private buses (playheads write to the output again)
-        for(auto* b : fx[srv].buses) if(b) { if(gbpBusIsLive(srv, b)) b->free(); delete b; }
+        for(auto* b : fx[srv].buses) if(b) { if(scLive::bus(srv, b)) b->free(); delete b; }
         fx[srv].buses.clear();
     }
 }
@@ -3372,7 +3365,7 @@ void scGrainBoxPoly::computeEnvData(Playhead& ph) {
 
 void scGrainBoxPoly::uploadEnvBuffers(Playhead& ph) {
     for(auto& [srv, buf] : ph.envBufs) {
-        if(!buf || !srv || !bufferIsLive(srv, buf)) continue;
+        if(!buf || !srv || !scLive::buffer(srv, buf)) continue;
         ofLogVerbose("scGrainBoxPoly") << "uploadEnvBuffers: playhead=" << (ph.index + 1)
             << " bufIdx=" << buf->index << " samples=" << (int)ph.envData.size();
         ofxOscMessage m;
@@ -3462,7 +3455,7 @@ void scGrainBoxPoly::releaseSampleBuffers(SampleData& sd, ofxSCServer* srv) {
     auto it = sd.bufs.find(srv);
     if(it == sd.bufs.end()) return;
     for(auto* b : it->second) {
-        if(b) { if(bufferIsLive(srv, b)) b->free(); delete b; }
+        if(b) { if(scLive::buffer(srv, b)) b->free(); delete b; }
     }
     it->second.clear();
 }
@@ -3500,7 +3493,7 @@ void scGrainBoxPoly::reloadSampleBuffersForServer(SampleData& sd, ofxSCServer* s
     if(existing != sd.bufs.end() &&
        (int)existing->second.size() == sd.numChannels &&
        std::all_of(existing->second.begin(), existing->second.end(),
-                   [srv](ofxSCBuffer* buffer){ return bufferIsLive(srv, buffer); })){
+                   [srv](ofxSCBuffer* buffer){ return scLive::buffer(srv, buffer); })){
         return;
     }
 
@@ -7398,7 +7391,7 @@ void scGrainBoxPoly::ensureModResources(Playhead& ph, ofxSCServer* srv) {
     const int nv = phVoices(ph);
     const int w = std::max((int)scModulation::W, (nv + CH - 1) / CH * CH);   // = the module's bus width
     auto audio = [&](ofxSCBus*& b, int ch) {
-        if(b && (!gbpBusIsLive(srv, b) || b->channels != ch)) { if(gbpBusIsLive(srv, b)) b->free(); delete b; b = nullptr; }
+        if(b && (!scLive::bus(srv, b) || b->channels != ch)) { if(scLive::bus(srv, b)) b->free(); delete b; b = nullptr; }
         if(!b) b = new ofxSCBus(RATE_AUDIO, ch, srv);
     };
     auto control = [&](ofxSCBus*& b, int ch) {
@@ -7450,7 +7443,7 @@ void scGrainBoxPoly::freeModResources(Playhead& ph, ofxSCServer* srv, bool sendF
     if(M.created) ph.mod->free(srv, false);
     for(auto** g : {&M.route, &M.src})
         if(*g) { if(sendFree) (*g)->free(); delete *g; *g = nullptr; }
-    if(M.gateBus) { if(gbpBusIsLive(srv, M.gateBus)) M.gateBus->free(); delete M.gateBus; M.gateBus = nullptr; }
+    if(M.gateBus) { if(scLive::bus(srv, M.gateBus)) M.gateBus->free(); delete M.gateBus; M.gateBus = nullptr; }
     if(M.amp) { if(gbpCtlBusIsLive(srv, M.amp)) M.amp->free(); delete M.amp; M.amp = nullptr; }
     ph.modSC.erase(it);
 }

@@ -16,13 +16,11 @@
 #include <algorithm>
 #include <cmath>
 #include <random>
+#include "../../../audio/scLive.h"
 
 namespace {
 float freshRandomSalt() {
     return 1.0f+float(std::random_device{}()>>8)*(8191.0f/16777216.0f);
-}
-bool liveControlBus(ofxSCServer* s, ofxSCBus* b) {
-    return s && b && b->index >= 0 && b->index < (int)s->controlBusses.size() && s->controlBusses[b->index] == b;
 }
 std::vector<float> expand(const std::vector<float>& v, int n, float fallback = 0.0f) {
     if(v.empty()) return std::vector<float>(n, fallback);
@@ -609,10 +607,10 @@ void scModulation::create(ofxSCServer* server, int sourceGroup, int routeGroup, 
     st.routeGroup = routeGroup;
     st.gateBus = gateBus;
     auto control = [&](ofxSCBus*& b, int channels){
-        if(liveControlBus(server, b)) return;
+        if(scLive::bus(server, b)) return;
         delete b;
         b = new ofxSCBus(RATE_CONTROL, channels, server);
-        if(!liveControlBus(server, b)){ b->free(); delete b; b = nullptr; }
+        if(!scLive::bus(server, b)){ b->free(); delete b; b = nullptr; }
     };
     busWidth = fittedBusWidth();
     if(st.srcBlock && st.srcBlock->channels != sourceCount() * busWidth) allocBlocks(server, st);
@@ -637,7 +635,7 @@ void scModulation::free(ofxSCServer* server, bool sendFree) {
     for(auto& v : st.env){ for(auto*& s : v) drop(s); v.clear(); }
     for(auto& [idx, v] : st.routes) for(auto* r : v){ if(sendFree) r->free(); delete r; }
     st.routes.clear();
-    auto bus = [&](ofxSCBus*& b){ if(b && liveControlBus(server, b)) b->free(); delete b; b = nullptr; };
+    auto bus = [&](ofxSCBus*& b){ if(b && scLive::bus(server, b)) b->free(); delete b; b = nullptr; };
     drop(st.clock);bus(st.clockBus);
     bus(st.srcBlock);
     bus(st.modBlock);
@@ -692,10 +690,10 @@ void scModulation::rebuild(ofxSCServer* server) {
 // The source and target blocks at busWidth (new buses: nothing on them yet)
 void scModulation::allocBlocks(ofxSCServer* server, ServerState& st) {
     auto control = [&](ofxSCBus*& b, int channels){
-        if(b && liveControlBus(server, b)) b->free();
+        if(b && scLive::bus(server, b)) b->free();
         delete b;
         b = new ofxSCBus(RATE_CONTROL, channels, server);
-        if(!liveControlBus(server, b)){ b->free(); delete b; b = nullptr; }
+        if(!scLive::bus(server, b)){ b->free(); delete b; b = nullptr; }
     };
     control(st.srcBlock, sourceCount() * busWidth);
     control(st.modBlock, (T() + 1) * busWidth);
@@ -1145,7 +1143,7 @@ void scModulation::update() {
     nextLiveRead = now + 1.0f / 30.0f;
     live.clear();
     for(auto& [server, st] : states){
-        if(!st.created || !liveControlBus(server, st.srcBlock)) continue;
+        if(!st.created || !scLive::bus(server, st.srcBlock)) continue;
         live = st.srcBlock->readValues;
         // The source block reserves 16 channels for every possible source,
         // but the editor and parameter targets only use active sources and

@@ -21,33 +21,9 @@
 #include <chrono>
 #include <cmath>
 #include <filesystem>
+#include "../../../audio/scLive.h"
 
 namespace {
-bool liveBuffer(ofxSCServer* s, ofxSCBuffer* b) {
-    return s && b && b->index >= 0 && b->index < (int)s->buffers.size() && s->buffers[b->index] == b;
-}
-bool liveAudioBus(ofxSCServer* s, ofxSCBus* b) {
-    return s && b && b->index >= 0 && b->index < (int)s->audioBusses.size() && s->audioBusses[b->index] == b;
-}
-bool liveControlBus(ofxSCServer* s, ofxSCBus* b) {
-    return s && b && b->index >= 0 && b->index < (int)s->controlBusses.size() && s->controlBusses[b->index] == b;
-}
-void ensureBus(ofxSCServer* s, ofxSCBus*& b, int rate, int channels) {
-    const bool live = rate == RATE_AUDIO ? liveAudioBus(s, b) : liveControlBus(s, b);
-    if(live && b->channels == channels) return;
-    if(live) b->free();
-    delete b;
-    b = new ofxSCBus(rate, channels, s);
-    const bool ok = rate == RATE_AUDIO ? liveAudioBus(s, b) : liveControlBus(s, b);
-    if(!ok) { b->free(); delete b; b = nullptr; }
-}
-void dropBus(ofxSCServer* s, ofxSCBus*& b, int rate) {
-    if(!b) return;
-    const bool live = rate == RATE_AUDIO ? liveAudioBus(s, b) : liveControlBus(s, b);
-    if(live) b->free();
-    delete b;
-    b = nullptr;
-}
 const char* layerDefs[] = {"DKBody", "DKClick", "DKNoise", "DKMetal", "DKSample"};
 // the Box family's effects, and drumkitbox.scd's echo with drift and granular delay
 const char* stageDefs[] = {"mixerProEQ", "mixerProComp", "mixerProSat", "boxEchoDrift_", "boxGrainDelay_", "mixerProRvb", "mixerProWidth"};
@@ -761,14 +737,14 @@ void scDrumKitBox::applyDecoded(Pad& p, scSlicerBox::Audio&& a) {
         ensureBuffers(p, srv);
         syncLayers(srv, p);   // the definition follows the file's channels
         if(sc.layer[L_SAMPLE]) sendSound(srv, p, sc.layer[L_SAMPLE], L_SAMPLE);
-        for(auto* b : old) if(b) { if(liveBuffer(srv, b)) b->free(); delete b; }
+        for(auto* b : old) if(b) { if(scLive::buffer(srv, b)) b->free(); delete b; }
     }
 }
 
 void scDrumKitBox::releaseBuffers(Sample& s, ofxSCServer* srv) {
     auto it = s.buffers.find(srv);
     if(it == s.buffers.end()) return;
-    for(auto* b : it->second) if(b) { if(liveBuffer(srv, b)) b->free(); delete b; }
+    for(auto* b : it->second) if(b) { if(scLive::buffer(srv, b)) b->free(); delete b; }
     s.buffers.erase(it);
 }
 
@@ -777,7 +753,7 @@ void scDrumKitBox::ensureBuffers(Pad& p, ofxSCServer* srv) {
     if(!srv || s.playPath.empty()) return;
     auto it = s.buffers.find(srv);
     if(it != s.buffers.end() && (int)it->second.size() == s.channels &&
-       std::all_of(it->second.begin(), it->second.end(), [srv](ofxSCBuffer* b){ return liveBuffer(srv, b); })) return;
+       std::all_of(it->second.begin(), it->second.end(), [srv](ofxSCBuffer* b){ return scLive::buffer(srv, b); })) return;
     releaseBuffers(s, srv);
     for(int ch = 0; ch < s.channels; ++ch) {
         auto* b = new ofxSCBuffer(0, 0, srv);
@@ -1128,8 +1104,8 @@ void scDrumKitBox::syncStages(ofxSCServer* srv, Pad& p) {
         const bool on = snaps.morph.activation(*p.fxOn[fx]) > 0.0f && (fx != FX_WIDTH || channels.get() > 1);
         if(on) {
             if(!st.synth && !scFxDefinitionsReady(servers, srv)) continue;
-            if(!liveAudioBus(srv, st.in)) {
-                ensureBus(srv, st.in, RATE_AUDIO, channels.get());
+            if(!scLive::bus(srv, st.in)) {
+                scLive::ensureBus(srv, st.in, RATE_AUDIO, channels.get());
                 if(!st.in) continue;
                 if(st.synth) st.synth->set("in", st.in->index);
             }
@@ -1149,7 +1125,7 @@ void scDrumKitBox::syncStages(ofxSCServer* srv, Pad& p) {
         } else if(st.synth && st.offAt < 0.0f) {
             if(!st.running) {   // never joined the chain: nothing rings
                 st.synth->free(); delete st.synth; st.synth = nullptr;
-                dropBus(srv, st.in, RATE_AUDIO);
+                scLive::dropBus(srv, st.in);
                 continue;
             }
             st.synth->set("on", 0.0f);
@@ -1166,12 +1142,12 @@ void scDrumKitBox::createPad(ofxSCServer* srv, Pad& p) {
     if(n->second.padsPending) return;
     if(p.sc.count(srv)) destroyPad(srv, p);
     PadSC& sc = p.sc[srv];
-    ensureBus(srv, sc.hits, RATE_AUDIO, 10);
-    ensureBus(srv, sc.raw, RATE_AUDIO, 2);
-    ensureBus(srv, sc.gateBus, RATE_AUDIO, 1);
-    ensureBus(srv, sc.bus, RATE_AUDIO, channels.get());
-    ensureBus(srv, sc.vis, RATE_CONTROL, 1);
-    ensureBus(srv, sc.meter, RATE_CONTROL, 1);
+    scLive::ensureBus(srv, sc.hits, RATE_AUDIO, 10);
+    scLive::ensureBus(srv, sc.raw, RATE_AUDIO, 2);
+    scLive::ensureBus(srv, sc.gateBus, RATE_AUDIO, 1);
+    scLive::ensureBus(srv, sc.bus, RATE_AUDIO, channels.get());
+    scLive::ensureBus(srv, sc.vis, RATE_CONTROL, 1);
+    scLive::ensureBus(srv, sc.meter, RATE_CONTROL, 1);
     ensureBuffers(p, srv);
     // the pad's group: trig, sources, routes, layers, voice, effects, strip
     sc.group = new ofxSCGroup(srv);
@@ -1206,15 +1182,15 @@ void scDrumKitBox::destroyPad(ofxSCServer* srv, Pad& p, bool sendFree) {
     delete sc.trig; sc.trig = nullptr;
     for(auto*& s : sc.layer) { delete s; s = nullptr; }
     delete sc.voice; sc.voice = nullptr;
-    for(auto& st : sc.stage) { delete st.synth; st.synth = nullptr; dropBus(srv, st.in, RATE_AUDIO); }
+    for(auto& st : sc.stage) { delete st.synth; st.synth = nullptr; scLive::dropBus(srv, st.in); }
     delete sc.strip; sc.strip = nullptr;
     for(auto** g : {&sc.sources, &sc.routes, &sc.layers, &sc.fx, &sc.group}) { delete *g; *g = nullptr; }
-    dropBus(srv, sc.hits, RATE_AUDIO);
-    dropBus(srv, sc.raw, RATE_AUDIO);
-    dropBus(srv, sc.gateBus, RATE_AUDIO);
-    dropBus(srv, sc.bus, RATE_AUDIO);
-    dropBus(srv, sc.vis, RATE_CONTROL);
-    dropBus(srv, sc.meter, RATE_CONTROL);
+    scLive::dropBus(srv, sc.hits);
+    scLive::dropBus(srv, sc.raw);
+    scLive::dropBus(srv, sc.gateBus);
+    scLive::dropBus(srv, sc.bus);
+    scLive::dropBus(srv, sc.vis);
+    scLive::dropBus(srv, sc.meter);
     sc.created = false;
     p.sc.erase(it);
 }
@@ -1256,8 +1232,8 @@ void scDrumKitBox::createSynth(ofxSCServer* srv) {
     if(!n.root) n.root = new ofxSCGroup(srv);
     n.root->create(0, 1);
     n.created = true;
-    ensureBus(srv, n.choke, RATE_CONTROL, 16);
-    ensureBus(srv, n.keys, RATE_CONTROL, 16);
+    scLive::ensureBus(srv, n.choke, RATE_CONTROL, 16);
+    scLive::ensureBus(srv, n.keys, RATE_CONTROL, 16);
     // our definitions still loading: the pads come once the server has synced (update())
     if(srv->isNRTSyncPending()) {
         n.padsPending = true;
@@ -1273,8 +1249,8 @@ void scDrumKitBox::free(ofxSCServer* srv) {
     if(it == nodeSC.end()) return;
     if(it->second.root && it->second.created) it->second.root->free();
     delete it->second.root;
-    dropBus(srv, it->second.choke, RATE_CONTROL);
-    dropBus(srv, it->second.keys, RATE_CONTROL);
+    scLive::dropBus(srv, it->second.choke);
+    scLive::dropBus(srv, it->second.keys);
     nodeSC.erase(it);
 }
 
@@ -1364,7 +1340,7 @@ void scDrumKitBox::update(ofEventArgs&) {
             if(sc.layer[L_SAMPLE] && !s.playPath.empty()) {
                 auto it = s.buffers.find(srv);
                 const bool live = it != s.buffers.end() && !it->second.empty() &&
-                    std::all_of(it->second.begin(), it->second.end(), [srv = srv](ofxSCBuffer* b){ return liveBuffer(srv, b); });
+                    std::all_of(it->second.begin(), it->second.end(), [srv = srv](ofxSCBuffer* b){ return scLive::buffer(srv, b); });
                 if(!live) {
                     if(it != s.buffers.end()) { for(auto* b : it->second) delete b; s.buffers.erase(it); }
                     ensureBuffers(p, srv);
@@ -1388,7 +1364,7 @@ void scDrumKitBox::update(ofEventArgs&) {
                 routeChain(srv, p);   // around them first, then they go
                 for(auto* st : rungOut) {
                     if(st->synth) { st->synth->free(); delete st->synth; st->synth = nullptr; }
-                    dropBus(srv, st->in, RATE_AUDIO);
+                    scLive::dropBus(srv, st->in);
                 }
             }
         }
@@ -1409,11 +1385,11 @@ void scDrumKitBox::update(ofEventArgs&) {
             Pad& p = *up;
             if(p.sc.empty()) continue;
             auto& [srv, sc] = *p.sc.begin();
-            if(liveControlBus(srv, sc.meter)) {
+            if(scLive::bus(srv, sc.meter)) {
                 if(!sc.meter->readValues.empty()) p.meter = sc.meter->readValues[0];
                 if(read) srv->requestControlValues(sc.meter->index, 1);
             }
-            if(liveControlBus(srv, sc.vis)) {
+            if(scLive::bus(srv, sc.vis)) {
                 if(!sc.vis->readValues.empty()) {
                     const float h = sc.vis->readValues[0];
                     if(p.hits >= 0.0f && h != p.hits) p.flash = 1.0f;

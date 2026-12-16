@@ -21,14 +21,9 @@
 #include <filesystem>
 #include <numeric>
 #include <random>
+#include "../../../audio/scLive.h"
 
 namespace {
-bool liveControlBus(ofxSCServer* s, ofxSCBus* b) {
-    return s && b && b->index >= 0 && b->index < (int)s->controlBusses.size() && s->controlBusses[b->index] == b;
-}
-bool liveAudioBus(ofxSCServer* s, ofxSCBus* b) {
-    return s && b && b->index >= 0 && b->index < (int)s->audioBusses.size() && s->audioBusses[b->index] == b;
-}
 std::vector<float> expand(const std::vector<float>& v, int n, float fallback = 0.0f) {
     if(v.empty()) return std::vector<float>(n, fallback);
     std::vector<float> out(v);
@@ -39,14 +34,7 @@ float first(const std::vector<float>& v, float fallback = 0.0f) { return v.empty
 
 // ── Palette (GrainBox's) ─────────────────────────────────────────────────────
 namespace pal {
-const ImU32 canvas     = IM_COL32( 11,  12,  14, 255);
-const ImU32 border     = IM_COL32( 46,  50,  58, 255);
-const ImU32 grid       = IM_COL32(255, 255, 255,  14);
-const ImU32 gridStrong = IM_COL32(255, 255, 255,  34);
-const ImU32 header     = IM_COL32( 30,  32,  38, 255);
-const ImU32 headerText = IM_COL32(205, 205, 215, 255);
-const ImU32 textDim    = IM_COL32(150, 150, 160, 255);
-const ImU32 accent     = IM_COL32(150, 165, 255, 255);   // periwinkle
+using namespace scBoxPal;   // the shared colours; this Box's own below
 const ImU32 envAmp     = IM_COL32(150, 165, 255, 235);
 const ImU32 envMod     = IM_COL32(236, 178,  96, 235);
 const ImU32 osc[6]     = {IM_COL32(150, 165, 255, 255), IM_COL32(236, 178, 96, 255), IM_COL32(96, 200, 176, 255),
@@ -160,6 +148,12 @@ float filterDb(int mode, int type, float f, float fc, float res) {
 // ════════════════════════════════════════════════════════════════════════════
 
 scAnalogBox::scAnalogBox(std::vector<serverManager*> s) : scNode("analogBox"), servers(std::move(s)) {
+    // the window's widgets: this Box's marks, menu, modulation overlay and names
+    ui.mark = [this](const std::string& k){ publishedUnderline(k); };
+    ui.menu = [this](const std::string& k){ publishMenu(k); };
+    ui.overlay = [this](const std::string& k, float v, float lo, float hi, bool lg){ modulation.drawOverlay(k, v, lo, hi, lg); };
+    ui.items = [this](const std::string& k){ return dropdowns.names(k); };
+    ui.accent = pal::accent;
     description = "Polyphonic subtractive synth. Up to 6 band-limited morphing oscillators (the LFOs' width / skew / "
                   "round shape at audio rate) with sync and FM, noise, ring, an SVF or ladder filter (2 / 4 poles, "
                   "drive, saturation, feedback), envelopes, LFOs and a modulation matrix, spread over the speakers, "
@@ -786,8 +780,8 @@ void scAnalogBox::releaseBank(ofxSCServer* server, VoiceBank& bank, bool freeNod
     for(auto* s : bank.moreFilters) drop(s);
     drop(bank.filter); drop(bank.amp); drop(bank.spread);
     drop(bank.noise); drop(bank.ring);
-    auto audio = [&](ofxSCBus* b){ if(b && liveAudioBus(server,b)) b->free(); delete b; };
-    auto control = [&](ofxSCBus* b){ if(b && liveControlBus(server,b)) b->free(); delete b; };
+    auto audio = [&](ofxSCBus* b){ if(b && scLive::bus(server, b)) b->free(); delete b; };
+    auto control = [&](ofxSCBus* b){ if(b && scLive::bus(server, b)) b->free(); delete b; };
     audio(bank.mixBus); audio(bank.filtBus); audio(bank.voiceBus);
     for(auto* b : bank.raw) audio(b);
     for(auto* b : bank.chainBus) audio(b);
@@ -810,11 +804,11 @@ void scAnalogBox::syncBanks(ServerState& st) {
         bank.offset = count == 1 ? 0.f : float(i) / (count - 1) - 0.5f;
         auto audio = [&](ofxSCBus*& bus, int width){
             if(!bus) bus = new ofxSCBus(RATE_AUDIO, width, server);
-            return liveAudioBus(server, bus);
+            return scLive::bus(server, bus);
         };
         auto control = [&](ofxSCBus*& bus){
             if(!bus) bus = new ofxSCBus(RATE_CONTROL, W, server);
-            return liveControlBus(server, bus);
+            return scLive::bus(server, bus);
         };
         // Spread reads W channels. Other audio buses only need the voice pool.
         bool ok = audio(bank.mixBus,n()) && audio(bank.filtBus,n()) && audio(bank.voiceBus,W);
@@ -946,16 +940,16 @@ void scAnalogBox::clearSent(ServerState& st) {
 
 void scAnalogBox::ensureBuses(ofxSCServer* server, ServerState& st) {
     auto audio = [&](ofxSCBus*& b, int channels){
-        if(liveAudioBus(server, b)) return;
+        if(scLive::bus(server, b)) return;
         delete b;
         b = new ofxSCBus(RATE_AUDIO, channels, server);
-        if(!liveAudioBus(server, b)){ b->free(); delete b; b = nullptr; }
+        if(!scLive::bus(server, b)){ b->free(); delete b; b = nullptr; }
     };
     auto control = [&](ofxSCBus*& b, int channels){
-        if(liveControlBus(server, b)) return;
+        if(scLive::bus(server, b)) return;
         delete b;
         b = new ofxSCBus(RATE_CONTROL, channels, server);
-        if(!liveControlBus(server, b)){ b->free(); delete b; b = nullptr; }
+        if(!scLive::bus(server, b)){ b->free(); delete b; b = nullptr; }
     };
     st.server = server;
     ofxSCBus* oldGate = st.gateBus;
@@ -1008,8 +1002,8 @@ void scAnalogBox::freeAll(ofxSCServer* server, ServerState& st) {
     delete st.root;
     st.root = nullptr;
     st.created = false;
-    auto audio = [&](ofxSCBus*& b){ if(b && liveAudioBus(server, b)) b->free(); delete b; b = nullptr; };
-    auto control = [&](ofxSCBus*& b){ if(b && liveControlBus(server, b)) b->free(); delete b; b = nullptr; };
+    auto audio = [&](ofxSCBus*& b){ if(b && scLive::bus(server, b)) b->free(); delete b; b = nullptr; };
+    auto control = [&](ofxSCBus*& b){ if(b && scLive::bus(server, b)) b->free(); delete b; b = nullptr; };
     audio(st.gateBus); audio(st.poolPitch);
     for(auto& f : st.fx) audio(f.in);
     control(st.noteBus); control(st.visBlock);
@@ -1036,7 +1030,7 @@ void scAnalogBox::rebuildOutput() {
         for(auto& f : st.fx){
             if(f.synth){ f.synth->free(); delete f.synth; f.synth = nullptr; }
             f.sent.clear();
-            if(f.in && liveAudioBus(server, f.in)) f.in->free();
+            if(f.in && scLive::bus(server, f.in)) f.in->free();
             delete f.in;
             f.in = nullptr;
             f.running = false; f.offAt = -1.0f;
@@ -1161,10 +1155,10 @@ void scAnalogBox::updateStages(ofxSCServer* server, ServerState& st) {
         auto& f = st.fx[s];
         if(stageOn(s)){
             if(!f.synth && !scFxDefinitionsReady(servers, server)) continue;
-            if(!liveAudioBus(server, f.in)){
+            if(!scLive::bus(server, f.in)){
                 delete f.in;
                 f.in = new ofxSCBus(RATE_AUDIO, outChannels.get(), server);
-                if(!liveAudioBus(server, f.in)){ f.in->free(); delete f.in; f.in = nullptr; continue; }
+                if(!scLive::bus(server, f.in)){ f.in->free(); delete f.in; f.in = nullptr; continue; }
                 if(f.synth) f.synth->set("in", f.in->index);
             }
             if(!f.synth){
@@ -1248,7 +1242,7 @@ void scAnalogBox::update(ofEventArgs&) {
     visValues.clear();
     if(showWindow.get()){
         for(auto& [server, st] : states){
-            if(!st.created || !liveControlBus(server, st.visBlock)) continue;
+            if(!st.created || !scLive::bus(server, st.visBlock)) continue;
             visValues = st.visBlock->readValues;
             if(now >= nextVisRead){
                 nextVisRead = now + 1.0f / 30.0f;
@@ -1629,10 +1623,10 @@ std::vector<float> scAnalogBox::panPositions() const {
 // ════════════════════════════════════════════════════════════════════════════
 
 namespace {
-float zoom() { return ofxOceanodeShared::getZoomLevel(); }
-float gapW() { return 12.0f * zoom(); }
+using scBoxLayout::zoom;
+using scBoxLayout::gapW;
 float colW(float w, int n) { return (w - gapW() * (n - 1)) / n; }
-void nextCol() { ImGui::EndGroup(); ImGui::SameLine(0, gapW()); ImGui::BeginGroup(); }
+using scBoxLayout::nextCol;
 void canvas(ImDrawList* dl, ImVec2 a, ImVec2 b) {
     dl->AddRectFilled(a, b, pal::canvas, 3.0f * zoom());
     dl->AddRect(a, b, pal::border, 3.0f * zoom());
@@ -1655,49 +1649,6 @@ float biquadDb(int type, float f, float fc, float q, float sr = 48000.0f) {
 
 
 
-void scAnalogBox::sectionHeader(const char* title, float w, ofParameter<bool>* on, ImU32 accent) {
-    const float z = zoom();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    const ImVec2 cur = ImGui::GetCursorScreenPos();
-    const float bh = ImGui::GetFrameHeight() + 6.0f * z;
-    dl->AddRectFilled(cur, ImVec2(cur.x + w, cur.y + bh), pal::header, 3.0f * z);
-    dl->AddLine(ImVec2(cur.x, cur.y + bh), ImVec2(cur.x + w, cur.y + bh), accent ? accent : pal::accent, 1.5f * z);
-    ImGui::SetCursorScreenPos(ImVec2(cur.x + 6.0f * z, cur.y + 3.0f * z));
-    if(on){
-        bool v = on->get();
-        ImGui::PushID(title);
-        if(ImGui::Checkbox("##on", &v)) *on = v;
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s on / off", title);
-        publishMenu(on->getEscapedName());
-        ImGui::PopID();
-        ImGui::SameLine(0, 4.0f * z);
-    }
-    ImGui::AlignTextToFramePadding();
-    ImGui::PushStyleColor(ImGuiCol_Text, pal::headerText);
-    ImGui::TextUnformatted(title);
-    ImGui::PopStyleColor();
-    ImGui::SetCursorScreenPos(ImVec2(cur.x, cur.y + bh + 4.0f * z));
-    ImGui::Dummy(ImVec2(w, 0.0f));
-}
-
-void scAnalogBox::slider(ofParameter<float>& p, const char* label, float w, const char* fmt, bool log) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    publishedUnderline(key);
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
-    float v = p.get();
-    if(ImGui::SliderFloat("##v", &v, p.getMin(), p.getMax(), fmt, log ? ImGuiSliderFlags_Logarithmic : 0)) p.set(v);
-    modulation.drawOverlay(key, v, p.getMin(), p.getMax(), log);
-    publishMenu(key);
-    ImGui::PopID();
-}
-
 // One slider for every voice; a connected (per voice) vector shows its values
 // as bars instead (dragging on them sets every voice to one value)
 void scAnalogBox::sliderVec(ofParameter<std::vector<float>>& p, const char* label, float w, const char* fmt, bool log) {
@@ -1709,8 +1660,8 @@ void scAnalogBox::sliderVec(ofParameter<std::vector<float>>& p, const char* labe
     ImGui::TextUnformatted(label);
     publishedUnderline(key);
     ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    const float sw = std::max(30.0f * z, w - labelW * z);
+    ImGui::SetCursorPosX(x0 + ui.labelW * z);
+    const float sw = std::max(30.0f * z, w - ui.labelW * z);
     const float lo = first(p.getMin(), 0.0f), hi = first(p.getMax(), 1.0f);
     const auto& values = p.get();
     if(values.size() > 1){
@@ -1739,49 +1690,6 @@ void scAnalogBox::sliderVec(ofParameter<std::vector<float>>& p, const char* labe
     ImGui::PopID();
 }
 
-void scAnalogBox::sliderInt(ofParameter<int>& p, const char* label, float w) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    publishedUnderline(key);
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
-    int v = p.get();
-    if(ImGui::SliderInt("##v", &v, p.getMin(), p.getMax())) p.set(v);
-    publishMenu(key);
-    ImGui::PopID();
-}
-
-void scAnalogBox::combo(ofParameter<int>& p, const char* label, float w) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    const auto items = dropdowns.names(key);
-    if(items.empty()) return;
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    publishedUnderline(key);
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
-    int v = std::clamp(p.get(), 0, (int)items.size() - 1);
-    if(ImGui::Combo("##v", &v, items.data(), (int)items.size())) p.set(v);
-    publishMenu(key);
-    ImGui::PopID();
-}
-
-void scAnalogBox::toggle(ofParameter<bool>& p, const char* label) {
-    bool v = p.get();
-    if(ImGui::Checkbox(label, &v)) p.set(v);
-    publishedUnderline(p.getEscapedName());
-    publishMenu(p.getEscapedName());
-}
-
 
 
 
@@ -1801,16 +1709,16 @@ void scAnalogBox::drawPanTab(float w) {
         return (ImU32)col;
     };
     ImGui::BeginGroup();
-    sectionHeader("Placement", cw);
-    combo(spreadMode, "Mode", cw);
+    ui.sectionHeader("Placement", cw);
+    ui.combo(spreadMode, "Mode", cw);
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Spread: evenly across the speakers\nChannels: voice 1 on speaker 1, voice 2 on speaker 2...\n"
                                                  "Manual: each voice where you put it (drag it, or the Pan vector)");
     if(spreadMode.get() == 0){
-        slider(spreadWidth, "Spread", cw, "%.2f");
-        slider(spreadCenter, "Center", cw, "%+.2f");
+        ui.slider(spreadWidth, "Spread", cw, "%.2f");
+        ui.slider(spreadCenter, "Center", cw, "%+.2f");
     }
     if(spreadMode.get() == 2) sliderVec(panP, "Pan", cw, "%.2f");
-    if(c > 2) combo(spreadLayout, "Speakers", cw);
+    if(c > 2) ui.combo(spreadLayout, "Speakers", cw);
     ImGui::Spacing();
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + cw);
     ImGui::TextColored(ImColor(pal::textDim), "%d voices on %d speaker%s. Drag a voice to place it (Shift: onto a speaker). "
@@ -1820,7 +1728,7 @@ void scAnalogBox::drawPanTab(float w) {
     if(c == 1) ImGui::TextColored(ImColor(pal::envMod), "One channel: nothing to pan.");
     nextCol();
     const float vw = 2 * cw + gapW();
-    sectionHeader("Speakers", vw);
+    ui.sectionHeader("Speakers", vw);
     {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const float h = ring ? std::min(vw, 340.0f * z) : std::max(120.0f * z, nv * 18.0f * z + 40 * z);
@@ -2116,21 +2024,21 @@ void scAnalogBox::drawWindow() {
 
     // ── Header: voices, channels, master, gate mode, voices' levels ─────────
     {
-        labelW = 54.0f;
-        ImGui::BeginGroup(); sliderInt(voices, "Voices", 170 * z); ImGui::EndGroup();
+        ui.labelW = 54.0f;
+        ImGui::BeginGroup(); ui.sliderInt(voices, "Voices", 170 * z); ImGui::EndGroup();
         ImGui::SameLine(0, 6 * z);
-        toggle(extraVoices, allocating() ? ("+" + ofToString(n() - nIn()) + "##xv").c_str() : "Extra##xv");
+        ui.toggle(extraVoices, allocating() ? ("+" + ofToString(n() - nIn()) + "##xv").c_str() : "Extra##xv");
         if(ImGui::IsItemHovered())
             ImGui::SetTooltip("Extra Voices: gated, the synth runs up to twice as many voices (16 at most)\n"
                               "and each new note takes a free one, so a note never cuts a release short (no clicks).\n"
                               "Voices stays the number of Gate / Pitch inputs. Now: %d voices.", n());
         ImGui::SameLine(0, 12 * z);
-        ImGui::BeginGroup(); sliderInt(outChannels, "Channels", 170 * z); ImGui::EndGroup();
+        ImGui::BeginGroup(); ui.sliderInt(outChannels, "Channels", 170 * z); ImGui::EndGroup();
         ImGui::SameLine(0, 12 * z);
-        ImGui::BeginGroup(); slider(master, "Master", 170 * z, "%.2f"); ImGui::EndGroup();
+        ImGui::BeginGroup(); ui.slider(master, "Master", 170 * z, "%.2f"); ImGui::EndGroup();
         ImGui::SameLine(0, 12 * z);
-        labelW = 64.0f;
-        toggle(drone, "Drone");
+        ui.labelW = 64.0f;
+        ui.toggle(drone, "Drone");
         if(ImGui::IsItemHovered())
             ImGui::SetTooltip("Drone: every voice plays continuously. Unchecked: follow Gate.");
         ImGui::SameLine(0, 6 * z);
@@ -2146,7 +2054,7 @@ void scAnalogBox::drawWindow() {
             ImGui::BeginChild((std::string("##abTab") + name).c_str(), ImVec2(0, 0), false);
             ImGui::Spacing();
             const float tw = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;
-            labelW = 70.0f;
+            ui.labelW = 70.0f;
             body(tw);
             ImGui::EndChild();
             ImGui::EndTabItem();
@@ -2175,7 +2083,7 @@ void scAnalogBox::drawOscCard(int k, float w) {
     ImGui::PushID(k);
     ImGui::BeginGroup();
     const std::string title = "Osc " + ofToString(k + 1);
-    sectionHeader(title.c_str(), w, nullptr, pal::osc[k]);
+    ui.sectionHeader(title.c_str(), w, nullptr, pal::osc[k]);
     {   // its waveform, as MorphOsc reads it
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const float h = 64.0f * z;
@@ -2199,9 +2107,9 @@ void scAnalogBox::drawOscCard(int k, float w) {
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted("Tune");
         ImGui::SameLine();
-        ImGui::SetCursorPosX(x0 + labelW * z);
+        ImGui::SetCursorPosX(x0 + ui.labelW * z);
         const float sp = ImGui::GetStyle().ItemSpacing.x;
-        const float cw = (w - labelW * z - 2 * sp) / 3.0f;
+        const float cw = (w - ui.labelW * z - 2 * sp) / 3.0f;
         ImGui::SetNextItemWidth(cw);
         int o = O.oct.get();
         if(ImGui::SliderInt("##oct", &o, -4, 4, "%+d oct")) O.oct = o;
@@ -2218,22 +2126,22 @@ void scAnalogBox::drawOscCard(int k, float w) {
         if(ImGui::SliderFloat("##fine", &f, -100, 100, "%+.0f ct")) O.fine = f;
         publishedUnderline(O.fine.getEscapedName()); publishMenu(O.fine.getEscapedName());
     }
-    slider(O.channelDetune, "Ch Detune", w, "%+.1f ct");
+    ui.slider(O.channelDetune, "Ch Detune", w, "%+.1f ct");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Total cents from first to last output, centered on Fine. Negative reverses the order. Zero on all oscillators shares one bank.");
-    slider(O.ratio, "Ratio", w, "x%.3f", true);
-    slider(O.skew, "Skew", w, "%+.2f");
+    ui.slider(O.ratio, "Ratio", w, "x%.3f", true);
+    ui.slider(O.skew, "Skew", w, "%+.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("-1 / +1: saw (down / up), 0: symmetric");
-    slider(O.round, "Round", w, "%.2f");
+    ui.slider(O.round, "Round", w, "%.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("0 triangle (saw with Skew), 0.5 sine, 1 square");
-    slider(O.width, "Width", w, "%.2f");
+    ui.slider(O.width, "Width", w, "%.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Below 0.5 the shape narrows into a pulse (PWM), above it widens");
-    slider(O.noise, "Noise", w, "%.2f");
+    ui.slider(O.noise, "Noise", w, "%.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Noise added to this oscillator (into its FM and ring too)");
-    toggle(O.centered, "Centered");
-    if(k > 0){ ImGui::SameLine(); toggle(O.sync, "Sync to Osc 1"); }
+    ui.toggle(O.centered, "Centered");
+    if(k > 0){ ImGui::SameLine(); ui.toggle(O.sync, "Sync to Osc 1"); }
     {   // FM: from which oscillator, how much
         if(O.fmFrom.get() > oscs()) O.fmFrom = 0;
-        combo(O.fmFrom, "FM", w);   // FM off, from Osc 1.. (syncDropdowns)
+        ui.combo(O.fmFrom, "FM", w);   // FM off, from Osc 1.. (syncDropdowns)
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("Phase modulation by another oscillator (itself: feedback FM)");
         if(O.fmFrom.get() > 0) sliderVec(O.fm, "FM Index", w, "%.2f");
     }
@@ -2252,7 +2160,7 @@ void scAnalogBox::drawOscTab(float w) {
     // the add / remove card
     if(oscs() % 4) ImGui::SameLine(0, gapW());
     ImGui::BeginGroup();
-    sectionHeader("Oscillators", cw);
+    ui.sectionHeader("Oscillators", cw);
     ImGui::TextColored(ImColor(pal::textDim), "%d in use (up to %d)", oscs(), MAX_OSCS);
     if(oscs() < MAX_OSCS && ImGui::Button("+  Add oscillator", ImVec2(cw, 0))){
         const int k = oscs();
@@ -2270,31 +2178,31 @@ void scAnalogBox::drawOscTab(float w) {
     ImGui::Spacing();
     // noise, ring, pitch
     ImGui::BeginGroup();
-    sectionHeader("Noise", cw, nullptr, IM_COL32(220, 220, 225, 255));
+    ui.sectionHeader("Noise", cw, nullptr, IM_COL32(220, 220, 225, 255));
     sliderVec(noiseLevel, "Level", cw, "%.2f");
-    slider(noiseColor, "Color", cw, "%+.2f");
+    ui.slider(noiseColor, "Color", cw, "%+.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("-1 dark .. 0 white .. +1 bright");
     nextCol();
-    sectionHeader("Ring 1 x 2", cw, nullptr, IM_COL32(232, 146, 104, 255));
+    ui.sectionHeader("Ring 1 x 2", cw, nullptr, IM_COL32(232, 146, 104, 255));
     if(oscs() < 2) ImGui::TextColored(ImColor(pal::textDim), "Add a second oscillator.");
     else sliderVec(ringLevel, "Level", cw, "%.2f");
     nextCol();
-    sectionHeader("Pitch", cw);
-    labelW = 62.0f;
-    slider(glide, "Glide", cw, "%.3f s", true);
+    ui.sectionHeader("Pitch", cw);
+    ui.labelW = 62.0f;
+    ui.slider(glide, "Glide", cw, "%.3f s", true);
     sliderVec(transpose, "Transpose", cw, "%+.2f st");
     sliderVec(detune, "Detune", cw, "%.2f st");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("A random offset per voice, up to this many semitones");
-    slider(velSens, "Vel Sens", cw, "%.2f");
+    ui.slider(velSens, "Vel Sens", cw, "%.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("How much Velocity sets the level (0: not at all)");
-    slider(drift, "Drift", cw, "%.2f");
+    ui.slider(drift, "Drift", cw, "%.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Each oscillator wanders a little, as an analog one");
     nextCol();
-    sectionHeader("Vibrato", cw);
-    slider(vibRate, "Rate", cw, "%.2f Hz");
-    slider(vibRand, "Rate Rnd", cw, "%.2f");
-    slider(vibAmt, "Depth", cw, "%.2f st");
-    labelW = 70.0f;
+    ui.sectionHeader("Vibrato", cw);
+    ui.slider(vibRate, "Rate", cw, "%.2f Hz");
+    ui.slider(vibRand, "Rate Rnd", cw, "%.2f");
+    ui.slider(vibAmt, "Depth", cw, "%.2f st");
+    ui.labelW = 70.0f;
     ImGui::EndGroup();
 }
 
@@ -2304,9 +2212,9 @@ void scAnalogBox::drawFilterCard(int k, float cw) {
     const bool comb = f.mode->get() == kComb;
     ImGui::BeginGroup();
     ImGui::PushID(k);
-    sectionHeader(("Filter " + ofToString(k + 1)).c_str(), cw, f.on, pal::osc[k % 6]);
+    ui.sectionHeader(("Filter " + ofToString(k + 1)).c_str(), cw, f.on, pal::osc[k % 6]);
     const int modeWas = f.mode->get();
-    combo(*f.mode, "Mode", cw);
+    ui.combo(*f.mode, "Mode", cw);
     if(f.mode->get() == kComb && modeWas != kComb){
         // a comb plays the note: tracked, at the note itself
         *f.keyTrack = 1.0f;
@@ -2314,7 +2222,7 @@ void scAnalogBox::drawFilterCard(int k, float cw) {
         if(first(f.res->get(), 0.0f) < 0.6f) *f.res = std::vector<float>{0.9f};
     }
     if(f.mode->get() != modeWas) syncDropdowns();   // the type names, this frame
-    combo(*f.type, "Type", cw);
+    ui.combo(*f.type, "Type", cw);
     if(comb && ImGui::IsItemHovered())
         ImGui::SetTooltip("Feedback +: rings at the pitch (its harmonics)\nFeedback -: an octave down, odd harmonics (hollow)\n"
                           "Feedforward: notches between / on the harmonics (phasey)");
@@ -2338,8 +2246,8 @@ void scAnalogBox::drawFilterCard(int k, float cw) {
         ImGui::TextUnformatted("Pitch");
         publishedUnderline(f.cutoff->getEscapedName());
         ImGui::SameLine();
-        ImGui::SetCursorPosX(x0 + labelW * zoom());
-        ImGui::SetNextItemWidth(cw - labelW * zoom());
+        ImGui::SetCursorPosX(x0 + ui.labelW * zoom());
+        ImGui::SetNextItemWidth(cw - ui.labelW * zoom());
         int v = tracked ? st : (int)std::lround(note);
         if(ImGui::SliderInt(("##combPitch" + ofToString(k)).c_str(), &v, tracked ? -36 : 0, tracked ? 60 : 140, label.c_str()))
             *f.cutoff = std::vector<float>{(float)(tracked ? 60 + v : v)};
@@ -2359,16 +2267,16 @@ void scAnalogBox::drawFilterCard(int k, float cw) {
         if(comb && ImGui::IsItemHovered()) ImGui::SetTooltip("With Key Track 1: 60 is the note played (72 an octave up)");
     }
     sliderVec(*f.res, comb ? "Feedback" : "Resonance", cw, "%.2f");
-    slider(*f.keyTrack, "Key Track", cw, "%.2f");
+    ui.slider(*f.keyTrack, "Key Track", cw, "%.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("1: follows the note (one octave per octave)");
-    slider(*f.drive, "Drive", cw, "%.1f dB");
-    slider(*f.sat, "Saturation", cw, "%.2f");
-    slider(*f.feedback, comb ? "Damping" : "Feedback", cw, "%.2f");
+    ui.slider(*f.drive, "Drive", cw, "%.1f dB");
+    ui.slider(*f.sat, "Saturation", cw, "%.2f");
+    ui.slider(*f.feedback, comb ? "Damping" : "Feedback", cw, "%.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip(comb ? "Darkens each repeat (a low-pass in the comb's loop)"
                                                       : "The output back into the input, through a saturator");
-    slider(*f.level, "Level", cw, "%.2f");
+    ui.slider(*f.level, "Level", cw, "%.2f");
     if(k == 0){
-        slider(hpf, "HPF", cw, "%.0f Hz", true);
+        ui.slider(hpf, "HPF", cw, "%.0f Hz", true);
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("A high-pass before the filters (10 Hz: off)");
     }
     if(k > 0 && k == filters() - 1 && ImGui::Button(("Remove Filter " + ofToString(k + 1)).c_str(), ImVec2(cw, 0))) filterCount = filters() - 1;
@@ -2386,7 +2294,7 @@ void scAnalogBox::drawFilterTab(float w) {
     ImGui::Spacing();
     ImGui::Spacing();
     ImGui::BeginGroup();
-    sectionHeader("Filters", cw);
+    ui.sectionHeader("Filters", cw);
     {
         int r = filterRouting.get();
         const float x0 = ImGui::GetCursorPosX();
@@ -2394,8 +2302,8 @@ void scAnalogBox::drawFilterTab(float w) {
         ImGui::TextUnformatted("Routing");
         publishedUnderline(filterRouting.getEscapedName());
         ImGui::SameLine();
-        ImGui::SetCursorPosX(x0 + labelW * z);
-        ImGui::SetNextItemWidth(cw - labelW * z);
+        ImGui::SetCursorPosX(x0 + ui.labelW * z);
+        ImGui::SetNextItemWidth(cw - ui.labelW * z);
         const auto routings = dropdowns.names(filterRouting.getEscapedName());
         if(ImGui::Combo("##fRouting", &r, routings.data(), (int)routings.size())) filterRouting = r;
         publishMenu(filterRouting.getEscapedName());
@@ -2416,8 +2324,8 @@ void scAnalogBox::drawFilterTab(float w) {
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted(pass == 0 ? "Env 2" : "LFO 1");
         ImGui::SameLine();
-        ImGui::SetCursorPosX(x0 + labelW * z);
-        ImGui::SetNextItemWidth(cw - labelW * z);
+        ImGui::SetCursorPosX(x0 + ui.labelW * z);
+        ImGui::SetNextItemWidth(cw - ui.labelW * z);
         float v = matrixCell(source, TCut);
         if(!has) ImGui::TextColored(ImColor(pal::textDim), pass == 0 ? "add a second envelope" : "add an LFO");
         else if(ImGui::SliderFloat(pass == 0 ? "##envCut" : "##lfoCut", &v, -1.0f, 1.0f, "%+.2f -> Cutoff 1")) setMatrixCell(source, TCut, v);
@@ -2425,7 +2333,7 @@ void scAnalogBox::drawFilterTab(float w) {
     }
     nextCol();
     const float rw = cw * 3 + gapW() * 2;
-    sectionHeader("Response", rw);
+    ui.sectionHeader("Response", rw);
     {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const float h = 170.0f * z;
@@ -2496,10 +2404,10 @@ void scAnalogBox::drawFxTab(float w) {
     auto disabledIf = [](bool off){ if(off) ImGui::BeginDisabled(); };
     auto endDisabled = [](bool off){ if(off) ImGui::EndDisabled(); };
     ImGui::BeginGroup();
-    sectionHeader("Sine Shaper", cw, &shaperOn);
+    ui.sectionHeader("Sine Shaper", cw, &shaperOn);
     disabledIf(!shaperOn.get());
-    slider(shaperDrive, "Drive", cw, "%.2f");
-    slider(shaperMix, "Mix", cw, "%.2f");
+    ui.slider(shaperDrive, "Drive", cw, "%.2f");
+    ui.slider(shaperMix, "Mix", cw, "%.2f");
     {   // its transfer curve
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const float h = std::min(cw * 0.6f, 100.0f * z);
@@ -2518,52 +2426,52 @@ void scAnalogBox::drawFxTab(float w) {
     }
     endDisabled(!shaperOn.get());
     nextCol();
-    sectionHeader("Saturation", cw, &satOn);
+    ui.sectionHeader("Saturation", cw, &satOn);
     disabledIf(!satOn.get());
-    slider(satDrive, "Drive", cw, "%.1f dB");
-    slider(satBias, "Bias", cw, "%.2f");
+    ui.slider(satDrive, "Drive", cw, "%.1f dB");
+    ui.slider(satBias, "Bias", cw, "%.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Even harmonics (warmth)");
-    slider(satTone, "Tone", cw, "%.0f Hz", true);
-    slider(satOutput, "Output", cw, "%+.1f dB");
-    slider(satMix, "Mix", cw, "%.2f");
+    ui.slider(satTone, "Tone", cw, "%.0f Hz", true);
+    ui.slider(satOutput, "Output", cw, "%+.1f dB");
+    ui.slider(satMix, "Mix", cw, "%.2f");
     endDisabled(!satOn.get());
     nextCol();
-    sectionHeader("Ring Modulator", cw, &ringFxOn);
+    ui.sectionHeader("Ring Modulator", cw, &ringFxOn);
     disabledIf(!ringFxOn.get());
-    slider(ringFreq, "Freq", cw, "%.1f Hz", true);
-    slider(ringSpread, "Spread", cw, "%.2f st");
+    ui.slider(ringFreq, "Freq", cw, "%.1f Hz", true);
+    ui.slider(ringSpread, "Spread", cw, "%.2f st");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Each channel's carrier a little apart (semitones across the speakers)");
-    slider(ringMix, "Mix", cw, "%.2f");
+    ui.slider(ringMix, "Mix", cw, "%.2f");
     endDisabled(!ringFxOn.get());
     nextCol();
-    sectionHeader("Freq Shifter", cw, &shiftOn);
+    ui.sectionHeader("Freq Shifter", cw, &shiftOn);
     disabledIf(!shiftOn.get());
-    slider(shiftHz, "Shift", cw, "%+.1f Hz");
+    ui.slider(shiftHz, "Shift", cw, "%+.1f Hz");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Every partial moves by this many Hz (not a ratio: inharmonic, metallic)");
-    slider(shiftSpread, "Spread", cw, "%.1f Hz");
+    ui.slider(shiftSpread, "Spread", cw, "%.1f Hz");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Each channel's shift a little apart (Hz across the speakers): width, beating");
-    toggle(shiftBoth, "Both sidebands");
+    ui.toggle(shiftBoth, "Both sidebands");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Up and down at once (a ring modulator without its carrier)");
-    slider(shiftFeed, "Feedback", cw, "%.2f");
+    ui.slider(shiftFeed, "Feedback", cw, "%.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("The shifted sound shifted again, each repeat further: barber-pole spirals");
-    slider(shiftDelay, "Delay", cw, "%.3f s");
-    slider(shiftTone, "Tone", cw, "%.0f Hz", true);
-    slider(shiftMix, "Mix", cw, "%.2f");
+    ui.slider(shiftDelay, "Delay", cw, "%.3f s");
+    ui.slider(shiftTone, "Tone", cw, "%.0f Hz", true);
+    ui.slider(shiftMix, "Mix", cw, "%.2f");
     endDisabled(!shiftOn.get());
     nextCol();
-    sectionHeader("Chorus", cw, &chorusOn);
+    ui.sectionHeader("Chorus", cw, &chorusOn);
     disabledIf(!chorusOn.get());
-    slider(chorusRate, "Rate", cw, "%.2f Hz", true);
-    slider(chorusDepth, "Depth", cw, "%.2f ms");
-    slider(chorusDelay, "Delay", cw, "%.1f ms");
-    slider(chorusSpread, "Width", cw, "%.2f");
-    slider(chorusMix, "Mix", cw, "%.2f");
+    ui.slider(chorusRate, "Rate", cw, "%.2f Hz", true);
+    ui.slider(chorusDepth, "Depth", cw, "%.2f ms");
+    ui.slider(chorusDelay, "Delay", cw, "%.1f ms");
+    ui.slider(chorusSpread, "Width", cw, "%.2f");
+    ui.slider(chorusMix, "Mix", cw, "%.2f");
     endDisabled(!chorusOn.get());
     ImGui::EndGroup();
     ImGui::Spacing();
 
     ImGui::BeginGroup();
-    sectionHeader("EQ", cw, &eqOn);
+    ui.sectionHeader("EQ", cw, &eqOn);
     for(int b = 0; b < 5; b++) eqEditor.bands[b] = {eqFreq[b].get(), eqGain[b].get(), eqShape[b].get()};
     eqEditor.dbRange = 24.0f; eqEditor.gainLimit = 24.0f;
     eqEditor.qMin = 0.1f; eqEditor.qMax = 20.0f; eqEditor.slopeMin = 0.1f; eqEditor.slopeMax = 4.0f;
@@ -2597,9 +2505,9 @@ void scAnalogBox::drawFxTab(float w) {
     }
     endDisabled(!eqOn.get());
     nextCol();
-    sectionHeader("Echo", cw, &echoOn);
+    ui.sectionHeader("Echo", cw, &echoOn);
     disabledIf(!echoOn.get());
-    toggle(echoBeats, "Sync to tempo");
+    ui.toggle(echoBeats, "Sync to tempo");
     if(echoBeats.get()){
         static const std::vector<std::pair<const char*, float>> notes = {
             {"1/32", 0.125f}, {"1/16T", 1.0f / 6.0f}, {"1/16", 0.25f}, {"1/8T", 1.0f / 3.0f}, {"1/16D", 0.375f},
@@ -2613,39 +2521,39 @@ void scAnalogBox::drawFxTab(float w) {
         ImGui::TextUnformatted("Delay");
         publishedUnderline(echoBeatVal.getEscapedName());
         ImGui::SameLine();
-        ImGui::SetCursorPosX(x0 + labelW * z);
-        ImGui::SetNextItemWidth(cw - labelW * z);
+        ImGui::SetCursorPosX(x0 + ui.labelW * z);
+        ImGui::SetNextItemWidth(cw - ui.labelW * z);
         if(ImGui::SliderInt("##echoNote", &k, 0, (int)notes.size() - 1, notes[k].first)) echoBeatVal = notes[k].second;
         publishMenu(echoBeatVal.getEscapedName());
     }else{
-        slider(echoDelay, "Delay", cw, "%.3f s", true);
+        ui.slider(echoDelay, "Delay", cw, "%.3f s", true);
     }
-    slider(echoFeed, "Feedback", cw, "%.2f");
-    slider(echoCutoff, "Cutoff", cw, "%.0f (note)");
-    slider(echoResonance, "Resonance", cw, "%.2f");
-    combo(echoFilter, "Filter", cw);
-    slider(echoPingPong, "Ping-pong", cw, "%.2f");
-    slider(echoMix, "Mix", cw, "%.2f");
+    ui.slider(echoFeed, "Feedback", cw, "%.2f");
+    ui.slider(echoCutoff, "Cutoff", cw, "%.0f (note)");
+    ui.slider(echoResonance, "Resonance", cw, "%.2f");
+    ui.combo(echoFilter, "Filter", cw);
+    ui.slider(echoPingPong, "Ping-pong", cw, "%.2f");
+    ui.slider(echoMix, "Mix", cw, "%.2f");
     endDisabled(!echoOn.get());
     nextCol();
-    sectionHeader("Reverb", cw, &rvbOn);
+    ui.sectionHeader("Reverb", cw, &rvbOn);
     disabledIf(!rvbOn.get());
-    slider(rvbMix, "Mix", cw, "%.2f");
-    slider(rvbDecay, "Decay", cw, "%.2f s", true);
-    slider(rvbSize, "Size", cw, "%.1f");
-    slider(rvbPredelay, "Predelay", cw, "%.0f ms");
-    slider(rvbLate, "Late", cw, "%.2f");
-    slider(rvbSpread, "Spread", cw, "%+.2f");
+    ui.slider(rvbMix, "Mix", cw, "%.2f");
+    ui.slider(rvbDecay, "Decay", cw, "%.2f s", true);
+    ui.slider(rvbSize, "Size", cw, "%.1f");
+    ui.slider(rvbPredelay, "Predelay", cw, "%.0f ms");
+    ui.slider(rvbLate, "Late", cw, "%.2f");
+    ui.slider(rvbSpread, "Spread", cw, "%+.2f");
     endDisabled(!rvbOn.get());
     nextCol();
-    sectionHeader("Reverb Tone", cw);
+    ui.sectionHeader("Reverb Tone", cw);
     disabledIf(!rvbOn.get());
-    slider(rvbLowpass, "Lowpass", cw, "%.0f Hz", true);
-    slider(rvbHiDamp, "Hi Damp", cw, "%.1f dB");
-    slider(rvbLoDamp, "Lo Damp", cw, "%.1f dB");
-    slider(rvbModRate, "Mod Rate", cw, "%.3f Hz", true);
-    slider(rvbSpin, "Spin", cw, "%.2f");
-    slider(rvbWander, "Wander", cw, "%.2f");
+    ui.slider(rvbLowpass, "Lowpass", cw, "%.0f Hz", true);
+    ui.slider(rvbHiDamp, "Hi Damp", cw, "%.1f dB");
+    ui.slider(rvbLoDamp, "Lo Damp", cw, "%.1f dB");
+    ui.slider(rvbModRate, "Mod Rate", cw, "%.3f Hz", true);
+    ui.slider(rvbSpin, "Spin", cw, "%.2f");
+    ui.slider(rvbWander, "Wander", cw, "%.2f");
     endDisabled(!rvbOn.get());
     ImGui::EndGroup();
     ImGui::TextColored(ImColor(pal::textDim), "Voices -> Shaper -> Saturation -> Ring -> Freq Shifter -> Chorus -> EQ -> Echo -> Reverb, at the speaker count. "

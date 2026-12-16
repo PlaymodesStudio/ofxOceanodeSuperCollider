@@ -38,6 +38,7 @@ struct ofxSCSynth {
     void createAndRun(int,int target,bool) { ++created; moveBefore(target); }
     void free() { ++freed; order.erase(std::remove(order.begin(),order.end(),nodeID),order.end()); }
 };
+namespace scLive { inline bool bus(ofxSCServer*,const ofxSCBus*){return true;} }   // src/audio/scLive.h
 class scAdditiveBox { public:
     static constexpr int FX_COUNT=3;
     struct State {
@@ -56,7 +57,6 @@ class scAdditiveBox { public:
     int channels=2;
     int numOutputsClamped() const {return channels;}
     bool fxStageReady(ofxSCServer*) const {return ready;}
-    bool audioBusIsLive(ofxSCServer*,ofxSCBus*) const {return true;}
     std::string fxDefName(int k) const {return std::to_string(k)+"_"+std::to_string(channels);}
     void sendFxParams(int,ofxSCSynth*) {}
     void freeFxSynths(ofxSCServer* server) {

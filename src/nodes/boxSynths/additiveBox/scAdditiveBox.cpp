@@ -15,6 +15,7 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include "../../../audio/scLive.h"
 
 namespace fs = std::filesystem;
 
@@ -108,20 +109,8 @@ float tableAt(const std::vector<float>& t, float x){
     return t[i] + (t[i + 1] - t[i]) * f;
 }
 
-bool audioBusIsLive(ofxSCServer* server, ofxSCBus* bus){
-    if(!server || !bus || bus->index < 0 || bus->index >= (int)server->audioBusses.size()) return false;
-    return server->audioBusses[bus->index] == bus;
-}
 
-bool controlBusIsLive(ofxSCServer* server, ofxSCBus* bus){
-    if(!server || !bus || bus->index < 0 || bus->index >= (int)server->controlBusses.size()) return false;
-    return server->controlBusses[bus->index] == bus;
-}
 
-bool bufferIsLive(ofxSCServer* server, ofxSCBuffer* buffer){
-    if(!server || !buffer || buffer->index < 0 || buffer->index >= (int)server->buffers.size()) return false;
-    return server->buffers[buffer->index] == buffer;
-}
 
 // Text <-> value for the typed-value popup ("0.2" or "0.1, 0.5, 0.9")
 std::string toText(float v){ return ofToString(v); }
@@ -582,7 +571,7 @@ void scAdditiveBox::update(ofEventArgs&){
     else if(now >= liveReadAt){
         liveReadAt = now + 1.0f / 30.0f;
         for(auto& [server, st] : states){
-            if(!st.vis || !controlBusIsLive(server, st.vis) || st.voices.empty()) continue;
+            if(!st.vis || !scLive::bus(server, st.vis) || st.voices.empty()) continue;
             liveData = st.vis->readValues;
             liveValid = liveData.size() >= size_t(numVoicesClamped() * displayStride);
             const int shownChannels = 2 * displaySlots();
@@ -1419,22 +1408,22 @@ std::string scAdditiveBox::outDefName() const {
 // per server (one per possible voice) and written when /b_alloc is done.
 void scAdditiveBox::ensureBuses(ofxSCServer* server){
     auto& st = states[server];
-    if(st.mix && !audioBusIsLive(server, st.mix)){ delete st.mix; st.mix = nullptr; }
+    if(st.mix && !scLive::bus(server, st.mix)){ delete st.mix; st.mix = nullptr; }
     if(!st.mix) st.mix = new ofxSCBus(RATE_AUDIO, MAX_OUTPUTS, server);
     const int visChannels = numVoicesClamped() * displayStride;
-    if(st.vis && !controlBusIsLive(server, st.vis)){ delete st.vis; st.vis = nullptr; }
+    if(st.vis && !scLive::bus(server, st.vis)){ delete st.vis; st.vis = nullptr; }
     if(st.vis && st.vis->channels != visChannels){ st.vis->free(); delete st.vis; st.vis = nullptr; }
     if(!st.vis) st.vis = new ofxSCBus(RATE_CONTROL, visChannels, server);
-    if(st.visJunk && !controlBusIsLive(server, st.visJunk)){ delete st.visJunk; st.visJunk = nullptr; }
+    if(st.visJunk && !scLive::bus(server, st.visJunk)){ delete st.visJunk; st.visJunk = nullptr; }
     if(!st.visJunk) st.visJunk = new ofxSCBus(RATE_CONTROL, displayStride, server);
     // the voices' gates (copy 0 of each voice), then a junk half for the unison copies
-    if(st.gateBus && !audioBusIsLive(server, st.gateBus)){ delete st.gateBus; st.gateBus = nullptr; }
+    if(st.gateBus && !scLive::bus(server, st.gateBus)){ delete st.gateBus; st.gateBus = nullptr; }
     if(!st.gateBus) st.gateBus = new ofxSCBus(RATE_AUDIO, 2 * scModulation::W, server);
     bool allocated = false;
     for(int v = 0; v < MAX_VOICES; v++){
         for(auto* slot : {&st.curves[v], &st.sweeps[v]}){
             auto*& buffer = *slot;
-            if(buffer && bufferIsLive(server, buffer)) continue;
+            if(buffer && scLive::buffer(server, buffer)) continue;
             delete buffer;
             buffer = new ofxSCBuffer(slot == &st.curves[v] ? CURVE_SIZE : SWEEP_SIZE, 1, server);
             buffer->alloc();
@@ -1442,7 +1431,7 @@ void scAdditiveBox::ensureBuses(ofxSCServer* server){
         }
     }
     for(auto*& buffer : st.laneBufs){
-        if(buffer && bufferIsLive(server, buffer)) continue;
+        if(buffer && scLive::buffer(server, buffer)) continue;
         delete buffer;
         buffer = new ofxSCBuffer(LANE_SIZE, 1, server);
         buffer->alloc();
@@ -1462,14 +1451,14 @@ void scAdditiveBox::releaseBuses(ofxSCServer* server){
     auto it = states.find(server);
     if(it == states.end()) return;
     auto& st = it->second;
-    if(st.mix){ if(audioBusIsLive(server, st.mix)) st.mix->free(); delete st.mix; st.mix = nullptr; }
-    if(st.vis){ if(controlBusIsLive(server, st.vis)) st.vis->free(); delete st.vis; st.vis = nullptr; }
-    if(st.visJunk){ if(controlBusIsLive(server, st.visJunk)) st.visJunk->free(); delete st.visJunk; st.visJunk = nullptr; }
-    for(auto*& b : st.curves){ if(b){ if(bufferIsLive(server, b)) b->free(); delete b; b = nullptr; } }
-    for(auto*& b : st.sweeps){ if(b){ if(bufferIsLive(server, b)) b->free(); delete b; b = nullptr; } }
-    for(auto*& b : st.laneBufs){ if(b){ if(bufferIsLive(server, b)) b->free(); delete b; b = nullptr; } }
-    if(st.gateBus){ if(audioBusIsLive(server, st.gateBus)) st.gateBus->free(); delete st.gateBus; st.gateBus = nullptr; }
-    for(auto* b : st.fxBuses) if(b){ if(audioBusIsLive(server, b)) b->free(); delete b; }
+    if(st.mix){ if(scLive::bus(server, st.mix)) st.mix->free(); delete st.mix; st.mix = nullptr; }
+    if(st.vis){ if(scLive::bus(server, st.vis)) st.vis->free(); delete st.vis; st.vis = nullptr; }
+    if(st.visJunk){ if(scLive::bus(server, st.visJunk)) st.visJunk->free(); delete st.visJunk; st.visJunk = nullptr; }
+    for(auto*& b : st.curves){ if(b){ if(scLive::buffer(server, b)) b->free(); delete b; b = nullptr; } }
+    for(auto*& b : st.sweeps){ if(b){ if(scLive::buffer(server, b)) b->free(); delete b; b = nullptr; } }
+    for(auto*& b : st.laneBufs){ if(b){ if(scLive::buffer(server, b)) b->free(); delete b; b = nullptr; } }
+    if(st.gateBus){ if(scLive::bus(server, st.gateBus)) st.gateBus->free(); delete st.gateBus; st.gateBus = nullptr; }
+    for(auto* b : st.fxBuses) if(b){ if(scLive::bus(server, b)) b->free(); delete b; }
     st.fxBuses.clear();
 }
 
@@ -1478,7 +1467,7 @@ void scAdditiveBox::uploadCurves(ofxSCServer* server, bool force){
     auto& st = states[server];
     if(st.curvesPending) return;
     for(int v = 0; v < (int)curveData.size() && v < MAX_VOICES; v++){
-        if(!st.curves[v] || !bufferIsLive(server, st.curves[v])) continue;
+        if(!st.curves[v] || !scLive::buffer(server, st.curves[v])) continue;
         if(!force && st.sentCurves[v] == curveData[v]) continue;
         st.sentCurves[v] = curveData[v];
         ofxOscMessage m;
@@ -1490,7 +1479,7 @@ void scAdditiveBox::uploadCurves(ofxSCServer* server, bool force){
         server->sendMsg(m);
     }
     for(int v = 0; v < (int)sweepData.size() && v < MAX_VOICES; v++){
-        if(!st.sweeps[v] || !bufferIsLive(server, st.sweeps[v])) continue;
+        if(!st.sweeps[v] || !scLive::buffer(server, st.sweeps[v])) continue;
         if(!force && st.sentSweeps[v] == sweepData[v]) continue;
         st.sentSweeps[v] = sweepData[v];
         ofxOscMessage m;
@@ -1502,7 +1491,7 @@ void scAdditiveBox::uploadCurves(ofxSCServer* server, bool force){
         server->sendMsg(m);
     }
     for(int l = 0; l < 2 * MAX_LANES && l < (int)laneTables.size(); l++){
-        if(laneTables[l].size() != LANE_SIZE || !st.laneBufs[l] || !bufferIsLive(server, st.laneBufs[l])) continue;
+        if(laneTables[l].size() != LANE_SIZE || !st.laneBufs[l] || !scLive::buffer(server, st.laneBufs[l])) continue;
         if(!force && st.sentLanes[l] == laneTables[l]) continue;
         st.sentLanes[l] = laneTables[l];
         ofxOscMessage m;
@@ -1628,15 +1617,15 @@ void scAdditiveBox::sendVoice(ofxSCServer* server, int v, const VoiceData& data,
     extra["modbus"] = st.modCreated ? float(mod.targetBus(server, 0)) : -1.0f;
     if(st.gateBus) extra["gatebus"] = float(st.gateBus->index);
     extra["rndbus"] = float(st.modCreated ? mod.sourceBus(server, scModulation::SRC_RND) : (st.visJunk ? st.visJunk->index : 0));
-    const bool curveReady = !st.curvesPending && v < MAX_VOICES && st.curves[v] && bufferIsLive(server, st.curves[v]);
+    const bool curveReady = !st.curvesPending && v < MAX_VOICES && st.curves[v] && scLive::buffer(server, st.curves[v]);
     extra["fbuf"] = curveReady ? float(st.curves[v]->index) : -1.0f;
-    const bool sweepReady = !st.curvesPending && v < MAX_VOICES && st.sweeps[v] && bufferIsLive(server, st.sweeps[v]);
+    const bool sweepReady = !st.curvesPending && v < MAX_VOICES && st.sweeps[v] && scLive::buffer(server, st.sweeps[v]);
     extra["sbuf"] = sweepReady ? float(st.sweeps[v]->index) : -1.0f;
     for(int l = 0; l < MAX_LANES; l++){
-        const bool ready = !st.curvesPending && st.laneBufs[l] && bufferIsLive(server, st.laneBufs[l]);
+        const bool ready = !st.curvesPending && st.laneBufs[l] && scLive::buffer(server, st.laneBufs[l]);
         extra["l" + ofToString(l) + "buf"] = ready ? float(st.laneBufs[l]->index) : -1.0f;
         auto* cb = st.laneBufs[MAX_LANES + l];
-        extra["l" + ofToString(l) + "cbuf"] = !st.curvesPending && cb && bufferIsLive(server, cb) ? float(cb->index) : -1.0f;
+        extra["l" + ofToString(l) + "cbuf"] = !st.curvesPending && cb && scLive::buffer(server, cb) ? float(cb->index) : -1.0f;
     }
     // the gate is a level (a gate rising to 0.2 plays at 0.2); a cable: mapped
     const int gb = drone.get() ? -1 : gateIn.bus(server), pb = pitchIn.bus(server);
@@ -1756,7 +1745,7 @@ void scAdditiveBox::freeVoice(ofxSCServer* server, VoiceSC& vs, bool sendFree){
     for(auto& copy : vs.cores) for(auto* c : copy) delete c;
     delete vs.tail;
     delete vs.grp;
-    if(vs.bus){ if(controlBusIsLive(server, vs.bus)) vs.bus->free(); delete vs.bus; }
+    if(vs.bus){ if(scLive::bus(server, vs.bus)) vs.bus->free(); delete vs.bus; }
     vs = VoiceSC();
 }
 
@@ -1773,8 +1762,8 @@ void scAdditiveBox::syncVoice(ofxSCServer* server, int v, bool force){
         vs.grp = new ofxSCGroup(server);
         vs.grp->create(1, st.voicesGroup->nodeID);   // voices in order (a closed one pauses itself once silent)
     }
-    if(vs.bus && (!controlBusIsLive(server, vs.bus) || vs.bus->channels != 3 * P + STREAM_EXTRA)){
-        if(controlBusIsLive(server, vs.bus)) vs.bus->free();
+    if(vs.bus && (!scLive::bus(server, vs.bus) || vs.bus->channels != 3 * P + STREAM_EXTRA)){
+        if(scLive::bus(server, vs.bus)) vs.bus->free();
         delete vs.bus;
         vs.bus = nullptr;
     }
@@ -2134,7 +2123,7 @@ void scAdditiveBox::rebuildFx(ofxSCServer* server){
     }
     st.fxChannels = numOutputsClamped();
     st.fxPlan = desired;
-    for(auto*& b : st.fxBuses) if(b && !audioBusIsLive(server, b)){ delete b; b = nullptr; }
+    for(auto*& b : st.fxBuses) if(b && !scLive::bus(server, b)){ delete b; b = nullptr; }
     st.fxBuses.erase(std::remove(st.fxBuses.begin(), st.fxBuses.end(), nullptr), st.fxBuses.end());
     while(st.fxBuses.size() < st.fxPlan.size()) st.fxBuses.push_back(new ofxSCBus(RATE_AUDIO, MAX_OUTPUTS, server));
 

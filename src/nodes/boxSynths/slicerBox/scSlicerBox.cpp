@@ -23,6 +23,7 @@
 
 #ifdef __APPLE__
 #include <AudioToolbox/AudioToolbox.h>
+#include "../../../audio/scLive.h"
 #endif
 
 namespace fs = std::filesystem;
@@ -36,18 +37,6 @@ const int seqDivisionPerBeat[6] = {1, 2, 3, 4, 6, 8};
 const std::vector<std::string> gateModeNames = {"One-shot", "Gated"};
 constexpr int CAPS[3] = {16, 32, 64};
 
-bool bufferIsLive(ofxSCServer* server, ofxSCBuffer* buffer){
-    if(!server || !buffer || buffer->index < 0 || buffer->index >= (int)server->buffers.size()) return false;
-    return server->buffers[buffer->index] == buffer;
-}
-bool controlBusIsLive(ofxSCServer* server, ofxSCBus* bus){
-    if(!server || !bus || bus->index < 0 || bus->index >= (int)server->controlBusses.size()) return false;
-    return server->controlBusses[bus->index] == bus;
-}
-bool audioBusIsLive(ofxSCServer* server, ofxSCBus* bus){
-    if(!server || !bus || bus->index < 0 || bus->index >= (int)server->audioBusses.size()) return false;
-    return server->audioBusses[bus->index] == bus;
-}
 
 // Text <-> value for the typed-value popup ("0.2" or "0.1, 0.5, 0.9")
 std::string toText(float v){ return ofToString(v); }
@@ -306,17 +295,17 @@ scSlicerBox::~scSlicerBox(){
     scGlobalPitch::unfollow(this);
     for(auto& [server, st] : states){
         freeChain(st);
-        if(st.buffer && bufferIsLive(server, st.buffer)){ st.buffer->free(); }
+        if(st.buffer && scLive::buffer(server, st.buffer)){ st.buffer->free(); }
         delete st.buffer;
-        if(st.vis && controlBusIsLive(server, st.vis)) st.vis->free();
+        if(st.vis && scLive::bus(server, st.vis)) st.vis->free();
         delete st.vis;
         for(auto& f : st.fx){
-            if(f.in && audioBusIsLive(server, f.in)) f.in->free();
+            if(f.in && scLive::bus(server, f.in)) f.in->free();
             delete f.in;
         }
-        if(st.seqBus && audioBusIsLive(server, st.seqBus)) st.seqBus->free();
+        if(st.seqBus && scLive::bus(server, st.seqBus)) st.seqBus->free();
         delete st.seqBus;
-        if(st.seqPos && controlBusIsLive(server, st.seqPos)) st.seqPos->free();
+        if(st.seqPos && scLive::bus(server, st.seqPos)) st.seqPos->free();
         delete st.seqPos;
     }
     states.clear();
@@ -623,7 +612,7 @@ std::string scSlicerBox::playerDefName() const {
 
 void scSlicerBox::ensureBuffer(ofxSCServer* server, ServerState& st){
     if(audio.playPath.empty()) return;
-    const bool live = bufferIsLive(server, st.buffer);
+    const bool live = scLive::buffer(server, st.buffer);
     if(live && st.bufferPath == audio.playPath) return;
     if(live) st.buffer->free();
     delete st.buffer;   // after a server reboot its index belongs to nobody
@@ -649,9 +638,9 @@ void scSlicerBox::rebuildChain(ofxSCServer* server, ServerState& st){
     if(!server || !st.chainCreated) return;
     if(audio.frames <= 0 || audio.playPath.empty()){ freeChain(st); return; }
     ensureBuffer(server, st);
-    if(!controlBusIsLive(server, st.vis)){ delete st.vis; st.vis = new ofxSCBus(RATE_CONTROL, MAX_SLICES, server); }
+    if(!scLive::bus(server, st.vis)){ delete st.vis; st.vis = new ofxSCBus(RATE_CONTROL, MAX_SLICES, server); }
     // A pool ran out (buffers or buses): play nothing rather than write to -1
-    if(!st.buffer || !controlBusIsLive(server, st.vis)){
+    if(!st.buffer || !scLive::bus(server, st.vis)){
         ofLogError("SlicerBox") << "no free buffer or bus on the server";
         freeChain(st);
         return;
@@ -770,21 +759,21 @@ void scSlicerBox::showPattern(int index){
 // step 1); the player then reads its gates
 void scSlicerBox::ensureSeq(ofxSCServer* server, ServerState& st){
     if(seqOn.get() && st.player){
-        if(!audioBusIsLive(server, st.seqBus) || st.seqBus->channels != SEQ_BUS_LANES * SEQ_STEPS){
+        if(!scLive::bus(server, st.seqBus) || st.seqBus->channels != SEQ_BUS_LANES * SEQ_STEPS){
             if(st.seq){ st.seq->free(); delete st.seq; st.seq = nullptr; }   // it writes the old bus
-            if(audioBusIsLive(server, st.seqBus)) st.seqBus->free();
+            if(scLive::bus(server, st.seqBus)) st.seqBus->free();
             delete st.seqBus;
             st.seqBus = new ofxSCBus(RATE_AUDIO, SEQ_BUS_LANES * SEQ_STEPS, server);
-            if(!audioBusIsLive(server, st.seqBus)){ st.seqBus->free(); delete st.seqBus; st.seqBus = nullptr; }
+            if(!scLive::bus(server, st.seqBus)){ st.seqBus->free(); delete st.seqBus; st.seqBus = nullptr; }
         }
-        if(st.seqPos && (!controlBusIsLive(server, st.seqPos) || st.seqPos->channels != 1 + SEQ_STEPS)){
-            if(controlBusIsLive(server, st.seqPos)) st.seqPos->free();
+        if(st.seqPos && (!scLive::bus(server, st.seqPos) || st.seqPos->channels != 1 + SEQ_STEPS)){
+            if(scLive::bus(server, st.seqPos)) st.seqPos->free();
             delete st.seqPos;
             st.seqPos = nullptr;
         }
         if(!st.seqPos){
             st.seqPos = new ofxSCBus(RATE_CONTROL, 1 + SEQ_STEPS, server);   // position, then each step's slice now
-            if(!controlBusIsLive(server, st.seqPos)){ st.seqPos->free(); delete st.seqPos; st.seqPos = nullptr; }
+            if(!scLive::bus(server, st.seqPos)){ st.seqPos->free(); delete st.seqPos; st.seqPos = nullptr; }
         }
         if(st.seqBus && st.seqPos && !st.seq){
             st.seq = new ofxSCSynth("SlicerBoxSeq", server);
@@ -987,10 +976,10 @@ void scSlicerBox::updateStages(ofxSCServer* server, ServerState& st){
         auto& f = st.fx[s];
         if(stageOn(s)){
             if(!f.synth && !scFxDefinitionsReady(servers, server)) continue;
-            if(!audioBusIsLive(server, f.in)){
+            if(!scLive::bus(server, f.in)){
                 delete f.in;
                 f.in = new ofxSCBus(RATE_AUDIO, 2, server);
-                if(!audioBusIsLive(server, f.in)){ f.in->free(); delete f.in; f.in = nullptr; continue; }
+                if(!scLive::bus(server, f.in)){ f.in->free(); delete f.in; f.in = nullptr; continue; }
                 if(f.synth) f.synth->set("in", f.in->index);
             }
             if(!f.synth){
@@ -1279,7 +1268,7 @@ void scSlicerBox::update(ofEventArgs&){
     }
     // A rebooted server lost the buffer and the synths
     for(auto& [server, st] : states){
-        if(st.chainCreated && audio.frames > 0 && st.buffer && !bufferIsLive(server, st.buffer)){
+        if(st.chainCreated && audio.frames > 0 && st.buffer && !scLive::buffer(server, st.buffer)){
             freeChain(st);
             rebuildChain(server, st);
         }
@@ -1298,7 +1287,7 @@ void scSlicerBox::update(ofEventArgs&){
     seqPlaying.clear();
     if(showWindow){
         for(auto& [server, st] : states){
-            if(!st.seq || !controlBusIsLive(server, st.seqPos)) continue;
+            if(!st.seq || !scLive::bus(server, st.seqPos)) continue;
             if(!st.seqPos->readValues.empty()) seqPosition = st.seqPos->readValues[0];
             if((int)st.seqPos->readValues.size() >= 1 + SEQ_STEPS)
                 seqPlaying.assign(st.seqPos->readValues.begin() + 1, st.seqPos->readValues.begin() + 1 + SEQ_STEPS);
@@ -1325,7 +1314,7 @@ void scSlicerBox::update(ofEventArgs&){
     playheads.clear();
     if(showWindow){
         for(auto& [server, st] : states){
-            if(!st.player || !controlBusIsLive(server, st.vis)) continue;
+            if(!st.player || !scLive::bus(server, st.vis)) continue;
             playheads = st.vis->readValues;
             if(now >= nextPlayheadRead){
                 nextPlayheadRead = now + 1.0f / 30.0f;

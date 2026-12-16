@@ -31,6 +31,14 @@ that individual nodes currently implement.
   windows (canvas included) and only closing it hides it.
 - Respect UI zoom. Controls must remain reachable when resizing the window;
   the piano stays below a scrollable content area.
+- Draw section headers, labelled sliders, int sliders, combos and toggles
+  with `scBoxWidgets` (`shared/scBoxWidgets.h`), the colours with `scBoxPal`
+  and the columns with `scBoxLayout`. The Box hands in its mark, menu,
+  modulation overlay and combo names once (see the header). Write a widget of
+  your own only for what these do not draw, as PolyComb's stepped slider.
+- Check a bus or buffer with `scLive` (`audio/scLive.h`) before setting,
+  mapping or freeing it: after a server reboot the wrapper keeps an index
+  that no longer belongs to it.
 
 ## Right-click behavior
 
@@ -602,6 +610,8 @@ in SynthDef sync. Published Pitch and Gate inputs register with
 | Piano and keyboard lifecycle | [scKeyboardPiano](shared/scKeyboardPiano.h) |
 | Note roles and scheduled sends | [AnalogBox](analogBox/scAnalogBox.cpp), [SampleBox](sampleBox/scSampleBox.cpp), [scScheduledInputs](../../timing/scScheduledInputs.h) |
 | EQ and effect routing | [scEQEditor](../../ui/scEQEditor.h), [scFxRouting](../../audio/scFxRouting.h) |
+| Window widgets and colours | [scBoxWidgets](shared/scBoxWidgets.h) |
+| Bus and buffer liveness | [scLive](../../audio/scLive.h) |
 
 Run relevant checks from the addon root:
 

@@ -19,6 +19,7 @@
 #include <array>
 #include <map>
 #include <memory>
+#include "../shared/scBoxWidgets.h"
 
 // Dietrich Pank's Aliasing Synth: continuously rewrite a table with the read
 // oscillator, then read it with that oscillator. Each voice owns its table.
@@ -114,20 +115,15 @@ private:
     ofParameter<bool> satOn;
     ofParameter<float> satDrive,satBias,satTone,satOutput,satMix;
     ofParameter<float> envCurves[2][3];
-    float labelW=70;
+    scBoxWidgets ui;   // the window's widgets (shared/scBoxWidgets.h); its labelW is the label column
     void drawNativeEnvelope(int,float);
     void drawSoundTab(float);
     void drawFilterCard(int,float,float);
     void drawHeader();
     bool droning() const;
-    void sliderInt(ofParameter<int>&,const char*,float);
-    void combo(ofParameter<int>&,const char*,float);   // its names: dropdowns
     void drawCompactControl(SoundControl&,float,const std::string&);
     ofParameter<float>& soundParam(const std::string&);
     void drawFxTab(float);
-    void sectionHeader(const char*,float,ofParameter<bool>* =nullptr,ImU32=0);
-    void slider(ofParameter<float>&,const char*,float,const char* = "%.2f",bool=false);
-    void toggle(ofParameter<bool>&,const char*);
     void updateStages(ofxSCServer*,State&);
     void routeChain(State&);
     float stageOn(int) const;

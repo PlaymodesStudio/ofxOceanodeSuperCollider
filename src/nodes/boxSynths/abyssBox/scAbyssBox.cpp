@@ -12,29 +12,16 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include "../../../audio/scLive.h"
 
 namespace {
 namespace pal {
-const ImU32 canvas     = IM_COL32( 11,  12,  14, 255);
-const ImU32 border     = IM_COL32( 46,  50,  58, 255);
-const ImU32 header     = IM_COL32( 30,  32,  38, 255);
-const ImU32 headerText = IM_COL32(205, 205, 215, 255);
-const ImU32 textDim    = IM_COL32(150, 150, 160, 255);
-const ImU32 accent     = IM_COL32(150, 165, 255, 255);   // periwinkle
+using namespace scBoxPal;   // the shared colours; this Box's own below
 }
-float zoom() { return ofxOceanodeShared::getZoomLevel(); }
-float gapW() { return 12.0f * zoom(); }
-float colW(float w, int n) { return std::max(1.0f, (w - gapW() * (n - 1)) / n); }
-void nextCol() { ImGui::EndGroup(); ImGui::SameLine(0, gapW()); ImGui::BeginGroup(); }
-bool liveBus(ofxSCServer* s, ofxSCBus* b, bool audio) {
-    if(!s || !b || b->index < 0) return false;
-    auto& buses = audio ? s->audioBusses : s->controlBusses;
-    return b->index < int(buses.size()) && buses[b->index] == b;
-}
-void dropBus(ofxSCServer* s, ofxSCBus*& b, bool audio) {
-    if(liveBus(s, b, audio)) b->free();
-    delete b; b = nullptr;
-}
+using scBoxLayout::zoom;
+using scBoxLayout::gapW;
+using scBoxLayout::colW;
+using scBoxLayout::nextCol;
 float first(const std::vector<float>& v, int i, float fallback) {
     return v.empty() ? fallback : v[i % v.size()];
 }
@@ -50,6 +37,12 @@ ofJson blend(const ofJson& a, const ofJson& b, float t, bool sw, bool discrete) 
 }
 
 scAbyssBox::scAbyssBox(std::vector<serverManager*> s) : scNode("abyssBox"), servers(std::move(s)) {
+    // the window's widgets: this Box's marks, menu, modulation overlay and names
+    ui.mark = [this](const std::string& k){ mark(k); };
+    ui.menu = [this](const std::string& k){ menu(k); };
+    ui.overlay = [this](const std::string& k, float v, float lo, float hi, bool lg){ mod.drawOverlay(k, v, lo, hi, lg); };
+    ui.items = [this](const std::string& k){ return dropdowns.names(k); };
+    ui.accent = pal::accent;
     description = "ABYSS, the experimental noise synth for the M-VAVE FM-1: three cross-modulating "
                   "oscillators (FM, cross mod, ring, sync, chaos), a sub, six noises, a saturating "
                   "resonant filter, six drives and two feedback delays, with its 21 factory sounds. "
@@ -103,12 +96,12 @@ void scAbyssBox::setup() {
         ph.sendAll=[this](){sendAll();};
         ph.bpm=[this](){return bpm;};
         ph.voices=[this](){return voices.get();};
-        ph.section=[this](const char* t,float w,const char*){sectionHeader(t,w);};
-        ph.slider=[this](ofParameter<float>& p,const char* l,float w,const char* f,bool log){slider(p,l,w,f,log);};
-        ph.toggle=[this](ofParameter<bool>& p,const char* l){toggle(p,l);};
+        ph.section=[this](const char* t,float w,const char*){ui.sectionHeader(t,w);};
+        ph.slider=[this](ofParameter<float>& p,const char* l,float w,const char* f,bool log){ui.slider(p,l,w,f,log);};
+        ph.toggle=[this](ofParameter<bool>& p,const char* l){ui.toggle(p,l);};
         ph.mark=[this](const std::string& k){mark(k);};
         ph.menu=[this](const std::string& k){menu(k);};
-        ph.labelW=&labelW;
+        ph.labelW=&ui.labelW;
         pulse.setup(ph);
     }
     scheduled.add(gateIn.handle, gate); scheduled.add(pitchIn.handle, pitch);
@@ -410,7 +403,7 @@ void scAbyssBox::createSynth(ofxSCServer* server) {
     for(auto*& g:st.groups) { g=new ofxSCGroup(server); g->create(1,st.root->nodeID); }
     st.gates=new ofxSCBus(RATE_AUDIO,16,server); st.audio=new ofxSCBus(RATE_AUDIO,16,server);
     st.vis=new ofxSCBus(RATE_CONTROL,VIS_SIZE,server);
-    if(!liveBus(server,st.gates,true)||!liveBus(server,st.audio,true)||!liveBus(server,st.vis,false)) { release(server,st); return; }
+    if(!scLive::bus(server, st.gates)||!scLive::bus(server, st.audio)||!scLive::bus(server, st.vis)) { release(server,st); return; }
     st.builtVoices=voices.get(); st.builtChannels=channels.get(); st.created=true;
     mod.create(server,st.groups[SlSrc]->nodeID,st.groups[SlRoute]->nodeID,st.gates->index);
     if(pulsing()) pulse.start(server,st.groups[SlGate]->nodeID,st.vis->index+VIS_PULSE,st.builtVoices);
@@ -427,7 +420,7 @@ void scAbyssBox::createSynth(ofxSCServer* server) {
 void scAbyssBox::release(ofxSCServer* server, State& st) {
     if(st.created && st.root) st.root->free();
     if(st.created) mod.free(server,false);
-    for(auto& f:st.fx) { delete f.synth; f.synth=nullptr; dropBus(server,f.in,true); f.running=false; f.offAt=-1; f.sent.clear(); }
+    for(auto& f:st.fx) { delete f.synth; f.synth=nullptr; scLive::dropBus(server, f.in); f.running=false; f.offAt=-1; f.sent.clear(); }
     delete st.gate; st.gate=nullptr; delete st.spread; st.spread=nullptr; st.spreadSent.clear();
     pulse.release(server);
     for(auto*& v:st.voices) { delete v; v=nullptr; }
@@ -435,7 +428,7 @@ void scAbyssBox::release(ofxSCServer* server, State& st) {
     for(auto*& g:st.groups) { delete g; g=nullptr; }
     delete st.root; st.root=nullptr; st.created=false;st.droneSent=-1;
     st.pauser=-1; st.wokeAt.fill(0);
-    dropBus(server,st.gates,true); dropBus(server,st.audio,true); dropBus(server,st.vis,false);
+    scLive::dropBus(server, st.gates); scLive::dropBus(server, st.audio); scLive::dropBus(server, st.vis);
 }
 void scAbyssBox::free(ofxSCServer* s) { auto it=states.find(s); if(it!=states.end()) { release(s,it->second); it->second.out=-1; } }
 // A new voice / speaker count: everything again, but in the old root's place.
@@ -628,7 +621,7 @@ void scAbyssBox::update(ofEventArgs&) {
     if(structureDirty) rebuild();
     for(auto& [server,st]:states) if(st.created && st.droneSent!=(droning()?1:0)) sendNotes(server,st);
     // Pulse on / off / again (a new Seed, Reset); AbyssBoxGate holds no level, so it stays
-    for(auto& [server,st]:states) if(st.created && st.groups[SlGate] && liveBus(server,st.vis,false)) {
+    for(auto& [server,st]:states) if(st.created && st.groups[SlGate] && scLive::bus(server, st.vis)) {
         if(pulsing() && (!pulse.running(server) || pulse.restart)) {
             if(pulse.start(server,st.groups[SlGate]->nodeID,st.vis->index+VIS_PULSE,st.builtVoices)) sendNotes(server,st);
         } else if(!pulsing() && pulse.running(server)) { pulse.stop(server); sendNotes(server,st); }
@@ -648,7 +641,7 @@ void scAbyssBox::update(ofEventArgs&) {
         }
     }
     if(!show.get()) return;
-    for(auto& [s,st]:states) if(st.created&&liveBus(s,st.vis,false)) {
+    for(auto& [s,st]:states) if(st.created&&scLive::bus(s, st.vis)) {
         live=st.vis->readValues;
         if(now>=nextRead){nextRead=now+1.0f/(pulsing()?60:25);s->requestControlValues(st.vis->index,VIS_SIZE);}
         break;
@@ -676,7 +669,7 @@ void scAbyssBox::drawWindow() {
             ImGui::BeginChild((std::string("##abyssTab")+name).c_str(),ImVec2(0,0),false);
             ImGui::Spacing();
             const float tw=ImGui::GetContentRegionAvail().x-ImGui::GetStyle().ScrollbarSize;
-            labelW=70;
+            ui.labelW=70;
             body(tw);
             ImGui::EndChild();
             ImGui::EndTabItem();
@@ -699,56 +692,6 @@ void scAbyssBox::draw(ofEventArgs&) {
     keyboardPiano.finishFrame();
 }
 
-void scAbyssBox::sectionHeader(const char* title, float w, ofParameter<bool>* on, ImU32 accent) {
-    const float z = zoom();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    const ImVec2 cur = ImGui::GetCursorScreenPos();
-    const float bh = ImGui::GetFrameHeight() + 6.0f * z;
-    dl->AddRectFilled(cur, ImVec2(cur.x + w, cur.y + bh), pal::header, 3.0f * z);
-    dl->AddLine(ImVec2(cur.x, cur.y + bh), ImVec2(cur.x + w, cur.y + bh), accent ? accent : pal::accent, 1.5f * z);
-    ImGui::SetCursorScreenPos(ImVec2(cur.x + 6.0f * z, cur.y + 3.0f * z));
-    if(on){
-        bool v = on->get();
-        ImGui::PushID(title);
-        if(ImGui::Checkbox("##on", &v)) *on = v;
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s on / off", title);
-        menu(on->getEscapedName());
-        ImGui::PopID();
-        ImGui::SameLine(0, 4.0f * z);
-    }
-    ImGui::AlignTextToFramePadding();
-    ImGui::PushStyleColor(ImGuiCol_Text, pal::headerText);
-    ImGui::TextUnformatted(title);
-    ImGui::PopStyleColor();
-    ImGui::SetCursorScreenPos(ImVec2(cur.x, cur.y + bh + 4.0f * z));
-    ImGui::Dummy(ImVec2(w, 0.0f));
-}
-
-void scAbyssBox::slider(ofParameter<float>& p, const char* label, float w, const char* fmt, bool log) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    mark(key);
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
-    float v = p.get();
-    if(ImGui::SliderFloat("##v", &v, p.getMin(), p.getMax(), fmt, log ? ImGuiSliderFlags_Logarithmic : 0)) p.set(v);
-    mod.drawOverlay(key, v, p.getMin(), p.getMax(), log);
-    menu(key);
-    ImGui::PopID();
-}
-
-void scAbyssBox::toggle(ofParameter<bool>& p, const char* label) {
-    bool v = p.get();
-    if(ImGui::Checkbox(label, &v)) p.set(v);
-    mark(p.getEscapedName());
-    menu(p.getEscapedName());
-}
-
 
 void scAbyssBox::updateStages(ofxSCServer* server, State& st) {
     if(!st.created) return;
@@ -756,10 +699,10 @@ void scAbyssBox::updateStages(ofxSCServer* server, State& st) {
         auto& f = st.fx[s];
         if(stageOn(s)){
             if(!f.synth && !scFxDefinitionsReady(servers, server)) continue;
-            if(!liveBus(server, f.in,true)){
+            if(!scLive::bus(server, f.in)){
                 delete f.in;
                 f.in = new ofxSCBus(RATE_AUDIO, channels.get(), server);
-                if(!liveBus(server, f.in,true)){ f.in->free(); delete f.in; f.in = nullptr; continue; }
+                if(!scLive::bus(server, f.in)){ f.in->free(); delete f.in; f.in = nullptr; continue; }
                 if(f.synth) f.synth->set("in", f.in->index);
             }
             if(!f.synth){
@@ -872,34 +815,34 @@ void scAbyssBox::drawFxTab(float w) {
     const float z = zoom();
     const float cw = colW(w, 4);
     ImGui::BeginGroup();
-    sectionHeader("Drive", cw, &driveOn);
+    ui.sectionHeader("Drive", cw, &driveOn);
     if(!driveOn.get()) ImGui::BeginDisabled();
-    combo(driveType, "Type", cw);
-    slider(driveAmount, "Drive", cw, "%.2f");
-    slider(driveTone, "Tone", cw, "%.0f Hz", true);
-    slider(driveMix, "Mix", cw, "%.2f");
+    ui.combo(driveType, "Type", cw);
+    ui.slider(driveAmount, "Drive", cw, "%.2f");
+    ui.slider(driveTone, "Tone", cw, "%.0f Hz", true);
+    ui.slider(driveMix, "Mix", cw, "%.2f");
     if(!driveOn.get()) ImGui::EndDisabled();
     ImGui::TextColored(ImColor(pal::textDim), "Crush: bits. Decimate: sample rate.");
     nextCol();
-    sectionHeader("Delays", cw, &delaysOn);
+    ui.sectionHeader("Delays", cw, &delaysOn);
     if(!delaysOn.get()) ImGui::BeginDisabled();
-    slider(delaysMix, "Wet / Dry", cw, "%.2f");
-    combo(delayRouting, "Routing", cw);
-    slider(delayXfb, "X-Feedback", cw, "%.2f");
-    slider(delayTone, "Tone", cw, "%.0f Hz", true);
+    ui.slider(delaysMix, "Wet / Dry", cw, "%.2f");
+    ui.combo(delayRouting, "Routing", cw);
+    ui.slider(delayXfb, "X-Feedback", cw, "%.2f");
+    ui.slider(delayTone, "Tone", cw, "%.0f Hz", true);
     for(int k = 0; k < 2; k++){
         ImGui::Spacing();
         ImGui::TextColored(ImColor(pal::headerText), k ? "Delay 2" : "Delay 1");
-        slider(delayTime[k], "Time", cw, "%.3f s", true);
-        slider(delayFb[k], "Feedback", cw, "%.2f");
-        slider(delayWobble[k], "Wobble", cw, "%.2f");
-        slider(delayPan[k], "Pan", cw, "%+.2f");
+        ui.slider(delayTime[k], "Time", cw, "%.3f s", true);
+        ui.slider(delayFb[k], "Feedback", cw, "%.2f");
+        ui.slider(delayWobble[k], "Wobble", cw, "%.2f");
+        ui.slider(delayPan[k], "Pan", cw, "%+.2f");
     }
     if(!delaysOn.get()) ImGui::EndDisabled();
     ImGui::TextColored(ImColor(pal::textDim), "Feedback over 1 self-oscillates\n(bounded). Turning Time bends the pitch.");
     nextCol();
     // EQ: one column
-    sectionHeader("EQ", cw, &eqOn);
+    ui.sectionHeader("EQ", cw, &eqOn);
     for(int b = 0; b < 5; b++) eqEditor.bands[b] = {eqFreq[b].get(), eqGain[b].get(), eqShape[b].get()};
     eqEditor.dbRange = 24.0f; eqEditor.gainLimit = 24.0f;
     eqEditor.qMin = 0.1f; eqEditor.qMax = 20.0f; eqEditor.slopeMin = 0.1f; eqEditor.slopeMax = 4.0f;
@@ -935,17 +878,17 @@ void scAbyssBox::drawFxTab(float w) {
     ImGui::TextColored(ImColor(pal::textDim), "Drag the bands;\nright-click one for values.");
     ImGui::Spacing();
     nextCol();
-    sectionHeader("Reverb", cw, &rvbOn);
+    ui.sectionHeader("Reverb", cw, &rvbOn);
     if(!rvbOn.get()) ImGui::BeginDisabled();
-    slider(rvbMix, "Mix", cw, "%.2f");
+    ui.slider(rvbMix, "Mix", cw, "%.2f");
     {   // Size, shown as the decay it gives
         const float seconds = 0.8f * std::pow(75.0f, std::min(rvbSize.get(), 0.99f) / 0.99f);
         const std::string fmt = rvbSize.get() >= 0.995f ? "FREEZE" : seconds < 10.0f ? "%.2f  (" + ofToString(seconds, 1) + " s)" : "%.2f  (" + ofToString(seconds, 0) + " s)";
-        slider(rvbSize, "Size", cw, fmt.c_str());
+        ui.slider(rvbSize, "Size", cw, fmt.c_str());
     }
-    slider(rvbTone, "Tone", cw, "%.2f");
-    slider(rvbMod, "Mod", cw, "%.2f");
-    slider(rvbShimmer, "Shimmer", cw, "%.2f");
+    ui.slider(rvbTone, "Tone", cw, "%.2f");
+    ui.slider(rvbMod, "Mod", cw, "%.2f");
+    ui.slider(rvbShimmer, "Shimmer", cw, "%.2f");
     if(!rvbOn.get()) ImGui::EndDisabled();
     ImGui::EndGroup();
     ImGui::TextColored(ImColor(pal::textDim), "Each voice -> its Drive -> speakers -> Delays -> EQ -> Reverb.\nReverb Size all the way up freezes it; Shimmer feeds its tail back an octave up.");
@@ -957,7 +900,7 @@ void scAbyssBox::drawSoundTab(float w) {
     const float cw=colW(w,4);
     for(int i=0;i<7;++i) {
         if(i==0 || i==4) {ImGui::BeginGroup();ImGui::BeginGroup();} else nextCol();
-        sectionHeader(groups[i],cw);labelW=100;
+        ui.sectionHeader(groups[i],cw);ui.labelW=100;
         for(auto& c:sound) if(c->group==groups[i]) {
             std::string label=c->p.getName();
             for(const auto& prefix:{std::string("Osc 1 "),std::string("Osc 2 "),std::string("Osc 3 "),std::string("Noise "),std::string("Filter ")})
@@ -967,7 +910,7 @@ void scAbyssBox::drawSoundTab(float w) {
         }
         if(i==3 || i==6) {ImGui::EndGroup();ImGui::EndGroup();ImGui::Spacing();}
     }
-    labelW=70;
+    ui.labelW=70;
 }
 // Placement modes match the other box synths; Original keeps imported snapshots.
 std::vector<float> scAbyssBox::panPositions() const {
@@ -1007,8 +950,8 @@ void scAbyssBox::sliderVec(ofParameter<std::vector<float>>& p, const char* label
     ImGui::TextUnformatted(label);
     mark(key);
     ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    const float sw = std::max(30.0f * z, w - labelW * z);
+    ImGui::SetCursorPosX(x0 + ui.labelW * z);
+    const float sw = std::max(30.0f * z, w - ui.labelW * z);
     const auto& values = p.get();
     if(values.size() > 1) {
         const ImVec2 a = ImGui::GetCursorScreenPos(), size(sw, ImGui::GetFrameHeight());
@@ -1043,16 +986,16 @@ void scAbyssBox::drawPanTab(float w) {
         return (ImU32)col;
     };
     ImGui::BeginGroup();
-    sectionHeader("Placement", cw);
-    combo(placement, "Mode", cw);
+    ui.sectionHeader("Placement", cw);
+    ui.combo(placement, "Mode", cw);
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Random: each voice at a fixed random position\nSpread: evenly across the speakers\nChannels: voice 1 on speaker 1, voice 2 on speaker 2...\n"
                                                  "Manual: each voice where you put it (drag it, or the Pan vector)");
     if(placement.get() == 1){
-        slider(spreadWidth, "Spread", cw, "%.2f");
-        slider(spreadCenter, "Center", cw, "%+.2f");
+        ui.slider(spreadWidth, "Spread", cw, "%.2f");
+        ui.slider(spreadCenter, "Center", cw, "%+.2f");
     }
     if(placement.get() == 3) sliderVec(panP, "Pan", cw, "%.2f");
-    if(c > 2) combo(speakerLayout, "Speakers", cw);
+    if(c > 2) ui.combo(speakerLayout, "Speakers", cw);
     ImGui::Spacing();
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + cw);
     ImGui::TextColored(ImColor(pal::textDim), "%d voices on %d speaker%s. Drag a voice to place it (Shift: onto a speaker). "
@@ -1062,7 +1005,7 @@ void scAbyssBox::drawPanTab(float w) {
     if(c == 1) ImGui::TextColored(ImColor(pal::accent), "One channel: nothing to pan.");
     nextCol();
     const float vw = 2 * cw + gapW();
-    sectionHeader("Speakers", vw);
+    ui.sectionHeader("Speakers", vw);
     {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const float h = ring ? std::min(vw, 340.0f * z) : std::max(120.0f * z, nv * 18.0f * z + 40 * z);
@@ -1154,11 +1097,11 @@ void scAbyssBox::drawPanTab(float w) {
 }
 
 void scAbyssBox::drawCompactControl(SoundControl& c,float w,const std::string& label) {
-    if(!c.discrete) {slider(c.p,label.c_str(),w,"%.3f");return;}
+    if(!c.discrete) {ui.slider(c.p,label.c_str(),w,"%.3f");return;}
     ImGui::PushID(c.sc.c_str());
     const float x=ImGui::GetCursorPosX();ImGui::AlignTextToFramePadding();ImGui::TextUnformatted(label.c_str());
-    mark(c.p.getEscapedName());ImGui::SameLine();ImGui::SetCursorPosX(x+labelW*zoom());
-    ImGui::SetNextItemWidth(std::max(30*zoom(),w-labelW*zoom()));
+    mark(c.p.getEscapedName());ImGui::SameLine();ImGui::SetCursorPosX(x+ui.labelW*zoom());
+    ImGui::SetNextItemWidth(std::max(30*zoom(),w-ui.labelW*zoom()));
     int k=std::lround(c.p.get());
     if(dropdowns.has(c.p.getEscapedName())) {
         const auto items=dropdowns.names(c.p.getEscapedName());
@@ -1167,42 +1110,6 @@ void scAbyssBox::drawCompactControl(SoundControl& c,float w,const std::string& l
     }else {bool on=c.p.get()>.5f;if(ImGui::Checkbox("##value",&on)) c.p=on?1:0;}
     menu(c.p.getEscapedName());ImGui::PopID();
 }
-void scAbyssBox::sliderInt(ofParameter<int>& p, const char* label, float w) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    mark(key);
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
-    int v = p.get();
-    if(ImGui::SliderInt("##v", &v, p.getMin(), p.getMax())) p.set(v);
-    menu(key);
-    ImGui::PopID();
-}
-
-void scAbyssBox::combo(ofParameter<int>& p, const char* label, float w) {
-    const float z = zoom();
-    const std::string key = p.getEscapedName();
-    const auto items = dropdowns.names(key);
-    if(items.empty()) return;
-    ImGui::PushID(key.c_str());
-    const float x0 = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    mark(key);
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(x0 + labelW * z);
-    ImGui::SetNextItemWidth(std::max(30.0f * z, w - labelW * z));
-    int v = std::clamp(p.get(), 0, (int)items.size() - 1);
-    if(ImGui::Combo("##v", &v, items.data(), (int)items.size())) p.set(v);
-    menu(key);
-    ImGui::PopID();
-}
-
 
 bool scAbyssBox::droning() const {
     return drone.get() && !pulsing();
@@ -1215,16 +1122,16 @@ void scAbyssBox::drawHeader() {
     auto next=[&](float width,float gap=12.0f) {
         if(ImGui::GetItemRectMax().x-ImGui::GetWindowPos().x+gap*z+width<=right) ImGui::SameLine(0,gap*z);
     };
-    labelW=54;
-    ImGui::BeginGroup();sliderInt(voices,"Voices",170*z);ImGui::EndGroup();
+    ui.labelW=54;
+    ImGui::BeginGroup();ui.sliderInt(voices,"Voices",170*z);ImGui::EndGroup();
     next(170*z);
-    ImGui::BeginGroup();sliderInt(channels,"Channels",170*z);ImGui::EndGroup();
+    ImGui::BeginGroup();ui.sliderInt(channels,"Channels",170*z);ImGui::EndGroup();
     next(170*z);
-    ImGui::BeginGroup();slider(master,"Master",170*z,"%.2f");ImGui::EndGroup();
-    next(190*z);labelW=64;
-    toggle(drone,"Drone");
+    ImGui::BeginGroup();ui.slider(master,"Master",170*z,"%.2f");ImGui::EndGroup();
+    next(190*z);ui.labelW=64;
+    ui.toggle(drone,"Drone");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Drone: every voice plays continuously. Unchecked: follow Gate.");
-    ImGui::SameLine(); toggle(pulseEnabled, "Pulse");
+    ImGui::SameLine(); ui.toggle(pulseEnabled, "Pulse");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Generate note gates from the Pulse panel. Takes precedence over Drone.");
     next(ImGui::CalcTextSize("pulsing").x,6);
     ImGui::AlignTextToFramePadding();
@@ -1233,7 +1140,7 @@ void scAbyssBox::drawHeader() {
     next(ImGui::CalcTextSize("Reset LFOs").x+ImGui::GetStyle().FramePadding.x*2);
     if(ImGui::Button(pulsing()?"Reset":"Reset LFOs")) resetLFOs.trigger();
     if(ImGui::IsItemHovered()) ImGui::SetTooltip(pulsing()?"Reset the LFOs and restart the pulse pattern":"Reset the added modulation LFOs together");
-    labelW=70;
+    ui.labelW=70;
 }
 
 bool scAbyssBox::liveVca() const {

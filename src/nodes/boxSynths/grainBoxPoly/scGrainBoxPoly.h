@@ -65,6 +65,7 @@
 #include <functional>
 #include <memory>
 #include <future>
+#include "../../../audio/scLive.h"
 
 class scGrainBoxPoly : public scNode {
 public:
@@ -167,7 +168,6 @@ private:
 
     void reloadSampleBuffersForServer(SampleData& sd, ofxSCServer* srv);
     void releaseSampleBuffers(SampleData& sd, ofxSCServer* srv);
-    static bool bufferIsLive(ofxSCServer* srv, ofxSCBuffer* b);   // false after a server reboot
 
     // ── Global node parameters ────────────────────────────────────────────────
     ofParameter<bool>          showWindow;
