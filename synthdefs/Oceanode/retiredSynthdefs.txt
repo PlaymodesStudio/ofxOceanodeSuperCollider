@@ -77,3 +77,17 @@ spectralPanner32
 # tools/migrate_variable_size_synths.py moves presets to them.
 SpectralDelay512
 MonoSpectralDelay512
+
+# Mutable Instruments wrappers of 2026-12-13 (commit 76b268c), retired
+# 2026-12-16 at the user's request. MiRings (Effect/Resonators) stays, and so
+# do the mi-UGens in the bundled sclang Extensions.
+MiPlaits
+MiBraids
+MiElements
+MiOmi
+MiClouds
+MiVerb
+MiMu
+MiWarps
+MiTides
+MiGrids
