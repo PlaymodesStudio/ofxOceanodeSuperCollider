@@ -403,7 +403,27 @@ private:
     // ── ImGui window rendering ────────────────────────────────────────────────
     void drawSequencerWindow();
     void drawBrowser(float w, float h);
+    // A track card's context, for its tabs (scRhythmBoxTabs.inl)
+    struct BeatColors { ImVec4 off, on; };
+    struct TrackView {
+        int ti; TrackData& td; TrackConfig& tc; ImDrawList* dl; float zoom; bool isSampleTrack;
+        int ns; float sw; int spb; int visualPlayhead; ImVec4 playheadCol;
+        const BeatColors* beatPalette; const ImVec4* accentPalette;
+    };
     void drawTrack(int ti);
+    void drawStepParamTabs(const TrackView& v);   // VOL / PROB / PAN: the per-step value rows
+    void drawFilterTab(const TrackView& v);   // FLT: the filter mode and its per-step rows
+    void drawPitchTab(const TrackView& v);   // PITCH: per-step pitch
+    void drawSliceTab(const TrackView& v);   // SLICE: the slice editor of a Slice track
+    void drawWavTab(const TrackView& v);   // WAV: the sample editor of a Sample track
+    void drawSourceTab(const TrackView& v);   // SYNTH / COMB: the typed source of a synth track
+    void drawAmpTab(const TrackView& v);   // AMP: envelope and LFO
+    void drawDurTab(const TrackView& v);   // DUR: per-step duration and fade
+    void drawEqTab(const TrackView& v);   // EQ
+    void drawEuclidTab(const TrackView& v);   // EUC: euclidean fills
+    void drawRevTab(const TrackView& v);   // REV: per-step reverse
+    void drawArpTab(const TrackView& v);   // ARP
+    void drawShaperTab(const TrackView& v);   // SHAPER: per-step tanh drive
 
     // ImGui InputText edit buffers (rebuilt from TrackData names, not serialized)
     char nameEditBuf[MAX_TRACKS][64];
