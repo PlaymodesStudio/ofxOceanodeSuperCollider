@@ -612,6 +612,12 @@ in SynthDef sync. Published Pitch and Gate inputs register with
 | EQ and effect routing | [scEQEditor](../../ui/scEQEditor.h), [scFxRouting](../../audio/scFxRouting.h) |
 | Window widgets and colours | [scBoxWidgets](shared/scBoxWidgets.h) |
 | Bus and buffer liveness | [scLive](../../audio/scLive.h) |
+| Control registry (publish, mark, right-click menu, saved published list) | [scBoxControls](shared/scBoxControls.h) |
+| Effect stages after the voices (start, tail, routing) | [scFxChain](shared/scFxChain.h) |
+| Pan tab speaker view | [scSpeakerView](shared/scSpeakerView.h) |
+| Note bundles, cable routing, silent-voice pausing | [scGateVoices](shared/scGateVoices.h) |
+| Sequencer transport anchors and buffer writes | [scSequencerShared](shared/scSequencerShared.h) |
+| Pad kits (move, save / load pads, pad widgets) and audio decoding | [scPadKit](shared/scPadKit.h), [scPadKitWidgets](shared/scPadKitWidgets.h), [scAudioDecode](shared/scAudioDecode.h) |
 
 Run relevant checks from the addon root:
 
