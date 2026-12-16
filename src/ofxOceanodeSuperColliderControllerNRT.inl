@@ -395,9 +395,15 @@ bool ofxOceanodeSuperColliderController::beginNRTRecording(int serverIndex, int 
 
     for(int index : nrtServers){
         ofxSCServer* server = outputServers[index]->getServer();
-        server->setNRTTimeProvider([](){
-            return ofxOceanodeTime::getInstance()->getGlobalTimeState().time;
+        // The transport's time zero lands nrtClockLead into the score.
+        const double lead = std::max(0.0, nrtClockLead);
+        server->setNRTTimeProvider([lead](){
+            return ofxOceanodeTime::getInstance()->getGlobalTimeState().time + lead;
         });
+        // Nothing the transport sends lands before its zero: a start anchor
+        // back-dated past it (seen in a real render: 2 ms before) would reach
+        // the synths inside their first block again.
+        server->setNRTTimeFloor(lead);
         server->setNRTTimeProviderEnabled(true);
     }
 
@@ -418,9 +424,27 @@ bool ofxOceanodeSuperColliderController::endNRTRecording(bool cancelled){
 
     // An externally controlled recording uses the actual frame-stepped
     // transport time, so the WAV duration matches the texture sequence.
-    const double duration = std::max(0.01, ofxOceanodeTime::getInstance()->getGlobalTimeState().time);
+    const double duration = std::max(0.01, ofxOceanodeTime::getInstance()->getGlobalTimeState().time +
+                                           std::max(0.0, nrtClockLead));
     completeNRTCapture(cancelled, duration);
     return true;
+}
+
+double ofxOceanodeSuperColliderController::nrtStartLeadSeconds() const{
+    // scsynth constructs a synth's UGens on its first computed block, so a
+    // control set before that block is no change to Changed / HPZ1 / any
+    // trigger input: the transport-sync anchor of beat 0, written at the same
+    // score time as the graph, never fired the step (2026-12-16). Measured in
+    // an NRT render: an anchor one block in (its timetag rounds into block 0)
+    // is still lost, two blocks in plays. Kept that short on purpose: the
+    // state written at time zero (writeNRTStateAtZero) opens what is high on
+    // beat 0 this much before the cut.
+    double block = 0.0;
+    for(int index : nrtServers){
+        if(index >= 0 && index < (int)outputServers.size() && outputServers[index] != nullptr)
+            block = std::max(block, outputServers[index]->nrtBlockSeconds());
+    }
+    return block > 0.0 ? 2.0 * block : 0.01;
 }
 
 void ofxOceanodeSuperColliderController::writeNRTStateAtZero(){
@@ -466,6 +490,7 @@ void ofxOceanodeSuperColliderController::completeNRTCapture(bool cancelled, doub
     ofxOceanodeTime::getInstance()->setFrameMode(false);
     nrtCaptureActive = false;
     nrtManualStop = false;
+    nrtClockLead = 0.0;   // one capture's: the next one sets its own
     nrtCaptureOutputPath.clear();
 
     if(cancelled){

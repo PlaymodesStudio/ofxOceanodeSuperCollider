@@ -101,8 +101,14 @@ void ofxOceanodeSuperColliderController::updateTimelineRender(){
         timelineRenderLastMoveTime = 0.0;
         timelineRenderState = TimelineRenderState::Capturing;
         timelineRenderCaptureAt = ofGetElapsedTimeMillis();
+        // The transport starts a little into the score, after the graph is
+        // there: a step on beat 0 is not lost to its synth's first blocks.
+        // The cut below starts that much later.
+        timelineRenderLead = nrtStartLeadSeconds();
+        nrtClockLead = timelineRenderLead;
         if(!beginNRTRecording(0, timelineRenderRun.stereoDownmix ? 2 : timelineRenderRun.channels,
                               timelineRenderTempPath, true)){
+            nrtClockLead = 0.0;
             disarmNRTRecording();
             finishTimelineRender(false, nrtStatus.empty() ? "Could not start the capture" : nrtStatus);
             return;
@@ -173,8 +179,10 @@ void ofxOceanodeSuperColliderController::completeTimelineRender(){
     const std::vector<std::string> stems = nrtLastStemOutputs;
     const bool stemsAsked = std::any_of(timelineRenderRun.stemSources.begin(), timelineRenderRun.stemSources.end(),
                                         [](const std::string& label){ return !label.empty() && label != "None"; });
-    const double start = std::max(0.0, timelineRenderInTime);
-    const double length = timelineRenderOutTime + timelineRenderRun.tailSeconds - start;
+    // In and Out are transport times; the transport began timelineRenderLead
+    // into the file.
+    const double start = std::max(0.0, timelineRenderInTime) + timelineRenderLead;
+    const double length = timelineRenderOutTime + timelineRenderRun.tailSeconds - std::max(0.0, timelineRenderInTime);
     if(timelineRenderInTime < 0.0 || length <= 0.0){
         finishTimelineRender(false, "Could not cut the render to In..Out; the whole render is in " +
                              (master ? timelineRenderTempPath : ofFilePath::getEnclosingDirectory(timelineRenderTempPath, false)));

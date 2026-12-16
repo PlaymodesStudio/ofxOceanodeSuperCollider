@@ -315,6 +315,13 @@ private:
     // Written by every render worker, so it cannot be a plain int.
     std::atomic<int> nrtRenderResult{0};
     bool nrtManualStop = false;
+    // Seconds of score between the graph (written at time zero) and the
+    // transport's start. A synth does not see a control change made before
+    // its first block (RhythmBox's beat-0 step was lost, 2026-12-16), so a
+    // capture that cuts its file afterwards (Render Audio) sets this before
+    // beginNRTRecording; the others leave it at zero.
+    double nrtClockLead = 0.0;
+    double nrtStartLeadSeconds() const;
     // The time-zero state resend waits for the first frame evaluated from
     // the transport's start (see beginNRTRecording / update).
     bool nrtStateResendPending = false;
@@ -387,6 +394,8 @@ private:
     double timelineRenderLastMoveTime = 0.0;
     // The beat the capture starts at (0, or the pre-roll before In).
     double timelineRenderStartBeat = 0.0;
+    // Seconds of the file before the transport's start (nrtClockLead).
+    double timelineRenderLead = 0.0;
     // While capturing, frames are not held to the display or the frame rate:
     // each steps the clock by the same amount however fast it comes.
     bool timelineRenderUnthrottled = false;

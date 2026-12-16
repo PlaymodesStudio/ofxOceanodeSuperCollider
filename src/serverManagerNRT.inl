@@ -226,8 +226,27 @@ double serverManager::nrtBlockSeconds() const{
     return preferences.hardwareSampleRate > 0 ? (double)std::max(1, preferences.blockSize) / preferences.hardwareSampleRate : 0.0;
 }
 
+// The output synth fades in when it is created (output.scd, softStart), which
+// hides a click when the live graph is rebuilt. A score builds the graph at
+// time zero together with the take: the fade muted its first 0.35 s, beat-0
+// hits included (2026-12-16). Score only: the live server keeps its fade.
+// An output.scsyndef from before softStart ignores the control.
+static void appendHardStart(const ofxSCServer* server, std::vector<ofxOscMessage>& extras){
+    const int outputNode = server->findNRTNodeID(scOutput::getSynthDefName());
+    if(outputNode <= 0) return;
+    ofxOscMessage hard;
+    hard.setAddress("/n_set");
+    hard.addIntArg(outputNode);
+    hard.addStringArg("softStart");
+    hard.addFloatArg(0.0f);
+    extras.push_back(hard);
+}
+
 bool serverManager::writeNRTScore(const std::string& path, double endTime) const{
-    return server != nullptr && server->writeNRTScore(path, endTime, {}, nrtBlockSeconds());
+    if(server == nullptr) return false;
+    std::vector<ofxOscMessage> extras;
+    appendHardStart(server, extras);
+    return server->writeNRTScore(path, endTime, extras, nrtBlockSeconds());
 }
 
 bool serverManager::writeNRTStemScore(const std::string& path, double endTime, int bus) const{
@@ -251,7 +270,9 @@ bool serverManager::writeNRTStemScore(const std::string& path, double endTime, i
     redirect.addIntArg(outputNode);
     redirect.addStringArg("in");
     redirect.addFloatArg((float)bus);
-    return server->writeNRTScore(path, endTime, {redirect}, nrtBlockSeconds());
+    std::vector<ofxOscMessage> extras{redirect};
+    appendHardStart(server, extras);
+    return server->writeNRTScore(path, endTime, extras, nrtBlockSeconds());
 }
 
 bool serverManager::writeNRTBakeScore(const std::string& path, double endTime, int bus, int channels,

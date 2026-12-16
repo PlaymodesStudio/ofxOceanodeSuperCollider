@@ -35,7 +35,10 @@ SynthDef.new(\output, {
     sig = Sanitize.ar(sig);   // before LeakDC: a NaN reaching LeakDC stayed in its state until the synth was recreated
     sig = LeakDC.ar(sig);
     sig = DelayN.ar(sig, 5, \delay.kr(0));
-    // soft start: the output synth is recreated with every graph rebuild (preset load)
-    Out.ar(out, sig.tanh * \levels.kr(0, 0.05) * EnvGen.kr(Env([0, 0, 1], [0.05, 0.3], [0, 2])));
+    // soft start: the output synth is recreated with every graph rebuild (preset load).
+    // An offline render sets softStart 0 in its score: there the graph is built at
+    // time zero with the take, and the fade muted its first 0.35 s (2026-12-16).
+    Out.ar(out, sig.tanh * \levels.kr(0, 0.05)
+        * Select.kr(\softStart.kr(1) > 0.5, [DC.kr(1), EnvGen.kr(Env([0, 0, 1], [0.05, 0.3], [0, 2]))]));
 }).writeDefFile(d);
 );
