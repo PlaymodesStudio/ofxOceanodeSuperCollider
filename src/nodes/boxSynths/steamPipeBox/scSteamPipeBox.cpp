@@ -299,82 +299,23 @@ bool scSteamPipeBox::canPause(ofxSCServer* server, State&) {
     return gateIn.bus(server) < 0 && pulse.bus(server) < 0 && !droning();
 }
 void scSteamPipeBox::syncPause(ofxSCServer* server, State& st) {
-    const float p = canPause(server, st) ? 1.0f : 0.0f;
-    if(p == st.pauser) return;
-    st.pauser = p;
-    for(int i=0;i<st.builtVoices;++i) if(auto* v=st.voices[i]) {
-        v->set("pauser", p);
-        if(p == 0 && v->isCreated()) v->run(true);
-    }
+    scGateVoices::syncPause(st.voices.data(), st.builtVoices, st.pauser, canPause(server, st));
 }
 void scSteamPipeBox::sendNotes(ofxSCServer* server, State& st, unsigned fields) {
     if(!st.gate) return;
     syncPause(server, st);
     auto now = scheduled.inEffectNow();   // not a scheduled send: the notes as they stand now
-    const int n = st.builtVoices;
-    // A pitch event must never resend Gate, nor a gate event resend Pitch.
-    // Sound automation uses a separate path and cannot overwrite either one.
-    // Bundle a polyphonic pitch update into one packet with one timetag.
-    bool ready = st.gate->isCreated();
-    for(int i=0;i<n;++i) ready = ready && st.voices[i] && st.voices[i]->isCreated();
-    if(ready && !(fields & NoteRouting) && pulse.bus(server)<0) {
-        ofxOscBundle bundle;
-        if(fields & NotePitch) for(int i=0;i<n;++i) {
-            ofxOscMessage message;
-            message.setAddress("/n_set"); message.addIntArg(st.voices[i]->nodeID);
-            message.addStringArg("pitch"); message.addFloatArg(first(pitch.get(),i,60));
-            bundle.addMessage(message);
-        }
-        if(fields & NoteGate) {
-            if(st.pauser > 0) for(int i=0;i<n;++i) if(first(gate.get(),i,0) > 0) {
-                ofxOscMessage run;
-                run.setAddress("/n_run"); run.addIntArg(st.voices[i]->nodeID); run.addIntArg(1);
-                bundle.addMessage(run);
-            }
-            ofxOscMessage message;
-            message.setAddress("/n_setn"); message.addIntArg(st.gate->nodeID);
-            message.addStringArg("gate"); message.addIntArg(n);
-            for(int i=0;i<n;++i) message.addFloatArg(first(gate.get(),i,0));
-            bundle.addMessage(message);
-        }
-        server->sendBundle(bundle);
-        return;
-    }
-
-    auto vec = [&](const char* name, const std::vector<float>& v, float fallback) {
-        std::vector<float> out(n); for(int i=0;i<n;++i) out[i] = first(v,i,fallback);
-        st.gate->set(name,out);
-    };
-    // Pulse: the gate synth takes the generator's gates, Gate (Follow Gate) holds its voices
-    const int pbus=pulse.bus(server);
-    if(fields & NoteGate) {
-        vec("gate",pbus>=0 ? std::vector<float>{0.0f} : gate.get(),0);
-        if(st.pauser > 0) for(int i=0;i<n;++i)
-            if(first(gate.get(),i,0) > 0 && st.voices[i] && st.voices[i]->isCreated()) st.voices[i]->run(true);
-    }
+    const scGateVoices notes{server, st.gate, st.voices.data(), st.builtVoices, st.pauser,
+                             gate.get(), pitch.get(), 60, pulse.bus(server)};
+    if(notes.sendBundle(fields)) return;
+    if(fields & NoteGate) notes.sendGate();
     if(fields & NoteRouting) {
-        vec("velocity",{1.0f},1); // Gate carries note velocity.
-        st.gate->set("out", st.gates->index);
-        st.gate->set("velout",st.velocities->index);
-        st.gate->set("vel", mod.sourceBus(server,scModulation::SRC_VEL));
-        st.gate->set("rnd", mod.sourceBus(server,scModulation::SRC_RND));
-        st.droneSent=droning() ? 1 : 0;
-        st.gate->set("drone",float(st.droneSent));
-        st.gate->set("vel_sel",0.0f);
-        const int gateBus = pbus>=0 ? pbus : gateIn.bus(server);
-        st.gate->set("gate_sel",gateBus >= 0 ? 1.0f : 0.0f);
-        if(gateBus>=0) st.gate->mapan("gate_ar",gateBus,n);
+        st.droneSent = droning() ? 1 : 0;
+        notes.sendRouting({st.gates->index, st.velocities->index, mod.sourceBus(server, scModulation::SRC_VEL),
+                           mod.sourceBus(server, scModulation::SRC_RND), float(st.droneSent), true, gateIn.bus(server)});
     }
-    if(fields & (NoteGate|NoteRouting)) pulse.enable(server,gate.get(),n,gateIn.bus(server));
-    const int bus = pitchIn.bus(server);
-    for(int i=0;i<n;++i) if(auto* v=st.voices[i]) {
-        if(fields & NotePitch) v->set("pitch", first(pitch.get(),i,60));
-        if(fields & NoteRouting) {
-            v->set("pitch_sel",bus>=0 ? 1.0f : 0.0f);
-            v->set("gtrbus", scGlobalPitch::bus(this, server));
-            if(bus>=0) v->mapan("pitch_ar",bus+i,1);
-        }
-    }
+    if(fields & (NoteGate|NoteRouting)) pulse.enable(server, gate.get(), st.builtVoices, gateIn.bus(server));
+    notes.sendVoices(fields, pitchIn.bus(server), fields & NoteRouting ? scGlobalPitch::bus(this, server) : -1);
 }
 void scSteamPipeBox::sendSound(ofxSCServer* server, State& st) {
     if(!st.created) return;

@@ -25,6 +25,7 @@
 #include <memory>
 #include "../shared/scBoxWidgets.h"
 #include "../shared/scBoxControls.h"
+#include "../shared/scGateVoices.h"
 
 // PhysicalBox: a physical-modelling synth. Each voice is one PhysicalVoice
 // (ugens/OceanodePhysical): strike / bow / blow / scrape / external exciters

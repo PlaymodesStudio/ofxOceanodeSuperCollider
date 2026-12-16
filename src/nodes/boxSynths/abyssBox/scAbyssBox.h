@@ -23,6 +23,7 @@
 #include <memory>
 #include "../shared/scBoxWidgets.h"
 #include "../shared/scBoxControls.h"
+#include "../shared/scGateVoices.h"
 
 // AbyssBox: the sound of ABYSS, the experimental noise synth for the M-VAVE
 // FM-1 (https://github.com/Tentacletunes/abyss), as a Box synth.

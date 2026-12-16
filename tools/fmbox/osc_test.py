@@ -80,6 +80,7 @@ struct ofxSCSynth {
     void run(bool b){ofxOscMessage m;m.setAddress("/n_run");m.addIntArg(nodeID);m.addIntArg(b?1:0);server->sendMsg(m);}
 };
 #include "audio/scSynthControlBatch.h"
+#include "nodes/boxSynths/shared/scGateVoices.h"
 #include "audio/scControlBusBatch.h"
 template<class T>struct Param {T value;const T&get()const{return value;}};
 struct scModulation {enum {SRC_VEL,SRC_RND};int sourceBus(ofxSCServer*,int){return 32;}void resend(){}};

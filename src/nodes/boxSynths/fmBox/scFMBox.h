@@ -22,6 +22,7 @@
 #include <memory>
 #include "../shared/scBoxWidgets.h"
 #include "../shared/scBoxControls.h"
+#include "../shared/scGateVoices.h"
 
 // DX7-Supercollider-based instrument with the shared Box editor, modulation and effects.
 class scFMBox : public scNode {

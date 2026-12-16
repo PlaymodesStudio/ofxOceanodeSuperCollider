@@ -21,6 +21,7 @@
 #include <memory>
 #include "../shared/scBoxWidgets.h"
 #include "../shared/scBoxControls.h"
+#include "../shared/scGateVoices.h"
 
 // Dietrich Pank's Aliasing Synth: continuously rewrite a table with the read
 // oscillator, then read it with that oscillator. Each voice owns its table.

@@ -23,6 +23,7 @@
 #include <memory>
 #include "../shared/scBoxWidgets.h"
 #include "../shared/scBoxControls.h"
+#include "../shared/scGateVoices.h"
 
 // SteamPipe: one independent sample-level physical feedback loop per voice.
 // One synth per voice; sample-level feedback. Around it the
