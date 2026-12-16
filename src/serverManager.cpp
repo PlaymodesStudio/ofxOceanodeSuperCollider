@@ -235,7 +235,7 @@ void serverManager::setup(){
     boot();
     
     listeners.push(ofEvents().update.newListener([this](ofEventArgs&){
-        if(recomputePending){
+        if(recomputePending && ofGetElapsedTimef() >= recomputeRetryAt){
             recomputePending = false;
             recomputeGraph();
         }
@@ -816,7 +816,7 @@ void serverManager::rebuildGraphAfterMissingSynthdef(){
     }
     ofLogNotice("serverManager") << "Building the graph again with the SynthDefs that were missing";
     teardownGraphForPresetLoad(false);
-    recomputePending = true;
+    requestRecomputeGraph();
 }
 
 void serverManager::cancelSynthdefFrees(const std::string& origin){
@@ -920,6 +920,7 @@ void serverManager::watchSynthdefSync(){
         if(id!=synthdefSyncID) return;
         synthdefSyncID=-1;
         recomputePending=true;   // the graph that waited for them
+        recomputeRetryAt=0.0f;
     });
 }
 
@@ -1924,11 +1925,13 @@ void serverManager::recomputeGraph(){
             if(areRequiredSynthdefsLoading()) {
                 for(auto* node:newNodesList) node->graphWillRebuild(server);
                 recomputePending=true;
+                recomputeRetryAt=ofGetElapsedTimef()+kRecomputeRetrySec;
                 return; // Existing routing/audio stays untouched while /sync is pending.
             }
         }else if(waitingForSynthdefs()) {
             for(auto* node:newNodesList) node->graphWillRebuild(server);
             recomputePending=true;
+            recomputeRetryAt=ofGetElapsedTimef()+kRecomputeRetrySec;
             return; // Existing routing/audio stays untouched until they are loaded.
         }
         

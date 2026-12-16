@@ -13,6 +13,7 @@
 #include "../../../samples/scSampleEmbedding.h"
 #include "../../../audio/scSynthControlBatch.h"
 #include "../../../audio/scFxRouting.h"
+#include "../shared/scSynthdefIndex.h"
 #include "ofxOceanodeShared.h"
 #include "ofxSuperCollider.h"
 #include "ofxOceanodeContainer.h"
@@ -232,17 +233,14 @@ void scDrumKitBox::registerNodeControl(ofParameter<T>& param) {
     c.save = [&param]() { return param.toString(); };
     c.load = [&param](const std::string& v) { param.fromString(v); };
     controls.push_back(std::move(c));
+    controlsChanged();
 }
 
 void scDrumKitBox::requireSynthdefs() {
     auto find = [](const std::string& expected, const std::string& bundledDir) {
         std::filesystem::path folder;
         try {
-            const std::filesystem::path root = ofToDataPath(SYNTHDEF_DIRECTORY, true);
-            if(std::filesystem::exists(root))
-                for(const auto& e : std::filesystem::recursive_directory_iterator(root,
-                        std::filesystem::directory_options::skip_permission_denied))
-                    if(e.is_regular_file() && e.path().filename() == expected) { folder = e.path().parent_path(); break; }
+            folder = scSynthdefIndex::find(expected);   // one walk of the tree per process
             if(folder.empty()) {
                 const auto bundled = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path()
                     .parent_path().parent_path() / bundledDir;
@@ -262,11 +260,20 @@ void scDrumKitBox::requireSynthdefs() {
     }
 }
 
+// Called every frame under tempo automation. The echo / grain stages read the
+// tempo the frame's transport reports (else this one): they are sent again
+// only when either changed. A stage created since was sent whole then.
 void scDrumKitBox::setBpm(float b) {
     bpm = b;
+    const float frame = getFrameTransportState().current.bpm;
+    const float stageBpm = frame > 0.0f ? frame : b;
+    const bool changed = b != sentBpm || stageBpm != sentStageBpm;
+    sentBpm = b;
+    sentStageBpm = stageBpm;
     for(auto& p : pads) {
-        p->mod.setBpm(b);
-        for(auto& [srv, sc] : p->sc) for(int fx : {FX_ECHO, FX_GRAIN}) if(sc.stage[fx].synth) sendStage(srv, *p, fx);
+        p->mod.setBpm(b);   // (its own early return)
+        if(changed)
+            for(auto& [srv, sc] : p->sc) for(int fx : {FX_ECHO, FX_GRAIN}) if(sc.stage[fx].synth) sendStage(srv, *p, fx);
     }
 }
 
@@ -312,43 +319,52 @@ scDrumKitBox::Control& scDrumKitBox::registerPadControl(Pad& p, ofParameter<T>& 
         if(sc == "filtertype") snaps.morph.mode(param, 4, readSnapshot);   // the voice's and the echo's
     }
     controls.push_back(std::move(c));
+    controlsChanged();
     Pad* pp = &p;
     const int dest = spec.dest;
     const std::string section = spec.section;
-    p.listeners.push(param.newListener([this, pp, &param, dest, sc, section](T& value) {
+    // what the listener does, decided once (a morph frame runs it for every control)
+    enum : int { K_NONE = 0, K_CHANNEL, K_CHOKE, K_MUTE, K_DUCK, K_MODEL, K_STYLE };
+    const int kind = sc == "channel" ? K_CHANNEL : sc == "choke" ? K_CHOKE : (sc == "mute" || sc == "solo") ? K_MUTE
+                   : sc == "duckfrom" ? K_DUCK : sc == "model" ? K_MODEL : sc == "style" ? K_STYLE : K_NONE;
+    const bool tuning = sc == "bodyfreq" || sc == "metalfreq" || sc == "lbody" || sc == "lmetal" || sc == "readas";
+    const bool noSend = sc.empty() && dest != DEST_FX + FX_ECHO && dest != DEST_FX + FX_GRAIN;
+    const bool fxOn = sc == "on";
+    const bool filterType = sc == "filtertype";
+    const int targets = soundTargets(section);
+    p.listeners.push(param.newListener([this, pp, &param, dest, sc, targets, kind, tuning, noSend, fxOn, filterType](T& value) {
         snaps.morph.edited(param);
         if(restoring) return;
         Pad& pad = *pp;
-        if(sc == "channel") { sendChannelInputs(pad); return; }
-        if(sc == "choke") { sendChokeMasks(); return; }
-        if(sc == "mute" || sc == "solo") { sendMutes(); return; }
-        if(sc == "duckfrom") { sendDucks(); return; }
+        if(kind == K_CHANNEL) { sendChannelInputs(pad); return; }
+        if(kind == K_CHOKE) { sendChokeMasks(); return; }
+        if(kind == K_MUTE) { sendMutes(); return; }
+        if(kind == K_DUCK) { sendDucks(); return; }
         // the note Global Pitch quantizes follows the pad's tuning
-        if(sc == "bodyfreq" || sc == "metalfreq" || sc == "lbody" || sc == "lmetal" || sc == "readas")
+        if(tuning)
             for(auto& [srv, s] : pad.sc) if(s.trig) s.trig->set("root", padRoot(pad));
         if constexpr(std::is_same<T, int>::value) {
-            if(sc == "model") { applyModel(pad, value, 0); return; }
-            if(sc == "style") { applyModel(pad, pad.I("Model").get(), value); return; }
+            if(kind == K_MODEL) { applyModel(pad, value, 0); return; }
+            if(kind == K_STYLE) { applyModel(pad, pad.I("Model").get(), value); return; }
         }
-        if(sc.empty() && dest != DEST_FX + FX_ECHO && dest != DEST_FX + FX_GRAIN) return;
+        if(noSend) return;
         auto valueOf = [&]() -> float {
             if constexpr(std::is_same<T, bool>::value) return snaps.morph.activation(param); else return (float)value;
         };
         if(dest == DEST_TRIG) { for(auto& [srv, s] : pad.sc) if(s.trig) s.trig->set(sc, valueOf()); }
         else if(dest == DEST_SOUND) {
-            const int targets = soundTargets(section);
             for(auto& [srv, s] : pad.sc) {
                 for(int l = 0; l < L_COUNT; l++) if((targets & (1 << l)) && s.layer[l]) s.layer[l]->set(sc, valueOf());
                 if((targets & VOICE) && s.voice) {
                     s.voice->set(sc, valueOf());
-                    if(sc == "filtertype") s.voice->set("filterweights", snaps.morph.weights(pad.I("Filter Type")));
+                    if(filterType) s.voice->set("filterweights", snaps.morph.weights(pad.I("Filter Type")));
                 }
             }
         }
         else if(dest == DEST_LAYER_ON) { for(auto& [srv, s] : pad.sc) syncLayers(srv, pad); }
         else if(dest == DEST_STRIP) { for(auto& [srv, s] : pad.sc) sendStrip(srv, pad); }
         else if(dest >= DEST_FX && dest < DEST_FX + FX_COUNT) {
-            if(sc == "on") { for(auto& [srv, s] : pad.sc) syncStages(srv, pad); }
+            if(fxOn) { for(auto& [srv, s] : pad.sc) syncStages(srv, pad); }
             else for(auto& [srv, s] : pad.sc) sendStage(srv, pad, dest - DEST_FX);
         }
     }));
@@ -369,11 +385,29 @@ void scDrumKitBox::registerModControl(Pad& p, ofAbstractParameter& param,
     c.save = std::move(save);
     c.load = std::move(load);
     controls.push_back(std::move(c));
+    controlsChanged();
 }
 
+// The window looks controls up by key every frame: an index instead of a scan
+// (emplace keeps the first of equal keys, as the scan returned)
+void scDrumKitBox::rebuildControlIndex() const {
+    controlByKey.clear();
+    controlByPadBase.clear();
+    controlByKey.reserve(controls.size());
+    controlByPadBase.reserve(controls.size());
+    for(size_t i = 0; i < controls.size(); i++) {
+        controlByKey.emplace(controls[i].key, i);
+        controlByPadBase.emplace(ofToString(controls[i].pad) + '\n' + controls[i].base, i);
+    }
+    controlIndexDirty = false;
+}
+const scDrumKitBox::Control* scDrumKitBox::findControl(const std::string& key) const {
+    if(controlIndexDirty) rebuildControlIndex();
+    const auto it = controlByKey.find(key);
+    return it != controlByKey.end() && it->second < controls.size() ? &controls[it->second] : nullptr;
+}
 scDrumKitBox::Control* scDrumKitBox::findControl(const std::string& key) {
-    for(auto& c : controls) if(c.key == key) return &c;
-    return nullptr;
+    return const_cast<Control*>(static_cast<const scDrumKitBox*>(this)->findControl(key));
 }
 
 void scDrumKitBox::setupPad(Pad& p) {
@@ -433,7 +467,7 @@ void scDrumKitBox::setupPad(Pad& p) {
     h.regB = [reg](ofParameter<bool>& q, std::function<void()> f) { reg(q, f); };
     h.regV = [reg](ofParameter<std::vector<float>>& q, std::function<void()> f) { reg(q, f); };
     h.control = [this](const std::string& k) -> ofAbstractParameter* {
-        for(auto& c : controls) if(c.key == k) return c.f ? (ofAbstractParameter*)c.f : c.i ? (ofAbstractParameter*)c.i : nullptr;
+        if(Control* c = findControl(k)) return c->f ? (ofAbstractParameter*)c->f : c->i ? (ofAbstractParameter*)c->i : nullptr;
         if(k == gain.getEscapedName()) return &gain;
         return nullptr;
     };
@@ -497,6 +531,7 @@ void scDrumKitBox::removePad(int k) {
         if(c.i) snaps.morph.erase(*c.i);
     }
     controls.erase(std::remove_if(controls.begin(), controls.end(), [idx](const Control& c) { return c.pad == idx; }), controls.end());
+    controlsChanged();
     p.listeners.unsubscribeAll();
     if(p.sample->task.valid()) p.sample->task.wait();
     while(!p.sample->buffers.empty()) releaseBuffers(*p.sample, p.sample->buffers.begin()->first);
@@ -570,14 +605,18 @@ void scDrumKitBox::movePad(int from, int to) {
 }
 
 std::string scDrumKitBox::relKey(const std::string& key) const {
+    const Control* first = findControl(key);
+    if(!first) return key;
+    if(first->pad >= 0) return "#" + first->base;
+    // the first of that key is the node's: a later one of a pad's (the scan's answer)
     for(const auto& c : controls) if(c.key == key && c.pad >= 0) return "#" + c.base;
     return key;
 }
 std::string scDrumKitBox::absKey(const std::string& rel, int pad) const {
     if(rel.empty() || rel[0] != '#') return rel;
-    const std::string base = rel.substr(1);
-    for(const auto& c : controls) if(c.pad == pad && c.base == base) return c.key;
-    return rel;
+    if(controlIndexDirty) rebuildControlIndex();
+    const auto it = controlByPadBase.find(ofToString(pad) + '\n' + rel.substr(1));
+    return it != controlByPadBase.end() && it->second < controls.size() ? controls[it->second].key : rel;
 }
 void scDrumKitBox::rewriteModKeys(ofJson& m, bool toRelative, int pad) const {
     auto rewrite = [&](const std::string& key){ return toRelative ? relKey(key) : absKey(key, pad); };
@@ -782,11 +821,9 @@ void scDrumKitBox::sendTrig(ofxSCServer* srv, Pad& p, bool includeNotes) {
     auto n = nodeSC.find(srv);
     c.set("chokeblock", n != nodeSC.end() && n->second.choke ? n->second.choke->index : -1);
     c.set("chokeslot", p.index);
-    std::vector<float> mask(16, 0.0f);
-    if(p.I("Choke").get() > 0)
-        for(const auto& q : pads) if(q.get() != &p && q->I("Choke").get() == p.I("Choke").get() && q->index < 16) mask[q->index] = 1.0f;
-    c.set("chokemask", mask);
+    c.set("chokemask", chokeMask(p));
     if(includeNotes) {
+        sc.trigSent.clear();   // these are sendChannelInputs' controls: it sends them all next time
         const int ch = padChannel(p);
         c.set("trigbus", inputBuses.count(srv) && inputBuses[srv] >= 0 ? inputBuses[srv] + ch : -1);
         const int pb = pitchIn.bus(srv);
@@ -957,29 +994,72 @@ bool scDrumKitBox::getTimelineInstrument(ofxOceanodeTimelineInstrument& out) {
 }
 #endif
 
+// A pad's channel inputs, one message per trig. Every pad gets them whenever
+// any channel's Pitch / Duration / Filter / Stutter changes: what is unchanged
+// since the last untimed send to that trig is skipped (trigSent). A timetagged
+// send (the timeline's notes, applied at their instant) sends everything and
+// forgets the cache, and so does every send until that instant has passed:
+// a skip never trusts a value a stamped message may still change. sendTrig
+// and a new trig forget it too. The gate is never skipped (its listener sends
+// it as well).
 void scDrumKitBox::sendChannelInputs(Pad& p, bool pitchOnly) {
     auto inEffect = noteInputs.inEffectNow();
+    const bool timed = ofxSCServer::getScopedTimetag() != 0;
     for(auto& [srv, sc] : p.sc) {
         if(!sc.trig) continue;
         const int ch = padChannel(p);
         ofxSCSynth* s = sc.trig;
-        if(!pitchOnly) s->set("trigbus", inputBuses.count(srv) && inputBuses[srv] >= 0 ? inputBuses[srv] + ch : -1);
+        // a timetagged send, or an untimed one while one may still be pending
+        // on the server (its instant not passed): everything, and forget
+        if(timed) sc.trigTimedUntil = std::max(sc.trigTimedUntil, ofxSCServer::getScopedTimetag());
+        else if(sc.trigTimedUntil && ofxSCServer::timetagNow() > sc.trigTimedUntil) sc.trigTimedUntil = 0;
+        const bool useCache = !timed && !sc.trigTimedUntil;
+        if(!useCache) sc.trigSent.clear();
+        scSynthControlBatch::Cache* cache = useCache ? &sc.trigSent : nullptr;
+        scSynthControlBatch c(s, srv, cache);
+        if(!pitchOnly) c.set("trigbus", inputBuses.count(srv) && inputBuses[srv] >= 0 ? inputBuses[srv] + ch : -1);
+        // pitch: one slot, a value or its mapping (an /n_set unmaps it)
         const int pb = pitchIn.bus(srv);
-        if(pb >= 0) s->mapan("pitch", pb + ch, 1); else s->set("pitch", valueFor(pitch.get(), ch, 60.0f));
-        s->set("dur", valueFor(duration.get(), ch, 1.0f));
-        s->set("filt", valueFor(filter.get(), ch, 0.0f));
-        s->set("stut", valueFor(stutter.get(), ch, 0.0f));
-        if(!pitchOnly && !p.auditionHeld) s->set("gate", ch < (int)gate.get().size() ? gate.get()[ch] : 0.0f);
+        bool mapPitch = false;
+        if(pb >= 0) {
+            const std::vector<float> mapped{(float)(pb + ch), 1.0f};   // two values: never a scalar's
+            if(cache) {
+                auto it = cache->find("pitch");
+                mapPitch = it == cache->end() || it->second != mapped;
+                (*cache)["pitch"] = mapped;
+            } else mapPitch = true;
+        } else c.set("pitch", valueFor(pitch.get(), ch, 60.0f));
+        c.set("dur", valueFor(duration.get(), ch, 1.0f));
+        c.set("filt", valueFor(filter.get(), ch, 0.0f));
+        c.set("stut", valueFor(stutter.get(), ch, 0.0f));
+        if(!pitchOnly && !p.auditionHeld) {
+            c.set("gate", ch < (int)gate.get().size() ? gate.get()[ch] : 0.0f);   // always sent:
+            if(cache) cache->erase("gate");                                       // never kept
+        }
+        // the mapping first, as before: the gate in the batch never arrives ahead of it
+        if(mapPitch) s->mapan("pitch", pb + ch, 1);
+        c.send();
     }
+}
+
+std::vector<float> scDrumKitBox::chokeMask(const Pad& p) const {
+    std::vector<float> mask(16, 0.0f);
+    const int group = p.i.at("Choke").get();
+    if(group > 0)
+        for(const auto& q : pads) if(q.get() != &p && q->i.at("Choke").get() == group && q->index < 16) mask[q->index] = 1.0f;
+    return mask;
 }
 
 void scDrumKitBox::sendChokeMasks() {
     for(auto& up : pads) {
         Pad& p = *up;
-        std::vector<float> mask(16, 0.0f);
-        if(p.I("Choke").get() > 0)
-            for(const auto& q : pads) if(q.get() != &p && q->I("Choke").get() == p.I("Choke").get() && q->index < 16) mask[q->index] = 1.0f;
-        for(auto& [srv, sc] : p.sc) if(sc.trig) { sc.trig->set("chokemask", mask); sc.trig->set("chokeslot", p.index); }
+        const std::vector<float> mask = chokeMask(p);
+        for(auto& [srv, sc] : p.sc) if(sc.trig) {
+            scSynthControlBatch c(sc.trig, srv);
+            c.set("chokemask", mask);
+            c.set("chokeslot", p.index);
+            c.send();
+        }
     }
 }
 
@@ -1236,8 +1316,9 @@ void scDrumKitBox::fire(Pad& p) {
 }
 
 void scDrumKitBox::resendParametersForNRT() {
+    sentBpm = sentStageBpm = -1.0f;
     for(auto& p : pads) {
-        for(auto& [srv, sc] : p->sc) for(auto& st : sc.stage) st.sent.clear();
+        for(auto& [srv, sc] : p->sc) { for(auto& st : sc.stage) st.sent.clear(); sc.trigSent.clear(); }
         syncPad(*p);
         p->mod.resend();
     }
@@ -1358,28 +1439,55 @@ ofJson scDrumKitBox::captureSnapshot() const {
 // before and after it the pads' numbers glide
 void scDrumKitBox::applySnapshot(const ofJson& a, const ofJson& b, float t, bool sw) {
     if(!a.is_object() || !b.is_object()) return;
+    // A glide / A-B morph applies the same pair every frame: what only depends
+    // on the pair (the kit comparison, the parsed ends, each pad's modulation
+    // pair) is kept while the policies' pair stamp, the objects and the
+    // controls stay. (A nested call, from a listener, works without it.)
+    MorphPairCache nested;
+    auto& C = morphCacheDepth > 0 ? nested : morphCache;
+    struct Depth { int& d; explicit Depth(int& v) : d(v) { ++d; } ~Depth() { --d; } } depth(morphCacheDepth);
+    const unsigned stamp = snaps.morph.applying() && &C == &morphCache ? snaps.morph.pairStamp() : 0;
+    if(!stamp || C.stamp != stamp || C.a != &a || C.b != &b) {
+        C.stamp = stamp; C.a = &a; C.b = &b;
+        C.kitApplied = false;
+        C.valid = false;
+    }
     const ofJson& side = sw ? b : a;
     // an endpoint after blended frames: its numbers again (the kit itself was loaded at the switch)
     const bool endpoint = t <= 0.0f || t >= 1.0f;
-    if(side.contains("pads") && side["pads"].is_array() && !side["pads"].empty() && (side["pads"] != appliedKit || (endpoint && kitBlended))) {
-        appliedKit = side["pads"];
-        const ofJson& arr = side["pads"];
-        if(!side.value("allPads", false)) {
-            const int n = std::clamp((int)arr.size(), 1, MaxPads);
-            while((int)pads.size() < n) if(!addPad(M_KICK, false)) break;
-            while((int)pads.size() > n) removePad((int)pads.size() - 1);
+    if(side.contains("pads") && side["pads"].is_array() && !side["pads"].empty()) {
+        // appliedKit already holds this pair's side: equal, without comparing the kits again
+        const bool known = stamp && C.kitApplied && C.sw == sw && C.kitWritesSeen == morphCache.kitWrites;
+        const bool same = known || side["pads"] == appliedKit;
+        const bool load = !same || (endpoint && kitBlended);
+        unsigned writes = morphCache.kitWrites;
+        if(load) {
+            appliedKit = side["pads"];
+            writes = ++morphCache.kitWrites;
+            const ofJson& arr = side["pads"];
+            if(!side.value("allPads", false)) {
+                const int n = std::clamp((int)arr.size(), 1, MaxPads);
+                while((int)pads.size() < n) if(!addPad(M_KICK, false)) break;
+                while((int)pads.size() > n) removePad((int)pads.size() - 1);
+            }
+            for(int k = 0; k < (int)pads.size(); k++) {
+                const ofJson& ps = arr[std::min<size_t>(k, arr.size() - 1)];
+                applyPadState(k, ps);
+                const std::string path = ps.value("path", std::string());
+                if(!path.empty() && path != pads[k]->sample->path) loadSample(*pads[k], path);
+            }
+            for(auto& p : pads) syncPad(*p);
+            sendChokeMasks();
+            sendMutes();
+            sendDucks();
+            selected = std::clamp(selected, 0, (int)pads.size() - 1);
         }
-        for(int k = 0; k < (int)pads.size(); k++) {
-            const ofJson& ps = arr[std::min<size_t>(k, arr.size() - 1)];
-            applyPadState(k, ps);
-            const std::string path = ps.value("path", std::string());
-            if(!path.empty() && path != pads[k]->sample->path) loadSample(*pads[k], path);
+        // appliedKit holds this side now, unless a nested call during the load replaced it
+        if(stamp && &C == &morphCache) {
+            C.kitApplied = morphCache.kitWrites == writes;
+            C.kitWritesSeen = writes;
+            C.sw = sw;
         }
-        for(auto& p : pads) syncPad(*p);
-        sendChokeMasks();
-        sendMutes();
-        sendDucks();
-        selected = std::clamp(selected, 0, (int)pads.size() - 1);
     }
     kitBlended = !endpoint;
     if(endpoint) return;
@@ -1388,30 +1496,72 @@ void scDrumKitBox::applySnapshot(const ofJson& a, const ofJson& b, float t, bool
         const ofJson& ps = s["pads"][std::min<size_t>(k, s["pads"].size() - 1)];
         return ps.contains("controls") ? &ps["controls"] : nullptr;
     };
-    for(auto& c : controls) {
-        if(!c.f || c.pad < 0 || (published.count(c.key) && published.at(c.key)->hasInConnection())) continue;
-        const ofJson* ca = controlsOf(a, c.pad);
-        const ofJson* cb = controlsOf(b, c.pad);
-        if(!ca || !cb || !ca->contains(c.base) || !cb->contains(c.base)) continue;
-        const float va = ofToFloat((*ca)[c.base].get<std::string>()), vb = ofToFloat((*cb)[c.base].get<std::string>());
-        const float v = scSnapshots::blendValue(va, vb, t, sw, scSnapshots::logKey(c.base)).get<float>();
+    auto blocked = [this](const std::string& key) {
+        if(published.empty()) return false;
+        auto it = published.find(key); return it != published.end() && it->second->hasInConnection();
+    };
+    // the float controls: both ends parsed once per pair, blended every frame
+    const bool cached = stamp && C.valid && C.revision == controlsRevision;
+    if(!cached) {
+        C.valid = false;
+        C.revision = controlsRevision;
+        C.values.clear();
+        C.mods.assign(pads.size(), {});
+        C.modsBuilt.assign(pads.size(), 0);
+    }
+    auto blendControl = [&](Control& c, const ofJson& va, const ofJson& vb, bool lg) {
+        const float v = scSnapshots::blendValue(va, vb, t, sw, lg).get<float>();
         if(std::abs(v - c.f->get()) > 1e-6f) c.f->set(v);
+    };
+    if(cached) {
+        for(const auto& e : C.values) {
+            if(e.control >= controls.size()) break;
+            Control& c = controls[e.control];
+            if(!c.f || blocked(c.key)) continue;
+            blendControl(c, e.va, e.vb, e.log);
+        }
+    } else {
+        for(size_t i = 0; i < controls.size(); i++) {
+            Control& c = controls[i];
+            if(!c.f || c.pad < 0) continue;
+            const ofJson* ca = controlsOf(a, c.pad);
+            const ofJson* cb = controlsOf(b, c.pad);
+            if(!ca || !cb || !ca->contains(c.base) || !cb->contains(c.base)) continue;
+            // (not text: skipped while blocked, as the per-frame scan did; else it throws as it did)
+            if(!(*ca)[c.base].is_string() || !(*cb)[c.base].is_string()) {
+                if(blocked(c.key)) continue;
+                (void)(*ca)[c.base].get<std::string>(); (void)(*cb)[c.base].get<std::string>();
+            }
+            MorphPairCache::Value e{i, ofToFloat((*ca)[c.base].get<std::string>()), ofToFloat((*cb)[c.base].get<std::string>()),
+                                    scSnapshots::logKey(c.base)};
+            C.values.push_back(e);
+            if(blocked(c.key)) continue;
+            blendControl(c, e.va, e.vb, e.log);
+        }
+        C.valid = stamp != 0;
     }
     auto padOf = [](const ofJson& state, int k) -> const ofJson* {
         if(!state.contains("pads") || !state["pads"].is_array() || state["pads"].empty()) return nullptr;
         return &state["pads"][std::min<size_t>(k, state["pads"].size() - 1)];
     };
+    if(C.mods.size() < pads.size()) { C.mods.resize(pads.size()); C.modsBuilt.resize(pads.size(), 0); }
     for(int k = 0; k < int(pads.size()); ++k) {
-        const auto* pa = padOf(a, k); const auto* pb = padOf(b, k);
-        if(!pa || !pb) continue;
-        auto ma = pa->value("mod", ofJson::object()), mb = pb->value("mod", ofJson::object());
-        rewriteModKeys(ma, false, k); rewriteModKeys(mb, false, k);
-        const auto* ca = controlsOf(a, k); const auto* cb = controlsOf(b, k);
-        for(const auto& c : controls) if(c.pad == k) {
-            if(ca && ca->contains(c.base)) ma[c.key] = (*ca)[c.base];
-            if(cb && cb->contains(c.base)) mb[c.key] = (*cb)[c.base];
+        auto& pm = C.mods[k];
+        if(!cached || !C.modsBuilt[k]) {   // the pad's modulation pair, keys absolute, its controls' ends added
+            C.modsBuilt[k] = 1;
+            const auto* pa = padOf(a, k); const auto* pb = padOf(b, k);
+            pm.skip = !pa || !pb;
+            if(pm.skip) continue;
+            pm.ma = pa->value("mod", ofJson::object()); pm.mb = pb->value("mod", ofJson::object());
+            rewriteModKeys(pm.ma, false, k); rewriteModKeys(pm.mb, false, k);
+            const auto* ca = controlsOf(a, k); const auto* cb = controlsOf(b, k);
+            for(const auto& c : controls) if(c.pad == k) {
+                if(ca && ca->contains(c.base)) pm.ma[c.key] = (*ca)[c.base];
+                if(cb && cb->contains(c.base)) pm.mb[c.key] = (*cb)[c.base];
+            }
         }
-        pads[k]->mod.loadMorph(ma, mb, t, sw, "", [this](const std::string& key) {
+        if(pm.skip) continue;
+        pads[k]->mod.loadMorph(pm.ma, pm.mb, t, sw, "", [this](const std::string& key) {
             auto it = published.find(key); return it != published.end() && it->second->hasInConnection();
         });
         pads[k]->mod.afterLoad(); pads[k]->mod.refresh();

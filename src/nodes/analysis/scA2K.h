@@ -5,6 +5,7 @@
 #include "ofxOceanodeNodeModel.h"
 #include "../../scNode.h"
 #include "scAnalyzerBinding.h"
+#include "scOutputDemand.h"
 
 class scA2k : public ofxOceanodeNodeModel {
 public:
@@ -22,7 +23,7 @@ public:
 		addParameter(input.set("In", nodePort()), ofxOceanodeParameterFlags_DisableOutConnection);
 		addParameter(serverIndex.set("Server", 0, 0, servers.size() - 1));
 		addParameter(numChannels.set("N Chan", 1, 1, MAX_NODE_CHANNELS));
-		addOutputParameter(values.set("Values", {0}, {-FLT_MAX}, {FLT_MAX}));
+		demand.watch(addOutputParameter(values.set("Values", {0}, {-FLT_MAX}, {FLT_MAX})));
 
 		listeners.push(input.newListener([this](nodePort &port){
 			if(port.getNodeRef() != nullptr){
@@ -57,7 +58,8 @@ public:
 	}
 
 	void update(ofEventArgs &args) override {
-		if(synth != nullptr){
+		// Values not read anywhere: no poll or notify (resumes when read)
+		if(synth != nullptr && demand.needed(*this)){
 			values = valueBus->readValues;
 			valueBus->requestValues();
 		}
@@ -126,6 +128,7 @@ private:
 	ofxSCBus* valueBus;
 	ofxSCSynth* synth;
 	scAnalyzerBinding binding;
+	scOutputDemand demand;
 	vector<serverManager*> servers;
 };
 

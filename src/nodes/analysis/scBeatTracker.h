@@ -4,6 +4,7 @@
 #include "ofxOceanodeNodeModel.h"
 #include "../../scNode.h"
 #include "scAnalyzerBinding.h"
+#include "scOutputDemand.h"
 
 class scBeatTracker : public ofxOceanodeNodeModel {
 public:
@@ -25,10 +26,10 @@ public:
 		addParameter(serverIndex.set("Server", 0, 0, servers.size() - 1));
 		addParameter(numChannels.set("N Chan", 1, 1, 16));
 
-		addOutputParameter(quarter.set("Quarter", {0}, {0}, {1}));
-		addOutputParameter(eighth.set("Eighth", {0}, {0}, {1}));
-		addOutputParameter(sixteenth.set("Sixteenth", {0}, {0}, {1}));
-		addOutputParameter(tempo.set("Tempo", {0}, {0}, {300}));
+		demand.watch(addOutputParameter(quarter.set("Quarter", {0}, {0}, {1})));
+		demand.watch(addOutputParameter(eighth.set("Eighth", {0}, {0}, {1})));
+		demand.watch(addOutputParameter(sixteenth.set("Sixteenth", {0}, {0}, {1})));
+		demand.watch(addOutputParameter(tempo.set("Tempo", {0}, {0}, {300})));
 
 		listeners.push(input.newListener([this](nodePort &port){
 			if(port.getNodeRef() != nullptr){
@@ -63,16 +64,27 @@ public:
 	}
 
 	void update(ofEventArgs &args) override {
-		if(synth != nullptr){
+		// No output read anywhere: no poll or notify (resumes when read)
+		const bool polling = synth != nullptr && demand.needed(*this);
+		// The first frame back only asks: what was read before the pause is
+		// old, and would fire a beat pulse that is not there any more
+		const bool resuming = polling && !wasPolling;
+		wasPolling = polling;
+		if(resuming){
+			quarterBus->requestValues();
+			eighthBus->requestValues();
+			sixteenthBus->requestValues();
+			tempoBus->requestValues();
+		}else if(polling){
 			const auto& rawQuarter = quarterBus->readValues;
 			const auto& rawEighth = eighthBus->readValues;
 			const auto& rawSixteenth = sixteenthBus->readValues;
 			const auto& newTempo = tempoBus->readValues;
 
-			vector<int> intQuarter, intEighth, intSixteenth;
-			intQuarter.reserve(rawQuarter.size());
-			intEighth.reserve(rawEighth.size());
-			intSixteenth.reserve(rawSixteenth.size());
+			// Members, so their memory is reused frame after frame
+			intQuarter.clear();
+			intEighth.clear();
+			intSixteenth.clear();
 
 			for(size_t i = 0; i < rawQuarter.size(); ++i){
 				intQuarter.push_back(rawQuarter[i] > 0.1f ? 1 : 0);
@@ -184,6 +196,9 @@ private:
 	ofxSCBus* tempoBus;
 	ofxSCSynth* synth;
 	scAnalyzerBinding binding;
+	scOutputDemand demand;
+	bool wasPolling = false;
+	vector<int> intQuarter, intEighth, intSixteenth;   // update()'s scratch
 	vector<serverManager*> servers;
 };
 

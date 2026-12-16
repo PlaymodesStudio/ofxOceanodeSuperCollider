@@ -183,7 +183,7 @@ public:
     // Rewiring several connections in one go (portalize, a node moving its
     // inputs) then costs one rebuild, and sources that are disconnected and
     // reconnected within the same frame are not freed and recreated.
-    void requestRecomputeGraph(){ recomputePending = true; }
+    void requestRecomputeGraph(){ recomputePending = true; recomputeRetryAt = 0.0f; }
     // A rebuild that was asked for and has not announced itself yet: put off
     // to the next update (SynthDefs still loading), or sent and waiting for
     // the server's /synced (a graph with a mixer). graphComputed follows.
@@ -400,6 +400,10 @@ private:
     int configuredNumOutputBusChannels;
     
     bool recomputePending = false;
+    // A rebuild waiting for SynthDefs is tried again at most this often (it
+    // walks the whole graph); their /synced or a new request retries at once
+    float recomputeRetryAt = 0.0f;
+    static constexpr float kRecomputeRetrySec = 0.1f;
     std::map<scNode*, ofEventListener> nodeDestroyedListeners;
     bool nodesListChanged = false;
     uint64_t graphGeneration = 0;

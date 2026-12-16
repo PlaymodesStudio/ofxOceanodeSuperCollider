@@ -379,8 +379,6 @@ private:
     // ── Synth helpers ─────────────────────────────────────────────────────────
     void createTrackSynth(ofxSCServer* srv, int ti);
     void freeServerSynths(ofxSCServer* srv);
-    void sendStepData(ofxSCSynth* s, const TrackData& td);
-    void sendStepDataDirect(ofxSCSynth* s, const TrackData& td, ofxSCServer* srv);
     void sendStepDataToAll(int ti);
     void fireStepParams(int ti);
     void sendTypedConfigToAll(int ti);

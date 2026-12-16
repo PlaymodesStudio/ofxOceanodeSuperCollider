@@ -317,16 +317,20 @@ public:
     // [catchFrom, catchTo) play from catchTo on, together, keeping their spacing.
     void setCatch(double from, double to, const std::vector<Prepared>& files){
         clearCatch();
+        changed++;
         const auto missed = events(from, to, files);
         if(missed.empty()) return;
         catchFrom = from; catchTo = to; catchDelta = to - missed.front().beat;
     }
-    void clearCatch(){ catchFrom = catchTo = catchDelta = 0.0; }
+    void clearCatch(){ catchFrom = catchTo = catchDelta = 0.0; changed++; }
+    // Counts the changes to the segments and the catch (speed, gate and loop
+    // are fields: compare them)
+    uint64_t version() const { return changed; }
     bool catching() const { return catchTo > catchFrom; }
 
     const std::vector<Segment>& segments() const { return segs; }
     // The file from everywhere: one segment, its passes counted from `origin`
-    void setAll(int file, double origin = 0.0){ segs.assign(1, Segment{-std::numeric_limits<double>::infinity(), file, origin}); }
+    void setAll(int file, double origin = 0.0){ changed++; segs.assign(1, Segment{-std::numeric_limits<double>::infinity(), file, origin}); }
     int fileAt(double beat) const { const Segment* s = segmentAt(beat); return s ? s->file : -1; }
     int lastFile() const { return segs.empty() ? -1 : segs.back().file; }
     // Player beats one pass of a file takes
@@ -345,6 +349,7 @@ public:
         if(!now || !loop || !current.valid){ setAll(file, now ? now->origin : 0.0); return beat; }
         const Segment cur = *now;
         const double next = passStart(beat, current, cur.origin) + passBeats(current);
+        changed++;
         segs.clear();
         segs.push_back({-std::numeric_limits<double>::infinity(), file, behindOrigin});
         segs.push_back({beat - 0.5, cur.file, cur.origin});
@@ -407,6 +412,44 @@ private:
     }
     std::vector<Segment> segs;
     double catchFrom = 0.0, catchTo = 0.0, catchDelta = 0.0;
+    uint64_t changed = 0;
+};
+
+// events(from, to) of a window that slides forward frame by frame, kept
+// between calls: the same list, in the same order, reading only the span that
+// is new ([last to, to)) and dropping what fell behind `from`. Anything else
+// (the window going back or leaping, the sequence, its speed / gate / loop,
+// the files (`filesGeneration`: the caller counts their changes) or the
+// transpose changed) reads the whole window again.
+class SlidingEvents {
+public:
+    const std::deque<Event>& get(double from, double to, const Sequence& seq, const std::vector<Prepared>& files,
+                                 double transpose, uint64_t filesGeneration){
+        const bool same = valid && seq.version() == version && seq.speed == speed && seq.gate == gate &&
+                          seq.loop == loop && transpose == shownTranspose && filesGeneration == generation &&
+                          &files == filesSeen && files.size() == filesCount;
+        if(same && from >= lastFrom && to >= lastTo && to - lastTo < to - from){
+            if(to > lastTo) for(const Event& e : seq.events(lastTo, to, files, transpose)) list.push_back(e);
+        }else{
+            const auto all = seq.events(from, to, files, transpose);
+            list.assign(all.begin(), all.end());
+            valid = true;
+            version = seq.version(); speed = seq.speed; gate = seq.gate; loop = seq.loop;
+            shownTranspose = transpose; generation = filesGeneration; filesSeen = &files; filesCount = files.size();
+        }
+        // the lower bound events() applies (start >= from - 1e-9)
+        while(!list.empty() && list.front().beat < from - 1e-9) list.pop_front();
+        lastFrom = from; lastTo = to;
+        return list;
+    }
+    void reset(){ valid = false; list.clear(); }
+private:
+    std::deque<Event> list;
+    bool valid = false, loop = true;
+    uint64_t version = 0, generation = 0;
+    double speed = 1.0, gate = 1.0, shownTranspose = 0.0, lastFrom = 0.0, lastTo = 0.0;
+    const std::vector<Prepared>* filesSeen = nullptr;
+    size_t filesCount = 0;
 };
 
 // The buffer the player reads: `voices` x [level, duration, pitch, offset]

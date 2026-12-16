@@ -73,6 +73,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 class scDrumKitBox : public scNode {
@@ -208,6 +209,11 @@ private:
         ofxSCBus* vis = nullptr;         // control, 1: hits so far
         ofxSCBus* meter = nullptr;       // control, 1: the strip's peak
         bool created = false;
+        // what sendChannelInputs last sent the trig untimed (trigbus, pitch
+        // or its mapping, dur, filt, stut); dropped by every other writer of
+        // those controls and while a timetagged send is pending (see there)
+        std::map<std::string, std::vector<float>> trigSent;
+        uint64_t trigTimedUntil = 0;     // the latest timetag sent the trig's inputs (0: none pending)
     };
     struct Pad {
         int index = 0;
@@ -253,6 +259,7 @@ private:
     std::map<ofxSCServer*, std::map<int, int>> outputBuses;   // 0 Out, n piece n
     std::map<ofxSCServer*, int> inputBuses;                   // Gate Audio
     float bpm = 120.0f;
+    float sentBpm = -1.0f, sentStageBpm = -1.0f;   // setBpm's last tempo and the stages' (-1: none yet)
     float nextMeterRead = 0.0f;
     ofEventListeners nodeListeners;
     ofEventListener dragListener;
@@ -329,6 +336,7 @@ private:
     void sendStage(ofxSCServer*, Pad& p, int fx);
     void sendStrip(ofxSCServer*, Pad& p);
     void sendChannelInputs(Pad& p, bool pitchOnly = false);
+    std::vector<float> chokeMask(const Pad& p) const;   // the pads its hits cut (same Choke group)
     void sendChokeMasks();
     void sendMutes();
     void sendDucks();
@@ -345,12 +353,40 @@ private:
     void registerModControl(Pad& p, ofAbstractParameter& param, std::function<std::shared_ptr<ofxOceanodeAbstractParameter>()> add,
                             std::function<std::string()> save, std::function<void(const std::string&)> load);
     Control* findControl(const std::string& key);
+    const Control* findControl(const std::string& key) const;
+    // controls by key and by (pad, base), the first in the list as the scans
+    // found; rebuilt on the next lookup after the list changes
+    void controlsChanged() { controlIndexDirty = true; ++controlsRevision; }
+    void rebuildControlIndex() const;
+    mutable std::unordered_map<std::string, size_t> controlByKey, controlByPadBase;
+    mutable bool controlIndexDirty = true;
+    unsigned controlsRevision = 0;
     std::map<std::string, std::shared_ptr<ofxOceanodeAbstractParameter>> published;
     scDropdowns dropdowns;
     scSnapshots snaps;
     ofJson initialPad;
     ofJson appliedKit;
     bool kitBlended = false;              // the last snapshot frame was between two kits
+    // applySnapshot's per-pair work (a glide / A-B morph applies the same two
+    // snapshots every frame): the pair is named by the policies' pair stamp
+    // (scMorphPolicies::begin on these same objects), as AnalogBox's cache
+    struct MorphPairCache {
+        unsigned stamp = 0;
+        const ofJson* a = nullptr;
+        const ofJson* b = nullptr;
+        bool sw = false;
+        bool kitApplied = false;          // appliedKit holds this pair's side (sw)
+        unsigned kitWrites = 0;           // appliedKit's assignments (morphCache's counts every call's)
+        unsigned kitWritesSeen = 0;       // kitWrites when kitApplied was set
+        unsigned revision = 0;            // controlsRevision it was built for
+        bool valid = false;
+        struct Value { size_t control; ofJson va, vb; bool log; };
+        std::vector<Value> values;        // the float controls both ends hold, in controls' order
+        struct PadMod { bool skip = true; ofJson ma, mb; };
+        std::vector<PadMod> mods;         // each pad's modulation pair, keys absolute
+        std::vector<char> modsBuilt;
+    } morphCache;
+    int morphCacheDepth = 0;
     scBoxMacroMorph macroMorph;           // a MacroMixer morph: the start, the arrival
     ofJson snapshotOf(const ofJson& saved) const;   // a saved patch as a snapshot
     template<typename T> void registerNodeControl(ofParameter<T>& param);

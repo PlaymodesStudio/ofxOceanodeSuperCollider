@@ -129,6 +129,25 @@ private:
     using Row = scVSTCatalog::Row;
     using Kind = scVSTCatalog::Kind;
 
+    // A kind's plugins as the browse view folds them (see browseLists)
+    struct Group {
+        std::string label;
+        std::vector<const Row*> rows;
+    };
+    struct KindList {
+        Kind kind{};
+        std::string header, looseLabel;
+        std::vector<Group> groups;          // in name order
+        std::vector<const Row*> loose;      // name order when there are groups
+    };
+    struct BrowseCache {
+        bool valid = false, byTag = false;
+        int filter = -1, rowsBuilt = -1;
+        uint64_t libRevision = 0;
+        std::vector<const Row*> favourites, recents;
+        std::vector<KindList> kinds;
+    };
+
     // ── What the user keeps: favourites, recents, tags, preferred builds ────
 
     struct Library {
@@ -138,6 +157,9 @@ private:
         std::map<std::string, std::string> formats;              // "VST2" / "VST3"
         bool byTag = false;
         bool loaded = false;
+        // Counts the saves: every change is saved, so the lists built from
+        // the library are rebuilt when this moves
+        mutable uint64_t revision = 0;
 
         static std::string file() {
 #ifdef TARGET_OSX
@@ -165,6 +187,7 @@ private:
             }
         }
         void save() const {
+            ++revision;
             try {
                 ofJson j;
                 j["favourites"] = favourites;
@@ -274,6 +297,9 @@ private:
         if(builtGeneration == shared().generation) return;
         rows = scVSTCatalog::buildRows(diskPaths, shared().cache);
         builtGeneration = shared().generation;
+        ++rowsBuilt;   // the cached lists point into the old rows
+        unscannedCount = 0;
+        for(const auto& r : rows) if(r.kind == Kind::Unscanned) ++unscannedCount;
         labelGeneration = -1;
     }
 
@@ -448,16 +474,27 @@ private:
 
     // Typing: one ranked list; arrows move, Enter loads
     void drawSearch(Library& lib, const Row* currentRow, bool enter) {
-        std::vector<std::pair<int, const Row*>> hits;
-        for(const auto& r : rows) {
-            if(!passesFilter(r, lib)) continue;
-            const int score = scVSTCatalog::matchScore(r, tagsOf(r, lib), query);
-            if(score < 0) continue;
-            // What can be loaded with confidence comes first
-            const int trust = r.kind == Kind::Failed ? -1000 : 0;
-            hits.push_back({score + trust + (lib.favourites.count(r.id) ? 20 : 0), &r});
+        // Ranked again only when the query, the filter, the rows or the library change
+        if(!searchCache.valid || searchCache.query != query || searchCache.filter != filter
+           || searchCache.rowsBuilt != rowsBuilt || searchCache.libRevision != lib.revision) {
+            auto& found = searchCache.hits;
+            found.clear();
+            for(const auto& r : rows) {
+                if(!passesFilter(r, lib)) continue;
+                const int score = scVSTCatalog::matchScore(r, tagsOf(r, lib), query);
+                if(score < 0) continue;
+                // What can be loaded with confidence comes first
+                const int trust = r.kind == Kind::Failed ? -1000 : 0;
+                found.push_back({score + trust + (lib.favourites.count(r.id) ? 20 : 0), &r});
+            }
+            std::stable_sort(found.begin(), found.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+            searchCache.valid = true;
+            searchCache.query = query;
+            searchCache.filter = filter;
+            searchCache.rowsBuilt = rowsBuilt;
+            searchCache.libRevision = lib.revision;
         }
-        std::stable_sort(hits.begin(), hits.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+        const auto& hits = searchCache.hits;
         if(hits.empty()) { ImGui::TextDisabled("No plugin matches"); return; }
 
         // Only while this window has the keyboard: the arrows are the canvas's too
@@ -473,31 +510,78 @@ private:
 
     // Not typing: favourites, recents, then the kinds, folded
     void drawBrowse(Library& lib, const Row* currentRow) {
-        std::map<std::string, const Row*> byId;
-        for(const auto& r : rows) byId[r.id] = &r;
-
+        const BrowseCache& b = browseLists(lib);
         if(filter == 0 || filter == 4) {
-            std::vector<const Row*> favourites;
-            for(const auto& r : rows) if(lib.favourites.count(r.id)) favourites.push_back(&r);
             if(filter == 4) {
-                if(favourites.empty()) ImGui::TextDisabled("No favourites yet: click the dot beside a plugin");
-                for(const Row* r : favourites) drawRow(*r, lib, currentRow);
+                if(b.favourites.empty()) ImGui::TextDisabled("No favourites yet: click the dot beside a plugin");
+                for(const Row* r : b.favourites) drawRow(*r, lib, currentRow);
                 return;
             }
-            if(!favourites.empty() && ImGui::CollapsingHeader("Favourites", ImGuiTreeNodeFlags_DefaultOpen)) {
+            if(!b.favourites.empty() && ImGui::CollapsingHeader("Favourites", ImGuiTreeNodeFlags_DefaultOpen)) {
                 ImGui::PushID("favourites");
-                for(const Row* r : favourites) drawRow(*r, lib, currentRow);
+                for(const Row* r : b.favourites) drawRow(*r, lib, currentRow);
                 ImGui::PopID();
             }
-            std::vector<const Row*> recents;
+            if(!b.recents.empty() && ImGui::CollapsingHeader("Recent", ImGuiTreeNodeFlags_DefaultOpen)) {
+                ImGui::PushID("recents");
+                for(const Row* r : b.recents) drawRow(*r, lib, currentRow);
+                ImGui::PopID();
+            }
+        }
+
+        for(const KindList& k : b.kinds) {
+            // One kind on its own needs no header to fold
+            const bool single = filter >= 1 && filter <= 3;
+            if(single || ImGui::CollapsingHeader(k.header.c_str())) {
+                ImGui::PushID((int)k.kind);
+                drawFolded(k, lib, currentRow);
+                ImGui::PopID();
+            }
+        }
+    }
+
+    // A kind's plugins, folded by maker or by tag (see browseLists)
+    void drawFolded(const KindList& k, Library& lib, const Row* currentRow) {
+        if(k.groups.empty()) { for(const Row* r : k.loose) drawRow(*r, lib, currentRow); return; }
+        for(const auto& group : k.groups) {
+            // Open the fold that holds the plugin in use
+            bool holdsCurrent = false;
+            for(const Row* r : group.rows) holdsCurrent = holdsCurrent || r == currentRow;
+            if(ImGui::TreeNodeEx(group.label.c_str(), holdsCurrent ? ImGuiTreeNodeFlags_DefaultOpen : 0)) {
+                for(const Row* r : group.rows) drawRow(*r, lib, currentRow);
+                ImGui::TreePop();
+            }
+        }
+        if(!k.loose.empty()) {
+            if(ImGui::TreeNodeEx(k.looseLabel.c_str())) {
+                for(const Row* r : k.loose) drawRow(*r, lib, currentRow);
+                ImGui::TreePop();
+            }
+        }
+    }
+
+    // The browse lists, built again only when the filter, the rows or the
+    // library (favourites, recents, tags, by maker / by tag) change. A maker
+    // with only a plugin or two is not worth a fold: those are listed after the folders.
+    const BrowseCache& browseLists(const Library& lib) {
+        BrowseCache& b = browseCache;
+        if(b.valid && b.filter == filter && b.rowsBuilt == rowsBuilt && b.libRevision == lib.revision && b.byTag == lib.byTag)
+            return b;
+        b = BrowseCache();
+        b.valid = true;
+        b.filter = filter;
+        b.rowsBuilt = rowsBuilt;
+        b.libRevision = lib.revision;
+        b.byTag = lib.byTag;
+
+        if(filter == 0 || filter == 4) {
+            for(const auto& r : rows) if(lib.favourites.count(r.id)) b.favourites.push_back(&r);
+            if(filter == 4) return b;
+            std::map<std::string, const Row*> byId;
+            for(const auto& r : rows) byId[r.id] = &r;
             for(const auto& id : lib.recents) {
                 const auto it = byId.find(id);
-                if(it != byId.end()) recents.push_back(it->second);
-            }
-            if(!recents.empty() && ImGui::CollapsingHeader("Recent", ImGuiTreeNodeFlags_DefaultOpen)) {
-                ImGui::PushID("recents");
-                for(const Row* r : recents) drawRow(*r, lib, currentRow);
-                ImGui::PopID();
+                if(it != byId.end()) b.recents.push_back(it->second);
             }
         }
 
@@ -506,67 +590,47 @@ private:
             std::vector<const Row*> list;
             for(const auto& r : rows) if(r.kind == kind && passesFilter(r, lib)) list.push_back(&r);
             if(list.empty()) continue;
-            const std::string header = std::string(scVSTCatalog::kindName(kind)) + " (" + std::to_string(list.size()) + ")###kind"
-                                     + std::to_string((int)kind);
-            // One kind on its own needs no header to fold
-            const bool single = filter >= 1 && filter <= 3;
-            if(single || ImGui::CollapsingHeader(header.c_str())) {
-                ImGui::PushID((int)kind);
-                drawFolded(list, lib, currentRow);
-                ImGui::PopID();
+            KindList k;
+            k.kind = kind;
+            k.header = std::string(scVSTCatalog::kindName(kind)) + " (" + std::to_string(list.size()) + ")###kind"
+                     + std::to_string((int)kind);
+            std::map<std::string, std::vector<const Row*>> groups;
+            for(const Row* r : list) {
+                if(lib.byTag) {
+                    const auto& tags = tagsOf(*r, lib);
+                    if(tags.empty()) k.loose.push_back(r);
+                    for(const auto& t : tags) groups[t].push_back(r);
+                } else if(r->vendor.empty()) k.loose.push_back(r);
+                else groups[r->vendor].push_back(r);
             }
-        }
-    }
-
-    // A kind's plugins, folded by maker or by tag. A maker with only a plugin
-    // or two is not worth a fold: those are listed after the folders.
-    void drawFolded(const std::vector<const Row*>& list, Library& lib, const Row* currentRow) {
-        std::map<std::string, std::vector<const Row*>> groups;
-        std::vector<const Row*> loose;
-        for(const Row* r : list) {
-            if(lib.byTag) {
-                const auto& tags = tagsOf(*r, lib);
-                if(tags.empty()) loose.push_back(r);
-                for(const auto& t : tags) groups[t].push_back(r);
-            } else if(r->vendor.empty()) loose.push_back(r);
-            else groups[r->vendor].push_back(r);
-        }
-        const size_t smallest = lib.byTag ? 1 : 3;
-        for(auto it = groups.begin(); it != groups.end();) {
-            if(it->second.size() < smallest) {
-                loose.insert(loose.end(), it->second.begin(), it->second.end());
-                it = groups.erase(it);
-            } else ++it;
-        }
-        if(groups.empty()) { for(const Row* r : loose) drawRow(*r, lib, currentRow); return; }
-
-        std::sort(loose.begin(), loose.end(), [](const Row* a, const Row* b) {
-            return scVSTCatalog::lower(a->name) < scVSTCatalog::lower(b->name);
-        });
-        for(const auto& group : groups) {
-            // Open the fold that holds the plugin in use
-            bool holdsCurrent = false;
-            for(const Row* r : group.second) holdsCurrent = holdsCurrent || r == currentRow;
-            const std::string label = group.first + " (" + std::to_string(group.second.size()) + ")###" + group.first;
-            if(ImGui::TreeNodeEx(label.c_str(), holdsCurrent ? ImGuiTreeNodeFlags_DefaultOpen : 0)) {
-                for(const Row* r : group.second) drawRow(*r, lib, currentRow);
-                ImGui::TreePop();
+            const size_t smallest = lib.byTag ? 1 : 3;
+            for(auto it = groups.begin(); it != groups.end();) {
+                if(it->second.size() < smallest) {
+                    k.loose.insert(k.loose.end(), it->second.begin(), it->second.end());
+                    it = groups.erase(it);
+                } else ++it;
             }
-        }
-        if(!loose.empty()) {
-            const char* rest = lib.byTag ? "Untagged" : "Other makers";
-            const std::string label = std::string(rest) + " (" + std::to_string(loose.size()) + ")###rest";
-            if(ImGui::TreeNodeEx(label.c_str())) {
-                for(const Row* r : loose) drawRow(*r, lib, currentRow);
-                ImGui::TreePop();
+            if(!groups.empty()) {
+                std::sort(k.loose.begin(), k.loose.end(), [](const Row* a, const Row* b) {
+                    return scVSTCatalog::lower(a->name) < scVSTCatalog::lower(b->name);
+                });
+                for(auto& group : groups) {
+                    Group g;
+                    g.label = group.first + " (" + std::to_string(group.second.size()) + ")###" + group.first;
+                    g.rows = std::move(group.second);
+                    k.groups.push_back(std::move(g));
+                }
+                const char* rest = lib.byTag ? "Untagged" : "Other makers";
+                k.looseLabel = std::string(rest) + " (" + std::to_string(k.loose.size()) + ")###rest";
             }
+            b.kinds.push_back(std::move(k));
         }
+        return b;
     }
 
     void drawFooter(const Host& host) {
         Shared& s = shared();
-        int unscanned = 0;
-        for(const auto& r : rows) if(r.kind == Kind::Unscanned) ++unscanned;
+        const int unscanned = unscannedCount;
         const uint64_t now = ofGetElapsedTimeMillis();
         if(s.scanningUntil > now) {
             ImGui::TextDisabled("Scanning... the list fills in when the server has finished");
@@ -611,6 +675,18 @@ private:
     std::vector<std::string> diskPaths;
     std::vector<Row> rows;
     int builtGeneration = -1;
+    int rowsBuilt = 0;         // counts the rebuilds of `rows`
+    int unscannedCount = 0;
+
+    // The lists drawn, kept between frames (see drawSearch, browseLists)
+    struct SearchCache {
+        bool valid = false;
+        std::string query;
+        int filter = -1, rowsBuilt = -1;
+        uint64_t libRevision = 0;
+        std::vector<std::pair<int, const Row*>> hits;
+    } searchCache;
+    BrowseCache browseCache;
 
     bool open = false;
     bool justOpened = false;

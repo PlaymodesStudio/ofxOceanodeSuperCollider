@@ -37,6 +37,7 @@
 #include "ofxSCSynth.h"
 #include "ofxSCBus.h"
 #include "scAnalyzerBinding.h"
+#include "scOutputDemand.h"
 #include "imgui.h"
 #include <array>
 #include <deque>
@@ -113,6 +114,15 @@ public:
 
     void update(ofEventArgs&) override {
         if(!synth || !scopeBus) return;
+        // Folded or off-screen: no poll, no history (dropped now, so a widget
+        // back in view never draws old traces). Back in view, the block read
+        // last is stale: ask afresh and read it the next frame.
+        if(!demand.shown()) { polling = false; history.clear(); return; }
+        if(!polling) {
+            polling = true;
+            scopeBus->requestValues();
+            return;
+        }
 
         // One request for the whole block (it used to be one per sample)
         scopeBus->requestValues();
@@ -171,6 +181,8 @@ private:
         float time = 0;
     };
     std::deque<Frame>       history;
+    scOutputDemand          demand;            // the widget was drawn (no outputs)
+    bool                    polling = false;   // update read the bus last frame
     vector<serverManager*>  servers;
 
     // ── SC management ────────────────────────────────────────────────────────
@@ -238,6 +250,8 @@ private:
         const float yS = cursor.y + 2.f * zoom;
         const float xE = xS + W;
         const float yE = yS + H;
+        // Only a display in view keeps the bus polled (see update)
+        if(ImGui::IsRectVisible(ImVec2(xS, yS), ImVec2(xE, yE))) demand.markShown();
         const float cx = xS + W * 0.5f;
         const float cy = yS + H * 0.5f;
         const float rx = W * 0.5f;

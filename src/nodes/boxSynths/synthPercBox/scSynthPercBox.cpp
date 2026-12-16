@@ -1,5 +1,6 @@
 #include "scSynthPercBox.h"
 #include "scBoxWindow.h"
+#include "../shared/scSynthdefIndex.h"
 #include "../../../audio/scSynthControlBatch.h"
 #include "../../../ofxOceanodeSuperColliderConfig.h"
 #include "imgui.h"
@@ -126,9 +127,7 @@ void scSynthPercBox::setup() {
 void scSynthPercBox::requireSynthdefs() {
     std::filesystem::path folder;
     try {
-        const std::filesystem::path data = ofToDataPath(SYNTHDEF_DIRECTORY, true);
-        if(std::filesystem::exists(data)) for(const auto& f : std::filesystem::recursive_directory_iterator(data, std::filesystem::directory_options::skip_permission_denied))
-            if(f.is_regular_file() && f.path().filename() == "SPK1.scsyndef") { folder = f.path().parent_path(); break; }
+        folder = scSynthdefIndex::find("SPK1.scsyndef");   // one walk of the tree per process
         if(folder.empty()) folder = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path().parent_path() / "synthdefs/Defaults/SynthPercBox/CompiledSynthdefs/SynthPercBox";
         if(!std::filesystem::exists(folder / "SPK1.scsyndef")) { ofLogError("synthPercBox") << "Compile synthdefs/Defaults/SynthPercBox first"; return; }
         for(auto* sm : servers) if(sm) sm->requireSynthdefFolder(folder.string());

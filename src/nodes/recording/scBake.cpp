@@ -9,6 +9,7 @@
 #include "../../samples/scSampleEmbedding.h"
 #include "../boxSynths/sampleBox/scSampleBox.h"
 #include "../../audio/scSynthControlBatch.h"
+#include "../boxSynths/shared/scSynthdefIndex.h"
 #include "ofxOceanodeAutomationExtension.h"
 #include "../../serverManager.h"
 #include "ofxSCSynth.h"
@@ -169,9 +170,8 @@ std::string scBake::synthdefFolder(){
         // where the SynthDef sync installs Defaults/Bake
         const fs::path usual = root / "Defaults/Bake";
         if(fs::exists(usual / expected)) return cached = usual.string();
-        if(fs::exists(root))
-            for(const auto& e : fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied))
-                if(e.is_regular_file() && e.path().filename() == expected) return cached = e.path().parent_path().string();
+        const fs::path indexed = scSynthdefIndex::find(expected);
+        if(!indexed.empty()) return cached = indexed.string();
         // The addon's own build, during development
         const fs::path bundled = fs::path(__FILE__).parent_path().parent_path().parent_path().parent_path()
             / "synthdefs/Defaults/Bake/CompiledSynthdefs/Bake";
@@ -372,7 +372,7 @@ void scBake::drawStatus(){
             if(ImGui::Button("Unbake")) unbake();
             if(ImGui::IsItemHovered()) ImGui::SetTooltip("Puts the cables back on the original; this node stays, silent.");
             ImGui::SameLine();
-        }else if(!filePath.empty() && ofFile::doesFileExist(filePath) && findSource() != nullptr){
+        }else if(canOfferBakedFile()){
             if(ImGui::Button("Use Baked File")) applyLoop();
             ImGui::SameLine();
         }
@@ -725,6 +725,15 @@ void scBake::rebake(){
     int output = 0;
     for(int i = 0; i < source->getNumOutputs(); i++) if(source->getOutputName(i) == sourceOutput) output = i;
     startBake(*source, output, currentSettings());
+}
+
+bool scBake::canOfferBakedFile(){
+    const float now = ofGetElapsedTimef();
+    if(canUseBakedFileAt < 0.0f || now - canUseBakedFileAt >= 1.0f){
+        canUseBakedFileAt = now;
+        canUseBakedFile = !filePath.empty() && ofFile::doesFileExist(filePath) && findSource() != nullptr;
+    }
+    return canUseBakedFile;
 }
 
 scNode* scBake::findSource() const {

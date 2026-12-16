@@ -1,5 +1,6 @@
 #include "../shared/scDroneMode.h"
 #include "scBoxWindow.h"
+#include "../shared/scSynthdefIndex.h"
 #include "../../../audio/scFxRouting.h"
 #include "scAliasingBox.h"
 #include "../shared/scGlobalPitch.h"
@@ -628,9 +629,7 @@ void scAliasingBox::requireSynthdefs() {
         {"AliasingBoxVoice.scsyndef","AliasingBox"},{"ModGate1.scsyndef","Modulation"},{"PolyCombSpread2.scsyndef","PolyComb"},{"mixerProEQ2.scsyndef","MixerPro"}}) {
         std::filesystem::path folder;
         try {
-            const std::filesystem::path data=ofToDataPath(SYNTHDEF_DIRECTORY,true);
-            if(std::filesystem::exists(data)) for(const auto& f:std::filesystem::recursive_directory_iterator(data,std::filesystem::directory_options::skip_permission_denied))
-                if(f.is_regular_file()&&f.path().filename()==entry.first){folder=f.path().parent_path();break;}
+            folder=scSynthdefIndex::find(entry.first);   // one walk of the tree per process
             if(folder.empty()) folder=std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path().parent_path()/"synthdefs/Defaults"/entry.second/"CompiledSynthdefs"/(entry.second=="MixerPro" ? "mixerpro" : entry.second);
             if(!std::filesystem::exists(folder/entry.first)){ofLogError("aliasingBox")<<"Compile synthdefs/Defaults/"<<entry.second<<" first";continue;}
             for(auto* sm:servers) if(sm) sm->requireSynthdefFolder(folder.string());

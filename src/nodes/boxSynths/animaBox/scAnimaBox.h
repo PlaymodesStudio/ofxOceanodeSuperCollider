@@ -14,6 +14,7 @@
 #include "../shared/scBoxMacroMorph.h"
 #include "../../../ui/scEQEditor.h"
 #include "../../../ui/scDropdowns.h"
+#include "../../../audio/scSynthControlBatch.h"
 #include <array>
 #include <map>
 #include <memory>
@@ -84,7 +85,8 @@ private:
         bool discrete = false;
     };
     enum Stage { StSat, StEq, StDelay, StVerb, StRvb, NumStages };
-    struct Fx { ofxSCSynth* synth = nullptr; ofxSCBus* in = nullptr; bool running = false; float offAt = -1; };
+    struct Fx { ofxSCSynth* synth = nullptr; ofxSCBus* in = nullptr; bool running = false; float offAt = -1;
+                scSynthControlBatch::Cache sent; };   // what its synth was last sent (cleared with it)
     enum Slot { SlBody, SlSrc, SlRoute, SlBank, SlPost, SlFx, NumSlots = SlFx + NumStages };
     struct State {
         ofxSCGroup* root = nullptr;
@@ -93,8 +95,8 @@ private:
         ofxSCSynth* body = nullptr;
         ofxSCSynth* post = nullptr;
         std::array<ofxSCSynth*, MAX_CHUNKS> bank{};
-        std::array<std::map<std::string, std::vector<float>>, MAX_CHUNKS> sent;   // per chunk: only changes
-        std::map<std::string, float> bodySent, postSent;
+        std::array<scSynthControlBatch::Cache, MAX_CHUNKS> sent;   // per chunk: only changes
+        scSynthControlBatch::Cache bodySent, postSent;
         ofxSCBus* gates = nullptr;      // audio, 128: the note gate fanned to every band (envelopes)
         ofxSCBus* exc = nullptr;        // audio, 2: the Body
         ofxSCBus* bankOut = nullptr;    // audio, channels
@@ -163,7 +165,10 @@ private:
     void redrawDetune();
     void redrawIndexRandom();
     void computeBands();
-    float pitchIndex(int voice, int count) const;
+    // the Pitch Index controls, read once per computeBands (not once per band)
+    struct IndexControls { float cycles, offset, repeat, edge, skew, round, invert, comb, step, symmetry, random, pow, quantize; };
+    IndexControls indexControls() const;
+    float pitchIndex(int voice, int count, const IndexControls&) const;
     // server
     void sendBody(ofxSCServer*, State&);
     void sendBank(ofxSCServer*, State&);

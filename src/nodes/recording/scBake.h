@@ -135,6 +135,7 @@ private:
     void onRendered(bool ok, const std::string& message, const std::vector<std::string>& files, int filesChannels);
     void applyLoop();
     scNode* findSource() const;
+    bool canOfferBakedFile();
     ofxOceanodeAbstractParameter* sourceOutputParameter(scNode& source) const;
     ofxOceanodeAbstractParameter* ownOutputParameter();
     void moveCables(ofxOceanodeAbstractParameter& from, ofxOceanodeAbstractParameter& to);
@@ -160,6 +161,11 @@ private:
 
     // What plays, and what it was baked from (saved with the preset)
     std::string filePath;
+    // Whether "Use Baked File" can be offered (the file is there and the
+    // original is in the canvas): a disk check and a module scan, so looked
+    // at once a second, not every frame
+    bool canUseBakedFile = false;
+    float canUseBakedFileAt = -1.0f;
     int fileChannels = 0;
     // Synced Loop: the intro file, the loop's length in beats and frames,
     // and the tempo it was rendered at

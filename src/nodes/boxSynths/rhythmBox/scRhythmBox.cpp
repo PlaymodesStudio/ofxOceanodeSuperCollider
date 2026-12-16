@@ -937,10 +937,6 @@ void scRhythmBox::freeServerSynths(ofxSCServer* srv) {
     }
 }
 
-void scRhythmBox::sendStepData(ofxSCSynth* /*s*/, const TrackData& /*td*/) {
-    // No-op: step data is now sent via pStep* ofParameter listeners.
-    // Call fireStepParams(ti) instead.
-}
 
 void scRhythmBox::sendStepDataToAll(int ti) {
     fireStepParams(ti);
@@ -1019,48 +1015,6 @@ void scRhythmBox::fireStepParams(int ti) {
     }
 }
 
-void scRhythmBox::sendStepDataDirect(ofxSCSynth* s, const TrackData& td, ofxSCServer* srv) {
-    // Send step arrays via /n_setn directly, bypassing the ofxSCSynth created-flag check.
-    // Called immediately after createAndRun so SC has the correct data from the first step.
-    if(!s || s->nodeID == 0 || !srv) return;
-
-    // Note: getNumSteps() now lives on TrackConfig; use MAX_STEPS as a safe upper bound here
-    // since we don't have a ti index. This function is currently unused (fireStepParams handles it).
-    int n = MAX_STEPS;
-    std::vector<float> on   (MAX_STEPS, 0.0f);
-    std::vector<float> vol  (MAX_STEPS, 1.0f);
-    std::vector<float> prob (MAX_STEPS, 1.0f);
-    std::vector<float> pan  (MAX_STEPS, 0.0f);
-    std::vector<float> cut  (MAX_STEPS, 0.0f);
-    std::vector<float> res  (MAX_STEPS, 0.0f);
-    std::vector<float> pitch(MAX_STEPS, 0.0f);
-    for(int i = 0; i < n; i++) {
-        on[i]    = (i < (int)td.stepOn.size()    && td.stepOn[i])    ? 1.0f : 0.0f;
-        vol[i]   = (i < (int)td.stepVol.size())   ? td.stepVol[i]   : 1.0f;
-        prob[i]  = (i < (int)td.stepProb.size())  ? td.stepProb[i]  : 1.0f;
-        pan[i]   = (i < (int)td.stepPan.size())   ? td.stepPan[i]   : 0.0f;
-        cut[i]   = (i < (int)td.stepCut.size())   ? td.stepCut[i]   : 0.0f;
-        res[i]   = (i < (int)td.stepRes.size())   ? td.stepRes[i]   : 0.0f;
-        pitch[i] = (i < (int)td.stepPitch.size()) ? (float)td.stepPitch[i] : 0.0f;
-    }
-
-    auto setn = [&](const std::string& key, const std::vector<float>& vals) {
-        ofxOscMessage m;
-        m.setAddress("/n_setn");
-        m.addIntArg(s->nodeID);
-        m.addStringArg(key);
-        m.addIntArg((int)vals.size());
-        for(float v : vals) m.addFloatArg(v);
-        srv->sendMsg(m);
-    };
-    setn("stepOn",    on);
-    setn("stepVol",   vol);
-    setn("stepProb",  prob);
-    setn("stepPan",   pan);
-    setn("stepCut",   cut);
-    setn("stepRes",   res);
-    setn("stepPitch", pitch);
-}
 
 void scRhythmBox::setNumTracks(int n, TrackType newTrackType) {
     n = ofClamp(n, 0, MAX_TRACKS);

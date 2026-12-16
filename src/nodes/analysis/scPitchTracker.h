@@ -5,6 +5,7 @@
 #include "ofxOceanodeNodeModel.h"
 #include "../../scNode.h"
 #include "scAnalyzerBinding.h"
+#include "scOutputDemand.h"
 
 class scPitchTracker : public ofxOceanodeNodeModel {
 public:
@@ -23,8 +24,8 @@ public:
 		addParameter(input.set("In", nodePort()), ofxOceanodeParameterFlags_DisableOutConnection);
 		addParameter(serverIndex.set("Server", 0, 0, servers.size() - 1));
 		addParameter(numChannels.set("N Chan", 1, 1, MAX_NODE_CHANNELS));
-		addOutputParameter(frequencies.set("Frequencies", {0}, {0}, {22000}));
-		addOutputParameter(confidences.set("Confidence", {0}, {0}, {1}));
+		demand.watch(addOutputParameter(frequencies.set("Frequencies", {0}, {0}, {22000})));
+		demand.watch(addOutputParameter(confidences.set("Confidence", {0}, {0}, {1})));
 
 		listeners.push(input.newListener([this](nodePort &port){
 			if(port.getNodeRef() != nullptr){
@@ -58,7 +59,8 @@ public:
 	}
 
 	void update(ofEventArgs &args) override {
-		if(synth != nullptr){
+		// No output read anywhere: no poll or notify (resumes when read)
+		if(synth != nullptr && demand.needed(*this)){
 			frequencies = freqBus->readValues;
 			confidences = confBus->readValues;
 			freqBus->requestValues();
@@ -142,6 +144,7 @@ private:
 	ofxSCBus* confBus;
 	ofxSCSynth* synth;
 	scAnalyzerBinding binding;
+	scOutputDemand demand;
 	vector<serverManager*> servers;
 };
 

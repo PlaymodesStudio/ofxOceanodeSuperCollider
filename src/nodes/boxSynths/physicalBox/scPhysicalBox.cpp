@@ -5,6 +5,7 @@
 #include "../shared/scGlobalPitch.h"
 #include "../../../ui/scTypedValue.h"
 #include "../../../audio/scSynthControlBatch.h"
+#include "../shared/scSynthdefIndex.h"
 #include "../../../ofxOceanodeSuperColliderConfig.h"
 #include "../../../../ugens/OceanodePhysical/PhysicalModes.h"
 #include <algorithm>
@@ -547,6 +548,8 @@ void scPhysicalBox::sendSound(ofxSCServer* server, State& st) {
     for(int i = 0; i < st.builtVoices; ++i) if(auto* v = st.voices[i]) {
         scSynthControlBatch updates(v,server);
         bool changed = false;
+        // a cleared cache (new voice, NRT resend) sends everything, \bfweights included
+        const bool fresh = st.sent[i].empty();
         auto set = [&](const std::string& name, float value) {
             auto& sent = st.sent[i]; auto it = sent.find(name);
             if(it != sent.end() && it->second == value) return;
@@ -560,8 +563,10 @@ void scPhysicalBox::sendSound(ofxSCServer* server, State& st) {
             const int current=std::clamp(int(std::lround(mod.morphVoiceValue(family,i,snaps.morph))),0,physical::NFAMILIES-1);
             familyWeights[current]=1.f;
         }
-        updates.set("bfweights",familyWeights);
-        if(st.familyWake[i] != familyWeights) { st.familyWake[i] = familyWeights; changed = true; }
+        if(fresh || st.familyWake[i] != familyWeights) {
+            updates.set("bfweights",familyWeights);
+            if(st.familyWake[i] != familyWeights) { st.familyWake[i] = familyWeights; changed = true; }
+        }
         set("gatebus", st.gates->index + i);
         set("out", st.audio->index + 2 * i);
         set("in", inBus + (st.in >= 0 ? i % std::max(1, st.inChannels) : 0));
@@ -583,7 +588,7 @@ void scPhysicalBox::sendSound(ofxSCServer* server, State& st) {
         if(resume) v->run(true);
     }
     if(st.spread) {
-        scSynthControlBatch spread(st.spread,server);
+        scSynthControlBatch spread(st.spread,server,&st.spreadSent);
         spread.set("in", st.audio->index);
         spread.set("voices", st.builtVoices);
         std::vector<float> pans = panPositions();
@@ -662,8 +667,8 @@ void scPhysicalBox::createSynth(ofxSCServer* server) {
 void scPhysicalBox::release(ofxSCServer* server, State& st) {
     if(st.created && st.root) st.root->free();
     if(st.created) mod.free(server, false);
-    for(auto& f : st.fx) { delete f.synth; f.synth = nullptr; dropBus(server, f.in, true); f.running = false; f.offAt = -1; }
-    delete st.gate; st.gate = nullptr; delete st.spread; st.spread = nullptr;
+    for(auto& f : st.fx) { delete f.synth; f.synth = nullptr; dropBus(server, f.in, true); f.running = false; f.offAt = -1; f.sent.clear(); }
+    delete st.gate; st.gate = nullptr; delete st.spread; st.spread = nullptr; st.spreadSent.clear();
     pulse.release(server);
     for(auto*& v : st.voices) { delete v; v = nullptr; }
     for(auto& cache : st.sent) cache.clear();
@@ -722,7 +727,12 @@ void scPhysicalBox::setBpm(float v) {
     if(pulse.sync.get()) pulse.sendAll();
 }
 void scPhysicalBox::resendParametersForNRT() {
-    for(auto& [s,st]:states) { for(auto& cache:st.sent)cache.clear();st.pauser=-1;sendNotes(s,st); }
+    for(auto& [s,st]:states) {
+        for(auto& cache:st.sent)cache.clear();
+        st.spreadSent.clear();
+        for(auto& f:st.fx)f.sent.clear();
+        st.pauser=-1;sendNotes(s,st);
+    }
     mod.resend();sendAll();flushSound();
 }
 #ifdef OFXOCEANODE_HAS_TIMELINE_INSTRUMENT
@@ -760,6 +770,7 @@ void scPhysicalBox::updateStages(ofxSCServer* server, State& st) {
             f.offAt = -1.0f;
         }else if(f.synth && f.running && f.offAt < 0.0f){
             if(s != StEq) f.synth->set("on", 0.0f);
+            f.sent.erase("on");   // re-enabling must send \on again
             f.offAt = ofGetElapsedTimef() + stageTail(s);
         }
     }
@@ -805,7 +816,11 @@ float scPhysicalBox::stageTail(int s) const {
 }
 void scPhysicalBox::sendStage(int s, ofxSCSynth* x, ofxSCServer* server) {
     if(!x) return;
-    scSynthControlBatch c(x, server);
+    // only what changed since this stage synth's last send (its cache goes with it)
+    scSynthControlBatch::Cache* cache = nullptr;
+    const auto state = states.find(server);
+    if(state != states.end() && state->second.fx[s].synth == x) cache = &state->second.fx[s].sent;
+    scSynthControlBatch c(x, server, cache);
     const float on = stageOn(s);
     if(s == StSat){
         c.set("drive", satDrive.get()); c.set("bias", satBias.get()); c.set("tone", satTone.get());
@@ -1002,9 +1017,7 @@ void scPhysicalBox::requireSynthdefs() {
         {"PhysicalBoxVoice.scsyndef", "PhysicalBox"}, {"ModGate1.scsyndef", "Modulation"}, {"PulseGate.scsyndef", "Modulation"}, {"mixerProEQ2.scsyndef", "MixerPro"}}) {
         std::filesystem::path folder;
         try {
-            const std::filesystem::path data = ofToDataPath(SYNTHDEF_DIRECTORY, true);
-            if(std::filesystem::exists(data)) for(const auto& f : std::filesystem::recursive_directory_iterator(data, std::filesystem::directory_options::skip_permission_denied))
-                if(f.is_regular_file() && f.path().filename() == entry.first) { folder = f.path().parent_path(); break; }
+            folder = scSynthdefIndex::find(entry.first);   // one walk of the tree per process
             if(folder.empty()) folder = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path().parent_path() / "synthdefs/Defaults" / entry.second / "CompiledSynthdefs" / (entry.second == "MixerPro" ? "mixerpro" : entry.second);
             if(!std::filesystem::exists(folder / entry.first)) { ofLogError("physicalBox") << "Compile synthdefs/Defaults/" << entry.second << " first"; continue; }
             for(auto* sm : servers) if(sm) sm->requireSynthdefFolder(folder.string());

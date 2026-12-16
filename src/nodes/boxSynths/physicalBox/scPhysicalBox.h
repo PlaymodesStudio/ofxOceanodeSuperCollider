@@ -19,6 +19,7 @@
 #include "../shared/scPulseGate.h"
 #include "../../../ui/scSectionHelp.h"
 #include "scPhysicalIcons.h"
+#include "../../../audio/scSynthControlBatch.h"
 #include <array>
 #include <map>
 #include <memory>
@@ -95,7 +96,8 @@ private:
         bool discrete = false;
     };
     enum Stage { StSat, StEq, StEcho, StRvb, StSpace, NumStages };
-    struct Fx { ofxSCSynth* synth = nullptr; ofxSCBus* in = nullptr; bool running = false; float offAt = -1; };
+    struct Fx { ofxSCSynth* synth = nullptr; ofxSCBus* in = nullptr; bool running = false; float offAt = -1;
+                scSynthControlBatch::Cache sent; };   // what its synth was last sent (cleared with it)
     // one group per part, in running order; the effects after the spreader
     enum Slot { SlGate, SlSrc, SlRoute, SlVoice, SlSpread, SlFx, NumSlots = SlFx + NumStages };
     struct State {
@@ -106,6 +108,7 @@ private:
         ofxSCSynth* spread = nullptr;
         std::array<ofxSCSynth*, 16> voices{};
         std::array<std::map<std::string, float>, 16> sent;   // per voice: only changes are sent
+        scSynthControlBatch::Cache spreadSent;   // what the spreader was last sent (cleared with it)
         ofxSCBus* gates = nullptr;
         ofxSCBus* audio = nullptr;      // two channels (pickups) per voice, into the spreader
         ofxSCBus* silent = nullptr;     // nobody writes it: the Ext input when nothing is wired

@@ -12,6 +12,7 @@
 #include "ofxOceanodeNodeModel.h"
 #include "../../scNode.h"
 #include "../analysis/scAnalyzerBinding.h"
+#include "../analysis/scOutputDemand.h"
 
 class scInfo : public ofxOceanodeNodeModel {
 public:
@@ -106,13 +107,14 @@ public:
                 synth->set("decay", f);
         }));
         
-        addOutputParameter(amps.set("Amps", {0}, {0}, {1}));
-        addOutputParameter(peaks.set("Peaks", {0}, {0}, {1}));
-        addOutputParameter(values.set("Values", {0}, {-FLT_MAX}, {FLT_MAX}));
+        demand.watch(addOutputParameter(amps.set("Amps", {0}, {0}, {1})));
+        demand.watch(addOutputParameter(peaks.set("Peaks", {0}, {0}, {1})));
+        demand.watch(addOutputParameter(values.set("Values", {0}, {-FLT_MAX}, {FLT_MAX})));
     }
     
     void update(ofEventArgs &args) override{
-        if(synth != nullptr){
+        // Window closed and no output read anywhere: no poll or notify (resumes when needed)
+        if(synth != nullptr && demand.needed(*this)){
             amps = ampBus->readValues;
             peaks = peakBus->readValues;
             values = valueBus->readValues;
@@ -127,6 +129,7 @@ public:
             string modCanvasID = canvasID == "Canvas" ? "" : (canvasID + "/");
             if(ImGui::Begin((modCanvasID + "SC Info " +
                 ofToString(getNumIdentifier())).c_str(), (bool *)&showWindow.get())){
+                demand.markShown();   // the plots read the buses: keep polling
                 auto size = ImGui::GetContentRegionAvail();
                 size.x = std::max(1.0f, size.x);
                 size.y = std::max(1.0f, size.y);
@@ -244,6 +247,7 @@ private:
     
     ofxSCSynth *synth;
     scAnalyzerBinding binding;
+    scOutputDemand demand;
     vector<serverManager*> servers;
 };
 

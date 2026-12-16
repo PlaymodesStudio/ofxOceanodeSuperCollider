@@ -292,6 +292,7 @@ private:
         files.assign(paths.size(), midifile::File());
         loaded.assign(paths.size(), false);
         prepared.assign(paths.size(), midifile::Prepared());
+        preparedGeneration++;
         restart = true;
         sendFlush();
     }
@@ -304,6 +305,7 @@ private:
     void prepare(int i){
         midifile::Prepared& p = prepared[i];
         const midifile::File& f = files[i];
+        preparedGeneration++;
         p = midifile::Prepared();
         if(!f.ok) return;
         p.length = lengthBeats.get() > 0.0f ? (double)lengthBeats.get() : f.lengthBeats();
@@ -549,14 +551,18 @@ private:
 
     void updateOutputs(const ofxOceanodeTransportState& cur){
         const int nv = voices();
-        std::vector<float> notes = notesOut.get(), levels(nv, 0.0f);
+        std::vector<float>& notes = notesScratch;
+        std::vector<float>& levels = levelsScratch;
+        notes = notesOut.get();
+        levels.assign(nv, 0.0f);
         notes.resize(nv, notes.empty() ? 60.0f : notes.back());
         const double beat = cur.beatPosition;
         if(shownTranspose != transpose.get()){
             for(auto& n : notes) n += transpose.get() - shownTranspose;
             shownTranspose = transpose.get();
         }
-        for(const auto& e : seq.events(beat - 16.0, beat + 1e-9, prepared, transpose.get())){
+        // the last 16 beats' notes, kept from frame to frame (the same list a full read gives)
+        for(const auto& e : recentEvents.get(beat - 16.0, beat + 1e-9, seq, prepared, transpose.get(), preparedGeneration)){
             if(e.voice < 0 || e.voice >= nv) continue;
             notes[e.voice] = e.pitch;
             levels[e.voice] = cur.isPlaying && beat < e.beat + e.dur ? e.velocity : 0.0f;
@@ -654,6 +660,9 @@ private:
     std::vector<bool> loaded;
     std::vector<midifile::Prepared> prepared;
     midifile::Sequence seq;
+    uint64_t preparedGeneration = 0;             // counts the changes to `prepared`
+    midifile::SlidingEvents recentEvents;        // updateOutputs' window
+    std::vector<float> notesScratch, levelsScratch;
 
     bool scanDirty = true, indexDirty = false, clockDirty = false, prepareDirty = false, timingDirty = false;
     bool playRequested = false, stopRequested = false, restart = true;

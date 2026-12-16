@@ -664,7 +664,13 @@ public:
                 if(state->page == 1) selected = -1;
                 page = state->page;   // the last page that did load
             }
-            fetch = state->fetch;
+            // copied only when a worker or the panel changed them
+            if(state->fetchChanged) { fetch = state->fetch; state->fetchChanged = false; }
+            if(state->keptChanged) {
+                for(const auto& k : state->kept) kept[k.first] = {k.second, ofGetElapsedTimef()};
+                state->kept.clear();
+                state->keptChanged = false;
+            }
             if(!state->fetchError.empty()) { status = state->fetchError; }
             if(state->keyRejected) {
                 // Back to the key screen, or a mistyped key could only be fixed by hand
@@ -680,6 +686,13 @@ public:
         else if(!results.empty()) ImGui::TextDisabled("%d of %d sounds", (int)results.size(), count);
         else ImGui::TextDisabled("Click a sound to hear it, drag it to use it");
         ImGui::Separator();
+
+        // Enter / double-click on a sound still being copied out of the cache
+        if(!pendingActivate.empty()) {
+            const int k = keptState(pendingActivate);
+            if(k == Ready && host.activate) host.activate(pendingActivate);
+            if(k != Fetching) pendingActivate.clear();
+        }
 
         // An arrow key held down passes many rows: fetch only where it stops
         if(pendingPlay > 0 && fetchState(pendingPlay) == NotFetched && ofGetElapsedTimef() - pendingSince > 0.25f)
@@ -704,7 +717,7 @@ public:
                 scrollToSelected = true;
             }
             if(ImGui::IsKeyPressed(ImGuiKey_Enter) && selected >= 0 && host.activate && fetchState(results[selected].id) == Ready)
-                activatePath = keep(results[selected]);
+                activateWhenKept(results[selected], activatePath);
         }
 
         ImGuiListClipper clipper;
@@ -720,7 +733,7 @@ public:
                 if(ImGui::Selectable(label.c_str(), i == selected, ImGuiSelectableFlags_AllowDoubleClick)) {
                     selected = i;
                     audition(s, host);
-                    if(host.activate && st == Ready && ImGui::IsMouseDoubleClicked(0)) activatePath = keep(s);
+                    if(host.activate && st == Ready && ImGui::IsMouseDoubleClicked(0)) activateWhenKept(s, activatePath);
                 }
                 if(scrollToSelected && i == selected) ImGui::SetScrollHereY(0.5f);
                 // Read before the drag tooltip below, which replaces the "last item"
@@ -729,9 +742,12 @@ public:
 
                 if(ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
                     if(st == Ready) {
-                        const std::string path = keep(s);
+                        // The copy out of the cache runs on a worker (an original can be
+                        // hundreds of MB): the payload is there once it has landed
+                        bool copying = false;
+                        const std::string path = keep(s, &copying);
                         if(!path.empty()) ImGui::SetDragDropPayload(host.payloadType.c_str(), path.c_str(), path.size() + 1);
-                        ImGui::TextUnformatted(("  " + s.name).c_str());
+                        ImGui::TextUnformatted(copying ? "Copying into Samples/Freesound..." : ("  " + s.name).c_str());
                     } else {
                         // Not on disk yet: fetch it, the next drag will carry it
                         if(st == NotFetched) startFetch(s);
@@ -777,6 +793,9 @@ private:
         std::string        status, fetchError;
         std::vector<Sound> results;
         std::map<int, int> fetch;   // sound id → NotFetched..Failed
+        bool               fetchChanged = false;   // `fetch` changed since the panel copied it
+        std::map<std::string, int> kept;           // kept copies finished: dest path → Ready / Failed
+        bool               keptChanged = false;
     };
 
     std::shared_ptr<State> state = std::make_shared<State>();
@@ -799,6 +818,14 @@ private:
     int                selected = -1;
     int                pendingPlay = 0;   // sound id to play once fetched
     float              pendingSince = 0;
+    struct Kept { int state = NotFetched; float checked = 0; };   // Fetching = copying
+    std::map<std::string, Kept> kept;     // durable copies: dest path → state, when last seen on disk
+    std::string        pendingActivate;   // dest to activate once its copy has landed
+
+    int keptState(const std::string& dest) const {
+        const auto it = kept.find(dest);
+        return it == kept.end() ? NotFetched : it->second.state;
+    }
 
     static std::string formatDuration(float seconds) {
         char text[32];
@@ -823,6 +850,7 @@ private:
         std::lock_guard<std::mutex> lock(state->mutex);
         for(auto& f : state->fetch) if(f.second == Fetching) known[f.first] = Fetching;
         state->fetch = known;
+        state->fetchChanged = false;
         fetch = known;
     }
 
@@ -996,6 +1024,7 @@ private:
             if(query.page <= 1) state->results.clear();
             state->results.insert(state->results.end(), result.sounds.begin(), result.sounds.end());
             for(auto& k : known) if(state->fetch[k.first] != Fetching) state->fetch[k.first] = Ready;
+            state->fetchChanged = true;
             state->count = result.count;
             state->hasNext = result.hasNext;
             state->page = query.page;
@@ -1015,6 +1044,7 @@ private:
             std::lock_guard<std::mutex> lock(state->mutex);
             if(state->fetch[sound.id] == Fetching) return;
             state->fetch[sound.id] = Fetching;
+            state->fetchChanged = true;
             state->fetchError.clear();
         }
         fetch[sound.id] = Fetching;
@@ -1022,6 +1052,7 @@ private:
             const std::string error = original ? fetchOriginal(sound, path, *auth) : fetchPreview(sound, path);
             std::lock_guard<std::mutex> lock(state->mutex);
             state->fetch[sound.id] = error.empty() ? Ready : Failed;
+            state->fetchChanged = true;
             if(!error.empty()) state->fetchError = sound.name + ": " + error;
         }).detach();
     }
@@ -1041,27 +1072,63 @@ private:
         }
     }
 
+    // Enter / double-click: activate it now if its durable copy is there, else
+    // once the copy has landed (see draw)
+    void activateWhenKept(const Sound& sound, std::string& activatePath) {
+        pendingActivate.clear();   // the newest request wins
+        bool copying = false;
+        const std::string path = keep(sound, &copying);
+        if(!path.empty()) activatePath = path;
+        else if(copying) pendingActivate = keepDir + "/" + cacheFileName(sound, loggedIn);
+    }
+
     // The sound is being used: copy it out of the cache to its durable place
-    // and note the credit. Returns that path ("" if the copy failed).
-    std::string keep(const Sound& sound) {
+    // and note the credit. Returns that path once the copy is there; "" while
+    // it is being copied (`copying` set; the copy runs on a worker, an
+    // original can be hundreds of MB) or if the copy failed.
+    std::string keep(const Sound& sound, bool* copying = nullptr) {
         namespace fs = std::filesystem;
         const std::string file = cacheFileName(sound, loggedIn);
         const std::string dest = keepDir + "/" + file;
-        std::error_code error;
-        if(fs::exists(dest, error)) return dest;
-        fs::create_directories(keepDir, error);   // first sound ever kept
-        fs::copy_file(cachePath(sound), dest, error);
-        if(error) {
-            ofLogError("scFreesound") << "keep " << dest << ": " << error.message();
-            std::lock_guard<std::mutex> lock(state->mutex);
-            state->fetchError = "Could not copy the sound into " + keepDir;
-            return "";
+        const float now = ofGetElapsedTimef();
+        auto it = kept.find(dest);
+        if(it != kept.end()) {
+            if(it->second.state == Fetching) { if(copying) *copying = true; return ""; }
+            // Seen on disk within the last second: no stat every frame of a drag
+            if(it->second.state == Ready && now - it->second.checked < 1.0f) return dest;
+            // A failed copy is tried again at most once a second (not once a frame)
+            if(it->second.state == Failed && now - it->second.checked < 1.0f) return "";
         }
-        std::ofstream credits(keepDir + "/credits.txt", std::ios::app);
-        credits << file << " | \"" << sound.name << "\" by " << sound.username
-                << " | " << licenseLabel(sound.license) << " " << sound.license
-                << " | https://freesound.org/s/" << sound.id << "/\n";
-        return dest;
+        std::error_code error;
+        if(fs::exists(dest, error)) { kept[dest] = {Ready, now}; return dest; }
+        kept[dest] = {Fetching, now};
+        if(copying) *copying = true;
+        std::thread([state = state, from = cachePath(sound), dest, file, keepDir = keepDir, sound]() {
+            std::error_code error;
+            fs::create_directories(keepDir, error);   // first sound ever kept
+            error.clear();
+            // Under another name until whole: a drop never gets half a file
+            const std::string part = dest + ".part";
+            fs::copy_file(from, part, fs::copy_options::overwrite_existing, error);
+            if(!error) fs::rename(part, dest, error);
+            if(error) {
+                std::error_code ignored;
+                fs::remove(part, ignored);
+                ofLogError("scFreesound") << "keep " << dest << ": " << error.message();
+            } else {
+                static std::mutex creditsMutex;   // one line at a time from the copy workers
+                std::lock_guard<std::mutex> one(creditsMutex);
+                std::ofstream credits(keepDir + "/credits.txt", std::ios::app);
+                credits << file << " | \"" << sound.name << "\" by " << sound.username
+                        << " | " << licenseLabel(sound.license) << " " << sound.license
+                        << " | https://freesound.org/s/" << sound.id << "/\n";
+            }
+            std::lock_guard<std::mutex> lock(state->mutex);
+            state->kept[dest] = error ? Failed : Ready;
+            state->keptChanged = true;
+            if(error) state->fetchError = "Could not copy the sound into " + keepDir;
+        }).detach();
+        return "";
     }
 };
 

@@ -4,6 +4,7 @@
 #include "../shared/scGlobalPitch.h"
 #include "../../../audio/scFxRouting.h"
 #include "../../../audio/scSynthControlBatch.h"
+#include "../shared/scSynthdefIndex.h"
 #include "../../../ui/scTypedValue.h"
 #include "../../../ofxOceanodeSuperColliderConfig.h"
 #include <algorithm>
@@ -332,13 +333,17 @@ void scAnimaBox::redrawIndexRandom() {
     for(auto& d : idxRandDraw) d = u(rng);
 }
 // Pitch Index: band V (1..B) -> its degree index (a whole number)
-float scAnimaBox::pitchIndex(int V, int B) const {
-    const float f1 = v("Index Cycles"), f2 = v("Index Offset");
-    const int rept = std::max(1, rnd(v("Repeat")));
+scAnimaBox::IndexControls scAnimaBox::indexControls() const {
+    return {v("Index Cycles"), v("Index Offset"), v("Repeat"), v("Index Edge"), v("Index Skew"), v("Index Round"),
+            v("Index Invert"), v("Comb"), v("Step"), v("Symmetry"), v("Index Random"), v("Index Pow"), v("Index Quantize")};
+}
+float scAnimaBox::pitchIndex(int V, int B, const IndexControls& ic) const {
+    const float f1 = ic.cycles, f2 = ic.offset;
+    const int rept = std::max(1, rnd(ic.repeat));
     const int k = rnd(double(V) / rept);
     const double ph = fmodf_(double(k) / (B + 1) * f1 + f2, 1.0);
     // the deterministic curve: edge clip, skew warp, triangle .. sine .. square
-    const double a = v("Index Edge"), sk = std::clamp((double)v("Index Skew"), -0.999999, 0.999999), r = v("Index Round");
+    const double a = ic.edge, sk = std::clamp((double)ic.skew, -0.999999, 0.999999), r = ic.round;
     double x = (std::clamp(ph, a, 1 - a) - a) / std::max(1e-6, 1 - 2 * a);
     const double c = (sk + 1) / 2;
     const double w = x <= c ? 0.5 * x / c : 0.5 + 0.5 * (x - c) / (1 - c);
@@ -347,16 +352,16 @@ float scAnimaBox::pitchIndex(int V, int B) const {
     const double y = tri + (sine - tri) * std::clamp(r, 0.0, 1.0), ex = std::clamp(2 - r, 0.0, 1.0);
     const double u = 2 * y - 1, d = (std::copysign(std::pow(std::fabs(u), ex), u) + 1) / 2;
     int vv = rnd((B + 1) * d);
-    if(v("Index Invert") > 0.5f) vv = 1 + (B + 1) - vv;
-    const int cm = rnd(std::fabs((B + 1) * fmodf_(k, 2) * v("Comb") - vv));
-    const double st = f1 != 0 ? v("Step") / f1 : 0.0;
+    if(ic.invert > 0.5f) vv = 1 + (B + 1) - vv;
+    const int cm = rnd(std::fabs((B + 1) * fmodf_(k, 2) * ic.comb - vv));
+    const double st = f1 != 0 ? ic.step / f1 : 0.0;
     double val = cm * st;
-    const double symm = std::max(1.0f, v("Symmetry")), per = st * (B + 1) / symm;
+    const double symm = std::max(1.0f, ic.symmetry), per = st * (B + 1) / symm;
     if(per != 0) { const double m = fmodf_(val, per), n = std::floor(val / per); val = std::fabs(fmodf_(n, 2) * per - m) * symm; }
     else val = 0;
-    val = rnd(std::fabs(val + v("Index Random") * idxRandDraw[(V - 1) % MAX_BANDS]));
-    if(std::fabs(v("Index Pow")) > 1e-6) { const double xx = val / (B + 1); val = (B + 1) * tension(xx, v("Index Pow")); }
-    const float q = v("Index Quantize");
+    val = rnd(std::fabs(val + ic.random * idxRandDraw[(V - 1) % MAX_BANDS]));
+    if(std::fabs(ic.pow) > 1e-6) { const double xx = val / (B + 1); val = (B + 1) * tension(xx, ic.pow); }
+    const float q = ic.quantize;
     if(q > 0) val = q * rnd(val / q);
     return (float)val;
 }
@@ -384,18 +389,23 @@ void scAnimaBox::computeBands() {
     const float octOn = v("Octave Random"), octRange = v("Octave Range");
     const float modOffset = 12.0f * rnd(v("Band Octave")) + v("Semitone") + v("Fine");
     const float maxIdx = std::max(1.0f, B * v("Step"));
+    // the per-band controls, read once (same values, same arithmetic)
+    const IndexControls ic = indexControls();
+    const float overtoneKind = v("Overtones"), overtoneRound = v("Overtone Round");
+    const float root = v("Root"), octave = v("Octave"), upOnly = v("Octave Up Only");
+    const float panWidth = v("Pan Width"), energyDamp = v("Energy Damp"), dampCurve = v("Damp Curve"), dampInvert = v("Damp Invert");
     for(int i = 0; i < MAX_BANDS; ++i) {
         const int V = i + 1;
-        const float idx = pitchIndex(V, B);
+        const float idx = pitchIndex(V, B, ic);
         const int deg = (int)idx + key;
         float p; bool ok = true;
         if(overtones) {
-            const int kind = rnd(v("Overtones"));
+            const int kind = rnd(overtoneKind);
             const float hh = kind == 0 ? 2.0f * deg + 2 : kind == 1 ? 2.0f * deg + 1 : deg + 1.0f;
             ok = hh > 0;
             p = ok ? 1 + 12 * std::log2(hh) : 0;
-            if(v("Overtone Round") > 0.5f) p = (float)rnd(p);
-            p += rnd(v("Root")) + 12.0f * rnd(v("Octave"));
+            if(overtoneRound > 0.5f) p = (float)rnd(p);
+            p += rnd(root) + 12.0f * rnd(octave);
         } else {
             const int m = (int)std::floor(double(deg) / n);
             p = sc[deg - m * n] + 12.0f * m + base;
@@ -403,7 +413,7 @@ void scAnimaBox::computeBands() {
         // Poly8: a random octave shift per band
         if(octOn > 0 && octOn > octDraw[0][i]) {
             const float shift = 12.0f * rnd(octRange * octDraw[1][i]);
-            p += v("Octave Up Only") > 0.5f ? shift : shift * (2 * rnd(octDraw[2][i]) - 1);
+            p += upOnly > 0.5f ? shift : shift * (2 * rnd(octDraw[2][i]) - 1);
         }
         p += trans + modOffset + det * detuneDraw[i];
         bs.pitch[i] = std::clamp(p, 0.0f, 140.0f);
@@ -412,12 +422,12 @@ void scAnimaBox::computeBands() {
         bs.idxNorm[i] = std::clamp(idx / maxIdx, 0.0f, 1.0f);
         bs.vibRate[i] = ofLerp(vibF, vibF * vibDraw[i], poly);
         // the ensemble's placement: each band's A filter at w x U(v), B at 1 - w x U(v + 120)
-        const float w = v("Pan Width");
+        const float w = panWidth;
         bs.panA[i] = w * lcg(V); bs.panB[i] = 1 - w * lcg(V + 120);
         // Energy Damp (the Band Energy LFO's Damp: each band's place in the scale)
-        if(v("Energy Damp") > 0.5f) {
-            const float dp = tension(bs.idxNorm[i], v("Damp Curve"));
-            bs.damp[i] = v("Damp Invert") > 0.5f ? dp : 1 - dp;
+        if(energyDamp > 0.5f) {
+            const float dp = tension(bs.idxNorm[i], dampCurve);
+            bs.damp[i] = dampInvert > 0.5f ? dp : 1 - dp;
         } else bs.damp[i] = 1;
     }
     for(auto& [s, st] : states) sendBank(s, st);
@@ -433,12 +443,8 @@ bool scAnimaBox::liveVca() const {
 }
 void scAnimaBox::sendBody(ofxSCServer* server, State& st) {
     if(!st.created || !st.body) return;
-    scSynthControlBatch b(st.body, server);
-    auto set = [&](const std::string& name, float value) {
-        auto it = st.bodySent.find(name);
-        if(it != st.bodySent.end() && it->second == value) return;
-        st.bodySent[name] = value; b.set(name, value);
-    };
+    scSynthControlBatch b(st.body, server, &st.bodySent);   // only what changed
+    auto set = [&](const std::string& name, float value) { b.set(name, value); };
     const int gb = gateIn.bus(server), pb = pitchIn.bus(server);
     set("gate", first(gate.get(), 0, 0)); set("gate_sel", gb >= 0 ? 1.0f : 0.0f);
     if(gb >= 0) st.body->mapan("gate_ar", gb, 1);
@@ -464,14 +470,9 @@ void scAnimaBox::sendBank(ofxSCServer* server, State& st) {
     const auto& bs = bandState;
     const int B = bands.get();
     for(int c = 0; c < MAX_CHUNKS; ++c) if(auto* s = st.bank[c]) {
-        scSynthControlBatch b(s, server);
-        auto& sent = st.sent[c];
-        auto setv = [&](const std::string& name, std::vector<float> value) {
-            auto it = sent.find(name);
-            if(it != sent.end() && it->second == value) return;
-            sent[name] = value; b.set(name, value);
-        };
-        auto set = [&](const std::string& name, float value) { setv(name, {value}); };
+        scSynthControlBatch b(s, server, &st.sent[c]);   // only what changed
+        auto setv = [&](const std::string& name, const std::vector<float>& value) { b.set(name, value); };
+        auto set = [&](const std::string& name, float value) { setv(name, std::vector<float>{value}); };
         std::vector<float> pitchV(CHUNK), damp(CHUNK), active(CHUNK), pa(CHUNK), pb(CHUNK), vr(CHUNK), energy(CHUNK, v("Energy"));
         for(int i = 0; i < CHUNK; ++i) {
             const int k = c * CHUNK + i;
@@ -497,12 +498,8 @@ void scAnimaBox::sendBank(ofxSCServer* server, State& st) {
 }
 void scAnimaBox::sendPost(ofxSCServer* server, State& st) {
     if(!st.created || !st.post) return;
-    scSynthControlBatch b(st.post, server);
-    auto set = [&](const std::string& name, float value) {
-        auto it = st.postSent.find(name);
-        if(it != st.postSent.end() && it->second == value) return;
-        st.postSent[name] = value; b.set(name, value);
-    };
+    scSynthControlBatch b(st.post, server, &st.postSent);   // only what changed
+    auto set = [&](const std::string& name, float value) { b.set(name, value); };
     set("in", st.bankOut->index);
     set("type", rnd(v("Post Type"))); set("cutoff", v("Post Cutoff")); set("reson", v("Post Reson")); set("gainc", v("Post Gain Correction"));
     b.send();
@@ -547,7 +544,7 @@ void scAnimaBox::createSynth(ofxSCServer* server) {
 void scAnimaBox::release(ofxSCServer* server, State& st) {
     if(st.created && st.root) st.root->free();
     if(st.created) mod.free(server, false);
-    for(auto& f : st.fx) { delete f.synth; f.synth = nullptr; dropBus(server, f.in, true); f.running = false; f.offAt = -1; }
+    for(auto& f : st.fx) { delete f.synth; f.synth = nullptr; dropBus(server, f.in, true); f.running = false; f.offAt = -1; f.sent.clear(); }
     delete st.body; st.body = nullptr; delete st.post; st.post = nullptr;
     for(auto*& b : st.bank) { delete b; b = nullptr; }
     for(auto& m : st.sent) m.clear();
@@ -601,7 +598,7 @@ void scAnimaBox::setBpm(float value) {
     bpm = b; mod.setBpm(bpm); stagesDirty = true;
 }
 void scAnimaBox::resendParametersForNRT() {
-    for(auto& [s, st] : states) { for(auto& m : st.sent) m.clear(); st.bodySent.clear(); st.postSent.clear(); }
+    for(auto& [s, st] : states) { for(auto& m : st.sent) m.clear(); st.bodySent.clear(); st.postSent.clear(); for(auto& f : st.fx) f.sent.clear(); }
     mod.resend(); bandsDirty = true; sendAll(); flushSound();
 }
 #ifdef OFXOCEANODE_HAS_TIMELINE_INSTRUMENT
@@ -639,6 +636,7 @@ void scAnimaBox::updateStages(ofxSCServer* server, State& st) {
             f.offAt = -1.0f;
         } else if(f.synth && f.running && f.offAt < 0.0f) {
             if(s != StEq) f.synth->set("on", 0.0f);
+            f.sent.erase("on");   // re-enabling must send \on again
             f.offAt = ofGetElapsedTimef() + stageTail(s);
         }
     }
@@ -680,7 +678,11 @@ float scAnimaBox::stageTail(int s) const {
 }
 void scAnimaBox::sendStage(int s, ofxSCSynth* x, ofxSCServer* server) {
     if(!x) return;
-    scSynthControlBatch c(x, server);
+    // only what changed since this stage synth's last send (its cache goes with it)
+    scSynthControlBatch::Cache* cache = nullptr;
+    const auto state = states.find(server);
+    if(state != states.end() && state->second.fx[s].synth == x) cache = &state->second.fx[s].sent;
+    scSynthControlBatch c(x, server, cache);
     const float on = stageOn(s);
     if(s == StSat) {
         c.set("drive", satDrive.get()); c.set("bias", satBias.get()); c.set("tone", satTone.get());
@@ -832,9 +834,7 @@ void scAnimaBox::requireSynthdefs() {
         {"AnimaBody.scsyndef", "AnimaBox"}, {"ModLfoX1.scsyndef", "Modulation"}, {"mixerProEQ2.scsyndef", "MixerPro"}}) {
         std::filesystem::path folder;
         try {
-            const std::filesystem::path data = ofToDataPath(SYNTHDEF_DIRECTORY, true);
-            if(std::filesystem::exists(data)) for(const auto& f : std::filesystem::recursive_directory_iterator(data, std::filesystem::directory_options::skip_permission_denied))
-                if(f.is_regular_file() && f.path().filename() == entry.first) { folder = f.path().parent_path(); break; }
+            folder = scSynthdefIndex::find(entry.first);   // one walk of the tree per process
             if(folder.empty()) folder = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path().parent_path() / "synthdefs/Defaults" / entry.second / "CompiledSynthdefs" / (entry.second == "MixerPro" ? "mixerpro" : entry.second);
             if(!std::filesystem::exists(folder / entry.first)) { ofLogError("animaBox") << "Compile synthdefs/Defaults/" << entry.second << " first"; continue; }
             for(auto* sm : servers) if(sm) sm->requireSynthdefFolder(folder.string());

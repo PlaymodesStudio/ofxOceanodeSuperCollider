@@ -14,6 +14,7 @@
 #include "../../timing/scSchedulingCompat.h"
 #include "ofxOceanodeShared.h"
 #include "ofxOceanodeConnection.h"
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 
@@ -26,17 +27,13 @@ struct scSentValueCache {
     // True when the value must go out: forced, a trigger control (those fire
     // on every set, equal value or not), or different from the last one sent
     // to this synth. Records it either way.
-    bool shouldSend(uint64_t currentEpoch, ofxSCSynth* synth, std::vector<double>&& value, bool force){
-        if(epoch != currentEpoch){
-            values.clear();
-            epoch = currentEpoch;
-        }
-        if(isTrigger) return true;
-        auto it = values.find(synth);
-        if(!force && it != values.end() && it->second == value) return false;
-        if(it != values.end()) it->second = std::move(value);
-        else values.emplace(synth, std::move(value));
-        return true;
+    // Compares in place: nothing is allocated while the value stands.
+    template<typename T>
+    bool shouldSend(uint64_t currentEpoch, ofxSCSynth* synth, const std::vector<T>& value, bool force){
+        return check(currentEpoch, synth, value.data(), value.size(), force);
+    }
+    bool shouldSend(uint64_t currentEpoch, ofxSCSynth* synth, double value, bool force){
+        return check(currentEpoch, synth, &value, 1, force);
     }
     // A timestamped send lands later than the sends around it, so what the
     // synth holds afterwards is no longer known here.
@@ -45,12 +42,28 @@ struct scSentValueCache {
     bool isTrigger = false;
     uint64_t epoch = 0;
     std::map<ofxSCSynth*, std::vector<double>> values;
-};
 
-template<typename T>
-std::vector<double> sentValueKey(const std::vector<T>& values){
-    return std::vector<double>(values.begin(), values.end());
-}
+private:
+    template<typename T>
+    bool check(uint64_t currentEpoch, ofxSCSynth* synth, const T* data, size_t count, bool force){
+        if(epoch != currentEpoch){
+            values.clear();
+            epoch = currentEpoch;
+        }
+        if(isTrigger) return true;
+        auto it = values.find(synth);
+        if(it == values.end()){
+            values.emplace(synth, std::vector<double>(data, data + count));
+            return true;
+        }
+        auto& last = it->second;
+        const bool same = last.size() == count
+            && std::equal(data, data + count, last.begin(), [](T a, double b){ return (double)a == b; });
+        if(!force && same) return false;
+        if(!same) last.assign(data, data + count);
+        return true;
+    }
+};
 }
 
 
@@ -241,7 +254,7 @@ void scSynthdef::setup(){
                 // is always false, so the loop that stood here never fired.
                 for(auto synthServer : synths){
                     // (a change of N Chan recreates the synth and resends with force, so the list is fitted again)
-                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, sentValueKey(vi.get()), force)) continue;
+                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, vi.get(), force)) continue;
                     if(vi->size() == 1) synthServer.second->setMultiple(toSendName, vi->at(0), numChannels);
                     else synthServer.second->set(toSendName, perChannel(vi.get()));
                 }
@@ -278,14 +291,17 @@ void scSynthdef::setup(){
                         return;
                     }
                 }
-                std::vector<float> values = vf.get();
+                // copied only when transposed: otherwise the parameter's own values go out
+                std::vector<float> transposedValues;
                 if(transposed){
+                    transposedValues = vf.get();
                     // Global Detune gives each channel its own value
-                    if(values.size() == 1 && scGlobalPitch::spread(this)) values.assign(std::max(1, numChannels.get()), values[0]);
-                    for(size_t i = 0; i < values.size(); i++) values[i] = scGlobalPitch::applyInRange(this, values[i], (int)i, pitchLo, pitchHi);
+                    if(transposedValues.size() == 1 && scGlobalPitch::spread(this)) transposedValues.assign(std::max(1, numChannels.get()), transposedValues[0]);
+                    for(size_t i = 0; i < transposedValues.size(); i++) transposedValues[i] = scGlobalPitch::applyInRange(this, transposedValues[i], (int)i, pitchLo, pitchHi);
                 }
+                const std::vector<float>& values = transposed ? transposedValues : vf.get();
                 for(auto synthServer : synths){
-                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, sentValueKey(values), force)) continue;
+                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, values, force)) continue;
                     if(values.size() == 1) synthServer.second->setMultiple(toSendName, values[0], numChannels);
                     else synthServer.second->set(toSendName, values);
                 }
@@ -322,7 +338,7 @@ void scSynthdef::setup(){
             
             setValuesToSynths = [this, toSendName, i, sentCache](bool force){
                 for(auto synthServer : synths){
-                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, {(double)i.get()}, force)) continue;
+                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, (double)i.get(), force)) continue;
                     synthServer.second->set(toSendName, i);
                 }
             };
@@ -353,7 +369,7 @@ void scSynthdef::setup(){
                 }
                 const float value = transposed ? scGlobalPitch::applyInRange(this, f.get(), 0, pitchLo, pitchHi) : f.get();
                 for(auto synthServer : synths){
-                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, {(double)value}, force)) continue;
+                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, (double)value, force)) continue;
                     synthServer.second->set(toSendName, value);
                 }
             };
@@ -379,7 +395,7 @@ void scSynthdef::setup(){
             
             setValuesToSynths = [this, toSendName, b, sentCache](bool force){
                 for(auto synthServer : synths){
-                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, {b.get() ? 1.0 : 0.0}, force)) continue;
+                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, (b.get() ? 1.0 : 0.0), force)) continue;
                     synthServer.second->set(toSendName, b);
                 }
             };
@@ -416,7 +432,7 @@ void scSynthdef::setup(){
                 // No NaN check: these are integers, and std::isnan(int)
                 // is always false, so the loop that stood here never fired.
                 for(auto synthServer : synths){
-                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, sentValueKey(vi.get()), force)) continue;
+                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, vi.get(), force)) continue;
                     if(vi->size() == 1) synthServer.second->setMultiple(toSendName, vi->at(0), numChannels);
                     else synthServer.second->set(toSendName, vi);
                 }
@@ -437,7 +453,7 @@ void scSynthdef::setup(){
                 // No NaN check: these are integers, and std::isnan(int)
                 // is always false, so the loop that stood here never fired.
                 for(auto synthServer : synths){
-                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, sentValueKey(vi.get()), force)) continue;
+                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, vi.get(), force)) continue;
                     if(vi->size() == 1) synthServer.second->setMultiple(toSendName, vi->at(0), numChannels);
                     else synthServer.second->set(toSendName, vi);
                 }
@@ -463,7 +479,7 @@ void scSynthdef::setup(){
                     }
                 }
                 for(auto synthServer : synths){
-                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, sentValueKey(vf.get()), force)) continue;
+                    if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, vf.get(), force)) continue;
                     if(vf->size() == 1) synthServer.second->setMultiple(toSendName, vf->at(0), numChannels);
                     else synthServer.second->set(toSendName, vf);
                 }
