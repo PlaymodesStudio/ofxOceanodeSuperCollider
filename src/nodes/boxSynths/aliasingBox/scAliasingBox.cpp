@@ -42,8 +42,8 @@ ofJson blend(const ofJson& a, const ofJson& b, float t, bool sw, bool discrete) 
 
 scAliasingBox::scAliasingBox(std::vector<serverManager*> s) : scNode("aliasingBox"), servers(std::move(s)) {
     // the window's widgets: this Box's marks, menu, modulation overlay and names
-    ui.mark = [this](const std::string& k){ mark(k); };
-    ui.menu = [this](const std::string& k){ menu(k); };
+    ui.mark = [this](const std::string& k){ controls.mark(k); };
+    ui.menu = [this](const std::string& k){ controls.menu(k); };
     ui.overlay = [this](const std::string& k, float v, float lo, float hi, bool lg){ mod.drawOverlay(k, v, lo, hi, lg); };
     ui.items = [this](const std::string& k){ return dropdowns.names(k); };
     ui.accent = pal::accent;
@@ -61,21 +61,16 @@ scAliasingBox::~scAliasingBox() {
 }
 
 template<class T> void scAliasingBox::reg(ofParameter<T>& p, std::function<void()> send) {
-    Control c;
-    c.key = p.getEscapedName(); c.param = &p;
-    c.discrete = std::is_same_v<T, bool> || std::is_same_v<T, int>;
-    c.add = [this, &p]() { return addParameter(p); };
-    c.save = [&p]() { return ofJson(p.get()); };
-    c.load = [&p](const ofJson& j) { try { p.set(j.get<T>()); } catch(const std::exception&) {} };
-    controls.push_back(std::move(c));
+    controls.add(p);
     listeners.push(p.newListener([this, &p, send](T&) { snaps.morph.edited(p); if(!restoring) send(); }));
 }
 void scAliasingBox::setup() {
+    controls.setup(this, &timeline, &dropdowns, "##alias", [this](const std::string& k){ mod.modulateMenu(k); });
     addOnToggle();   // On switch in the node bar (scNode.h)
     scGlobalPitch::follow(this, true, [this](){
         for(auto& [s, st] : states) for(int i = 0; i < st.builtVoices; ++i) if(auto* v = st.voices[i]) v->set("gtrbus", scGlobalPitch::bus(this, s));
     });
-    timeline.setup(this, [this](const std::string& k){ publish(k); }, [this](const std::string& k){ unpublish(k); }, [this](){ return publishedKeys; });
+    timeline.setup(this, [this](const std::string& k){ controls.publish(k); }, [this](const std::string& k){ controls.unpublish(k); }, [this](){ return controls.publishedKeys; });
     addParameter(show.set("Show", false));
     addParameter(voices.set("Voices", 5, 1, 16));
     addParameter(channels.set("Channels", 2, 1, 16));
@@ -187,10 +182,10 @@ void scAliasingBox::setup() {
     h.regB = [this](ofParameter<bool>& p, std::function<void()> f){ reg(p, f); };
     h.regV = [this](ofParameter<std::vector<float>>& p, std::function<void()> f){ reg(p, f); };
     h.control = [this](const std::string& k) -> ofAbstractParameter* { for(auto& c : controls) if(c.key == k && !scSnapshots::isOwnKey(k)) return c.param; return nullptr; };
-    h.publishMenu = [this](const std::string& k){ menu(k); };
-    h.publishedUnderline = [this](const std::string& k){ mark(k); };
-    h.unpublish = [this](const std::string& k){ unpublish(k); };
-    h.publishedKeys = [this]() -> const std::vector<std::string>& { return publishedKeys; };
+    h.publishMenu = [this](const std::string& k){ controls.menu(k); };
+    h.publishedUnderline = [this](const std::string& k){ controls.mark(k); };
+    h.unpublish = [this](const std::string& k){ controls.unpublish(k); };
+    h.publishedKeys = [this]() -> const std::vector<std::string>& { return controls.publishedKeys; };
     h.voices = [this](){ return voices.get(); };
     // amount 1: the control's whole span (Pitch: 48 st); the last field, older saves' range
     mod.setup(h, {{"Pitch",48,"st",false,24}, {"Write Pitch",194,"st",false,48}, {"Read Pitch",128,"st",false,48}, {"Write Symmetry",1,""},
@@ -214,7 +209,7 @@ void scAliasingBox::setup() {
     sh.apply = [this](const ofJson& a, const ofJson& b, float t, bool sw){ apply(a,b,t,sw); };
     sh.factory = [this](){ return factory(); };
     sh.bpm = [this](){ return bpm; };
-    sh.paramMenu = [this](const std::string& k){ mark(k); menu(k); };
+    sh.paramMenu = [this](const std::string& k){ controls.mark(k); controls.menu(k); };
     for(auto* p : {&satOn, &eqOn, &echoOn, &rvbOn}) snaps.morph.bypass(*p);
     ampMorph.setupVca(snaps.morph,[this](const ofJson& j){return mod.envRoutes(j,"aliasingMod",Amp);});
     for(const auto& c : sound) {
@@ -224,7 +219,7 @@ void scAliasingBox::setup() {
     }
     sh.morphChanged = [this, toStages]() { sendAll(); toStages(); };
     sh.morphBlocked = [this](const std::string& k) {
-        auto it = published.find(k); return it != published.end() && it->second->hasInConnection();
+        return controls.driven(k);
     };
     snaps.morph.mode(echoFilter, 4);
     snaps.setup(sh);
@@ -483,40 +478,6 @@ bool scAliasingBox::getTimelineInstrument(ofxOceanodeTimelineInstrument& out) {
 }
 #endif
 
-bool scAliasingBox::connected(const std::string& k) const {
-    auto it=published.find(k);return it!=published.end() && (it->second->hasInConnection()||it->second->hasOutConnections());
-}
-void scAliasingBox::publish(const std::string& k) {
-    if(published.count(k)||getParameterGroup().contains(k)) return;
-    auto it=std::find_if(controls.begin(),controls.end(),[&](const Control& c){return c.key==k;});if(it==controls.end()) return;
-    if(!separator){addSeparator("Published",ofColor(200));separator=true;}
-    published[k]=it->add();dropdowns.apply(k,published[k]);publishedKeys.push_back(k);parameterGroupChanged.notify(this);
-}
-void scAliasingBox::unpublish(const std::string& k) {
-    auto it=published.find(k);if(it==published.end()||connected(k)) return;
-    removeParameter(it->second->getName());published.erase(it);
-    publishedKeys.erase(std::remove(publishedKeys.begin(),publishedKeys.end(),k),publishedKeys.end());
-    if(published.empty()&&separator){removeSeparator("Published");separator=false;}
-    parameterGroupChanged.notify(this);
-}
-void scAliasingBox::mark(const std::string& k) {
-    timeline.mark(k);
-    if(published.count(k)&&!timeline.isHidden(k)) {
-        auto a=ImGui::GetItemRectMin(),b=ImGui::GetItemRectMax();
-        ImGui::GetWindowDrawList()->AddLine(ImVec2(a.x,b.y),b,IM_COL32(106,212,196,255),2);
-    }
-}
-void scAliasingBox::menu(const std::string& k) {
-    if(!ImGui::BeginPopupContextItem(("##alias"+k).c_str())) return;
-    auto it=std::find_if(controls.begin(),controls.end(),[&](const Control& c){return c.key==k;});
-    if(it!=controls.end()) scTyped::jsonField(k,it->save,it->load);
-    if(timeline.isHidden(k)){if(ImGui::MenuItem("Publish to Node GUI")) timeline.reveal(k);}
-    else if(published.count(k)){
-        if(connected(k)) ImGui::TextDisabled("Disconnect it to unpublish");
-        else if(ImGui::MenuItem("Unpublish from Node")) timeline.unpublish(k);
-    }else if(ImGui::MenuItem("Publish to Node GUI")) publish(k);
-    timeline.menuItems(k);mod.modulateMenu(k);ImGui::EndPopup();
-}
 ofJson scAliasingBox::capture() const {
     ofJson j=ofJson::object();
     for(const auto& c:controls) if(!scSnapshots::isOwnKey(c.key)) j[c.key]=c.save();
@@ -525,13 +486,13 @@ ofJson scAliasingBox::capture() const {
 void scAliasingBox::apply(const ofJson& aSaved, const ofJson& bSaved,float t,bool sw) {
     const auto a = scDroneMode::migrated(aSaved), b = scDroneMode::migrated(bSaved);
     restoring=true;
-    for(const auto& c:controls) if(!scSnapshots::isOwnKey(c.key)&&!(published.count(c.key)&&published.at(c.key)->hasInConnection())) {
+    for(const auto& c:controls) if(!scSnapshots::isOwnKey(c.key)&&!controls.driven(c.key)) {
         const auto& av=a.contains(c.key)?a[c.key]:initial[c.key];
         const auto& bv=b.contains(c.key)?b[c.key]:initial[c.key];
         c.load(blend(av,bv,t,sw,c.discrete));
     }
     mod.loadMorph(a,b,t,sw,"aliasingMod",[this](const std::string& key){
-        auto it=published.find(key);return it!=published.end() && it->second->hasInConnection();
+        return controls.driven(key);
     });
     mod.afterLoad();
     mod.refresh();
@@ -551,16 +512,13 @@ void scAliasingBox::presetSave(ofJson& j) {
     j["aliasingBox"]=capture();
     // Snapshot controls belong in a patch, but never inside a sound snapshot.
     for(const auto& c:controls) if(scSnapshots::isOwnKey(c.key)) j["aliasingBox"][c.key]=c.save();
-    j["aliasingBoxPublished"]=publishedKeys;timeline.save(j,"aliasingBoxTimeline");
+    controls.savePublished(j, "aliasingBoxPublished");timeline.save(j,"aliasingBoxTimeline");
     j["aliasingBoxDisplay"]={{"mode",tableMode}};
 }
 void scAliasingBox::loadBeforeConnections(ofJson& j) {
     scDroneMode::migrate(j);
     mod.loadLfoOutputs(j);
-    std::vector<std::string> wanted;
-    if(j.contains("aliasingBoxPublished")&&j["aliasingBoxPublished"].is_array()) for(const auto& k:j["aliasingBoxPublished"]) if(k.is_string()) wanted.push_back(k.get<std::string>());
-    const auto old=publishedKeys;for(const auto& k:old) if(std::find(wanted.begin(),wanted.end(),k)==wanted.end()) unpublish(k);
-    for(const auto& k:wanted) publish(k);timeline.load(j,"aliasingBoxTimeline");
+    controls.loadPublished(j, "aliasingBoxPublished"); timeline.load(j,"aliasingBoxTimeline");
 }
 void scAliasingBox::presetRecallAfterSettingParameters(ofJson& j) {
     scDroneMode::migrate(j);
@@ -593,7 +551,7 @@ ofxOceanodeNodeModel::MorphHint scAliasingBox::morphHint(const ofxOceanodeAbstra
     if(key==channels.getEscapedName()) return MorphHint::Structural;
     if(key==voices.getEscapedName()) return MorphHint::Switch;   // other synths: rebuilt once, half way
     // the window; a published control blends with the rest of the sound
-    if(key==show.getEscapedName() || published.count(key)) return MorphHint::Skip;
+    if(key==show.getEscapedName() || controls.published.count(key)) return MorphHint::Skip;
     return MorphHint::Interpolate;
 }
 bool scAliasingBox::morphCheck(const ofJson& target, std::string& reason) const {
@@ -631,7 +589,7 @@ void scAliasingBox::update(ofEventArgs&) {
     timeline.update();snaps.update();
     {   // the snapshot names, to a published Snapshot / Morph A / B dropdown
         const auto& names=snaps.slotNames();
-        for(const auto& k:snaps.slotKeys()) dropdowns.set(k,names,published.count(k)?published[k]:nullptr);
+        for(const auto& k:snaps.slotKeys()) dropdowns.set(k,names,controls.published.count(k)?controls.published[k]:nullptr);
     }
     if(structureDirty) rebuild();
     for(auto& [server,st]:states) if(st.created && st.droneSent!=(droning()?1:0)) sendNotes(server,st);
@@ -688,7 +646,7 @@ void scAliasingBox::drawDisplay(float w) {
         ImGui::SetTooltip("Table Range %.1f%% | changes read/write addressing and the sound.\nDrag to set; double-click for the full table; right-click to publish or automate.",range*100);
         if(tableRange && ImGui::IsMouseDoubleClicked(0)) tableRange->set(1);
     }
-    if(tableRange){mark(tableRange->getEscapedName());menu(tableRange->getEscapedName());}
+    if(tableRange){controls.mark(tableRange->getEscapedName());controls.menu(tableRange->getEscapedName());}
 }
 void scAliasingBox::drawWindow() {
     const float z=ofxOceanodeShared::getZoomLevel();
@@ -870,9 +828,9 @@ void scAliasingBox::drawFxTab(float w) {
             ImGui::SetNextItemWidth(160.0f * zoom());
             if(ImGui::InputFloat(label, &v, 0, 0, "%.3f")) p.set(ofClamp(v, p.getMin(), p.getMax()));
             const auto key = p.getEscapedName();
-            const bool pub = published.count(key) != 0;
-            if(ImGui::MenuItem((std::string(pub ? "Unpublish " : "Publish ") + label).c_str(), nullptr, false, !connected(key))){
-                if(pub) unpublish(key); else publish(key);
+            const bool pub = controls.published.count(key) != 0;
+            if(ImGui::MenuItem((std::string(pub ? "Unpublish " : "Publish ") + label).c_str(), nullptr, false, !controls.connected(key))){
+                if(pub) controls.unpublish(key); else controls.publish(key);
             }
         };
         value(eqFreq[b], "Freq (Hz)");
@@ -913,12 +871,12 @@ void scAliasingBox::drawFxTab(float w) {
         const float x0 = ImGui::GetCursorPosX();
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted("Delay");
-        mark(echoBeatVal.getEscapedName());
+        controls.mark(echoBeatVal.getEscapedName());
         ImGui::SameLine();
         ImGui::SetCursorPosX(x0 + ui.labelW * z);
         ImGui::SetNextItemWidth(cw - ui.labelW * z);
         if(ImGui::SliderInt("##echoNote", &k, 0, (int)notes.size() - 1, notes[k].first)) echoBeatVal = notes[k].second;
-        menu(echoBeatVal.getEscapedName());
+        controls.menu(echoBeatVal.getEscapedName());
     }else{
         ui.slider(echoDelay, "Delay", cw, "%.3f s", true);
     }
@@ -935,7 +893,7 @@ void scAliasingBox::drawFxTab(float w) {
         const auto types = dropdowns.names(echoFilter.getEscapedName());
         int ft = std::clamp(echoFilter.get(), 0, (int)types.size() - 1);
         if(ImGui::Combo("##echoFilter", &ft, types.data(), (int)types.size())) echoFilter = ft;
-        menu(echoFilter.getEscapedName());
+        controls.menu(echoFilter.getEscapedName());
     }
     ui.slider(echoPingPong, "Ping-pong", cw, "%.2f");
     ui.slider(echoMix, "Mix", cw, "%.2f");
@@ -997,11 +955,11 @@ void scAliasingBox::drawNativeEnvelope(int e,float w) {
     ImGui::Dummy(ImVec2(w,0));
     auto timeSlider=[&](ofParameter<float>& p,const char* label) {
         ImGui::PushID(label);const float x=ImGui::GetCursorPosX();
-        ImGui::AlignTextToFramePadding();ImGui::TextUnformatted(label);mark(p.getEscapedName());
+        ImGui::AlignTextToFramePadding();ImGui::TextUnformatted(label);controls.mark(p.getEscapedName());
         ImGui::SameLine();ImGui::SetCursorPosX(x+ui.labelW*z);ImGui::SetNextItemWidth(std::max(30*z,w-ui.labelW*z));
         float v=seconds(p.get());
         if(ImGui::SliderFloat("##v",&v,seconds(p.getMin()),seconds(p.getMax()),"%.3f s",ImGuiSliderFlags_Logarithmic)) setSeconds(p,v);
-        menu(p.getEscapedName());ImGui::PopID();
+        controls.menu(p.getEscapedName());ImGui::PopID();
     };
     timeSlider(a,"Attack");timeSlider(d,"Decay");ui.slider(su,"Sustain",w,"%.2f");timeSlider(r,"Release");
     if(!e) ui.slider(param("velocity_sensitivity"),"Vel",w,"%.2f");
@@ -1012,7 +970,7 @@ void scAliasingBox::drawNativeEnvelope(int e,float w) {
     for(int k=0;k<3;++k) {
         if(k) ImGui::SameLine();ImGui::PushID(k);ImGui::SetNextItemWidth(cw);
         auto& p=envCurves[e][k];float v=p.get();if(ImGui::SliderFloat("##c",&v,-12,12,formats[k])) p=v;
-        mark(p.getEscapedName());menu(p.getEscapedName());ImGui::PopID();
+        controls.mark(p.getEscapedName());controls.menu(p.getEscapedName());ImGui::PopID();
     }
     if(e) ui.slider(param("filter_env_amount"),"Amount",w,"%.2f");
     else ui.slider(param("envelope_keytrack"),"Keytrack",w,"%.2f");
@@ -1045,7 +1003,7 @@ void scAliasingBox::drawFilterCard(int type,float cw,float sr) {
     if(scAliasingFilterView::draw("##response",cw,110*z,type,note,res,gain,sr,on,color,z)) {
         p=ofClamp(note,p.getMin(),p.getMax());r=res;if(type==2) soundParam("notch_gain")=gain;
     }
-    mark(p.getEscapedName());menu(p.getEscapedName());
+    controls.mark(p.getEscapedName());controls.menu(p.getEscapedName());
     if(!on) ImGui::EndDisabled();
     ImGui::PopID();
 }
@@ -1068,7 +1026,7 @@ void scAliasingBox::drawSoundTab(float w) {
     auto onToggle=[&](const char* key,const char* label) {
         auto& p=soundParam(key);bool on=p.get()>.5f;
         if(ImGui::Checkbox(label,&on)) p=on?1:0;
-        mark(p.getEscapedName());menu(p.getEscapedName());
+        controls.mark(p.getEscapedName());controls.menu(p.getEscapedName());
     };
     ImGui::BeginGroup();
     ui.sectionHeader("Write Oscillator",cw);group("Write","Write ",85);
@@ -1099,7 +1057,7 @@ void scAliasingBox::drawCompactControl(SoundControl& c,float w,const std::string
     if(!c.discrete) {ui.slider(c.p,label.c_str(),w,"%.3f");return;}
     ImGui::PushID(c.sc.c_str());
     const float x=ImGui::GetCursorPosX();ImGui::AlignTextToFramePadding();ImGui::TextUnformatted(label.c_str());
-    mark(c.p.getEscapedName());ImGui::SameLine();ImGui::SetCursorPosX(x+ui.labelW*zoom());
+    controls.mark(c.p.getEscapedName());ImGui::SameLine();ImGui::SetCursorPosX(x+ui.labelW*zoom());
     ImGui::SetNextItemWidth(std::max(30*zoom(),w-ui.labelW*zoom()));
     int k=std::lround(c.p.get());
     if(dropdowns.has(c.p.getEscapedName())) {
@@ -1107,7 +1065,7 @@ void scAliasingBox::drawCompactControl(SoundControl& c,float w,const std::string
         k=std::clamp(k,0,(int)items.size()-1);
         if(ImGui::Combo("##value",&k,items.data(),(int)items.size())) c.p=float(k);
     }else {bool on=c.p.get()>.5f;if(ImGui::Checkbox("##value",&on)) c.p=on?1:0;}
-    menu(c.p.getEscapedName());ImGui::PopID();
+    controls.menu(c.p.getEscapedName());ImGui::PopID();
 }
 
 bool scAliasingBox::droning() const {

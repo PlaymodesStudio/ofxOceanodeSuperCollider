@@ -47,8 +47,8 @@ ofJson blend(const ofJson& a, const ofJson& b, float t, bool sw, bool discrete) 
 
 scFMBox::scFMBox(std::vector<serverManager*> s) : scNode("fmBox"), servers(std::move(s)) {
     // the window's widgets: this Box's marks, menu, modulation overlay and names
-    ui.mark = [this](const std::string& k){ mark(k); };
-    ui.menu = [this](const std::string& k){ menu(k); };
+    ui.mark = [this](const std::string& k){ controls.mark(k); };
+    ui.menu = [this](const std::string& k){ controls.menu(k); };
     ui.overlay = [this](const std::string& k, float v, float lo, float hi, bool lg){ mod.drawOverlay(k, v, lo, hi, lg); };
     ui.items = [this](const std::string& k){ return dropdowns.names(k); };
     ui.accent = pal::accent;
@@ -64,21 +64,16 @@ scFMBox::~scFMBox() {
 }
 
 template<class T> void scFMBox::reg(ofParameter<T>& p, std::function<void()> send) {
-    Control c;
-    c.key = p.getEscapedName(); c.param = &p;
-    c.discrete = std::is_same_v<T, bool> || std::is_same_v<T, int>;
-    c.add = [this, &p]() { return addParameter(p); };
-    c.save = [&p]() { return ofJson(p.get()); };
-    c.load = [&p](const ofJson& j) { try { p.set(j.get<T>()); } catch(const std::exception&) {} };
-    controls.push_back(std::move(c));
+    controls.add(p);
     listeners.push(p.newListener([this, &p, send](T&) { snaps.morph.edited(p); if(!restoring) send(); }));
 }
 void scFMBox::setup() {
+    controls.setup(this, &timeline, &dropdowns, "##fm", [this](const std::string& k){ mod.modulateMenu(k); });
     addOnToggle();   // On switch in the node bar (scNode.h)
     scGlobalPitch::follow(this, true, [this](){
         for(auto& [s, st] : states) for(int i = 0; i < st.builtVoices; ++i) if(auto* v = st.voices[i]) v->set("gtrbus", scGlobalPitch::bus(this, s));
     });
-    timeline.setup(this, [this](const std::string& k){ publish(k); }, [this](const std::string& k){ unpublish(k); }, [this](){ return publishedKeys; });
+    timeline.setup(this, [this](const std::string& k){ controls.publish(k); }, [this](const std::string& k){ controls.unpublish(k); }, [this](){ return controls.publishedKeys; });
     addParameter(show.set("Show", false));
     addParameter(voices.set("Voices", 5, 1, 16));
     addParameter(channels.set("Channels", 2, 1, 16));
@@ -215,10 +210,10 @@ void scFMBox::setup() {
     h.regB = [this](ofParameter<bool>& p, std::function<void()> f){ reg(p, f); };
     h.regV = [this](ofParameter<std::vector<float>>& p, std::function<void()> f){ reg(p, f); };
     h.control = [this](const std::string& k) -> ofAbstractParameter* { for(auto& c : controls) if(c.key == k && !scSnapshots::isOwnKey(k) && k!=afxPreset.getEscapedName()) return c.param; return nullptr; };
-    h.publishMenu = [this](const std::string& k){ menu(k); };
-    h.publishedUnderline = [this](const std::string& k){ mark(k); };
-    h.unpublish = [this](const std::string& k){ unpublish(k); };
-    h.publishedKeys = [this]() -> const std::vector<std::string>& { return publishedKeys; };
+    h.publishMenu = [this](const std::string& k){ controls.menu(k); };
+    h.publishedUnderline = [this](const std::string& k){ controls.mark(k); };
+    h.unpublish = [this](const std::string& k){ controls.unpublish(k); };
+    h.publishedKeys = [this]() -> const std::vector<std::string>& { return controls.publishedKeys; };
     h.voices = [this](){ return voices.get(); };
     // amount 1: the control's whole span (Pitch: 48 st); the last field, older saves' range
     std::vector<scModulation::Target> targets={{"Pitch",48,"st",false,24},{"FM Amount",10,"",false,4},{"Feedback",7,""},{"Amp",1,""},{"Pan",1,""}};
@@ -249,9 +244,9 @@ void scFMBox::setup() {
     sh.apply = [this](const ofJson& a, const ofJson& b, float t, bool sw){ apply(a,b,t,sw); };
     sh.factory = [this](){ return factory(); };
     sh.bpm = [this](){ return bpm; };
-    sh.paramMenu = [this](const std::string& k){ mark(k); menu(k); };
+    sh.paramMenu = [this](const std::string& k){ controls.mark(k); controls.menu(k); };
     sh.morphBlocked = [this](const std::string& k) {
-        auto it = published.find(k); return it != published.end() && it->second->hasInConnection();
+        return controls.driven(k);
     };
     for(auto* p : {&satOn,&eqOn,&echoOn,&rvbOn}) snaps.morph.bypass(*p);
     ampMorph.setupVca(snaps.morph,[this](const ofJson& j){return mod.envRoutes(j,"fmMod",Amp);});
@@ -590,43 +585,6 @@ bool scFMBox::getTimelineInstrument(ofxOceanodeTimelineInstrument& out) {
 }
 #endif
 
-bool scFMBox::connected(const std::string& k) const {
-    auto it=published.find(k);return it!=published.end() && (it->second->hasInConnection()||it->second->hasOutConnections());
-}
-void scFMBox::publish(const std::string& k) {
-    if(published.count(k)||getParameterGroup().contains(k)) return;
-    auto it=std::find_if(controls.begin(),controls.end(),[&](const Control& c){return c.key==k;});if(it==controls.end()) return;
-    if(!separator){addSeparator("Published",ofColor(200));separator=true;}
-    published[k]=it->add();dropdowns.apply(k,published[k]);publishedKeys.push_back(k);parameterGroupChanged.notify(this);
-}
-void scFMBox::unpublish(const std::string& k) {
-    auto it=published.find(k);if(it==published.end()||connected(k)) return;
-    removeParameter(it->second->getName());published.erase(it);
-    publishedKeys.erase(std::remove(publishedKeys.begin(),publishedKeys.end(),k),publishedKeys.end());
-    if(published.empty()&&separator){removeSeparator("Published");separator=false;}
-    parameterGroupChanged.notify(this);
-}
-void scFMBox::mark(const std::string& k) {
-    timeline.mark(k);
-    if(published.count(k)&&!timeline.isHidden(k)) {
-        auto a=ImGui::GetItemRectMin(),b=ImGui::GetItemRectMax();
-        ImGui::GetWindowDrawList()->AddLine(ImVec2(a.x,b.y),b,IM_COL32(106,212,196,255),2);
-    }
-}
-void scFMBox::menu(const std::string& k) {
-    if(!ImGui::BeginPopupContextItem(("##fm"+k).c_str())) return;
-    controlMenuItems(k);ImGui::EndPopup();
-}
-void scFMBox::controlMenuItems(const std::string& k) {
-    auto it=std::find_if(controls.begin(),controls.end(),[&](const Control& c){return c.key==k;});
-    if(it!=controls.end()) scTyped::jsonField(k,it->save,it->load);
-    if(timeline.isHidden(k)){if(ImGui::MenuItem("Publish to Node GUI")) timeline.reveal(k);}
-    else if(published.count(k)){
-        if(connected(k)) ImGui::TextDisabled("Disconnect it to unpublish");
-        else if(ImGui::MenuItem("Unpublish from Node")) timeline.unpublish(k);
-    }else if(ImGui::MenuItem("Publish to Node GUI")) publish(k);
-    timeline.menuItems(k);mod.modulateMenu(k);
-}
 ofJson scFMBox::capture() const {
     ofJson j=ofJson::object();
     for(const auto& c:controls) if(!scSnapshots::isOwnKey(c.key)&&c.key!=afxPreset.getEscapedName()) j[c.key]=c.save();
@@ -636,13 +594,13 @@ void scFMBox::apply(const ofJson& aSaved, const ofJson& bSaved,float t,bool sw) 
     const auto a = scDroneMode::migrated(aSaved), b = scDroneMode::migrated(bSaved);
     restoring=true;
     auto x=a,y=b;snaps.morph.pinSelectors(x,y,t);
-    for(const auto& c:controls) if(!scSnapshots::isOwnKey(c.key)&&c.key!=afxPreset.getEscapedName()&&!(published.count(c.key)&&published.at(c.key)->hasInConnection())) {
+    for(const auto& c:controls) if(!scSnapshots::isOwnKey(c.key)&&c.key!=afxPreset.getEscapedName()&&!controls.driven(c.key)) {
         const auto& av=x.contains(c.key)?x[c.key]:initial[c.key];
         const auto& bv=y.contains(c.key)?y[c.key]:initial[c.key];
         c.load(blend(av,bv,t,sw,c.discrete));
     }
     mod.loadMorph(a,b,t,sw,"fmMod",[this](const std::string& key){
-        auto it=published.find(key);return it!=published.end() && it->second->hasInConnection();
+        return controls.driven(key);
     });
     mod.afterLoad();
     mod.refresh();
@@ -651,8 +609,8 @@ void scFMBox::apply(const ofJson& aSaved, const ofJson& bSaved,float t,bool sw) 
 void scFMBox::setAlgorithm(int algorithm) {
     algorithm=std::clamp(algorithm,0,31);
     auto set=[this](const std::string& sc,float value) {
-        auto& p=soundParam(sc);const auto it=published.find(p.getEscapedName());
-        if(it!=published.end()&&it->second->hasInConnection())return;
+        auto& p=soundParam(sc);const auto it=controls.published.find(p.getEscapedName());
+        if(it!=controls.published.end()&&it->second->hasInConnection())return;
         p.setWithoutEventNotifications(value);
     };
     for(int dst=0;dst<6;++dst) {
@@ -779,7 +737,7 @@ void scFMBox::presetSave(ofJson& j) {
     j["fmBoxAFX"]={{"path",afxPath},{"preset",afxPreset.get()},{"bank",afxBankSelection}};
     // Snapshot controls belong in a patch, but never inside a sound snapshot.
     for(const auto& c:controls) if(scSnapshots::isOwnKey(c.key)) j["fmBox"][c.key]=c.save();
-    j["fmBoxPublished"]=publishedKeys;timeline.save(j,"fmBoxTimeline");
+    controls.savePublished(j, "fmBoxPublished");timeline.save(j,"fmBoxTimeline");
 }
 void scFMBox::loadBeforeConnections(ofJson& j) {
     scDroneMode::migrate(j);
@@ -790,10 +748,7 @@ void scFMBox::loadBeforeConnections(ofJson& j) {
         afxPreset.setWithoutEventNotifications(std::clamp(a.value("preset",1),1,std::max(1,int(afxBank.size()))));
         afxBankSelection=std::clamp(a.value("bank",scDX7::bankIndex(afxPreset.get()-1,afxBanks)),0,std::max(0,int(afxBanks.size())-1));
     }
-    std::vector<std::string> wanted;
-    if(j.contains("fmBoxPublished")&&j["fmBoxPublished"].is_array()) for(const auto& k:j["fmBoxPublished"]) if(k.is_string()) wanted.push_back(k.get<std::string>());
-    const auto old=publishedKeys;for(const auto& k:old) if(std::find(wanted.begin(),wanted.end(),k)==wanted.end()) unpublish(k);
-    for(const auto& k:wanted) publish(k);timeline.load(j,"fmBoxTimeline");
+    controls.loadPublished(j, "fmBoxPublished"); timeline.load(j,"fmBoxTimeline");
 }
 void scFMBox::presetRecallAfterSettingParameters(ofJson& j) {
     scDroneMode::migrate(j);
@@ -813,7 +768,7 @@ ofxOceanodeNodeModel::MorphHint scFMBox::morphHint(const ofxOceanodeAbstractPara
     if(key==channels.getEscapedName()) return MorphHint::Structural;
     if(key==voices.getEscapedName()) return MorphHint::Switch;   // other synths: rebuilt once, half way
     // the window; a published control blends with the rest of the sound
-    if(key==show.getEscapedName() || published.count(key)) return MorphHint::Skip;
+    if(key==show.getEscapedName() || controls.published.count(key)) return MorphHint::Skip;
     return MorphHint::Interpolate;
 }
 bool scFMBox::morphCheck(const ofJson& target, std::string& reason) const {
@@ -846,7 +801,7 @@ void scFMBox::update(ofEventArgs&) {
     timeline.update();snaps.update();
     {   // the snapshot names, to a published Snapshot / Morph A / B dropdown
         const auto& names=snaps.slotNames();
-        for(const auto& k:snaps.slotKeys()) dropdowns.set(k,names,published.count(k)?published[k]:nullptr);
+        for(const auto& k:snaps.slotKeys()) dropdowns.set(k,names,controls.published.count(k)?controls.published[k]:nullptr);
     }
     if(structureDirty) rebuild();
     for(auto& [server,st]:states) if(st.created && st.droneSent!=(droning()?1:0)) sendNotes(server,st);
@@ -1064,7 +1019,7 @@ void scFMBox::drawFxTab(float w) {
             ImGui::SetNextItemWidth(160.0f * zoom());
             if(ImGui::InputFloat(label, &v, 0, 0, "%.3f")) p.set(ofClamp(v, p.getMin(), p.getMax()));
             if(ImGui::BeginMenu((std::string(label)+" control").c_str())) {
-                controlMenuItems(p.getEscapedName());ImGui::EndMenu();
+                controls.menuItems(p.getEscapedName());ImGui::EndMenu();
             }
         };
         value(eqFreq[b], "Freq (Hz)");
@@ -1105,12 +1060,12 @@ void scFMBox::drawFxTab(float w) {
         const float x0 = ImGui::GetCursorPosX();
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted("Delay");
-        mark(echoBeatVal.getEscapedName());
+        controls.mark(echoBeatVal.getEscapedName());
         ImGui::SameLine();
         ImGui::SetCursorPosX(x0 + ui.labelW * z);
         ImGui::SetNextItemWidth(cw - ui.labelW * z);
         if(ImGui::SliderInt("##echoNote", &k, 0, (int)notes.size() - 1, notes[k].first)) echoBeatVal = notes[k].second;
-        menu(echoBeatVal.getEscapedName());
+        controls.menu(echoBeatVal.getEscapedName());
     }else{
         ui.slider(echoDelay, "Delay", cw, "%.3f s", true);
     }
@@ -1127,7 +1082,7 @@ void scFMBox::drawFxTab(float w) {
         const auto types = dropdowns.names(echoFilter.getEscapedName());
         int ft = std::clamp(echoFilter.get(), 0, (int)types.size() - 1);
         if(ImGui::Combo("##echoFilter", &ft, types.data(), (int)types.size())) echoFilter = ft;
-        menu(echoFilter.getEscapedName());
+        controls.menu(echoFilter.getEscapedName());
     }
     ui.slider(echoPingPong, "Ping-pong", cw, "%.2f");
     ui.slider(echoMix, "Mix", cw, "%.2f");
@@ -1167,11 +1122,11 @@ void scFMBox::drawSoundTab(float w) {
         const auto items=dropdowns.names(p.getEscapedName());
         if(items.empty()){ui.slider(p,label,cw,"%.0f");return;}
         ImGui::PushID(p.getEscapedName().c_str());
-        const float x=ImGui::GetCursorPosX();ImGui::AlignTextToFramePadding();ImGui::TextUnformatted(label);mark(p.getEscapedName());
+        const float x=ImGui::GetCursorPosX();ImGui::AlignTextToFramePadding();ImGui::TextUnformatted(label);controls.mark(p.getEscapedName());
         ImGui::SameLine();ImGui::SetCursorPosX(x+ui.labelW*zoom());ImGui::SetNextItemWidth(cw-ui.labelW*zoom());
         int index=std::clamp(int(std::round(p.get())),0,int(items.size())-1);
         if(ImGui::Combo("##choice",&index,items.data(),int(items.size())))p=float(index);
-        menu(p.getEscapedName());ImGui::PopID();
+        controls.menu(p.getEscapedName());ImGui::PopID();
     };
     for(int row=0;row<(6+columns-1)/columns;++row) {
         ImGui::BeginGroup();
@@ -1208,10 +1163,10 @@ void scFMBox::drawDX7Global(float w) {
     auto control=[&](const char* sc,const char* label){
         auto& p=soundParam(sc);const auto items=dropdowns.names(p.getEscapedName());
         if(items.empty()){ui.slider(p,label,cw,"%.0f");return;}
-        ImGui::PushID(sc);ImGui::TextUnformatted(label);mark(p.getEscapedName());ImGui::SetNextItemWidth(cw);
+        ImGui::PushID(sc);ImGui::TextUnformatted(label);controls.mark(p.getEscapedName());ImGui::SetNextItemWidth(cw);
         int index=std::clamp(int(std::round(p.get())),0,int(items.size())-1);
         if(ImGui::Combo("##choice",&index,items.data(),int(items.size())))p=float(index);
-        menu(p.getEscapedName());ImGui::PopID();
+        controls.menu(p.getEscapedName());ImGui::PopID();
     };
     ImGui::BeginGroup();section("DX7 Engine",0);
     control("algorithm","Algorithm (resets routes)");control("feedback","Feedback");control("transpose","Transpose (24 = no shift)");control("osc_sync","Osc Sync");
@@ -1299,7 +1254,7 @@ void scFMBox::drawMatrix(float w) {
         ImGui::PopStyleVar();ImGui::PopStyleColor(2);
         if(feedback)dl->AddRect(ImGui::GetItemRectMin(),ImGui::GetItemRectMax(),IM_COL32(245,187,115,200),0,0,1.5f*z);
         if(ImGui::IsItemHovered())ImGui::SetTooltip("%s\n%.3f | Drag vertically, double-click to type; 0 disconnects.\nRight-click: publish, modulation and timeline.%s",tooltip,p.get(),feedback?"\nFeedback-scaled route.":"");
-        mark(key);menu(key);ImGui::PopID();
+        controls.mark(key);controls.menu(key);ImGui::PopID();
     };
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,ImVec2(4*z,3*z));
     for(int dst=0;dst<6;++dst)for(int src=0;src<6;++src) {
@@ -1351,7 +1306,7 @@ void scFMBox::drawMatrix(float w) {
                     if(dst==6)ImGui::SetTooltip("Operator %d -> audio output",src+1);
                     else ImGui::SetTooltip("Operator %d -> Operator %d%s",src+1,dst+1,feedback?" (feedback-scaled route)":"");
                 }
-                mark(key);menu(key);ImGui::PopID();
+                controls.mark(key);controls.menu(key);ImGui::PopID();
             }
         }
         ImGui::EndTable();
@@ -1441,7 +1396,7 @@ void scFMBox::sliderVec(ofParameter<std::vector<float>>& p, const char* label, f
     const float x0 = ImGui::GetCursorPosX();
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(label);
-    mark(key);
+    controls.mark(key);
     ImGui::SameLine();
     ImGui::SetCursorPosX(x0 + ui.labelW * z);
     const float sw = std::max(30.0f * z, w - ui.labelW * z);
@@ -1469,7 +1424,7 @@ void scFMBox::sliderVec(ofParameter<std::vector<float>>& p, const char* label, f
         if(ImGui::SliderFloat("##v", &v, lo, hi, fmt, log ? ImGuiSliderFlags_Logarithmic : 0)) p.set({v});
         mod.drawOverlay(key, v, lo, hi, log);
     }
-    menu(key);
+    controls.menu(key);
     ImGui::PopID();
 }
 
