@@ -165,6 +165,10 @@ public:
         // AMP tab: per-step envelope decay offset
         float       decayRange     = 1.0f;   // max seconds of decay offset (±decayRange)
 
+        // DUR tab: fade-out of a step cut short by its Duration slider
+        float       durFade        = 0.005f; // seconds
+        float       durCurve       = -2.0f;  // fade curvature (-8..8)
+
         // Slice-track settings. slicerMode is only a legacy preset/wire mirror;
         // TrackType::Slice is authoritative and the UI cannot switch types in place.
         bool        slicerMode     = false;
@@ -210,6 +214,7 @@ public:
         std::vector<float> stepHiRel;         // snare noise release (seconds)
         std::vector<float> stepCombPitch;     // click comb pitch class (0..12 semitones)
         std::vector<float> stepCombDecay;     // click comb decay time (seconds)
+        std::vector<float> stepDur;           // duration, fraction of the sound's own length (1 = whole sound)
 
         void resizeSteps() {
             // Always grow to MAX_STEPS — never shrink.
@@ -236,6 +241,7 @@ public:
             stepHiRel       .resize(MAX_STEPS, 0.725f);
             stepCombPitch   .resize(MAX_STEPS, 0.0f);
             stepCombDecay   .resize(MAX_STEPS, 0.0f);
+            stepDur         .resize(MAX_STEPS, 1.0f);
         }
         bool operator==(const TrackData&) const = default;
     };
@@ -536,6 +542,7 @@ private:
     float    effectiveBpm() const; // bpm the synths should run at (transport bpm when syncing) × speedX
     float    speedX() const;       // speedX clamped to a positive rate
     bool     lastPlayVal     = false; // previous value of playSeq — detect rising edge false→true
+    int  durPaintTrack       = -1;   // track index owning current DUR slider paint gesture (-1 = none)
     int  sliderPaintTrack    = -1;   // track index owning current slider paint gesture (-1 = none)
     int  cutPaintTrack       = -1;   // track index owning current CUT slider paint gesture (-1 = none)
     int  resPaintTrack       = -1;   // track index owning current RES slider paint gesture (-1 = none)
@@ -593,6 +600,7 @@ private:
     std::vector<ofParameter<vector<float>>> pStepHiRel;
     std::vector<ofParameter<vector<float>>> pStepCombPitch;
     std::vector<ofParameter<vector<float>>> pStepCombDecay;
+    std::vector<ofParameter<vector<float>>> pStepDur;           // [MAX_TRACKS] per-step duration (0..1, 1 = whole sound)
 
     // ── Event listeners ───────────────────────────────────────────────────────
     ofEventListeners nodeListeners;

@@ -330,6 +330,7 @@ void scRhythmBox::setup() {
     pStepHiRel        .resize(MAX_TRACKS);
     pStepCombPitch    .resize(MAX_TRACKS);
     pStepCombDecay    .resize(MAX_TRACKS);
+    pStepDur          .resize(MAX_TRACKS);
 
     for(int ti = 0; ti < MAX_TRACKS; ti++) {
         vector<float> zeros(MAX_STEPS, 0.0f);
@@ -373,6 +374,7 @@ void scRhythmBox::setup() {
                                zeros, vector<float>(MAX_STEPS, 12.0f));
         pStepCombDecay[ti].set("stepCombDecay_" + ofToString(ti), zeros,
                                zeros, vector<float>(MAX_STEPS, 10.0f));
+        pStepDur[ti].set("stepDur_" + ofToString(ti), ones, zeros, ones);
 
         // Listeners: fire synth->set() for every server's synth when value changes.
         // If synth->created==true  → ofxSCSynth::set() sends /n_setn immediately.
@@ -454,6 +456,10 @@ void scRhythmBox::setup() {
         nodeListeners.push(pStepCombDecay[ti].newListener([this, ti](vector<float>& v){
             for(auto& [srv, synths] : trackSynths)
                 if(ti < (int)synths.size() && synths[ti]) synths[ti]->set("stepCombDecay", v);
+        }));
+        nodeListeners.push(pStepDur[ti].newListener([this, ti](vector<float>& v){
+            for(auto& [srv, synths] : trackSynths)
+                if(ti < (int)synths.size() && synths[ti]) synths[ti]->set("stepDur", v);
         }));
     }
     // Snapshots (the shared system): the whole box (tracks, samples, the 8 slots)
@@ -768,6 +774,8 @@ void scRhythmBox::createTrackSynth(ofxSCServer* srv, int ti) {
     s->set("envCurveA",     tc.envCurveA);
     s->set("envCurveD",     tc.envCurveD);
     s->set("decayRange",    tc.decayRange);
+    s->set("durFade",       tc.durFade);
+    s->set("durCurve",      tc.durCurve);
     s->set("lfoEnabled",    tc.lfoEnabled    ? 1.0f : 0.0f);
     s->set("lfoRate",       tc.lfoRate);
     s->set("lfoDepth",      tc.lfoDepth);
@@ -941,7 +949,8 @@ void scRhythmBox::fireStepParams(int ti) {
                   rev     (MAX_STEPS, 0.f),
                   arp      (MAX_STEPS, 0.f), arpSpeed (MAX_STEPS, 4.0f),
                   shape    (MAX_STEPS, 0.f), hiRel(MAX_STEPS, 0.725f),
-                  combPitch(MAX_STEPS, 0.f), combDecay(MAX_STEPS, 0.f);
+                  combPitch(MAX_STEPS, 0.f), combDecay(MAX_STEPS, 0.f),
+                  stepDur(MAX_STEPS, 1.f);
     vector<int>   pitch(MAX_STEPS, 0);
 
     for(int i = 0; i < n; i++) {
@@ -960,6 +969,7 @@ void scRhythmBox::fireStepParams(int ti) {
         hiRel[i]   = (i < (int)td.stepHiRel.size()) ? td.stepHiRel[i] : 0.725f;
         combPitch[i] = (i < (int)td.stepCombPitch.size()) ? td.stepCombPitch[i] : 0.0f;
         combDecay[i] = (i < (int)td.stepCombDecay.size()) ? td.stepCombDecay[i] : 0.0f;
+        stepDur[i] = (i < (int)td.stepDur.size()) ? td.stepDur[i] : 1.0f;
     }
 
     pStepOn      [ti].set(on);
@@ -977,6 +987,7 @@ void scRhythmBox::fireStepParams(int ti) {
     pStepHiRel[ti].set(hiRel);
     pStepCombPitch[ti].set(combPitch);
     pStepCombDecay[ti].set(combDecay);
+    pStepDur[ti].set(stepDur);
 
     // Decay offset array (per-step envelope decay time modulation)
     std::vector<float> decayOffset(MAX_STEPS, 0.0f);
@@ -1350,6 +1361,8 @@ void scRhythmBox::sendTrackConfigScalars(int ti) {
             c.set("envRelease",    tci.envRelease);
             c.set("envCurveA",     tci.envCurveA);
             c.set("envCurveD",     tci.envCurveD);
+            c.set("durFade",       tci.durFade);
+            c.set("durCurve",      tci.durCurve);
             c.set("lfoEnabled",    tci.lfoEnabled    ? 1.0f : 0.0f);
             c.set("lfoRate",       tci.lfoRate);
             c.set("lfoDepth",      tci.lfoDepth);
@@ -2522,24 +2535,27 @@ void scRhythmBox::drawTrack(int ti) {
 
     // ── Tab row ───────────────────────────────────────────────────────────────
     // 0:VOL  1:PROB  2:PAN  3:FLT  4:PITCH  5:WAV/SLICE/SYNTH/COMB
-    // 6:AMP  7:EQ  8:EUC  9:REV(reverse)  11:ARP  13:SHAPER
+    // 6:AMP  7:EQ  8:EUC  9:REV(reverse)  11:ARP  13:SHAPER  14:DUR (shown after AMP)
     const char* sourceTab = isSampleTrack ? (tc.type == TrackType::Slice ? "SLICE" : "WAV")
                           : (tc.type == TrackType::Click ? "COMB" : "SYNTH");
     const char* tabLabels[] = { "VOL","PROB","PAN","FLT","PITCH", sourceTab,
-                                 "AMP","EQ","EUC","REV","","ARP","","SHAPER" };
+                                 "AMP","EQ","EUC","REV","","ARP","","SHAPER","DUR" };
     auto tabVisible = [&](int t) {
         if(t == 9 && !isSampleTrack) return false;
         if(t == 10) return false;
         if(t == 12) return false;
         if(t == 13 && tc.type != TrackType::Kick && tc.type != TrackType::Sample) return false;
         if(t == 6 && tc.type == TrackType::Click) return false;
+        if(t == 14 && tc.type == TrackType::Click) return false;
         return true;
     };
     if(td.activeTab >= 0 && !tabVisible(td.activeTab))
         td.activeTab = -1;
-    const int nTabs = 14;
+    // Indexes are stored in presets (activeTab), so a new tab gets a new index;
+    // the order on screen is this list.
+    static const int tabOrder[] = {0, 1, 2, 3, 4, 5, 6, 14, 7, 8, 9, 10, 11, 12, 13};
     const ImVec2 tabSz = {44.f, 23.f};
-    for(int t = 0; t < nTabs; t++) {
+    for(int t : tabOrder) {
         if(!tabVisible(t)) continue;
         if(t > 0) ImGui::SameLine(0, 3);
         bool isActive = (td.activeTab == t);
@@ -2552,7 +2568,7 @@ void scRhythmBox::drawTrack(int ti) {
         ImGui::PushStyleColor(ImGuiCol_ButtonActive,
             ImVec4(acc.x*0.62f, acc.y*0.62f, acc.z*0.62f, 1.f));
         bool clicked = ImGui::Button(tabLabels[t], tabSz);
-        static const char* lanes[] = {"stepVol", "stepProb", "stepPan", "stepCut", "stepPitch", "slicePoints", "envDecay", "eqEnabled", "euclPulses", "stepReverse", "stepSlice", "arpEnabled", "stepHiRel", "stepShape"};
+        static const char* lanes[] = {"stepVol", "stepProb", "stepPan", "stepCut", "stepPitch", "slicePoints", "envDecay", "eqEnabled", "euclPulses", "stepReverse", "stepSlice", "arpEnabled", "stepHiRel", "stepShape", "stepDur"};
         snapMenu(trackControlKey(ti, lanes[t]));
         // Active tab: accent-coloured underline at bottom of button
         if(isActive) {
@@ -4265,6 +4281,76 @@ void scRhythmBox::drawTrack(int ti) {
         ImGui::Spacing();
     }
 
+    // ── DUR tab (tab 14): per-step duration ──────────────────────────────────
+    if(td.activeTab == 14 && tc.type != TrackType::Click) {
+        ImGui::Spacing();
+        td.stepDur.resize(MAX_STEPS, 1.0f);
+        ImGui::TextUnformatted("Duration");
+        if(ImGui::IsItemHovered())
+            ImGui::SetTooltip("How much of the sound each step plays.\nTop = the whole sound; lower = cut shorter, with the fade set here.");
+        ImGui::SameLine(0, 16); ImGui::TextUnformatted("Fade:");
+        ImGui::SameLine(0, 4); ImGui::SetNextItemWidth(80.0f);
+        bool fadeChanged = false;
+        if(windowControl(trackControlKey(ti, "durFade"), [&](){ return ImGui::DragFloat("##durFade", &tc.durFade, 0.002f, 0.0005f, 4.0f, "%.3fs", ImGuiSliderFlags_Logarithmic); })) {
+            tc.durFade = ofClamp(tc.durFade, 0.0005f, 4.0f);
+            fadeChanged = true;
+        }
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Fade-out time of a shortened step");
+        ImGui::SameLine(0, 10); ImGui::TextUnformatted("Curve:");
+        ImGui::SameLine(0, 4); ImGui::SetNextItemWidth(60.0f);
+        if(windowControl(trackControlKey(ti, "durCurve"), [&](){ return ImGui::DragFloat("##durCurve", &tc.durCurve, 0.05f, -8.0f, 8.0f, "%.2f"); })) {
+            tc.durCurve = ofClamp(tc.durCurve, -8.0f, 8.0f);
+            fadeChanged = true;
+        }
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Shape of the fade: 0 = straight, negative = fast at first");
+        if(fadeChanged) sendTrackConfigScalars(ti);
+        bool durChanged = false;
+        ImGui::SameLine(0, 16);
+        if(ImGui::SmallButton("FULL##dur")) {
+            std::fill(td.stepDur.begin(), td.stepDur.end(), 1.0f);
+            durChanged = true;
+        }
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Every step plays the whole sound again");
+        ImGui::Spacing();
+
+        for(int si = 0; si < ns; si++) {
+            if(si > 0) ImGui::SameLine(0, STEP_GAP);
+            const int pai = ((si - td.shift) % ns + ns) % ns;
+            float& val = td.stepDur[pai];
+            const ImVec2 pos = ImGui::GetCursorScreenPos();
+            const std::string sid = "##dur" + std::to_string(si);
+            ImGui::InvisibleButton(sid.c_str(), ImVec2(sw, PARAM_H));
+            stepMenu(ti, "stepDur", pai);
+            if(ImGui::IsItemHovered()) {
+                if(val >= 0.999f) ImGui::SetTooltip("Whole sound");
+                else              ImGui::SetTooltip("%.0f%% of the sound", val * 100.0f);
+            }
+            // Click+drag paints every column the mouse passes over.
+            if(ImGui::IsItemActive() && durPaintTrack == -1) durPaintTrack = ti;
+            if(durPaintTrack == ti && ImGui::IsMouseDown(0)) {
+                const ImVec2 mouse = ImGui::GetIO().MousePos;
+                if(mouse.x >= pos.x && mouse.x < pos.x + sw) {
+                    // A few pixels at the top snap to the whole sound.
+                    const float t = 1.0f - ofClamp((mouse.y - pos.y - 2.0f) / (PARAM_H - 2.0f), 0.0f, 1.0f);
+                    if(val != t) { val = t; durChanged = true; }
+                }
+            }
+            const int  beatGroup = (si / tc.stepsPerBeat) % 2;
+            const bool isPlayhead = (si == visualPlayhead);
+            const ImVec2 bmax(pos.x + sw, pos.y + PARAM_H);
+            dl->AddRectFilled(pos, bmax, ImGui::ColorConvertFloat4ToU32(isPlayhead ? playheadCol : beatPalette[beatGroup].off), STEP_ROUND);
+            if(isPlayhead)
+                dl->AddRectFilled(pos, ImVec2(bmax.x, pos.y + 3.0f), IM_COL32(255, 255, 255, 220), STEP_ROUND);
+            const float top = pos.y + PARAM_H * (1.0f - val);
+            if(bmax.y > top + 0.5f)
+                dl->AddRectFilled(ImVec2(pos.x + 1, top), ImVec2(bmax.x - 1, bmax.y),
+                                  isPlayhead ? IM_COL32(255, 255, 255, 180)
+                                             : ImGui::ColorConvertFloat4ToU32(beatPalette[beatGroup].on));
+        }
+        if(durChanged) fireStepParams(ti);
+        ImGui::Spacing();
+    }
+
     // ── EQ tab (tab 7) ───────────────────────────────────────────────────────
     if(td.activeTab == 7) {
         ImGui::Spacing();
@@ -4798,6 +4884,7 @@ void scRhythmBox::drawTrack(int ti) {
 
     // Release slider paint gesture when mouse is released on this track
     if(!ImGui::IsMouseDown(0) && sliderPaintTrack == ti) sliderPaintTrack = -1;
+    if(!ImGui::IsMouseDown(0) && durPaintTrack == ti) durPaintTrack = -1;
     if(!ImGui::IsMouseDown(0) && cutPaintTrack == ti) cutPaintTrack = -1;
     if(!ImGui::IsMouseDown(0) && resPaintTrack == ti) resPaintTrack = -1;
 
@@ -4836,6 +4923,8 @@ static ofJson serializeTrackConfig(const scRhythmBox::TrackConfig& tc) {
     j["envSustain"]    = tc.envSustain;
     j["envRelease"]    = tc.envRelease;
     j["decayRange"]    = tc.decayRange;
+    j["durFade"]       = tc.durFade;
+    j["durCurve"]      = tc.durCurve;
     j["filterMode"]    = tc.filterMode;
     j["filterRandom"]  = tc.filterRandom;
     j["filterRandomRange"] = tc.filterRandomRange;
@@ -4923,6 +5012,8 @@ static void deserializeTrackConfig(const ofJson& j, scRhythmBox::TrackConfig& tc
     if(j.contains("envSustain"))    tc.envSustain     = j["envSustain"].get<float>();
     if(j.contains("envRelease"))    tc.envRelease     = j["envRelease"].get<float>();
     if(j.contains("decayRange"))    tc.decayRange     = j["decayRange"].get<float>();
+    tc.durFade  = j.value("durFade", 0.005f);
+    tc.durCurve = j.value("durCurve", -2.0f);
     if(j.contains("filterMode"))    tc.filterMode     = ofClamp(j["filterMode"].get<int>(), 0, 4);
     if(j.contains("filterRandom"))  tc.filterRandom   = j["filterRandom"].get<bool>();
     if(j.contains("filterRandomRange")) tc.filterRandomRange = j["filterRandomRange"].get<float>();
@@ -5047,6 +5138,9 @@ static ofJson serializeTrackData(const scRhythmBox::TrackData& td) {
     j["stepShape"] = shape; j["stepHiRel"] = hiRel;
     j["stepCombPitch"] = combPitch;
     j["stepCombDecay"] = combDecay;
+    ofJson durArr = ofJson::array();
+    for(float v : td.stepDur) durArr.push_back(v);
+    j["stepDur"] = durArr;
     ofJson sSlice = ofJson::array(), sSliceOn = ofJson::array();
     for(int  v : td.stepSlice)   sSlice  .push_back(v);
     for(bool v : td.stepSliceOn) sSliceOn.push_back(v);
@@ -5117,6 +5211,9 @@ static void deserializeTrackData(const ofJson& j, scRhythmBox::TrackData& td,
     if(j.contains("globalArpSpeed"))   td.globalArpSpeed   = j["globalArpSpeed"].get<float>();
     loadArr("stepShape", td.stepShape);
     loadArr("stepHiRel", td.stepHiRel);
+    // A preset from before the DUR tab plays every step whole, whatever was loaded before it.
+    if(!j.contains("stepDur")) td.stepDur.assign(scRhythmBox::MAX_STEPS, 1.0f);
+    loadArr("stepDur", td.stepDur);
     loadArr("stepCombPitch", td.stepCombPitch);
     if(tc.type == scRhythmBox::TrackType::Click) {
         for(float& v : td.stepCombPitch) {
@@ -6096,6 +6193,10 @@ void scRhythmBox::initializeTrackControls() {
             [this, ti](){ return trackConfigs[ti].lfoPulseWidth; }, [this, ti](const auto& v){ trackConfigs[ti].lfoPulseWidth = v; });
         bindTrackControl(ti, "decayRange", 0.0f, 5.0f,
             [this, ti](){ return trackConfigs[ti].decayRange; }, [this, ti](const auto& v){ trackConfigs[ti].decayRange = v; });
+        bindTrackControl(ti, "durFade", 0.0005f, 4.0f,
+            [this, ti](){ return trackConfigs[ti].durFade; }, [this, ti](const auto& v){ trackConfigs[ti].durFade = v; });
+        bindTrackControl(ti, "durCurve", -8.0f, 8.0f,
+            [this, ti](){ return trackConfigs[ti].durCurve; }, [this, ti](const auto& v){ trackConfigs[ti].durCurve = v; });
         bindTrackControl(ti, "sliceFit", false, true,
             [this, ti](){ return trackConfigs[ti].sliceFit; }, [this, ti](const auto& v){ trackConfigs[ti].sliceFit = v; });
         bindTrackControl(ti, "sliceGrid", 0, 128,
@@ -6154,6 +6255,8 @@ void scRhythmBox::initializeTrackControls() {
             [this, ti](){ return track(ti).stepShape; }, [this, ti](const auto& v){ track(ti).stepShape = v; track(ti).resizeSteps(); });
         bindTrackControl(ti, "stepHiRel", std::vector<float> {0.01f}, std::vector<float> {2.0f},
             [this, ti](){ return track(ti).stepHiRel; }, [this, ti](const auto& v){ track(ti).stepHiRel = v; track(ti).resizeSteps(); });
+        bindTrackControl(ti, "stepDur", std::vector<float> {0.0f}, std::vector<float> {1.0f},
+            [this, ti](){ return track(ti).stepDur; }, [this, ti](const auto& v){ track(ti).stepDur = v; track(ti).resizeSteps(); });
         bindTrackControl(ti, "stepCombPitch", std::vector<float> {0.0f}, std::vector<float> {12.0f},
             [this, ti](){ return track(ti).stepCombPitch; }, [this, ti](const auto& v){ track(ti).stepCombPitch = v; track(ti).resizeSteps(); });
         bindTrackControl(ti, "stepCombDecay", std::vector<float> {0.0f}, std::vector<float> {8.0f},

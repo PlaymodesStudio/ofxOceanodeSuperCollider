@@ -27,6 +27,7 @@ makeSource = { |defName, kind|
          inPoint = 0, outPoint = 1, loopSample = 0, fixDuration = 0, durationBeats = 1,
          envEnabled = 0, envAttack = 0, envHoldSteps = 0, envDecay = 0.3,
          envSustain = 1, envRelease = 0.1, envCurveA = 0, envCurveD = 0, decayRange = 1,
+         durFade = 0.005, durCurve = -2,
          eqEnabled = 0, eqHPFreq = 80, eqHPRq = 1.41, eqPeakFreq = 1000,
          eqPeakGain = 0, eqPeakRq = 1, eqLPFreq = 12000, eqLPRq = 1.41,
          arpEnabled = 0, arpInterval = 7, arpModulo = 4, arpGateWidth = 1,
@@ -49,6 +50,7 @@ makeSource = { |defName, kind|
         var stepPitch, stepReverse, stepArp, stepArpSpeed;
         var stepSliceStart, stepSliceEnd, stepSliceOn;
         var stepDecayOffset, stepShape, stepHiRel, stepCombPitch, stepCombDecay;
+        var stepDur, dur, gatedDur;
         var stepFreq, resetTrig, playTrig, combinedReset, phaseRate, rawPhase, phase;
         var stepTrig, stepIdx, shiftedIdx, on, vol, prob, probGroup, pan, cut, res, pitch;
         var reverse, sliceStart, sliceEnd, sliceOn, decayOffset;
@@ -91,6 +93,9 @@ makeSource = { |defName, kind|
         stepHiRel       = OceanodeParameter.kr(\stepHiRel,       0.725, 64, 0.01,2,   "vf");
         stepCombPitch   = OceanodeParameter.kr(\stepCombPitch,   0,     64, 0,  12,   "vf");
         stepCombDecay   = OceanodeParameter.kr(\stepCombDecay,   0,     64, 0,  10,   "vf");
+        // Per-step duration, as a fraction of the sound's own length. 1 = the
+        // whole sound (exact bypass, what every older preset has).
+        stepDur         = OceanodeParameter.kr(\stepDur,         1,     64, 0,   1,   "vf");
 
         stepFreq = (bpm * stepsPerBeat / 60).max(0.001);
         // `reset` is an ever-increasing counter sent by the C++ node (never a
@@ -168,6 +173,7 @@ makeSource = { |defName, kind|
         hiRel       = Select.kr(shiftedIdx, stepHiRel);
         combPitch   = Select.kr(shiftedIdx, stepCombPitch);
         combDecay   = Select.kr(shiftedIdx, stepCombDecay);
+        dur         = Select.kr(shiftedIdx, stepDur);
 
         seqStart = stepTrig * (stepIdx < 0.5);
         seqReset = (seqStart + effReset).min(1);
@@ -253,6 +259,7 @@ makeSource = { |defName, kind|
         gatedHiRel = Latch.kr(hiRel, baseTrig);
         gatedCombPitch = Latch.kr(combPitch, baseTrig);
         gatedCombDecay = Latch.kr(combDecay, baseTrig);
+        gatedDur = Latch.kr(dur, baseTrig);
         gatedArpStep = Latch.kr(arpStep, baseTrig);
         gatedArpSpeed = Latch.kr(arpSpeedStep, baseTrig);
         parentArpStep = Select.kr(parentStepNow, [gatedArpStep, arpStep]);
@@ -289,6 +296,7 @@ makeSource = { |defName, kind|
             var eq, panSig, effectiveVol, voiceDecay, voiceHold;
             var effectiveArpSemis;
             var arpGateSignal, arpGateMult;
+            var latchedDur, refLen, durEnv;
 
             trig = ((voiceIndex - voice).abs < 0.5) * combinedTrig;
             trigAR = T2A.ar(trig);
@@ -305,6 +313,8 @@ makeSource = { |defName, kind|
             latchedHiRel = Latch.kr(Select.kr(parentStepNow, [gatedHiRel, hiRel]), trig);
             latchedCombPitch = Latch.kr(Select.kr(parentStepNow, [gatedCombPitch, combPitch]), trig);
             latchedCombDecay = Latch.kr(Select.kr(parentStepNow, [gatedCombDecay, combDecay]), trig);
+            latchedDur = Latch.kr(Select.kr(parentStepNow, [gatedDur, dur]), trig);
+            refLen = 1;
             voiceDecay = (envDecay + (latchedDecay * decayRange)).max(0.0001);
             voiceHold = envHoldSteps.round.max(0) * stepPeriod;
             effectiveArpSemis = Latch.kr(sharedArpSemis, trig);
@@ -335,6 +345,8 @@ makeSource = { |defName, kind|
                                    * totalPitch.midiratio])
                 };
                 signedRate = Select.kr(latchedReverse > 0.5, [baseRate, baseRate.neg]);
+                // Seconds the region takes at this rate: what Duration 1 stands for.
+                refLen = regionFrames / (baseRate.abs.max(0.0001) * SampleRate.ir);
 
                 // A bounded Phasor always wraps, even when loopSample is off.
                 // Let one-shots run toward a distant bound, clip only the read
@@ -427,6 +439,22 @@ makeSource = { |defName, kind|
                 (arpEnabled > 0.5) * (mono > 0.5) * (arpGateWidth < 0.999),
                 [1, arpGateSignal]);
             source = source * ampEnv * K2A.ar(arpGateMult);
+
+            // Per-step duration: the sound is cut after stepDur x its own length
+            // (sample region at the playing rate, or the synth's envelope), with
+            // a fade of durFade seconds. A retriggered EnvGen ramps from where it
+            // is, so the envelope starts with a zero-length rise back to 1.
+            if(kind != \click) {
+                if(kind == \kick) { refLen = envAttack.max(0) + voiceHold + voiceDecay };
+                if(kind == \noise) {
+                    refLen = envAttack.max(0) + voiceDecay + voiceHold + envRelease.max(0.0001)
+                };
+                if(kind == \snare) { refLen = snareToneDecay.max(0.01).max(latchedHiRel.max(0.01)) };
+                durEnv = EnvGen.ar(Env([0, 1, 1, 0],
+                    [0, (latchedDur * refLen).max(0), durFade.max(0.0005)],
+                    [0, 0, durCurve]), trigAR);
+                source = source * Select.ar(K2A.ar(latchedDur < 0.999), [DC.ar(1), durEnv])
+            };
 
             if(kind == \click) {
                 source = Select.ar(K2A.ar(latchedCombDecay > 0.0001), [source,
