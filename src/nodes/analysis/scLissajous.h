@@ -31,37 +31,28 @@
 #define scLissajous_h
 
 #include "../../ofxOceanodeSuperColliderConfig.h"
-#include "ofxOceanodeNodeModel.h"
 #include "ofxOceanodeShared.h"
-#include "../../serverManager.h"
-#include "ofxSCSynth.h"
-#include "ofxSCBus.h"
-#include "scAnalyzerBinding.h"
-#include "scOutputDemand.h"
+#include "scAnalyzerNode.h"
 #include "imgui.h"
 #include <array>
 #include <deque>
 #include <cmath>
 #include <algorithm>
 
-class scLissajous : public ofxOceanodeNodeModel {
+class scLissajous : public scAnalyzerNode {
 public:
     static constexpr int   SAMPLES_PER_CH = 64;     // must match wavescope3 SCD
     static constexpr int   NUM_CH         = 2;       // X + Y
     static constexpr int   TOTAL_BUSES    = SAMPLES_PER_CH * NUM_CH;  // 128
 
     scLissajous(vector<serverManager*> outputServers)
-        : ofxOceanodeNodeModel("Lissajous")
-        , servers(outputServers)
+        : scAnalyzerNode("Lissajous", outputServers)
     {}
 
     ~scLissajous() { clearSynth(); }
 
     void setup() override {
-        addParameter(input.set("In", nodePort()), ofxOceanodeParameterFlags_DisableOutConnection);
-        addParameter(serverIndex.set("Server", 0,
-            servers.empty() ? 0 : 0,
-            servers.empty() ? 0 : (int)servers.size() - 1));
+        addInputParameters(0);   // no N Chan: always the 2 channels X and Y
         addParameter(timeWindow.set("Time Window", 0.02f, 0.001f, 1.0f));
         addParameter(gain.set("Gain",       1.0f,  0.01f, 10.0f));
         addParameter(trails.set("Trails",   256,   1,     1024));
@@ -85,28 +76,6 @@ public:
         );
 
         // ── Listeners ───────────────────────────────────────────────────────
-        listeners.push(input.newListener([this](nodePort& p) {
-            if(p.getNodeRef() != nullptr) recreateSynth();
-            else clearSynth();
-        }));
-
-        listeners.push(serverIndex.newListener([this](int& i) {
-            if(input->getNodeRef()) recreateSynth();
-            serverGraphListener.unsubscribe();
-            if(i >= 0 && i < (int)servers.size()) {
-                serverGraphListener = servers[i]->graphComputed.newListener([this](){
-                    if(input->getNodeRef()) rebindOrRecreateSynth();
-                });
-            }
-        }));
-        // From the start too (not only when Server changes): a node added from
-        // the menu never re-bound after a server reboot or an NRT capture
-        if(serverIndex.get() >= 0 && serverIndex.get() < (int)servers.size()) {
-            serverGraphListener = servers[serverIndex.get()]->graphComputed.newListener([this](){
-                if(input->getNodeRef()) rebindOrRecreateSynth();
-            });
-        }
-
         listeners.push(timeWindow.newListener([this](float& v) {
             if(synth) synth->set("timeWindow", v);
         }));
@@ -149,16 +118,12 @@ public:
 
 private:
     // ── SC resources ────────────────────────────────────────────────────────
-    ofxSCSynth*             synth = nullptr;
     // wavescope3_2 writes TOTAL_BUSES consecutive control buses starting at
     // "out". One bus of that many channels is that block, allocated contiguous
     // by construction, and read with a single request per frame.
     ofxSCBus*               scopeBus = nullptr;
-    scAnalyzerBinding       binding;
 
     // ── Parameters ──────────────────────────────────────────────────────────
-    ofParameter<nodePort>   input;
-    ofParameter<int>        serverIndex;
     ofParameter<float>      timeWindow;
     ofParameter<float>      gain;
     ofParameter<int>        trails;
@@ -173,7 +138,6 @@ private:
 
     // ── Listeners ────────────────────────────────────────────────────────────
     ofEventListeners        listeners;
-    ofEventListener         serverGraphListener;
 
     // ── State ───────────────────────────────────────────────────────────────
     struct Frame {
@@ -181,59 +145,24 @@ private:
         float time = 0;
     };
     std::deque<Frame>       history;
-    scOutputDemand          demand;            // the widget was drawn (no outputs)
+    // demand (base): the widget was drawn (no outputs)
     bool                    polling = false;   // update read the bus last frame
-    vector<serverManager*>  servers;
 
     // ── SC management ────────────────────────────────────────────────────────
-    void recreateSynth() {
-        clearSynth();
-        if(!input->getNodeRef()) return;
-        if(serverIndex < 0 || serverIndex >= (int)servers.size()) return;
-
-        ofxSCServer* srv = servers[serverIndex]->getServer();
-
+    bool buildSynth(ofxSCServer* srv, int inBus) override {
         // The contiguous block wavescope3_2 writes into
-        scopeBus = new ofxSCBus(RATE_CONTROL, TOTAL_BUSES, srv);
-        if(scopeBus->index < 0) { clearSynth(); return; }
+        if(!newControlBus(scopeBus, TOTAL_BUSES, srv)) return false;
 
         // Use wavescope3_2 SynthDef (2 channels = X + Y)
-        const int inBus = input->getBusIndex(srv);
         synth = new ofxSCSynth("wavescope3_2", srv);
         synth->set("in",         inBus);
         synth->set("out",        scopeBus->index);
         synth->set("timeWindow", timeWindow.get());
         synth->createAndRun(1, 1, getActive()); //addToTail
-        binding.bind(servers[serverIndex], inBus);
+        return true;
     }
 
-    // After a graph rebuild: the synth keeps running and only follows its
-    // input to the new bus (see scAnalyzerBinding.h).
-    void rebindOrRecreateSynth() {
-        if(!synth || serverIndex < 0 || serverIndex >= (int)servers.size()
-           || !binding.canRebind(servers[serverIndex])) {
-            recreateSynth();
-            return;
-        }
-        const int inBus = input->getBusIndex(servers[serverIndex]->getServer());
-        if(inBus != binding.inBus()) {
-            synth->set("in", inBus);
-            binding.setInBus(inBus);
-        }
-    }
-
-    void activate() override {
-        if(synth) synth->run(true);
-    }
-
-    void deactivate() override {
-        if(synth) synth->run(false);
-    }
-
-    void clearSynth() {
-        if(synth) { synth->free(); delete synth; synth = nullptr; }
-        if(scopeBus) { scopeBus->free(); delete scopeBus; scopeBus = nullptr; }
-        binding.clear();
+    void onSynthCleared() override {
         history.clear();
     }
 

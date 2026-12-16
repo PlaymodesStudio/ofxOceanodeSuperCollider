@@ -8,90 +8,19 @@
 #ifndef scInfo_h
 #define scInfo_h
 
-#include "../../ofxOceanodeSuperColliderConfig.h"
-#include "ofxOceanodeNodeModel.h"
-#include "../../scNode.h"
-#include "../analysis/scAnalyzerBinding.h"
-#include "../analysis/scOutputDemand.h"
+#include "../analysis/scAnalyzerNode.h"
 
-class scInfo : public ofxOceanodeNodeModel {
+class scInfo : public scAnalyzerNode {
 public:
-    scInfo(vector<serverManager*> outputServers) : ofxOceanodeNodeModel("SC Info"){
-        servers = outputServers;
-        synth = nullptr;
-        ampBus = nullptr;
-        peakBus = nullptr;
-        valueBus = nullptr;
-    };
+    scInfo(vector<serverManager*> outputServers) : scAnalyzerNode("SC Info", outputServers){}
     ~scInfo(){
-        if(synth != nullptr){
-            synth->free();
-            delete synth;
-        }
-        if(ampBus != nullptr){
-            ampBus->free();
-            delete ampBus;
-        }
-        if(peakBus != nullptr){
-            peakBus->free();
-            delete peakBus;
-        }
-        if(valueBus != nullptr){
-            valueBus->free();
-            delete valueBus;
-        }
+        clearSynth();
     }
     
     void setup(){
         addParameter(showWindow.set("Show", false));
         
-        addParameter(input.set("In", nodePort()), ofxOceanodeParameterFlags_DisableOutConnection);
-        addParameter(serverIndex.set("Server", 0, 0, servers.size()-1));
-        addParameter(numChannels.set("N Chan", 1, 1, MAX_NODE_CHANNELS));
-        
-        listeners.push(input.newListener([this](nodePort &port){
-            if(port.getNodeRef() != nullptr){
-                recreateSynth();
-            }else{
-                if(synth != nullptr){
-                    synth->free();
-                    delete synth;
-                    synth = nullptr;
-                }
-                if(ampBus != nullptr){
-                    ampBus->free();
-                    delete ampBus;
-                    ampBus = nullptr;
-                }
-                if(peakBus != nullptr){
-                    peakBus->free();
-                    delete peakBus;
-                    peakBus = nullptr;
-                }
-                if(valueBus != nullptr){
-                    valueBus->free();
-                    delete valueBus;
-                    valueBus = nullptr;
-                }
-                binding.clear();
-            }
-        }));
-    
-        listeners.push(serverIndex.newListener([this](int &i){
-            if(input->getNodeRef() != nullptr){
-                recreateSynth();
-            }
-            serverGraphListener.unsubscribe();
-            serverGraphListener = servers[serverIndex]->graphComputed.newListener([this](){
-                rebindOrRecreateSynth();
-            });
-        }));
-        
-        listeners.push(numChannels.newListener([this](int &i){
-            if(input->getNodeRef() != nullptr){
-                recreateSynth();
-            }
-        }));
+        addInputParameters();
         
         addParameter(lagTime.set("Lag Time", 0.2, 0, FLT_MAX));
         
@@ -162,93 +91,35 @@ public:
         }
     }
     
-    void activate() override {
-        if(synth) synth->run(true);
-    }
-
-    void deactivate() override {
-        if(synth) synth->run(false);
-    }
-
-    void recreateSynth(){
-        int numChans = numChannels;
-        if(numChannels < 1 || numChannels > MAX_NODE_CHANNELS) return;
-        if(synth != nullptr){
-            synth->free();
-            delete synth;
-            synth = nullptr;
-        }
-        if(ampBus != nullptr){
-            ampBus->free();
-            delete ampBus;
-            ampBus = nullptr;
-        }
-        if(peakBus != nullptr){
-            peakBus->free();
-            delete peakBus;
-            peakBus = nullptr;
-        }
-        if(valueBus != nullptr){
-            valueBus->free();
-            delete valueBus;
-            valueBus = nullptr;
-        }
-        binding.clear();
-        if(input->getNodeRef() != nullptr){
-            synth = new ofxSCSynth("Info" + ofToString(numChans), servers[serverIndex]->getServer());
-            ampBus = new ofxSCBus(RATE_CONTROL, numChans, servers[serverIndex]->getServer());
-            peakBus = new ofxSCBus(RATE_CONTROL, numChans, servers[serverIndex]->getServer());
-            valueBus = new ofxSCBus(RATE_CONTROL, numChans, servers[serverIndex]->getServer());
-            
-            synth->set("in", input->getBusIndex(servers[serverIndex]->getServer()));
-            synth->set("lagTime", lagTime);
-            synth->set("decay", decay);
-            synth->set("amp", ampBus->index);
-            synth->set("peak", peakBus->index);
-            synth->set("value", valueBus->index);
-            synth->createAndRun(1, 1, getActive()); // addToTail, its buses already in the /s_new
-            binding.bind(servers[serverIndex], input->getBusIndex(servers[serverIndex]->getServer()));
-        }
-    }
-
-    // After a graph rebuild: the synth keeps running and only follows its
-    // input to the new bus (see scAnalyzerBinding.h).
-    void rebindOrRecreateSynth(){
-        if(synth == nullptr || input->getNodeRef() == nullptr || !binding.canRebind(servers[serverIndex])){
-            recreateSynth();
-            return;
-        }
-        const int inBus = input->getBusIndex(servers[serverIndex]->getServer());
-        if(inBus != binding.inBus()){
-            synth->set("in", inBus);
-            binding.setInBus(inBus);
-        }
-    }
-    
 private:
+    bool buildSynth(ofxSCServer* server, int inBus) override {
+        if(!newControlBus(ampBus, numChannels, server)) return false;
+        if(!newControlBus(peakBus, numChannels, server)) return false;
+        if(!newControlBus(valueBus, numChannels, server)) return false;
+        synth = new ofxSCSynth("Info" + ofToString(numChannels), server);
+        synth->set("in", inBus);
+        synth->set("lagTime", lagTime);
+        synth->set("decay", decay);
+        synth->set("amp", ampBus->index);
+        synth->set("peak", peakBus->index);
+        synth->set("value", valueBus->index);
+        synth->createAndRun(1, 1, getActive()); // addToTail, its buses already in the /s_new
+        return true;
+    }
+
     ofEventListeners listeners;
-    ofEventListener serverGraphListener;
     
     ofParameter<float> lagTime;
     ofParameter<float> decay;
     ofParameter<bool> showWindow;
     
-    ofParameter<nodePort> input;
-    ofParameter<int> serverIndex;
-    ofParameter<int> numChannels;
-    
     ofParameter<vector<float>> amps;
     ofParameter<vector<float>> peaks;
     ofParameter<vector<float>> values;
     
-    ofxSCBus* ampBus;
-    ofxSCBus* peakBus;
-    ofxSCBus* valueBus;
-    
-    ofxSCSynth *synth;
-    scAnalyzerBinding binding;
-    scOutputDemand demand;
-    vector<serverManager*> servers;
+    ofxSCBus* ampBus = nullptr;
+    ofxSCBus* peakBus = nullptr;
+    ofxSCBus* valueBus = nullptr;
 };
 
 #endif /* scInfo_h */

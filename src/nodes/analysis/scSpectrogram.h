@@ -14,14 +14,8 @@
 #define scSpectrogram_h
 
 #include "../../ofxOceanodeSuperColliderConfig.h"
-#include "ofxOceanodeNodeModel.h"
 #include "ofxOceanodeShared.h"
-#include "../../scNode.h"
-#include "scAnalyzerBinding.h"
-#include "scOutputDemand.h"
-#include "../../serverManager.h"
-#include "ofxSCSynth.h"
-#include "ofxSCBus.h"
+#include "scAnalyzerNode.h"
 #include "imgui.h"
 #include "ofFbo.h"
 #include "ofShader.h"
@@ -31,7 +25,7 @@
 #include <cmath>
 #include <algorithm>
 
-class scSpectrogram : public ofxOceanodeNodeModel {
+class scSpectrogram : public scAnalyzerNode {
 public:
     static constexpr int   NUM_BANDS   = 1080;
     static constexpr int   FBO_WIDTH   = 1920;
@@ -40,8 +34,7 @@ public:
     static constexpr float FREQ_MAX    = 22050.0f;
 
     scSpectrogram(vector<serverManager*> outputServers)
-        : ofxOceanodeNodeModel("SC Spectrogram")
-        , servers(outputServers)
+        : scAnalyzerNode("SC Spectrogram", outputServers)
     {
         displayMagnitudes.fill(0.0f);
     }
@@ -52,11 +45,7 @@ public:
 
     void setup() override {
         // ── SC params (same as scFFTHD) ────────────────────────────────────
-        addParameter(input.set("In", nodePort()), ofxOceanodeParameterFlags_DisableOutConnection);
-        addParameter(serverIndex.set("Server", 0,
-                                     (int)servers.size() > 0 ? 0 : 0,
-                                     (int)servers.size() > 0 ? (int)servers.size()-1 : 0));
-        addParameter(numChannels.set("N Chan", 1, 1, MAX_NODE_CHANNELS));
+        addInputParameters();
         addParameter(enabled.set("Enable", true));
         addParameter(smoothing.set("Smooth", 0.5f, 0.0f, 0.99f));
 
@@ -79,32 +68,8 @@ public:
         );
 
         // ── Listeners ──────────────────────────────────────────────────────
-        listeners.push(input.newListener([this](nodePort &p) {
-            if(p.getNodeRef() && enabled.get()) recreateSynth();
-            else clearSynth();
-        }));
-        listeners.push(serverIndex.newListener([this](int &i) {
-            if(input->getNodeRef() && enabled.get()) recreateSynth();
-            serverGraphListener.unsubscribe();
-            if(i >= 0 && i < (int)servers.size()) {
-                serverGraphListener = servers[i]->graphComputed.newListener([this](){
-                    if(input->getNodeRef() && enabled.get()) rebindOrRecreateSynth();
-                });
-            }
-        }));
-        // From the start too (not only when Server changes): a node added from
-        // the menu never re-bound after a server reboot or an NRT capture
-        if(serverIndex.get() >= 0 && serverIndex.get() < (int)servers.size()) {
-            serverGraphListener = servers[serverIndex.get()]->graphComputed.newListener([this](){
-                if(input->getNodeRef() && enabled.get()) rebindOrRecreateSynth();
-            });
-        }
-        listeners.push(numChannels.newListener([this](int &) {
-            if(input->getNodeRef() && enabled.get()) recreateSynth();
-        }));
-        listeners.push(enabled.newListener([this](bool &v) {
-            if(v && input->getNodeRef()) recreateSynth();
-            else clearSynth();
+        listeners.push(enabled.newListener([this](bool &) {
+            refreshSynth();
         }));
 
         // ── Graphics init ──────────────────────────────────────────────────
@@ -156,15 +121,9 @@ public:
 
 private:
     // ── SC resources ───────────────────────────────────────────────────────
-    ofxSCSynth* synth  = nullptr;
     ofxSCBus*   fftBus = nullptr;
-    scAnalyzerBinding binding;
-    scOutputDemand    demand;
 
     // ── Parameters ─────────────────────────────────────────────────────────
-    ofParameter<nodePort> input;
-    ofParameter<int>      serverIndex;
-    ofParameter<int>      numChannels;
     ofParameter<bool>     enabled;
     ofParameter<float>    smoothing;
     ofParameter<bool>     showWindow;
@@ -177,10 +136,8 @@ private:
     ofParameter<ofTexture*> textureOut;
 
     ofEventListeners listeners;
-    ofEventListener  serverGraphListener;
 
     std::array<float, NUM_BANDS> displayMagnitudes;
-    vector<serverManager*> servers;
 
     // ── Graphics ───────────────────────────────────────────────────────────
     ofFbo     fbos[2];
@@ -191,62 +148,31 @@ private:
     float     scrollAccum = 0.0f;
 
     // ── SC management ──────────────────────────────────────────────────────
-    void recreateSynth() {
-        clearSynth();
-        if(numChannels < 1 || numChannels > MAX_NODE_CHANNELS) return;
-        if(!input->getNodeRef()) return;
-        if(serverIndex < 0 || serverIndex >= (int)servers.size()) return;
-
-        ofxSCServer* srv = servers[serverIndex]->getServer();
-
-        fftBus = new ofxSCBus(RATE_CONTROL, NUM_BANDS, srv);
-        if(!fftBus || fftBus->index < 0) {
-            if(fftBus) { fftBus->free(); delete fftBus; fftBus = nullptr; }
-            return;
-        }
-        if(!srv->controlBusses[fftBus->index]) {
-            fftBus->free(); delete fftBus; fftBus = nullptr;
-            return;
-        }
-
-        string defName = "fftanalyzerHD" + ofToString(numChannels.get());
-        synth = new ofxSCSynth(defName, srv);
-        synth->createAndRun(1, 1, getActive());
-        const int inBus = input->getBusIndex(srv);
-        synth->set("in",     inBus);
-        binding.bind(servers[serverIndex], inBus);
-        synth->set("fftbus", fftBus->index);
-        fftBus->requestValues();
-    }
-
-    void activate()   override { if(synth) synth->run(true);  }
-    void deactivate() override { if(synth) synth->run(false); }
-
     // Called after ALL parameters are set AND all connections are remade.
     // Guarantees input->getNodeRef() is valid so the SC synth can safely start.
     void presetHasLoaded() override {
-        if(input->getNodeRef() && enabled.get()) recreateSynth();
+        if(wantsSynth()) recreateSynth();
     }
 
-    // After a graph rebuild: the synth keeps running and only follows its
-    // input to the new bus (see scAnalyzerBinding.h).
-    void rebindOrRecreateSynth() {
-        if(!synth || serverIndex < 0 || serverIndex >= (int)servers.size()
-           || !binding.canRebind(servers[serverIndex])) {
-            recreateSynth();
-            return;
-        }
-        const int inBus = input->getBusIndex(servers[serverIndex]->getServer());
-        if(inBus != binding.inBus()) {
-            synth->set("in", inBus);
-            binding.setInBus(inBus);
-        }
+    // Created first, "in" and "fftbus" set after it (as before)
+    bool buildSynth(ofxSCServer* srv, int inBus) override {
+        if(!newControlBus(fftBus, NUM_BANDS, srv)) return false;
+
+        string defName = "fftanalyzerHD" + ofToString(numChannels.get());
+        synth = new ofxSCSynth(defName, srv);
+        synth->set("in",     inBus);
+        synth->set("fftbus", fftBus->index);
+        synth->createAndRun(1, 1, getActive()); // addToTail, its buses already in the /s_new
+
+        fftBus->requestValues();
+        return true;
     }
 
-    void clearSynth() {
-        binding.clear();
-        if(synth)  { synth->free();  delete synth;  synth  = nullptr; }
-        if(fftBus) { fftBus->free(); delete fftBus; fftBus = nullptr; }
+    bool wantsSynth() const override {
+        return scAnalyzerNode::wantsSynth() && enabled.get();
+    }
+
+    void onSynthCleared() override {
         displayMagnitudes.fill(0.0f);
     }
 
