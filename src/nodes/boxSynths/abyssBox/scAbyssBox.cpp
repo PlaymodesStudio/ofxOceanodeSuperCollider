@@ -1,5 +1,6 @@
 #include "../shared/scDroneMode.h"
 #include "../shared/scSpeakerView.h"
+#include "../shared/scFxChain.h"
 #include "scBoxWindow.h"
 #include "../../../audio/scFxRouting.h"
 #include "scAbyssBox.h"
@@ -654,47 +655,22 @@ void scAbyssBox::draw(ofEventArgs&) {
 
 void scAbyssBox::updateStages(ofxSCServer* server, State& st) {
     if(!st.created) return;
-    for(int s = 0; s < NumStages; s++){
-        auto& f = st.fx[s];
-        if(stageOn(s)){
-            if(!f.synth && !scFxDefinitionsReady(servers, server)) continue;
-            if(!scLive::bus(server, f.in)){
-                delete f.in;
-                f.in = new ofxSCBus(RATE_AUDIO, channels.get(), server);
-                if(!scLive::bus(server, f.in)){ f.in->free(); delete f.in; f.in = nullptr; continue; }
-                if(f.synth) f.synth->set("in", f.in->index);
-            }
-            if(!f.synth){
-                f.synth = new ofxSCSynth(stageDef(s), server);
-                f.synth->set("in", f.in->index);
-                f.synth->set("out", std::max(0,st.out));
-                sendStage(s, f.synth, server);
-                f.synth->createAndRun(1, st.groups[SlFx + s]->nodeID, true);
-            }else{
-                sendStage(s, f.synth, server);
-                if(!f.running) f.synth->run(true);
-            }
-            f.running = scFxCanRoute(f.synth, server);
-            f.offAt = -1.0f;
-        }else if(f.synth && f.running && f.offAt < 0.0f){
-            if(s != StEq) f.synth->set("on", 0.0f);
-            f.sent.erase("on");   // re-enabling must send \on again
-            f.offAt = ofGetElapsedTimef() + stageTail(s);
-        }
-    }
+    scFxChain::Stages h;   // shared/scFxChain.h
+    h.count = NumStages; h.channels = channels.get(); h.out = st.out; h.noOnControl = StEq;
+    h.on = [this](int s){ return stageOn(s); };
+    h.def = [this](int s){ return stageDef(s); };
+    h.send = [this, server](int s, ofxSCSynth* x){ sendStage(s, x, server); };
+    h.tail = [this](int s){ return stageTail(s); };
+    h.group = [&st](int s){ return st.groups[SlFx + s]->nodeID; };
+    h.ready = [this, server]{ return scFxDefinitionsReady(servers, server); };
+    scFxChain::update(server, st.fx, h);
     routeChain(st);
 }
 
 // the spreader -> the running effects -> out
 void scAbyssBox::routeChain(State& st) {
-    int next = std::max(0,st.out);
-    for(int s = NumStages - 1; s >= 0; s--){
-        auto& f = st.fx[s];
-        if(!f.synth || !f.running || !f.in) continue;
-        f.synth->set("out", next);
-        next = f.in->index;
-    }
-    if(st.spread) st.spread->set("out", next);
+    const int head = scFxChain::route(st.fx, std::max(0, st.out));
+    if(st.spread) st.spread->set("out", head);
 }
 
 float scAbyssBox::stageOn(int s) const {
