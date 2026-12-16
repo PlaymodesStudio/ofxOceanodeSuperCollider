@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../../scNode.h"
+#include "../shared/scRootedBox.h"
 #include "../shared/scKeyboardPiano.h"
 #include "../../../serverManager.h"
 #include "ofxSCSynth.h"
@@ -27,7 +28,8 @@
 // oscillator, then read it with that oscillator. Each voice owns its table.
 // One synth per voice (sample-identical to the original), around it the
 // shared modular parts: ModGate / Mod sources / routes, spreader, effects.
-class scAliasingBox : public scNode {
+class scAliasingBox : public scRootedBox<scAliasingBox> {
+    friend class scRootedBox<scAliasingBox>;   // its states, release, routeChain
     scKeyboardPiano keyboardPiano;
 public:
     explicit scAliasingBox(std::vector<serverManager*> servers);
@@ -36,18 +38,9 @@ public:
     void update(ofEventArgs&) override;
     void draw(ofEventArgs&) override;
     void setBpm(float bpm) override;
-    void activate() override;
-    void deactivate() override;
-    void applyGraphSuspended(ofxSCServer* server, bool suspended) override;
     // A published LFO output is read back from the server: keep running
     bool keepsGraphAlive() const override { return mod.hasLfoOutputs(); }
-    void buildSynth(ofxSCServer*) override;
     void createSynth(ofxSCServer*) override;
-    void free(ofxSCServer*) override;
-    void moveSynthBefore(ofxSCServer*, int) override;
-    int getLastSynthID(ofxSCServer*) override;
-    void setOutputBus(ofxSCServer*, int, int) override;
-    int getOutputBusIndex(ofxSCServer*, int) override;
     void setInputBus(ofxSCServer*, scNode*, int) override;
     void resetInputBusses(ofxSCServer*, int) override;
     void resendParametersForNRT() override;
@@ -146,7 +139,6 @@ private:
     std::vector<std::unique_ptr<SoundControl>> sound;
     scBoxControls controls;   // the editor's controls and which are published (shared/scBoxControls.h)
     bool restoring = false, structureDirty = false;
-    int placeBefore = -1;      // rebuild: the old root the new one goes before
     float bpm = 120, nextRead = 0;
     int tableMode = 0;
     ofParameter<float>* tableRange = nullptr;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../../scNode.h"
+#include "../shared/scRootedBox.h"
 #include "../shared/scKeyboardPiano.h"
 #include "../../../serverManager.h"
 #include "ofxSCSynth.h"
@@ -30,7 +31,8 @@
 // in the Routing matrix. Then Reaktor's Post Filter, and the effects (Delay and
 // MetaVerb from the ensemble, plus the Box ones), each switchable.
 // Specs of the decoded ensemble: tools/animabox/reaktor/spec_*.md.
-class scAnimaBox : public scNode {
+class scAnimaBox : public scRootedBox<scAnimaBox> {
+    friend class scRootedBox<scAnimaBox>;   // its states, release, routeChain
     scKeyboardPiano keyboardPiano;
 public:
     static constexpr int MAX_BANDS = 120, CHUNK = 16, MAX_CHUNKS = (MAX_BANDS + CHUNK - 1) / CHUNK;
@@ -40,17 +42,8 @@ public:
     void update(ofEventArgs&) override;
     void draw(ofEventArgs&) override;
     void setBpm(float bpm) override;
-    void activate() override;
-    void deactivate() override;
-    void applyGraphSuspended(ofxSCServer* server, bool suspended) override;
     bool keepsGraphAlive() const override { return mod.hasLfoOutputs(); }
-    void buildSynth(ofxSCServer*) override;
     void createSynth(ofxSCServer*) override;
-    void free(ofxSCServer*) override;
-    void moveSynthBefore(ofxSCServer*, int) override;
-    int getLastSynthID(ofxSCServer*) override;
-    void setOutputBus(ofxSCServer*, int, int) override;
-    int getOutputBusIndex(ofxSCServer*, int) override;
     void setInputBus(ofxSCServer*, scNode*, int) override;
     void resetInputBusses(ofxSCServer*, int) override;
     void resendParametersForNRT() override;
@@ -139,7 +132,6 @@ private:
     double clockBeats = 0; long long lastStep = -1;
     float bpm = 120, nextRead = 0;
     bool restoring = false, structureDirty = false, bandsDirty = true, soundDirty = false, stagesDirty = false;
-    int placeBefore = -1;
     std::vector<float> live;
     ofJson initial;
     scBoxWidgets ui;   // the window's widgets (shared/scBoxWidgets.h); its labelW is the label column

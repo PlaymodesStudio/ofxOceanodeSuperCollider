@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../../scNode.h"
+#include "../shared/scRootedBox.h"
 #include "../shared/scKeyboardPiano.h"
 #include "../../../serverManager.h"
 #include "ofxSCSynth.h"
@@ -33,7 +34,8 @@
 // coupled, with rattle / tension / cascade and two pickups. Around the voices
 // the shared modular parts: ModGate / Mod sources / routes (per voice), the
 // stereo-pickup spreader, the effects (MixerPro inserts + MicroSpace's Space).
-class scPhysicalBox : public scNode {
+class scPhysicalBox : public scRootedBox<scPhysicalBox> {
+    friend class scRootedBox<scPhysicalBox>;   // its states, release, routeChain
     scKeyboardPiano keyboardPiano;
 public:
     explicit scPhysicalBox(std::vector<serverManager*> servers);
@@ -42,18 +44,9 @@ public:
     void update(ofEventArgs&) override;
     void draw(ofEventArgs&) override;
     void setBpm(float bpm) override;
-    void activate() override;
-    void deactivate() override;
-    void applyGraphSuspended(ofxSCServer* server, bool suspended) override;
     // A published LFO output is read back from the server: keep running
     bool keepsGraphAlive() const override { return mod.hasLfoOutputs(); }
-    void buildSynth(ofxSCServer*) override;
     void createSynth(ofxSCServer*) override;
-    void free(ofxSCServer*) override;
-    void moveSynthBefore(ofxSCServer*, int) override;
-    int getLastSynthID(ofxSCServer*) override;
-    void setOutputBus(ofxSCServer*, int, int) override;
-    int getOutputBusIndex(ofxSCServer*, int) override;
     int getOutputNumChannels(int) override { return channels.get(); }
     void setInputBus(ofxSCServer*, scNode*, int) override;
     void resetInputBusses(ofxSCServer*, int) override;
@@ -198,7 +191,6 @@ private:
     std::vector<std::unique_ptr<SoundControl>> soundControls;
     scBoxControls controls;   // the editor's controls and which are published (shared/scBoxControls.h)
     bool restoring = false, structureDirty = false;
-    int placeBefore = -1;      // rebuild: the old root the new one goes before
     float bpm = 120, nextRead = 0;
     std::vector<float> live;
     const ofJson* modSource = nullptr;

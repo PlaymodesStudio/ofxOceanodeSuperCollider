@@ -613,6 +613,7 @@ in SynthDef sync. Published Pitch and Gate inputs register with
 | Window widgets and colours | [scBoxWidgets](shared/scBoxWidgets.h) |
 | Bus and buffer liveness | [scLive](../../audio/scLive.h) |
 | Control registry (publish, mark, right-click menu, saved published list) | [scBoxControls](shared/scBoxControls.h) |
+| Server lifecycle of a Box under one root group (place, free, run, rebuild in place) | [scRootedBox](shared/scRootedBox.h) |
 | Effect stages after the voices (start, tail, routing) | [scFxChain](shared/scFxChain.h) |
 | Pan tab speaker view | [scSpeakerView](shared/scSpeakerView.h) |
 | Note bundles, cable routing, silent-voice pausing | [scGateVoices](shared/scGateVoices.h) |

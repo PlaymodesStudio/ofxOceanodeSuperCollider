@@ -44,7 +44,7 @@ ofJson blend(const ofJson& a, const ofJson& b, float t, bool sw, bool discrete) 
 const char* NOTE_NAMES[12] = {"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
 }
 
-scAnimaBox::scAnimaBox(std::vector<serverManager*> s) : scNode("animaBox"), servers(std::move(s)) {
+scAnimaBox::scAnimaBox(std::vector<serverManager*> s) : scRootedBox("animaBox"), servers(std::move(s)) {
     // the window's widgets: this Box's marks, menu, modulation overlay and names
     ui.mark = [this](const std::string& k){ controls.mark(k); };
     ui.menu = [this](const std::string& k){ controls.menu(k); };
@@ -509,15 +509,10 @@ void scAnimaBox::flushSound() {
     }
     if(stagesDirty) { stagesDirty = false; for(auto& [s, st] : states) if(st.created) updateStages(s, st); }
 }
-void scAnimaBox::buildSynth(ofxSCServer* server) {
-    if(!server) return;
-    auto& st = states[server]; release(server, st); st.root = new ofxSCGroup(server);
-}
 void scAnimaBox::createSynth(ofxSCServer* server) {
     auto it = states.find(server); if(it == states.end() || !it->second.root) return;
     auto& st = it->second;
-    if(placeBefore >= 0) st.root->create(2, placeBefore); else st.root->create(0, 1);
-    for(auto*& g : st.groups) { g = new ofxSCGroup(server); g->create(1, st.root->nodeID); }
+    createRoot(server, st);   // the root in place and its part groups (shared/scRootedBox.h)
     st.gates = new ofxSCBus(RATE_AUDIO, 128, server);
     st.exc = new ofxSCBus(RATE_AUDIO, 2, server);
     st.bankOut = new ofxSCBus(RATE_AUDIO, channels.get(), server);
@@ -549,24 +544,10 @@ void scAnimaBox::release(ofxSCServer* server, State& st) {
     delete st.root; st.root = nullptr; st.created = false;
     scLive::dropBus(server, st.gates); scLive::dropBus(server, st.exc); scLive::dropBus(server, st.bankOut); scLive::dropBus(server, st.vis);
 }
-void scAnimaBox::free(ofxSCServer* s) { auto it = states.find(s); if(it != states.end()) { release(s, it->second); it->second.out = -1; } }
 void scAnimaBox::rebuild() {
     structureDirty = false; mod.voicesChanged(); bandsDirty = true;
-    for(auto& [s, st] : states) if(st.created) {
-        const bool wasLatency = s->getBLatency(); s->setBLatency(true);
-        ofxSCGroup* old = st.root; st.root = nullptr;
-        release(s, st);
-        st.root = new ofxSCGroup(s);
-        placeBefore = old->nodeID; createSynth(s); placeBefore = -1;
-        old->free(); delete old;
-        s->setBLatency(wasLatency);
-    }
-    refreshOutputs();
+    rebuildInPlace();   // in the old root's place (shared/scRootedBox.h)
 }
-void scAnimaBox::moveSynthBefore(ofxSCServer* s, int id) { auto it = states.find(s); if(it != states.end() && it->second.created) it->second.root->moveBefore(id); }
-int scAnimaBox::getLastSynthID(ofxSCServer* s) { auto it = states.find(s); return it != states.end() && it->second.created ? it->second.root->nodeID : -1; }
-void scAnimaBox::setOutputBus(ofxSCServer* s, int, int bus) { auto& st = states[s]; st.out = bus; if(st.created) routeChain(st); }
-int scAnimaBox::getOutputBusIndex(ofxSCServer* s, int) { auto it = states.find(s); return it == states.end() ? -1 : it->second.out; }
 void scAnimaBox::setInputBus(ofxSCServer* s, scNode* node, int bus) {
     auto& st = states[s];
     if(gateIn.take(s, node, bus) | pitchIn.take(s, node, bus)) { st.bodySent.clear(); sendBody(s, st); return; }
@@ -580,13 +561,6 @@ void scAnimaBox::setInputBus(ofxSCServer* s, scNode* node, int bus) {
 void scAnimaBox::resetInputBusses(ofxSCServer* s, int) {
     gateIn.reset(s); pitchIn.reset(s);
     auto& st = states[s]; st.liveBus = -1; st.bodySent.clear(); sendBody(s, st);
-}
-void scAnimaBox::activate() { for(auto& [s, st] : states) if(st.created) st.root->run(runsOn(s)); }
-void scAnimaBox::deactivate() { for(auto& [s, st] : states) if(st.created) st.root->run(false); }
-void scAnimaBox::applyGraphSuspended(ofxSCServer* server, bool suspended) {
-    setGraphSuspendedFlag(server, suspended);
-    auto it = states.find(server);
-    if(it != states.end() && it->second.created && it->second.root) it->second.root->run(runsOn(server));
 }
 void scAnimaBox::setBpm(float value) {
     const float b = std::max(1.0f, value);

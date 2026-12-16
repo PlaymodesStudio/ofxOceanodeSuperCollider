@@ -38,7 +38,7 @@ ofJson blend(const ofJson& a, const ofJson& b, float t, bool sw, bool discrete) 
 }
 }
 
-scAbyssBox::scAbyssBox(std::vector<serverManager*> s) : scNode("abyssBox"), servers(std::move(s)) {
+scAbyssBox::scAbyssBox(std::vector<serverManager*> s) : scRootedBox("abyssBox"), servers(std::move(s)) {
     // the window's widgets: this Box's marks, menu, modulation overlay and names
     ui.mark = [this](const std::string& k){ controls.mark(k); };
     ui.menu = [this](const std::string& k){ controls.menu(k); };
@@ -331,15 +331,10 @@ void scAbyssBox::flushSound() {
     }
     pulse.sendAll();
 }
-void scAbyssBox::buildSynth(ofxSCServer* server) {
-    if(!server) return;
-    auto& st=states[server]; release(server,st); st.root=new ofxSCGroup(server);
-}
 void scAbyssBox::createSynth(ofxSCServer* server) {
     auto it=states.find(server); if(it==states.end() || !it->second.root) return;
     auto& st=it->second;
-    if(placeBefore>=0) st.root->create(2,placeBefore); else st.root->create(0,1);
-    for(auto*& g:st.groups) { g=new ofxSCGroup(server); g->create(1,st.root->nodeID); }
+    createRoot(server, st);   // the root in place and its part groups (shared/scRootedBox.h)
     st.gates=new ofxSCBus(RATE_AUDIO,16,server); st.audio=new ofxSCBus(RATE_AUDIO,16,server);
     st.vis=new ofxSCBus(RATE_CONTROL,VIS_SIZE,server);
     if(!scLive::bus(server, st.gates)||!scLive::bus(server, st.audio)||!scLive::bus(server, st.vis)) { release(server,st); return; }
@@ -369,32 +364,12 @@ void scAbyssBox::release(ofxSCServer* server, State& st) {
     st.pauser=-1; st.wokeAt.fill(0);
     scLive::dropBus(server, st.gates); scLive::dropBus(server, st.audio); scLive::dropBus(server, st.vis);
 }
-void scAbyssBox::free(ofxSCServer* s) { auto it=states.find(s); if(it!=states.end()) { release(s,it->second); it->second.out=-1; } }
-// A new voice / speaker count: everything again, but in the old root's place.
-// The graph is not recomputed (same topology), so a root at the head of the
-// default group would run before the nodes feeding Gate/Pitch by
-// cable, read silent buses and stay quiet until a reconnection.
 void scAbyssBox::rebuild() {
     structureDirty=false; mod.voicesChanged();
-    for(auto& [s,st]:states) if(st.created) {
-        const bool wasLatency=s->getBLatency(); s->setBLatency(true);
-        ofxSCGroup* old=st.root; st.root=nullptr;
-        release(s,st);                  // the old synths go with their root below
-        st.root=new ofxSCGroup(s);
-        placeBefore=old->nodeID; createSynth(s); placeBefore=-1;
-        old->free(); delete old;
-        s->setBLatency(wasLatency);
-    }
-    refreshOutputs();
+    rebuildInPlace();   // in the old root's place (shared/scRootedBox.h)
 }
-void scAbyssBox::moveSynthBefore(ofxSCServer* s,int id) { auto it=states.find(s); if(it!=states.end()&&it->second.created) it->second.root->moveBefore(id); }
-int scAbyssBox::getLastSynthID(ofxSCServer* s) { auto it=states.find(s); return it!=states.end()&&it->second.created ? it->second.root->nodeID : -1; }
-void scAbyssBox::setOutputBus(ofxSCServer* s,int,int bus) { auto& st=states[s]; st.out=bus; if(st.created) routeChain(st); }
-int scAbyssBox::getOutputBusIndex(ofxSCServer* s,int) { auto it=states.find(s); return it==states.end() ? -1 : it->second.out; }
 void scAbyssBox::setInputBus(ofxSCServer* s,scNode* node,int bus) { auto& st=states[s]; if(gateIn.take(s,node,bus)|pitchIn.take(s,node,bus)) sendNotes(s,st); }
 void scAbyssBox::resetInputBusses(ofxSCServer* s,int) { gateIn.reset(s);pitchIn.reset(s);sendNotes(s,states[s]); }
-void scAbyssBox::activate() { for(auto& [s,st]:states) if(st.created) st.root->run(runsOn(s)); }
-void scAbyssBox::deactivate() { for(auto& [s,st]:states) if(st.created) st.root->run(false); }
 // Tempo: only what follows it (the Pulse rate), not the whole sound frame
 void scAbyssBox::setBpm(float v) {
     const float b=std::max(1.0f,v);
@@ -954,8 +929,3 @@ bool scAbyssBox::liveVca() const {
 
 // Mixer Pro "Mute Pauses Sources" (scNode.h): the root group holds every
 // synth of the node, and pausing a group keeps its children's own run flags.
-void scAbyssBox::applyGraphSuspended(ofxSCServer* server, bool suspended) {
-    setGraphSuspendedFlag(server, suspended);
-    const auto it = states.find(server);
-    if(it != states.end() && it->second.created && it->second.root) it->second.root->run(runsOn(server));
-}
