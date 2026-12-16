@@ -590,9 +590,17 @@ LFO/envelope/Routing module; specialized processing may exist independently.
 | DrumKitBox | Yes | Per pad | Selected pad/channel | Kit channels with row names (timeline Drum Grid) |
 | WavetableBox | Yes | Yes | Yes | Yes, when Pitch and Gate are published |
 | EchoBox | Yes | Yes | Not applicable | Not applicable |
+| WaspBox | No (scSynthdef presets only) | Yes, into 12 SynthDef targets | Yes | Yes (scSynthdef's) |
 | SlicerBox | Yes | No shared module | No | No |
 | ArpeggiatorBox, ChordBox, EuclideanBox, HarmonyBox, MetroBox, RhythmBox | Yes | No shared module | No shared piano | No instrument descriptor |
 | DataBox, SpectralFilterBox | No shared snapshot manager | No shared module | No | No |
+
+WaspBox stays an scSynthdef (its panel controls are the node's own pins).
+Its modulation, ModGate and the standard effect stages run in a root group
+right after the synth; the SynthDef reads the target buses (`\modon`,
+`\modbus`, `\modstride`) and writes its gates on `\modgate`, adding exactly
+nothing while `\modon` is 0 (`tools/waspbox/mod_null_test.py`,
+`tools/waspbox/chain_test.py`).
 
 WavetableBox uses independent Voices and Channels, panning, and the PolyComb
 compressor/EQ/blur/echo/reverb chain. Its bundled wavetable browser is included

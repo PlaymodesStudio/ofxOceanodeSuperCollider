@@ -1,6 +1,14 @@
 // WaspBox control bridge. N Chan is the number of piano voices, one native
 // voice each. Channels is the number of outputs: every voice's two dual
 // voices go to the even and the odd outputs (both summed on a single one).
+// The shared modulation (scWaspBox, scModulation) adds into twelve controls
+// from its target buses: \modbus + target * \modstride, one channel per
+// voice, in this order: pitch (st), cutoff, resonance, filterenv, oscmix,
+// pulsewidth, fm, osc3amount, osc2fine, drive, tone, gain (x 1 + offset).
+// \modon 0 (the
+// default, and the node before it creates the modulation) adds exactly
+// nothing. The gates go out on \modgate (audio, N, levels held per block)
+// for its ModGate and envelopes.
 (
 ~synthCreator.value("WaspBox", {|n, variables|
     var gate, pitch, osc1shape, osc2shape, osc3shape, coarse1, coarse2, fine1, fine2;
@@ -9,6 +17,7 @@
     var shape1, target1, amount1, speed1, sync1, reset1;
     var shape2, target2, amount2, speed2, sync2, reset2, bpm, gain;
     var parameter, noteCut, noteRes, sig, m, first, second;
+    var modon, modbus, modstride, modulate;
     m = variables[0];
     parameter = {|name, value, lo=0, hi=128| OceanodeParameter.kr(name, value, n, lo, hi, "vf") };
     gate = OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf");
@@ -38,6 +47,34 @@
     bpm=parameter.(\bpm,175,10,400);gain=parameter.(\gain,0.3,0,2);
     noteCut=parameter.(\notecut,0,-512,512);
     noteRes=parameter.(\noteres,0,-128,128);
+    modon = \modon.kr(0) > 0.5;
+    modbus = \modbus.kr(0);
+    modstride = \modstride.kr(16);
+    // target t's offsets, one per voice: 0 without modulation, whatever the buses hold
+    modulate = {|value, t, lo, hi|
+        var offset = In.kr(modbus + (t * modstride), n).asArray;
+        value = value.asArray;
+        n.collect{|i| Select.kr(modon, [value[i], (value[i] + offset[i]).clip(lo, hi)]) }
+    };
+    pitch = modulate.(pitch, 0, 0, 127);
+    cutoff = modulate.(cutoff, 1, 0, 512);
+    resonance = modulate.(resonance, 2, 0, 128);
+    envamount = modulate.(envamount, 3, 0, 128);
+    mix = modulate.(mix, 4, 0, 128);
+    pw = modulate.(pw, 5, 0, 128);
+    fm = modulate.(fm, 6, 0, 128);
+    sub = modulate.(sub, 7, 0, 128);
+    fine2 = modulate.(fine2, 8, 0, 128);
+    drive = modulate.(drive, 9, 0, 128);
+    tone = modulate.(tone, 10, 0, 128);
+    // Level scales the gain: amount 1 doubles it, -1 silences it
+    gain = gain.asArray;
+    gain = In.kr(modbus + (11 * modstride), n).asArray.collect{|offset, i|
+        Select.kr(modon, [gain[i], gain[i] * (1 + offset).clip(0, 4)]) };
+    // stepped, not K2A's ramp: ModGate takes a note's level (velocity) from
+    // its first sample above 0. K2A starts each block at the last value, so
+    // its block starts hold the gates exactly, one block late
+    Out.ar(\modgate.kr(0), Latch.ar(K2A.ar(gate.asArray), Impulse.ar(ControlRate.ir)) * modon);
     sig=n.collect{|i|
         WaspVoice.ar(gate[i], pitch[i], osc1shape[i], coarse1[i], fine1[i], osc2shape[i],
             coarse2[i], fine2[i], osc3shape[i], sub[i], mix[i], pw[i],

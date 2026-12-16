@@ -65,7 +65,10 @@ void refreshSynthdefModels(ofxOceanode &o){
 						const std::string category = desc.category.empty() ? "SuperCollider" : "SuperCollider/" + desc.category;
 						const std::string nodeName = "SC " + desc.name + "*";
 						if(desc.name == "WaspBox"){
-                            o.refreshModelNamed<scWaspBox>(nodeName, "SuperCollider/boxSynths", desc);
+                            // its modulation and effect definitions are required on these servers
+                            auto controller = o.getController<ofxOceanodeSuperColliderController>();
+                            o.refreshModelNamed<scWaspBox>(nodeName, "SuperCollider/boxSynths", desc,
+                                controller ? controller->getServers() : std::vector<serverManager*>());
                         }else if(desc.name == "FeedbackNode"){
 							o.refreshModelNamed<scFeedbackNode>(nodeName, "SuperCollider/Routing", desc);
 						}else if(scSynthdefVoices::isVoiceDef(desc)){
