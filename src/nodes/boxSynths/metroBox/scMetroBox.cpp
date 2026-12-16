@@ -8,6 +8,7 @@
 
 
 #include "../../../audio/scSynthControlBatch.h"
+#include "../shared/scSequencerShared.h"
 
 #include "ofxSCServer.h"
 #include "ofxOceanodeShared.h"
@@ -1084,16 +1085,7 @@ void scMetroBox::writeSlot(ServerState& st, int li, int64_t cycle) {
         }
     }
     const int firstSample = (li * SLOTS * MAX_CYCLE_TICKS + slot * cT) * 2;
-    for(int offset = 0; offset < (int)data.size(); offset += floatsPerMessage) {
-        const int count = std::min(floatsPerMessage, (int)data.size() - offset);
-        ofxOscMessage m;
-        m.setAddress("/b_setn");
-        m.addIntArg(st.buffer->index);
-        m.addIntArg(firstSample + offset);
-        m.addIntArg(count);
-        for(int i = 0; i < count; i++) m.addFloatArg(data[offset + i]);
-        st.buffer->server->sendMsg(m);
-    }
+    scSequencer::sendSetnSplit(st.buffer, firstSample, data.data(), (int)data.size(), floatsPerMessage);
     st.slotCycle[li][slot] = cycle;
 }
 
@@ -1143,54 +1135,30 @@ void scMetroBox::sendTransportAnchors() {
     for(int i = 0; i < MAX_LAYERS; i++)
         if(anchoredCycleTicks[i] != layers[i].cycleTicks()) { follower.requestAnchor(); break; }
 
-    const auto anchors = follower.poll(getFrameTransportState());
-    if(anchors.empty()) return;
-    const int64_t period = (int64_t)std::llround(stepClock.getPeriod());
-
-    for(const auto& a : anchors) {
-        const double tickPos = a.beat * TPB;
-        const scTransportSync::StepAnchor sa = stepClock.make(tickPos, a.discontinuity, a.playing);
-        const bool hard = sa.hard || forceHardAnchor;
-        forceHardAnchor = false;
-
-        const int64_t k = (int64_t)std::floor(tickPos);
-        int64_t delta = (int64_t)std::floor(sa.pos) - positiveMod64(k, period);
-        if(delta > period / 2) delta -= period;
-        else if(delta < -period / 2) delta += period;
-        const int64_t absTick = k + delta;
-
+    scSequencer::sendTickAnchors(follower.poll(getFrameTransportState()), TPB,
+        {follower, stepClock, forceHardAnchor, anchorIdCounter, anchorHardCounter},
+        [&](const scTransportSync::Anchor& a, const scSequencer::TickAnchor& t) {
         std::vector<float> cycleTicks(MAX_LAYERS), bases(MAX_LAYERS);
         for(int i = 0; i < MAX_LAYERS; i++) {
             const int cT = layers[i].cycleTicks();
             cycleTicks[i] = (float)cT;
-            bases[i] = (float)positiveMod64(absTick, (int64_t)cT * SLOTS);
+            bases[i] = (float)positiveMod64(t.absTick, (int64_t)cT * SLOTS);
             anchoredCycleTicks[i] = cT;
         }
-
-        anchorIdCounter = anchorIdCounter % (1 << 20) + 1;
-        if(hard) anchorHardCounter = anchorHardCounter % (1 << 20) + 1;
-
-        bool pending = false;
-        scTransportSync::AnchorScope scope(a);
-        for(auto& [server, st] : servers) {
-            auto* s = st.synth;
-            if(!s) continue;
-            // Sets stored on a synth not confirmed yet would go out later
-            // without the timetag: anchor it (hard) next frame instead.
-            if(!s->isCreated()) { pending = true; continue; }
+        return scSequencer::forEachCreatedSynth(servers, [](ServerState& st) { return st.synth; },
+            [&](ofxSCServer* server, ofxSCSynth* s) {
             scSynthControlBatch controls(s, server);
             controls.set("bpm",        a.bpm);
             controls.set("run",        a.playing ? 1.0f : 0.0f);
-            controls.set("anchorPos",  (float)sa.pos);
-            controls.set("anchorFire", sa.fire ? 1.0f : 0.0f);
+            controls.set("anchorPos",  (float)t.step.pos);
+            controls.set("anchorFire", t.step.fire ? 1.0f : 0.0f);
             controls.set("cycleTicks", cycleTicks);
             controls.set("base",       bases);
             controls.set("anchorHard", (float)anchorHardCounter);
             controls.set("anchorId",   (float)anchorIdCounter);   // last: starts the new anchor
             controls.send();
-        }
-        if(pending) { forceHardAnchor = true; follower.requestAnchor(); }
-    }
+        });
+    });
 }
 
 // ════════════════════════════════════════════════════════════════════════════

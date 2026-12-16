@@ -55,6 +55,7 @@
 #include "../shared/scSnapshots.h"
 #include "../../../ui/scDropdowns.h"
 #include "../../../timing/scTransportSync.h"
+#include "../shared/scSequencerShared.h"
 #include "../metroBox/scMetroBoxEngine.h"     // hashOf, unit, floorDiv, positiveMod64, tickAt
 #include "ofxSCSynth.h"
 #include "../../../audio/scSynthControlBatch.h"
@@ -940,17 +941,7 @@ private:
             }
         }
         const int first = (ti * SLOTS * MAX_CHUNK_TICKS + slot * CHUNK) * BUF_CH;
-        constexpr int perMessage = 2048;
-        for(int offset = 0; offset < (int)data.size(); offset += perMessage){
-            const int count = std::min(perMessage, (int)data.size() - offset);
-            ofxOscMessage m;
-            m.setAddress("/b_setn");
-            m.addIntArg(st.buffer->index);
-            m.addIntArg(first + offset);
-            m.addIntArg(count);
-            for(int i = 0; i < count; i++) m.addFloatArg(data[offset + i]);
-            st.buffer->server->sendMsg(m);
-        }
+        scSequencer::sendSetnSplit(st.buffer, first, data.data(), (int)data.size(), 2048);
         st.slotChunk[ti][slot] = chunk;
     }
     void fillBuffers(){
@@ -987,43 +978,25 @@ private:
     // ════════════════════════════════════════════════════════════════════════
 
     void sendTransportAnchors(){
-        const auto anchors = follower.poll(getFrameTransportState());
-        if(anchors.empty()) return;
-        const int64_t period = (int64_t)std::llround(stepClock.getPeriod());
-        for(const auto& a : anchors){
-            const double tickPos = a.beat * TPB;
-            const scTransportSync::StepAnchor sa = stepClock.make(tickPos, a.discontinuity, a.playing);
-            const bool hard = sa.hard || forceHardAnchor;
-            forceHardAnchor = false;
-            const int64_t k = (int64_t)std::floor(tickPos);
-            int64_t delta = (int64_t)std::floor(sa.pos) - metrobox::positiveMod64(k, period);
-            if(delta > period / 2) delta -= period;
-            else if(delta < -period / 2) delta += period;
-            const int64_t absTick = k + delta;
+        scSequencer::sendTickAnchors(follower.poll(getFrameTransportState()), TPB,
+            {follower, stepClock, forceHardAnchor, anchorIdCounter, anchorHardCounter},
+            [&](const scTransportSync::Anchor& a, const scSequencer::TickAnchor& t){
             std::vector<float> chunkTicks(MAX_TRACKS, (float)CHUNK), bases(MAX_TRACKS);
-            for(int i = 0; i < MAX_TRACKS; i++) bases[i] = (float)metrobox::positiveMod64(absTick, (int64_t)CHUNK * SLOTS);
-            anchorIdCounter = anchorIdCounter % (1 << 20) + 1;
-            if(hard) anchorHardCounter = anchorHardCounter % (1 << 20) + 1;
-            bool pending = false;
-            scTransportSync::AnchorScope scope(a);
-            for(auto& [server, st] : servers){
-                auto* s = st.synth;
-                if(!s) continue;
-                // sets stored on a synth not confirmed yet would go out later without the timetag
-                if(!s->isCreated()){ pending = true; continue; }
+            for(int i = 0; i < MAX_TRACKS; i++) bases[i] = (float)metrobox::positiveMod64(t.absTick, (int64_t)CHUNK * SLOTS);
+            return scSequencer::forEachCreatedSynth(servers, [](ServerState& st){ return st.synth; },
+                [&](ofxSCServer* server, ofxSCSynth* s){
                 scSynthControlBatch controls(s, server);
                 controls.set("bpm", a.bpm);
                 controls.set("run", a.playing ? 1.0f : 0.0f);
-                controls.set("anchorPos", (float)sa.pos);
-                controls.set("anchorFire", sa.fire ? 1.0f : 0.0f);
+                controls.set("anchorPos", (float)t.step.pos);
+                controls.set("anchorFire", t.step.fire ? 1.0f : 0.0f);
                 controls.set("cycleTicks", chunkTicks);
                 controls.set("base", bases);
                 controls.set("anchorHard", (float)anchorHardCounter);
                 controls.set("anchorId", (float)anchorIdCounter);   // last: starts the new anchor
                 controls.send();
-            }
-            if(pending){ forceHardAnchor = true; follower.requestAnchor(); }
-        }
+            });
+        });
     }
 
     // Voices changed: the player replaced in place (/s_new action 4), re-anchored

@@ -52,6 +52,7 @@
 #include "../../../audio/scSynthControlBatch.h"
 #include "../../../ui/scTimelineMenu.h"
 #include "../shared/scAudioParam.h"
+#include "../shared/scSequencerShared.h"
 #include "ofxSCSynth.h"
 #include "ofxSCGroup.h"
 #include "ofxSCBuffer.h"
@@ -437,25 +438,15 @@ private:
         sendIndexInput(st);
     }
 
-    // /b_setn runs
-    static void setRun(ofxSCBuffer* buf, int start, const float* data, int count){
-        ofxOscMessage m;
-        m.setAddress("/b_setn");
-        m.addIntArg(buf->index);
-        m.addIntArg(start);
-        m.addIntArg(count);
-        for(int i = 0; i < count; i++) m.addFloatArg(data[i]);
-        buf->server->sendMsg(m);
-    }
     // a row: the slot's root and its voicing repeated over 16 channels (with Transpose)
     void writeRow(ServerState& st, int row, int slot){
         const int t = transposeP.get();
         const float info[4] = {(float)harmonybox::pc((int)engine.root(slot) + t), 0.0f, 0.0f, (float)slot};
-        setRun(st.info, row * 4, info, 4);
+        scSequencer::sendSetn(st.info, row * 4, info, 4);
         const auto pitch = engine.pitch(slot);
         float notes[NV];
         for(int v = 0; v < NV; v++) notes[v] = pitch.empty() ? 0.0f : pitch[v % pitch.size()] + (float)t;
-        setRun(st.rows, row * NV, notes, NV);
+        scSequencer::sendSetn(st.rows, row * NV, notes, NV);
     }
     bool tablesLive(ServerState& st){
         return !st.allocPending && bufferLive(st.server, st.info) && bufferLive(st.server, st.rows);

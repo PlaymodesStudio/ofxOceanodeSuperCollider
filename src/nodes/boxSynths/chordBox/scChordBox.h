@@ -39,6 +39,7 @@
 #include "../../../ui/scTimelineMenu.h"
 #include "../shared/scAudioParam.h"
 #include "../../../timing/scTransportSync.h"
+#include "../shared/scSequencerShared.h"
 #include "scChordBoxEngine.h"
 #include "../shared/scChordLink.h"
 #include "../shared/scSnapshots.h"
@@ -634,21 +635,9 @@ private:
         for(size_t o = 0; o < st.voices.size(); o++) sendVoice(st, (int)o);
     }
 
-    // /b_setn runs (up to ~2000 values a message)
-    struct Writer {
-        ofxSCBuffer* buf;
-        ofxOscMessage m;
-        int values = 0;
-        explicit Writer(ofxSCBuffer* b) : buf(b) { begin(); }
-        void begin(){ m.clear(); m.setAddress("/b_setn"); m.addIntArg(buf->index); values = 0; }
-        void run(int start, const float* data, int count){
-            if(values + count > 2000) flush();
-            m.addIntArg(start);
-            m.addIntArg(count);
-            for(int i = 0; i < count; i++) m.addFloatArg(data[i]);
-            values += count + 2;
-        }
-        void flush(){ if(values > 0) buf->server->sendMsg(m); begin(); }
+    // /b_setn runs (up to ~2000 values a message), each message sent on its own
+    struct Writer : scSequencer::Writer {
+        explicit Writer(ofxSCBuffer* b) : scSequencer::Writer(b, SEPARATE_MESSAGES) {}
     };
     // A row: its info (root, ticks) and each output's 16 notes
     void writeRow(ServerState& st, int row, float root, float stepTicks, float lapTicks, int entry,
@@ -749,38 +738,21 @@ private:
     // ════════════════════════════════════════════════════════════════════════
 
     void sendTransportAnchors(){
-        const auto anchors = follower.poll(getFrameTransportState());
-        if(anchors.empty()) return;
-        const int64_t period = (int64_t)std::llround(stepClock.getPeriod());
-        for(const auto& a : anchors){
-            const double tickPos = a.beat * TPB;
-            const scTransportSync::StepAnchor sa = stepClock.make(tickPos, a.discontinuity, a.playing);
-            const bool hard = sa.hard || forceHardAnchor;
-            forceHardAnchor = false;
-            const int64_t k = (int64_t)std::floor(tickPos);
-            int64_t delta = (int64_t)std::floor(sa.pos) - (((k % period) + period) % period);
-            if(delta > period / 2) delta -= period;
-            else if(delta < -period / 2) delta += period;
-            const int64_t absTick = k + delta;
-            const float base = (float)(((absTick % CLOCKED) + CLOCKED) % CLOCKED);
-            anchorIdCounter = anchorIdCounter % (1 << 20) + 1;
-            if(hard) anchorHardCounter = anchorHardCounter % (1 << 20) + 1;
-            bool pending = false;
-            scTransportSync::AnchorScope scope(a);
-            for(auto& [server, st] : servers){
-                auto* s = st.clock;
-                if(!s) continue;
-                if(!s->isCreated()){ pending = true; continue; }
+        scSequencer::sendTickAnchors(follower.poll(getFrameTransportState()), TPB,
+            {follower, stepClock, forceHardAnchor, anchorIdCounter, anchorHardCounter},
+            [&](const scTransportSync::Anchor& a, const scSequencer::TickAnchor& t){
+            const float base = (float)(((t.absTick % CLOCKED) + CLOCKED) % CLOCKED);
+            return scSequencer::forEachCreatedSynth(servers, [](ServerState& st){ return st.clock; },
+                [&](ofxSCServer*, ofxSCSynth* s){
                 s->set("bpm", a.bpm);
                 s->set("run", a.playing ? 1.0f : 0.0f);
-                s->set("anchorPos", (float)sa.pos);
-                s->set("anchorFire", sa.fire ? 1.0f : 0.0f);
+                s->set("anchorPos", (float)t.step.pos);
+                s->set("anchorFire", t.step.fire ? 1.0f : 0.0f);
                 s->set("base", base);
-                if(hard) s->set("anchorHard", (float)anchorHardCounter);
+                if(t.hard) s->set("anchorHard", (float)anchorHardCounter);
                 s->set("anchorId", (float)anchorIdCounter);
-            }
-            if(pending){ forceHardAnchor = true; follower.requestAnchor(); }
-        }
+            });
+        });
     }
     double beatsPerBar() const {
         if(auto* container = getHostContainer()) {

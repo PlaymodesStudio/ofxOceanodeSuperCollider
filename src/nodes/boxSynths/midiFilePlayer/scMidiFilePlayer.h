@@ -41,6 +41,7 @@
 
 #include "../../../scNode.h"
 #include "../../../timing/scTransportSync.h"
+#include "../shared/scSequencerShared.h"
 #include "../../../audio/scSynthControlBatch.h"
 #include "scMidiFilePlayerEngine.h"
 #include "ofxSCSynth.h"
@@ -443,24 +444,10 @@ private:
         const int first = slot * CHUNK * BUF_CH;
         constexpr size_t rowsPerBundle = 24;
         ofxOscBundle bundle;
-        {
-            ofxOscMessage m;
-            m.setAddress("/b_fill");
-            m.addIntArg(st.buffer->index);
-            m.addIntArg(first);
-            m.addIntArg(CHUNK * BUF_CH);
-            m.addFloatArg(0.0f);
-            bundle.addMessage(m);
-        }
+        bundle.addMessage(scSequencer::fillMessage(st.buffer->index, first, CHUNK * BUF_CH, 0.0f));
         size_t inBundle = 0;
         for(int frame : frames){
-            ofxOscMessage m;
-            m.setAddress("/b_setn");
-            m.addIntArg(st.buffer->index);
-            m.addIntArg(first + frame * BUF_CH);
-            m.addIntArg(BUF_CH);
-            for(int i = 0; i < BUF_CH; i++) m.addFloatArg(data[(size_t)frame * BUF_CH + i]);
-            bundle.addMessage(m);
+            bundle.addMessage(scSequencer::setnMessage(st.buffer->index, first + frame * BUF_CH, &data[(size_t)frame * BUF_CH], BUF_CH));
             if(++inBundle >= rowsPerBundle){
                 st.buffer->server->sendBundle(bundle);
                 bundle = ofxOscBundle();
@@ -505,44 +492,27 @@ private:
     // ════════════════════════════════════════════════════════════════════════
 
     void sendTransportAnchors(const ofxOceanodeFrameTransportState& frame){
-        const auto anchors = follower.poll(frame);
-        if(anchors.empty()) return;
-        const int64_t period = (int64_t)std::llround(stepClock.getPeriod());
-        for(const auto& a : anchors){
-            const double tickPos = a.beat * TPB;
-            const scTransportSync::StepAnchor sa = stepClock.make(tickPos, a.discontinuity, a.playing);
-            const bool hard = sa.hard || forceHardAnchor;
-            forceHardAnchor = false;
-            const int64_t k = (int64_t)std::floor(tickPos);
-            int64_t delta = (int64_t)std::floor(sa.pos) - positiveMod(k, period);
-            if(delta > period / 2) delta -= period;
-            else if(delta < -period / 2) delta += period;
-            const float base = (float)positiveMod(k + delta, (int64_t)CLOCKED);
-            anchorIdCounter = anchorIdCounter % (1 << 20) + 1;
-            if(hard) anchorHardCounter = anchorHardCounter % (1 << 20) + 1;
+        scSequencer::sendTickAnchors(follower.poll(frame), TPB,
+            {follower, stepClock, forceHardAnchor, anchorIdCounter, anchorHardCounter},
+            [&](const scTransportSync::Anchor& a, const scSequencer::TickAnchor& t){
+            const float base = (float)positiveMod(t.absTick, (int64_t)CLOCKED);
             // a jump: the notes sounding end there (those starting there play)
             // (its own control: an anchor queued ahead must not carry an old \flush back)
             if(a.discontinuity) jumpCounter = jumpCounter % (1 << 20) + 1;
-            bool pending = false;
-            scTransportSync::AnchorScope scope(a);
-            for(auto& [server, st] : servers){
-                auto* s = st.synth;
-                if(!s) continue;
-                // sets stored on a synth not confirmed yet would go out later without the timetag
-                if(!s->isCreated()){ pending = true; continue; }
+            return scSequencer::forEachCreatedSynth(servers, [](ServerState& st){ return st.synth; },
+                [&](ofxSCServer* server, ofxSCSynth* s){
                 scSynthControlBatch controls(s, server);
                 controls.set("bpm", a.bpm);
                 controls.set("run", a.playing ? 1.0f : 0.0f);
-                controls.set("anchorPos", (float)sa.pos);
-                controls.set("anchorFire", sa.fire ? 1.0f : 0.0f);
+                controls.set("anchorPos", (float)t.step.pos);
+                controls.set("anchorFire", t.step.fire ? 1.0f : 0.0f);
                 controls.set("base", base);
                 controls.set("jump", (float)jumpCounter);
                 controls.set("anchorHard", (float)anchorHardCounter);
                 controls.set("anchorId", (float)anchorIdCounter);   // last: starts the new anchor
                 controls.send();
-            }
-            if(pending){ forceHardAnchor = true; follower.requestAnchor(); }
-        }
+            });
+        });
     }
 
     // ════════════════════════════════════════════════════════════════════════

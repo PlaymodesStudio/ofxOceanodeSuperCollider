@@ -49,6 +49,7 @@
 #include "../../../ui/scTimelineMenu.h"
 #include "../shared/scAudioParam.h"
 #include "../../../timing/scTransportSync.h"
+#include "../shared/scSequencerShared.h"
 #include "scArpeggiatorBoxEngine.h"
 #include "../shared/scChordLink.h"
 #include "../shared/scSnapshots.h"
@@ -1160,40 +1161,10 @@ private:
     }
     void invalidateServer(ServerState& st){ st.slotChunk.fill(NONE); st.rowOrdinal.fill(NONE); }
 
-    // /b_setn messages for runs of samples (up to ~2000 values each). One
-    // write is one OSC bundle: the clear and the data land in the same
-    // server block, so the player never reads a cleared frame whose notes
-    // are still on their way (two packets could straddle a block boundary).
-    struct Writer {
-        ofxSCBuffer* buf;
-        ofxOscBundle bundle;
-        ofxOscMessage m;
-        int values = 0;
-        explicit Writer(ofxSCBuffer* b) : buf(b) { begin(); }
-        void begin(){ m.clear(); m.setAddress("/b_setn"); m.addIntArg(buf->index); values = 0; }
-        void zero(int start, int count){
-            ofxOscMessage z;
-            z.setAddress("/b_fill");
-            z.addIntArg(buf->index);
-            z.addIntArg(start);
-            z.addIntArg(count);
-            z.addFloatArg(0.0f);
-            bundle.addMessage(z);
-        }
-        void run(int start, const float* data, int count){
-            if(values + count > 2000) close();
-            m.addIntArg(start);
-            m.addIntArg(count);
-            for(int i = 0; i < count; i++) m.addFloatArg(data[i]);
-            values += count + 2;
-        }
-        void close(){ if(values > 0) bundle.addMessage(m); begin(); }
-        void flush(){
-            close();
-            if(bundle.getMessageCount() > 0) buf->server->sendBundle(bundle);
-            bundle.clear();
-        }
-    };
+    // One write is one OSC bundle (scSequencer::Writer::ONE_BUNDLE): the clear
+    // and the data land in the same server block, so the player never reads a
+    // cleared frame whose notes are still on their way (two packets could
+    // straddle a block boundary).
     void zero(ServerState& st, int start, int count){
         ofxOscMessage m;
         m.setAddress("/b_fill");
@@ -1250,7 +1221,7 @@ private:
                 d[3] = (float)std::clamp(at - (double)tick, 0.0, 0.9999);
             }
         }
-        Writer w(st.buffer);
+        scSequencer::Writer w(st.buffer, scSequencer::Writer::ONE_BUNDLE);
         w.zero(firstFrame * BUF_CH, CHUNK * BUF_CH);
         for(const auto& [local, f] : frames){
             const auto& sp = spans[local];
@@ -1262,7 +1233,7 @@ private:
     // Trigger mode: the rows of the next triggers (ordinals from `from`)
     void writeRows(ServerState& st, int64_t from){
         if(!bufferLive(st.buffer ? st.buffer->server : nullptr, st) || st.allocPending) return;
-        Writer w(st.buffer);
+        scSequencer::Writer w(st.buffer, scSequencer::Writer::ONE_BUNDLE);
         for(int64_t n = std::max<int64_t>(0, from); n < from + AHEAD; n++){
             const int row = (int)arpbox::wrap64(n, ROWS);
             if(st.rowOrdinal[row] == n) continue;
@@ -1336,38 +1307,21 @@ private:
     // ════════════════════════════════════════════════════════════════════════
 
     void sendTransportAnchors(){
-        const auto anchors = follower.poll(getFrameTransportState());
-        if(anchors.empty()) return;
-        const int64_t period = (int64_t)std::llround(stepClock.getPeriod());
-        for(const auto& a : anchors){
-            const double tickPos = a.beat * TPB;
-            const scTransportSync::StepAnchor sa = stepClock.make(tickPos, a.discontinuity, a.playing);
-            const bool hard = sa.hard || forceHardAnchor;
-            forceHardAnchor = false;
-            const int64_t k = (int64_t)std::floor(tickPos);
-            int64_t delta = (int64_t)std::floor(sa.pos) - arpbox::wrap64(k, period);
-            if(delta > period / 2) delta -= period;
-            else if(delta < -period / 2) delta += period;
-            const int64_t absTick = k + delta;
-            const float base = (float)arpbox::wrap64(absTick, CLOCKED);
-            anchorIdCounter = anchorIdCounter % (1 << 20) + 1;
-            if(hard) anchorHardCounter = anchorHardCounter % (1 << 20) + 1;
-            bool pending = false;
-            scTransportSync::AnchorScope scope(a);
-            for(auto& [server, st] : servers){
-                auto* s = st.synth;
-                if(!s) continue;
-                if(!s->isCreated()){ pending = true; continue; }
+        scSequencer::sendTickAnchors(follower.poll(getFrameTransportState()), TPB,
+            {follower, stepClock, forceHardAnchor, anchorIdCounter, anchorHardCounter},
+            [&](const scTransportSync::Anchor& a, const scSequencer::TickAnchor& t){
+            const float base = (float)arpbox::wrap64(t.absTick, CLOCKED);
+            return scSequencer::forEachCreatedSynth(servers, [](ServerState& st){ return st.synth; },
+                [&](ofxSCServer*, ofxSCSynth* s){
                 s->set("bpm", a.bpm);
                 s->set("run", a.playing ? 1.0f : 0.0f);
-                s->set("anchorPos", (float)sa.pos);
-                s->set("anchorFire", sa.fire ? 1.0f : 0.0f);
+                s->set("anchorPos", (float)t.step.pos);
+                s->set("anchorFire", t.step.fire ? 1.0f : 0.0f);
                 s->set("base", base);
-                if(hard) s->set("anchorHard", (float)anchorHardCounter);
+                if(t.hard) s->set("anchorHard", (float)anchorHardCounter);
                 s->set("anchorId", (float)anchorIdCounter);   // last: starts the new anchor
-            }
-            if(pending){ forceHardAnchor = true; follower.requestAnchor(); }
-        }
+            });
+        });
     }
 
     double beatsPerBar() const {
