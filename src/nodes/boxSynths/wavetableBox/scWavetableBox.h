@@ -258,7 +258,6 @@ private:
     bool comboInt(ofParameter<int>& parameter, const std::vector<std::string>& options);
     bool sliderInt(ofParameter<int>& parameter);
     void beginGroup(const char* title, float width);
-    void endGroup();
     float voiceFrame(int voice) const;   // fractional frame index a voice reads
     float voiceValue(int voice, float phase) const;
     float tableAt(float frameIndex, float phase) const;

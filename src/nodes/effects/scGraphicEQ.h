@@ -158,7 +158,6 @@ private:
     // --- SC helpers ---
     std::string getSynthDefName() const;
     void sendAllParamsToSynth(ofxSCServer* server);
-    void restoreFullState(ofxSCServer* server);
 
     // Helper: expand a vector to numChannels length (broadcast scalar or pass-through)
     vector<float> expandToChannels(const vector<float>& v, int nCh) const;

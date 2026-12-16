@@ -385,7 +385,6 @@ void scSteamPipeBox::sendNotes(ofxSCServer* server, State& st, unsigned fields) 
         }
     }
 }
-bool scSteamPipeBox::soundOn(const std::string& sc) { return soundParam(sc).get()>0.5f; }
 void scSteamPipeBox::sendSound(ofxSCServer* server, State& st) {
     if(!st.created) return;
     static const char* names[NUM_TARGETS] = {"mpitch","mtune","maptune","mnoise","mnoiseres","mdiffusion","mpush","moffset","mfeedback","mhp","mlp","mmw","mamp","mpan"};

@@ -269,7 +269,6 @@ private:
 	void removeAllDynamicParameters();
 	void removeAllDynamicParametersForce(); // Force removal even during preset loading
 	void clearParameterMaps(); // Clear all parameter tracking maps
-	void validateParameterConsistency(); // Validate parameter state consistency
 	
 	// Dynamic parameter feedback and propagation
 	void handleDynamicParameterChange(int paramIndex, const vector<float>& values);
@@ -401,7 +400,6 @@ private:
 	static const uint64_t FXP_LOAD_TIMEOUT_MS = 10000;
 	
 	void scheduleImmediateFXPCache();
-	void scheduleDebouncedFXPCache(int delayMs = 5000);
 	void updateFXPCacheIfNeeded();
 	void saveFXPToCache();
 		
@@ -573,7 +571,6 @@ private:
 	void addMidiCCRemovalButton(int ccNumber, const string& paramName);
 	
 	void propagateFirstInstanceViaFXP();
-	std::string createTempPropagateFXPPath();
 	
 	// MIDI Output parameters
 	ofParameter<vector<float>> noteOut;    // 128 elements: note velocity (0=off, >0=velocity)

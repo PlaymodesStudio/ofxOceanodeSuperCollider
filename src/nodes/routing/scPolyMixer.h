@@ -172,13 +172,10 @@ private:
 	void updateTrackInstanceSolo(int trackIndex, bool soloed);
 	void updateMasterLevel(const vector<float>& levels);
 	void updateSoloLogic();
-	void updateTrackVUTiming(int trackIndex, float attackTime, float releaseTime);
 	
 	// VU meter management
 	scOutputDemand meterDemand;   // meters drawn / VU outputs read
 	float nextMeterRead = 0.0f;
-	void startVUMeterUpdates();
-	void stopVUMeterUpdates();
 	
 	// Update method for continuous VU meter updates
 	void update();
@@ -190,16 +187,11 @@ private:
 	void drawMixerVUMeter(int trackIndex, const vector<float>& vuLevels, ImVec2 pos, ImVec2 size, bool master);
 	bool drawPanKnob(const char* id, float& value, float radius);
 	void resetMixerPeaks(int trackIndex, bool master);
-	unsigned int getVUMeterColor(float level);
 	unsigned int getVUMeterColorDB(float dbLevel);
 	
 	// dB conversion utilities
 	static float ampToDb(float amp);
-	static float dbToAmp(float db);
 	static float dbToVUPosition(float db, float minDb = -60.0f, float maxDb = 6.0f);
-	static float vuPositionToDb(float position, float minDb = -60.0f, float maxDb = 6.0f);
-	static float normalizedToDb(float normalized); // Convert 0-1 range to -60dB to +6dB
-	static float dbToNormalized(float db); // Convert -60dB to +6dB to 0-1 range
 
 	
 	// Bus management
@@ -215,7 +207,6 @@ private:
 	
 	// Helper methods
 	string getSynthDefName() const;
-	void drawTrackSeparator();
 	static void drawSeparator();
 	
 	// Parameter synchronization
@@ -223,7 +214,6 @@ private:
 	void syncTrackLevelsToGainVec();
 	void syncBalanceVecToTrackBalances(); // NEW
 	void syncTrackBalancesToBalanceVec(); // NEW
-	bool isTrackConnected(ofxSCServer* server, int trackIndex) const;
 
 	// VU meter bus management - missing from original implementation
 	std::map<ofxSCServer*, std::vector<ofxSCBus*>> trackVUBuses;

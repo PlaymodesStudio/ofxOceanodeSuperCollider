@@ -815,7 +815,6 @@ int scVST::calculateNumInstances() const {
 }
 
 
-
 void scVST::searchForVSTPlugins() {
 	availablePlugins.clear();
 	pluginPaths.clear();
@@ -1701,7 +1700,6 @@ bool scVST::shouldPropagateFromVSTGUI(int paramIndex, int sourceNodeID) {
 	
 	return true;
 }
-
 
 
 void scVST::handleVSTOpen(ofxOscMessage& msg) {
@@ -2967,69 +2965,6 @@ void scVST::clearParameterMaps() {
 	}
 }
 
-void scVST::validateParameterConsistency() {
-	ofLogNotice("scVST") << "Validating parameter consistency";
-	
-	// Check for orphaned parameters in GUI
-	int orphanedCount = 0;
-	for(int i = getParameterGroup().size() - 1; i >= 0; i--) {
-		string paramName = getParameterGroup().get(i).getName();
-		
-		// Check if this is a dynamic parameter
-		bool found = false;
-		for(auto& param : dynamicVectorParameters) {
-			if(dynamicVectorFloatParameters.count(param.first) > 0) {
-				auto& floatParam = dynamicVectorFloatParameters[param.first];
-				if(floatParam && floatParam->getName() == paramName) {
-					found = true;
-					break;
-				}
-			}
-		}
-		
-		if(!found) {
-			for(auto& param : dynamicParameters) {
-				if(dynamicFloatParameters.count(param.first) > 0) {
-					auto& floatParam = dynamicFloatParameters[param.first];
-					if(floatParam && floatParam->getName() == paramName) {
-						found = true;
-						break;
-					}
-				}
-			}
-		}
-		
-		// Remove orphaned parameters
-		if(!found && (paramName.find("Param") == 0 || paramName.find("_") != string::npos)) {
-			try {
-				removeParameter(paramName);
-				orphanedCount++;
-				ofLogWarning("scVST") << "Removed orphaned parameter: " << paramName;
-			} catch(...) {}
-		}
-	}
-	
-	if(orphanedCount > 0) {
-		ofLogNotice("scVST") << "Removed " << orphanedCount << " orphaned parameters";
-	}
-	
-	// Validate parameter info map consistency
-	vector<int> invalidIndices;
-	for(auto& info : parameterInfoMap) {
-		if(dynamicVectorParameters.count(info.first) == 0 &&
-		   dynamicParameters.count(info.first) == 0) {
-			invalidIndices.push_back(info.first);
-		}
-	}
-	
-	for(int idx : invalidIndices) {
-		parameterInfoMap.erase(idx);
-		clearParameterInfoSlot(idx);
-		ofLogWarning("scVST") << "Removed invalid parameter info for index " << idx;
-	}
-	
-	ofLogNotice("scVST") << "Parameter consistency validation complete";
-}
 
 void scVST::updateParameterValue(int paramIndex, float value) {
 	// Update scalar parameter if it exists (without triggering events)
@@ -3393,7 +3328,6 @@ void scVST::sendMidiNoteOff(int channel, int pitch, int instanceIndex) {
 		ofLogVerbose("scVST") << "Instance " << instanceIndex << " not found for MIDI note off";
 	}
 }
-
 
 
 void scVST::presetSave(ofJson &json) {
@@ -4592,7 +4526,6 @@ void scVST::setVSTParameterVectorDirectToAll(int paramIndex, const vector<float>
 }
 
 
-
 void scVST::createVSTInstances(ofxSCServer* server) {
 	int numInstances = calculateNumInstances();
 	/*
@@ -5354,7 +5287,6 @@ void scVST::setInputBus(ofxSCServer* server, scNode* node, int bus){
 }
 
 
-
 int scVST::getOutputBusIndex(ofxSCServer* server, int index){
 	if(outputBuses.count(server) > 0 && outputBuses[server].count(index) > 0) {
 		return outputBuses[server][index];
@@ -5603,7 +5535,6 @@ void scVST::drawSeparator() {
 }
 
 
-
 std::string scVST::base64Encode(const std::vector<uint8_t>& data) {
 	const std::string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 	std::string result;
@@ -5800,7 +5731,6 @@ void scVST::syncFirstInstanceToAllViaFXP(int sourceNodeID) {
 }
 
 
-
 void scVST::applySyncFXPToAllOtherInstances() {
 	//ofLogNotice("scVST") << "🔄 Applying sync FXP to all other instances";
 		
@@ -5848,7 +5778,6 @@ void scVST::applySyncFXPToAllOtherInstances() {
 	}
 	// Otherwise, cleanup will happen when all instances confirm they've loaded
 }
-
 
 
 void scVST::queryVSTParametersAfterSync() {
@@ -6048,16 +5977,6 @@ void scVST::scheduleImmediateFXPCache() {
 	fxpCacheScheduled = true;
 }
 
-void scVST::scheduleDebouncedFXPCache(int delayMs) {
-	if(!pluginLoaded || synthInstances.empty() || oceanodePresetLoading || hasPendingPresetData) {
-		return;
-	}
-	
-	std::string nodeKey = getNodeCacheKey();
-	ofLogVerbose("scVST") << "📅 Scheduling debounced FXP cache update for node '" << nodeKey << "' (" << delayMs << "ms)";
-	fxpCacheScheduledTime = ofGetElapsedTimeMillis() + delayMs;
-	fxpCacheScheduled = true;
-}
 
 // NEW: Debounced parameter caching method
 void scVST::scheduleParameterDebouncedCache() {
@@ -6722,20 +6641,6 @@ void scVST::propagateFirstInstanceViaFXP() {
 	syncFirstInstanceToAllViaFXP(firstInstance->nodeID);
 }
 
-std::string scVST::createTempPropagateFXPPath() {
-	std::string tempDir = ofFilePath::getUserHomeDir() + "/.tmp/";
-	ofDirectory::createDirectory(tempDir, true, true);
-	
-	std::string safeName = getNodeCacheKey();
-	// Replace any problematic characters in node name
-	std::replace(safeName.begin(), safeName.end(), '/', '_');
-	std::replace(safeName.begin(), safeName.end(), '\\', '_');
-	std::replace(safeName.begin(), safeName.end(), ':', '_');
-	std::replace(safeName.begin(), safeName.end(), ' ', '_');
-	
-	std::string filename = "oceanode_vst_propagate_" + safeName + "_" + uniqueTempSuffix() + ".fxp";
-	return tempDir + filename;
-}
 
 void scVST::handleVSTMidi(ofxOscMessage& msg) {
 	if (msg.getNumArgs() >= 4) {

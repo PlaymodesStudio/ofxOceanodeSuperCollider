@@ -521,7 +521,7 @@ void scDataBox::moveSynthBefore(ofxSCServer* server, int nodeID){
 int scDataBox::getLastSynthID(ofxSCServer* server){
     auto it = voices.find(server);
     if(it == voices.end() || it->second.empty()) return -1;
-    return it->second.back()->nodeID;
+    return it->second.front()->nodeID;   // the head of the node's chain
 }
 
 // The voices on `server`: running only while the node is activated, switched
@@ -747,7 +747,7 @@ void scDataBox::drawSettings(){
     ImGui::SameLine();
     float l = lag;
     ImGui::SetNextItemWidth(field);
-    if(ImGui::SliderFloat("Lag", &l, 0, 2, "%.2f s")) lag = l;
+    if(ImGui::SliderFloat("Lag", &l, lag.getMin(), lag.getMax(), "%.2f s")) lag = l;
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Position smoothing: higher values scrub through the data");
     ImGui::SameLine();
     float f = fade;

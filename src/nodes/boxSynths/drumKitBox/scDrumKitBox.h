@@ -296,7 +296,7 @@ private:
     // ── The model libraries: saved pad sounds, one list per Model, shared by
     //    every DrumKitBox (data/nodeSnapshots/DrumKitBox/Sounds/<Model>.json) ──
     struct Sound { std::string name; ofJson pad; };
-    std::map<int, std::vector<Sound>> library;      // loaded on first use
+    static inline std::map<int, std::vector<Sound>> library;   // loaded on first use, one for all DrumKitBoxes
     std::vector<Sound>& sounds(int model);
     std::string libraryPath(int model) const;
     void saveLibrary(int model);

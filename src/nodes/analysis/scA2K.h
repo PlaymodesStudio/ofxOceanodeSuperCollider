@@ -77,13 +77,13 @@ private:
 		if(input->getNodeRef() != nullptr){
 			string defName = "a2k" + ofToString(numChannels);
 			synth = new ofxSCSynth(defName, servers[serverIndex]->getServer());
-			synth->createAndRun(1, 1, getActive()); //addToTail
 
 			valueBus = new ofxSCBus(RATE_CONTROL, numChannels, servers[serverIndex]->getServer());
 			const int inBus = input->getBusIndex(servers[serverIndex]->getServer());
 			synth->set("in", inBus);
 			binding.bind(servers[serverIndex], inBus);
 			synth->set("value", valueBus->index);
+			synth->createAndRun(1, 1, getActive()); // addToTail, its buses already in the /s_new
 		}
 	}
 

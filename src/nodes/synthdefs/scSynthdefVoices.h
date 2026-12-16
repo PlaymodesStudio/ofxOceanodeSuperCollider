@@ -495,27 +495,34 @@ private:
     static constexpr double kOnsetWindow = 0.05;
 
     // The shared synths that follow every voice (synthdefs/Defaults/VoiceOut):
-    // loaded with the rest of Defaults when the server starts
-    static bool voiceOutInstalled(){
-        static const bool there = ofFile::doesFileExist(
-            ofFilePath::join(ofToDataPath(SYNTHDEF_DIRECTORY, true), "Defaults/VoiceOut/OceanodeVoiceOutNone.scsyndef"), false);
-        static bool told = false;
-        if(!there && !told){
-            told = true;
-            ofLogError("scSynthdefVoices") << "Voice Mode needs Synthdefs/Defaults/VoiceOut (run Sync with SynthDefs Git)";
+    // loaded with the rest of Defaults when the server starts. Once found a file
+    // stays found; until then it is looked for again every 2 s, so a Sync with
+    // SynthDefs Git that installs it turns Voice Mode on without a restart.
+    struct InstallCheck { bool found = false, told = false; float checkedAt = -1e9f; };
+    static bool voiceFileInstalled(InstallCheck& check, const char* file, const char* missing){
+        if(check.found) return true;
+        const float now = ofGetElapsedTimef();
+        if(now - check.checkedAt < 2.0f) return false;
+        check.checkedAt = now;
+        check.found = ofFile::doesFileExist(
+            ofFilePath::join(ofToDataPath(SYNTHDEF_DIRECTORY, true), std::string("Defaults/VoiceOut/") + file), false);
+        if(!check.found && !check.told){
+            check.told = true;
+            ofLogError("scSynthdefVoices") << missing;
         }
-        return there;
+        return check.found;
+    }
+
+    static bool voiceOutInstalled(){
+        static InstallCheck check;
+        return voiceFileInstalled(check, "OceanodeVoiceOutNone.scsyndef",
+            "Voice Mode needs Synthdefs/Defaults/VoiceOut (run Sync with SynthDefs Git)");
     }
 
     static bool voiceEnvInstalled(){
-        static const bool there = ofFile::doesFileExist(
-            ofFilePath::join(ofToDataPath(SYNTHDEF_DIRECTORY, true), "Defaults/VoiceOut/OceanodeVoiceEnv.scsyndef"), false);
-        static bool told = false;
-        if(!there && !told){
-            told = true;
-            ofLogError("scSynthdefVoices") << "Voice Mode of a SynthDef without a gate needs Synthdefs/Defaults/VoiceOut/OceanodeVoiceEnv (run Sync with SynthDefs Git)";
-        }
-        return there;
+        static InstallCheck check;
+        return voiceFileInstalled(check, "OceanodeVoiceEnv.scsyndef",
+            "Voice Mode of a SynthDef without a gate needs Synthdefs/Defaults/VoiceOut/OceanodeVoiceEnv (run Sync with SynthDefs Git)");
     }
 
     // Voices are what should run: asked for, and what plays them is there
@@ -765,10 +772,11 @@ private:
             {
                 auto silent = silentBuses.find(server);
                 auto patched = inputBuses.find(server);
-                for(auto& input : inputs){
+                for(int i = 0; i < (int)inputs.size(); i++){
+                    auto& input = inputs[i];
                     int inputBus = silent == silentBuses.end() ? -1 : silent->second;
                     if(patched != inputBuses.end()){
-                        auto from = patched->second.find(input->getNodeRef());
+                        auto from = patched->second.find(i);
                         if(from != patched->second.end()) inputBus = from->second;
                     }
                     if(inputBus < 0) continue;

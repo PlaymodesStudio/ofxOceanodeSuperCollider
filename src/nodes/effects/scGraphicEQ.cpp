@@ -549,12 +549,6 @@ void scGraphicEQ::sendAllParamsToSynth(ofxSCServer* server) {
     }
 }
 
-void scGraphicEQ::restoreFullState(ofxSCServer* server) {
-    // This method is now deprecated - use resendParams.notify() instead
-    // Kept for backward compatibility
-    if(!server) return;
-    resendParams.notify();
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // EQ curve (biquad response and drawing: scEQEditor.h)

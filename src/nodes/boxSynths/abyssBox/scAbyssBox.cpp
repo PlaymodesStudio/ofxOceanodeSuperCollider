@@ -942,9 +942,6 @@ void scAbyssBox::drawFxTab(float w) {
     ImGui::TextColored(ImColor(pal::textDim), "Each voice -> its Drive -> speakers -> Delays -> EQ -> Reverb.\nReverb Size all the way up freezes it; Shimmer feeds its tail back an octave up.");
 }
 
-ofParameter<float>& scAbyssBox::soundParam(const std::string& name) {
-    return (*std::find_if(sound.begin(),sound.end(),[&](const auto& c){return c->sc==name;}))->p;
-}
 
 void scAbyssBox::drawSoundTab(float w) {
     const char* groups[]={"Osc 1","Osc 2","Osc 3","Cross","Noise","Filter","Voice"};

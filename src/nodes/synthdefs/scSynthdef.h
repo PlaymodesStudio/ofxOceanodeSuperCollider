@@ -190,7 +190,9 @@ protected:
     int oldNumChannels;
     bool variableChanged;
     std::map<ofxSCServer*, std::map<int, int>> outputBuses;
-    std::map<ofxSCServer*, std::map<scNode*, int>> inputBuses;
+    // the bus patched to each audio input, by the input's index: two cables
+    // from one multi-output node feed two inputs from two different buses
+    std::map<ofxSCServer*, std::map<int, int>> inputBuses;
     std::map<ofxSCServer*, std::map<std::string, std::pair<int, int>>> audioRateState; // name -> (_sel, bus)
     
     ofParameter<bool> doNotDistributeInputs;

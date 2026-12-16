@@ -63,13 +63,8 @@ public:
     std::function<void(const std::string&)> onActivate;
 
     void         setPreviewServer(ofxSCServer* s) { previewServer = s; }
-    ofxSCServer* getPreviewServer() const          { return previewServer; }
     const std::string& getDir() const              { return browseDir; }
-    const std::string& getPayloadType() const      { return payloadType; }
-    int  getSelection() const                      { return browserSel; }
-    bool isFreesoundMode() const                   { return freesoundMode; }
     void setFreesoundMode(bool on)                 { freesoundMode = on; }
-    void setSelection(int i)                       { browserSel = i; }
 
     // The folder as a node saves it: relative to the data folder when inside
     // it, so a project shared between machines holds no machine's own path

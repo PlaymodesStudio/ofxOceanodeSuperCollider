@@ -13,7 +13,6 @@
 #include <set>
 #include <cstdint>
 
-class scServer;
 class ofxSCServer;
 class scNode;
 
@@ -194,7 +193,6 @@ public:
     virtual void createSynth(ofxSCServer* server){};
     virtual void moveSynthBefore(ofxSCServer* server, int nodeID){};
     virtual void free(ofxSCServer* server){};
-    virtual void runSynth(ofxSCServer* server){};
     virtual void setOutputBus(ofxSCServer* server, int index, int bus){};
     virtual void setInputBus(ofxSCServer* server, scNode* node, int bus){};
     virtual void resetInputBusses(ofxSCServer* server, int targetBus = 0){};
@@ -219,7 +217,6 @@ public:
     
     virtual int getLastSynthID(ofxSCServer* server){return -1;};
     
-    ofEvent<int> createdSynth;
     ofEvent<void> destroyedNode;
     
 	void removeInput(int index);
@@ -261,10 +258,6 @@ protected:
     vector<ofParameter<nodePort>> outputs;
     
     vector<std::shared_ptr<nodePort>> availableInputs;
-    
-    int ins;
-    int outs;
-    int bufs;
 };
 
 #endif /* scNode_h */

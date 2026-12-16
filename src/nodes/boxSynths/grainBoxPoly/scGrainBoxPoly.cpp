@@ -811,13 +811,6 @@ std::vector<float> scGrainBoxPoly::expandF(const vector<float>& v, int n) const 
     return out;
 }
 
-std::vector<int> scGrainBoxPoly::expandI(const vector<int>& v, int n) const {
-    n = std::max(1, n);
-    if((int)v.size() == n || v.empty()) return v;
-    vector<int> out(n);
-    for(int i = 0; i < n; i++) out[i] = v[i % (int)v.size()];
-    return out;
-}
 
 // Global offset added to every voice (no clipping here: the SynthDef clips
 // pos / dur after adding jitter and LFO, and chance is a threshold)
@@ -3761,46 +3754,6 @@ void scGrainBoxPoly::setBpm(float bpm) {
         for(auto& [srv, s] : ph->synths) if(s) s->set("bpm", bpm);
 }
 
-// Validate and reshape vector parameters to match current channel count
-void scGrainBoxPoly::validateAndReshapeVectorParams() {
-    int nch = numChannelsP.get();
-    auto reshape = [nch](ofParameter<vector<float>>& p) {
-        auto v = p.get();
-        if((int)v.size() != nch) {
-            if(v.empty()) v.assign(nch, 0.0f);
-            else if((int)v.size() > nch) v.resize(nch);
-            else v.insert(v.end(), nch - v.size(), v[0]);
-            p.set(v);
-        }
-    };
-    auto reshapeI = [nch](ofParameter<vector<int>>& p) {
-        auto v = p.get();
-        if((int)v.size() != nch) {
-            if(v.empty()) v.assign(nch, 0);
-            else if((int)v.size() > nch) v.resize(nch);
-            else v.insert(v.end(), nch - v.size(), v[0]);
-            p.set(v);
-        }
-    };
-    for(auto& phPtr : playheads) {
-        Playhead& ph = *phPtr;
-        reshapeI(ph.trigger);
-        reshape(ph.chance);
-        reshape(ph.amp);
-        reshape(ph.pitch);
-        reshape(ph.duration);
-        reshape(ph.position);
-        reshape(ph.panAz);
-        reshape(ph.posJit);
-        reshape(ph.pitchJit);
-        reshape(ph.durJit);
-        reshape(ph.ampJit);
-        reshape(ph.panAzJit);
-        reshape(ph.levels);
-        reshape(ph.autoTrigBeatDiv);
-        reshape(ph.trigPhase);
-    }
-}
 
 // ════════════════════════════════════════════════════════════════════════════
 // Publish to Node (pattern of polyphonicArpeggiatorGUI / chordSequence)
@@ -4837,7 +4790,6 @@ void scGrainBoxPoly::sendAnchor(const scTransportSync::Anchor& a) {
     }
     if(anyPending) follower.requestAnchor();
 }
-
 
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -6382,13 +6334,6 @@ void scGrainBoxPoly::applyMorph(const ofJson& aInSaved, const ofJson& bInSaved, 
     timeDirty = true;
 }
 
-void scGrainBoxPoly::drawMorphPanel(float w) {
-    const float zoom = ofxOceanodeShared::getZoomLevel();
-    const float m = 6.0f * zoom;
-    gbpSectionHeader("Morph", w - m, zoom);
-    snaps.drawMorph(w - m);
-    ImGui::Spacing();
-}
 
 // The presets bar (as AdditiveBox's): a dropdown of the named sounds (the 16
 // shared snapshot slots), previous / next, Save... (a name: the same name

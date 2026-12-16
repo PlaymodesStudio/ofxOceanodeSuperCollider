@@ -189,7 +189,6 @@ private:
     bool canPause(ofxSCServer*, State&);
     void syncPause(ofxSCServer*, State&);
     void sendSound(ofxSCServer*, State&);
-    bool soundOn(const std::string&);
     bool soundDirty = false, stagesDirty = false;   // the voices / only the effect stages
     void sendAll();
     void flushSound();

@@ -162,12 +162,3 @@ int scOutput::getLastSynthID(ofxSCServer* server){
     return -1;
 }
 
-//void scOutput::presetWillBeLoaded(){
-//    isLoadingPreset = true;
-//    outputServers[serverIndex]->resetRecomputeGraphOnce();
-//}
-//
-//void scOutput::presetHasLoaded(){
-//    isLoadingPreset = false;
-//    outputServers[serverIndex]->recomputeGraphOnce();
-//}

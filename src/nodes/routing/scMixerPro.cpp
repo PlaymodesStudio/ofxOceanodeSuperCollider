@@ -1178,14 +1178,6 @@ int scMixerPro::trackOutBus(Track& tr) {
 // the output and there is no master synth)
 // ════════════════════════════════════════════════════════════════════════════
 
-std::vector<ofAbstractParameter*> scMixerPro::masterParams() {
-    std::vector<ofAbstractParameter*> p = {
-        &mHp, &mHpFreq, &mHp24, &mEq, &mMax, &mMaxDrive, &mMaxCeiling, &mMaxCharacter, &mMaxIsp, &mLim, &mLimCeiling
-    };
-    for(int b = 0; b < scEQEditor::NUM_BANDS; b++) { p.push_back(&mEqFreq[b]); p.push_back(&mEqGain[b]); p.push_back(&mEqShape[b]); }
-    return p;
-}
-
 bool scMixerPro::masterWanted(int k) const {
     switch(k) {
         case MST_HP:  return mHp.get();
@@ -3622,11 +3614,6 @@ float scMixerPro::ampToDb(float amp) { return amp <= 1e-6f ? -120.0f : 20.0f * s
 float scMixerPro::gainToPos(float gain) {
     if(gain <= 1e-6f) return 0.0f;
     return ofClamp((ampToDb(gain) + 60.0f) / 66.0f, 0.0f, 1.0f);
-}
-
-float scMixerPro::posToGain(float pos) {
-    if(pos <= 0.002f) return 0.0f;
-    return ofClamp(std::pow(10.0f, (pos * 66.0f - 60.0f) / 20.0f), 0.0f, 2.0f);
 }
 
 void scMixerPro::draw(ofEventArgs&) {

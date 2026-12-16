@@ -197,13 +197,10 @@ std::string scUgenPluginPaths(const std::string& ugensPlugins, const std::string
 serverManager::serverManager(){
     initialized = false;
     volume = 1;
-    mute = false;
     delay = 0;
     stereomix = false;
     stereomixSize = 2;
-    audioDevice = 0;
     dumpOsc = false;
-    numRecomputeGraphOnce = 0;
     busFromSilent = nullptr;
     server = nullptr;
     sc = nullptr;
@@ -474,24 +471,8 @@ void serverManager::draw(){
         reloadDefs();   // what is new or was rebuilt
     }
 
+    // Volume, Mute and Delay are the controller's master controls (all servers)
     ImGui::Separator();
-
-    ImGui::PushItemWidth(ImGui::GetFontSize() * 12.0f);
-    if(ImGui::SliderFloat("Volume", &volume, 0, 1)){
-        setVolume(volume);
-    }
-
-    if(ImGui::Checkbox("Mute", &mute)){
-        if(mute) setVolume(0);
-        else setVolume(volume);
-    }
-
-    if(ImGui::SliderInt("Delay", &delay, 0, 5000)){
-        setDelay(delay);
-    }
-
-    ImGui::Separator();
-    ImGui::PopItemWidth();
 
     if(ImGui::BeginMenu("Connection")){
         ImGui::PushItemWidth(ImGui::GetFontSize() * 18.0f);
@@ -1974,7 +1955,7 @@ void serverManager::recomputeGraph(){
             if(audioMixer && mixerGraphSyncID<0) {
                 mixerRoutingSubmitted=routingTicket;
                 for(auto* node:newNodesList) node->graphDidRebuild(server,true);
-                graphComputed.notify();
+                notifyGraphComputed();   // through the wrapper: external taps are counted afresh
                 completeMixerRouting(routingTicket);
             }
             return;
@@ -2451,13 +2432,3 @@ void serverManager::sendDeferredPreload(){
     }
     if(sent > 0 && !server->isNRTCaptureOnly()) preloadSyncID = server->requestSync();
 }
-
-
-//int serverManager::getOutputBusForNode(scNode* node){
-//    if(outputBussesRefToNode.count(node) == 1){
-//        return outputBussesRefToNode[node];
-//    }
-//    else{
-//        return -1;
-//    }
-//}

@@ -1344,7 +1344,6 @@ void ofxOceanodeSuperColliderController::createServers(){
         for(auto f : dir.getFiles()){
             outputServers.push_back(new serverManager());
             loadConfig(f.getAbsolutePath(), outputServers.back()->preferences);
-            outputServers.back()->setAudioDevices(audioDeviceNames);
             if(outputServers.size() == 1){
                 selectedAudioDeviceName = outputServers.back()->preferences.deviceName;
                 selectedAudioInputDeviceName = outputServers.back()->preferences.inputDeviceName;
@@ -1361,7 +1360,6 @@ void ofxOceanodeSuperColliderController::createServers(){
     //If no config found, create just one server with default settings
     if(outputServers.size() == 0){
         outputServers.push_back(new serverManager());
-        outputServers.back()->setAudioDevices(audioDeviceNames);
     }
     applyAudioDeviceToServers(false);
 }
@@ -1583,7 +1581,6 @@ void ofxOceanodeSuperColliderController::drawAudioDevices(){
         reloadAudioDevices();
         syncAudioDeviceSelection();
         syncAudioInputDeviceSelection();
-        for(auto s : outputServers) s->setAudioDevices(audioDeviceNames);
     }
 
     ImGui::TextUnformatted("Output Device");
@@ -1947,7 +1944,6 @@ void ofxOceanodeSuperColliderController::applyAudioDeviceToServers(bool restartS
     selectedSampleRate = getSampleRateFromSelection();
 
     for(auto s : outputServers){
-        s->setAudioDevices(audioDeviceNames);
         s->setAudioDeviceNames(deviceName, inputDeviceName, inputChannels, outputChannels);
         s->setHardwareSampleRate(selectedSampleRate);
     }

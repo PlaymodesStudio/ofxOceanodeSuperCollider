@@ -83,7 +83,6 @@ private:
 		if(input->getNodeRef() != nullptr){
 			string defName = "pitchTracker" + ofToString(numChannels);
 			synth = new ofxSCSynth(defName, servers[serverIndex]->getServer());
-            synth->createAndRun(1, 1, getActive()); //addToTail
 			freqBus = new ofxSCBus(RATE_CONTROL, numChannels, servers[serverIndex]->getServer());
 			confBus = new ofxSCBus(RATE_CONTROL, numChannels, servers[serverIndex]->getServer());
 
@@ -92,6 +91,7 @@ private:
 			binding.bind(servers[serverIndex], inBus);
 			synth->set("freq", freqBus->index);
 			synth->set("hasFreq", confBus->index);
+			synth->createAndRun(1, 1, getActive()); // addToTail, its buses already in the /s_new
 		}
 	}
 

@@ -13,6 +13,9 @@ example/openFrameworks-Info.plist
 # Scratch / generated output
 tmp/
 output/
+# test renders and test-built SynthDefs under tools/
+tools/**/renders/
+tools/**/CompiledSynthdefs/
 __pycache__/
 *.pyc
 

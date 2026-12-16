@@ -515,7 +515,7 @@ void scDrumKitBox::saveLibrary(int model) {
     std::error_code ec;
     std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
     ofSavePrettyJson(path, {{"model", modelNames()[std::clamp(model, 0, (int)modelNames().size() - 1)]}, {"sounds", arr}});
-    // other DrumKitBoxes read it again
+    // read it again from the file on next use (every DrumKitBox shares it)
     library.erase(model);
 }
 

@@ -106,7 +106,6 @@ private:
 		if(input->getNodeRef() != nullptr){
 			string defName = "beatTracker" + ofToString(numChannels);
 			synth = new ofxSCSynth(defName, servers[serverIndex]->getServer());
-            synth->createAndRun(1, 1, getActive()); //addToTail
 
 			quarterBus = new ofxSCBus(RATE_CONTROL, numChannels, servers[serverIndex]->getServer());
 			eighthBus = new ofxSCBus(RATE_CONTROL, numChannels, servers[serverIndex]->getServer());
@@ -120,6 +119,7 @@ private:
 			synth->set("eighth", eighthBus->index);
 			synth->set("sixteenth", sixteenthBus->index);
 			synth->set("tempo", tempoBus->index);
+			synth->createAndRun(1, 1, getActive()); // addToTail, its buses already in the /s_new
 		}
 	}
 

@@ -108,10 +108,8 @@ public:
     // the graph, takes no stems from that server. When no server gives any
     // stems, the master is rendered whatever setNRTRecordStems() says.
     //
-    // setNRTSources() takes one label per server, by server index;
-    // setNRTSource() is the single-server form and sets server 0 only.
+    // setNRTSources() takes one label per server, by server index.
     void setNRTSources(const std::vector<std::string>& labels){ nrtSourceLabels = labels; }
-    void setNRTSource(const std::string& label){ nrtSourceLabels.assign(1, label); }
     bool endNRTRecording(bool cancelled = false);
     bool isNRTRecordingActive() const { return nrtCaptureActive; }
     bool isNRTRendering() const { return nrtRendering.load(); }

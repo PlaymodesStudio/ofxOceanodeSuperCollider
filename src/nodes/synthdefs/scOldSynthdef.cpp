@@ -75,24 +75,12 @@ void scOldSynthdef::setup(){
                                 vector<int>(1, ofToInt(specMap["maxval"]))));
             string toSendName = ofToLower(spec.first);
             listeners.push(vi.newListener([this, toSendName](vector<int> &vi_){
-                for(auto i : vi_) {
-                    if(std::isnan(i)){
-                        ofLog() << "Trying to send a nan value";
-                        return;
-                    }
-                }
                 for(auto synthServer : synths){
                     if(vi_.size() == 1) synthServer.second->setMultiple(toSendName, vi_[0], numChannels);
                     else synthServer.second->set(toSendName, vi_);
                 }
             }));
             listeners.push(resendParams.newListener([this, vi, toSendName]{
-                for(auto i : vi.get()) {
-                    if(std::isnan(i)){
-                        ofLog() << "Trying to send a nan value";
-                        return;
-                    }
-                }
                 for(auto synthServer : synths){
                     if(vi->size() == 1) synthServer.second->setMultiple(toSendName, vi->at(0), numChannels);
                     else synthServer.second->set(toSendName, vi);
@@ -138,19 +126,11 @@ void scOldSynthdef::setup(){
                                 ofToInt(specMap["maxval"])));
             string toSendName = ofToLower(spec.first);
             listeners.push(i.newListener([this, toSendName](int &i_){
-                if(std::isnan(i_)){
-                    ofLog() << "Trying to send a nan value";
-                    return;
-                }
                 for(auto synthServer : synths){
                     synthServer.second->set(toSendName, i_);
                 }
             }));
             listeners.push(resendParams.newListener([this, i, toSendName]{
-                if(std::isnan(i.get())){
-                    ofLog() << "Trying to send a nan value";
-                    return;
-                }
                 for(auto synthServer : synths){
                     synthServer.second->set(toSendName, i);
                 }

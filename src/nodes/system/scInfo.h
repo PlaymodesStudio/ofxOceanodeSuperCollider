@@ -193,7 +193,6 @@ public:
         binding.clear();
         if(input->getNodeRef() != nullptr){
             synth = new ofxSCSynth("Info" + ofToString(numChans), servers[serverIndex]->getServer());
-            synth->createAndRun(1, 1, getActive()); //addToTail
             ampBus = new ofxSCBus(RATE_CONTROL, numChans, servers[serverIndex]->getServer());
             peakBus = new ofxSCBus(RATE_CONTROL, numChans, servers[serverIndex]->getServer());
             valueBus = new ofxSCBus(RATE_CONTROL, numChans, servers[serverIndex]->getServer());
@@ -204,6 +203,7 @@ public:
             synth->set("amp", ampBus->index);
             synth->set("peak", peakBus->index);
             synth->set("value", valueBus->index);
+            synth->createAndRun(1, 1, getActive()); // addToTail, its buses already in the /s_new
             binding.bind(servers[serverIndex], input->getBusIndex(servers[serverIndex]->getServer()));
         }
     }

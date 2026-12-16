@@ -386,7 +386,6 @@ private:
     void refreshPlayheadSynths(Playhead& ph);                 // on every server
     ofxSCSynth* earliestSynth(ofxSCServer* srv, int belowIndex);
     std::vector<float> expandF(const vector<float>& v, int n) const;  // exactly n values
-    std::vector<int>   expandI(const vector<int>& v, int n) const;
     std::vector<int>   triggerCountsFor(Playhead& ph);
     int  phChannels(const Playhead& ph) const;   // effective speaker count
     void prepareVoiceMorph(Playhead&,const ofJson&,const ofJson&,float);
@@ -633,7 +632,6 @@ private:
     scSnapshots snaps;
     scDropdowns dropdowns;   // the window combos' names (a published combo is a dropdown)
     void applyMorph(const ofJson& a, const ofJson& b, float t, bool sw);
-    void drawMorphPanel(float w);
     bool snapshotExcluded(const std::string& key) const;
     ofJson captureSnapshot() const;
     void applySnapshot(const ofJson& snap);
@@ -666,7 +664,6 @@ private:
     void        loadSampleInto(SampleData& sd, const std::string& path);
     void        loadSampleForPlayhead(Playhead& ph, const std::string& path);  // browser → tab
     void        sendAllParams(Playhead& ph);   // push all params to the playhead's synths
-    void        validateAndReshapeVectorParams();  // ensure vector params match numChannels
 
     int                oldNumChannels = 1;
     ofEventListeners   nodeListeners;

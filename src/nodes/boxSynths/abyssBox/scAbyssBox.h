@@ -137,7 +137,6 @@ private:
     void sliderInt(ofParameter<int>&,const char*,float);
     void combo(ofParameter<int>&,const char*,float);   // its names: dropdowns
     void drawCompactControl(SoundControl&,float,const std::string&);
-    ofParameter<float>& soundParam(const std::string&);
     void drawFxTab(float);
     void sectionHeader(const char*,float,ofParameter<bool>* =nullptr,ImU32=0);
     void slider(ofParameter<float>&,const char*,float,const char* = "%.2f",bool=false);

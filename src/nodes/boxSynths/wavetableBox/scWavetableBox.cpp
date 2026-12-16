@@ -1974,7 +1974,6 @@ void scWavetableBox::beginGroup(const char* title, float){
     ImGui::Separator();
 }
 
-void scWavetableBox::endGroup(){}
 
 bool scWavetableBox::sliderVector(ofParameter<std::vector<float>>& p, const char* format){
     auto values = p.get();

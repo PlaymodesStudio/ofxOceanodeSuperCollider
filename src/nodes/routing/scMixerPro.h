@@ -386,7 +386,6 @@ private:
     std::array<ofParameter<float>, scEQEditor::NUM_BANDS> mEqFreq, mEqGain, mEqShape;
     scEQEditor mEqEditor;
     bool mEqCurveDirty = true;
-    std::vector<ofAbstractParameter*> masterParams();
     bool masterWanted(int k) const;
     void updateMaster(ofxSCServer* server);
     void updateMasterAll();
@@ -597,6 +596,5 @@ private:
     void recomputeEqCurve(Track& tr);
 
     static float gainToPos(float gain);
-    static float posToGain(float pos);
     static float ampToDb(float amp);
 };

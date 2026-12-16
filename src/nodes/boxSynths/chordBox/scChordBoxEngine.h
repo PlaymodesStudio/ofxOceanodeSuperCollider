@@ -1070,15 +1070,6 @@ public:
         while((int64_t)events.size() <= k) append();
         return events[(size_t)std::max<int64_t>(0, k)];
     }
-    // Events starting in [from, to)
-    std::vector<const Event*> eventsIn(double from, double to){
-        std::vector<const Event*> out;
-        if(to <= originBeat) return out;
-        ensureUntil(to);
-        for(const auto& e : events) if(e.start >= from && e.start < to) out.push_back(&e);
-        return out;
-    }
-    size_t cachedEvents() const { return events.size(); }
 
     // ── The Index order: computed as it plays (voice leading from the last) ─
     struct Live {

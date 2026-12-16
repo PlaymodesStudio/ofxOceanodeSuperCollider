@@ -157,7 +157,6 @@ public:
     void setHardwareSampleRate(int sampleRate);
     int getSampleRate() const { return preferences.hardwareSampleRate; }
     
-    void setOutputChannel(int channel);
     void recomputeGraph();
     // freeGroup false: only the graph's own nodes are freed (a rebuild in
     // place, after a SynthDef that was missing has been loaded)
@@ -169,7 +168,6 @@ public:
     void addOutput(scOutput* output);
     void removeOutput(scOutput* output);
     
-    void setAudioDevices(std::vector<std::string> audioDevices){audioDeviceNames = audioDevices;}
     void setAudioDeviceNames(const std::string& outputDeviceName, const std::string& inputDeviceName, int inputChannels = 0, int outputChannels = 0);
     
     ofxSCServer* getServer(){return server;}
@@ -179,7 +177,6 @@ public:
     // with the value they built against (see scAnalyzerBinding).
     uint64_t getGraphGeneration() const { return graphGeneration; }
     static int getSampleRateForServer(ofxSCServer* server);
-//    int getOutputBusForNode(scNode* node);
     
     // Coalesced rebuild: an Output's input changing (a connection made or
     // removed) only marks the graph; it is rebuilt once, on the next update.
@@ -202,10 +199,6 @@ public:
     void requestSuspendUpdate(){ suspendDirty = true; }
     // Seconds a node stays running after it stops being heard (tails)
     void setSuspendDelay(float seconds){ suspendDelay = seconds < 0.0f ? 0.0f : seconds; }
-    bool isNodeSuspended(scNode* node) const {
-        const auto found = suspension.find(node);
-        return found != suspension.end() && found->second.applied;
-    }
 
     bool hasGraphNodes() const { return !nodesList.empty(); }
     // Whether the graph runs nodes besides its Outputs and MacroMixer audio
@@ -227,18 +220,6 @@ public:
     }
     bool mixerRoutingReady(uint64_t ticket) const { return mixerRoutingCompleted>=ticket; }
 
-    void recomputeGraphOnce(){
-        numRecomputeGraphOnce++;
-        if(numRecomputeGraphOnce == outputs.size()){
-            recomputeGraph();
-            numRecomputeGraphOnce = 0;
-        }
-    }
-    
-    void resetRecomputeGraphOnce(){
-        numRecomputeGraphOnce = 0;
-    }
-    
     void setSynthdefFolders(std::map<std::string, std::string> _synthdefFolders){
         synthdefFolders = _synthdefFolders;
     }
@@ -335,7 +316,6 @@ private:
 
     ofEventListeners listeners;
     
-    ofxSCSynth *synth;
     ofxSCServer *server;
     
     bool initialized;
@@ -411,18 +391,14 @@ private:
     float lateWindowStart = 0.0f, lastLateAt = 0.0f;
     
     float volume;
-    bool mute;
     int delay;
     bool stereomix;
     int stereomixSize;
-    int audioDevice;
     bool dumpOsc;
-    std::vector<std::string> audioDeviceNames;
     scStart* sc;
     int configuredNumInputBusChannels;
     int configuredNumOutputBusChannels;
     
-    int numRecomputeGraphOnce;
     bool recomputePending = false;
     std::map<scNode*, ofEventListener> nodeDestroyedListeners;
     bool nodesListChanged = false;

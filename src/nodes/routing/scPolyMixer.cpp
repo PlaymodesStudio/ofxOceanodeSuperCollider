@@ -22,9 +22,6 @@ scPolyMixer::scPolyMixer() : scNode("PolyMixerTrack") {
 scPolyMixer::~scPolyMixer() {
 	
 	try {
-		// Stop VU meter updates
-		stopVUMeterUpdates();
-		
 		// Clear event listeners first
 		listeners.unsubscribeAll();
 		
@@ -560,7 +557,6 @@ void scPolyMixer::draw(ofEventArgs &args) {
 		drawMixerWindow();
 	}
 }
-
 
 
 int scPolyMixer::calculateNumTrackInstances() const {
@@ -1454,35 +1450,6 @@ void scPolyMixer::updateMasterLevel(const vector<float>& levels) {
 		}
 	}
 	
-	void scPolyMixer::updateTrackVUTiming(int trackIndex, float attackTime, float releaseTime) {
-		if(trackInstances.empty()) return;
-		
-		ofLogVerbose("scPolyMixer") << "Updating VU timing for track " << trackIndex
-									<< " (attack: " << attackTime << "ms, release: " << releaseTime << "ms)";
-		
-		// Update all instances of this track across all servers
-		for(auto& serverInstances : trackInstances) {
-			if(serverInstances.first != nullptr &&
-			   trackIndex < serverInstances.second.size() &&
-			   serverInstances.second[trackIndex] != nullptr) {
-				
-				try {
-					// Only update the parameter that changed (use -1 to indicate no change)
-					if(attackTime >= 0.0f) {
-						ofLogNotice("scPolyMixer") << "Updating vuAttackTime for track " << trackIndex << " to " << attackTime << "ms";
-						serverInstances.second[trackIndex]->set("vuAttackTime", attackTime);
-					}
-					if(releaseTime >= 0.0f) {
-						ofLogNotice("scPolyMixer") << "Updating vuReleaseTime for track " << trackIndex << " to " << releaseTime << "ms";
-						serverInstances.second[trackIndex]->set("vuReleaseTime", releaseTime);
-					}
-				} catch(const std::exception& e) {
-					ofLogError("scPolyMixer") << "Error setting VU timing for track " << trackIndex
-											  << ": " << e.what();
-				}
-			}
-		}
-	}
 
 void scPolyMixer::updateAllTracksVUTiming(float attackTime, float releaseTime) {
 	for(auto& serverInstances : trackInstances) {
@@ -1653,8 +1620,6 @@ void scPolyMixer::free(ofxSCServer* server) {
 	void scPolyMixer::freeAll() {
 		ofLogNotice("scPolyMixer") << "Freeing all track instances from all servers";
 		
-		// Stop VU meter updates
-		stopVUMeterUpdates();
 		
 		// Create a copy of server keys to avoid iterator invalidation
 		std::vector<ofxSCServer*> servers;
@@ -2084,16 +2049,7 @@ void scPolyMixer::restoreTrackParameters(ofxSCServer* server, int trackIndex) {
 		}
 	}
 	
-	void scPolyMixer::startVUMeterUpdates() {
-		// VU meter updates will be called from the main update loop
-		// This could be enhanced with a timer-based system if needed
-		ofLogNotice("scPolyMixer") << "VU meter updates started";
-	}
 	
-	void scPolyMixer::stopVUMeterUpdates() {
-		// VU meter updates will be stopped automatically when listeners are cleared
-		ofLogNotice("scPolyMixer") << "VU meter updates stopped";
-	}
 
 	
 void scPolyMixer::presetSave(ofJson &json) {
@@ -2766,33 +2722,6 @@ void scPolyMixer::drawCompactTrackWidget(int trackIndex) {
 	ImGui::Dummy(ImVec2(widgetWidth, 2.0f * zoom));
 }
 
-ImU32 scPolyMixer::getVUMeterColor(float level) {
-	// Professional VU meter color scheme:
-	// 0.0 - 0.7: Green (safe zone)
-	// 0.7 - 0.85: Yellow (caution zone)
-	// 0.85 - 1.0: Red (danger zone)
-	
-	if (level < 0.7f) {
-		// Green zone: interpolate from dark green to bright green
-		float greenFactor = level / 0.7f;
-		int green = (int)(50 + (200 * greenFactor)); // 50 to 250
-		return IM_COL32(0, green, 0, 255);
-	}
-	else if (level < 0.85f) {
-		// Yellow zone: interpolate from green to yellow
-		float yellowFactor = (level - 0.7f) / 0.15f; // 0 to 1
-		int red = (int)(200 * yellowFactor);   // 0 to 200
-		int green = 250;                       // Keep green high
-		return IM_COL32(red, green, 0, 255);
-	}
-	else {
-		// Red zone: interpolate from yellow to red
-		float redFactor = (level - 0.85f) / 0.15f; // 0 to 1
-		int red = (int)(200 + (55 * redFactor));   // 200 to 255
-		int green = (int)(250 - (200 * redFactor)); // 250 to 50
-		return IM_COL32(red, green, 0, 255);
-	}
-}
 
 void scPolyMixer::drawMasterVUWidget() {
 	float zoom = ofxOceanodeShared::getZoomLevel();
@@ -2920,10 +2849,6 @@ float scPolyMixer::ampToDb(float amp) {
 	return 20.0f * log10f(amp);
 }
 
-float scPolyMixer::dbToAmp(float db) {
-	if (db <= -60.0f) return 0.0f;
-	return powf(10.0f, db / 20.0f);
-}
 
 float scPolyMixer::dbToVUPosition(float db, float minDb, float maxDb) {
 	if (db <= minDb) return 0.0f;
@@ -2931,19 +2856,6 @@ float scPolyMixer::dbToVUPosition(float db, float minDb, float maxDb) {
 	return (db - minDb) / (maxDb - minDb);
 }
 
-float scPolyMixer::vuPositionToDb(float position, float minDb, float maxDb) {
-	return minDb + position * (maxDb - minDb);
-}
-
-float scPolyMixer::normalizedToDb(float normalized) {
-	// Convert 0-1 range to -60dB to +6dB
-	return (normalized * 66.0f) - 60.0f;
-}
-
-float scPolyMixer::dbToNormalized(float db) {
-	// Convert -60dB to +6dB to 0-1 range
-	return (db + 60.0f) / 66.0f;
-}
 
 ImU32 scPolyMixer::getVUMeterColorDB(float dbLevel) {
 	// Professional VU meter color scheme based on dB levels:

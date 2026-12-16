@@ -438,31 +438,6 @@ private:
 		return ofFilePath::getBaseName(absPath);
 	}
 	
-	bool findDataChunk(ofFile& file, uint32_t& dataSize) {
-		char chunkID[4];
-		uint32_t chunkSize;
-
-		file.seekg(12, std::ios::beg);
-
-		while (file.read(reinterpret_cast<char*>(&chunkID), 4).good()) {
-			if(!file.read(reinterpret_cast<char*>(&chunkSize), 4).good()){
-				return false;
-			}
-
-			if (std::strncmp(chunkID, "data", 4) == 0) {
-				dataSize = chunkSize;
-				return true;
-			}
-
-			file.seekg(chunkSize, std::ios::cur);
-
-			if (chunkSize & 1u) {
-				file.seekg(1, std::ios::cur);
-			}
-		}
-		return false;
-	}
-
 	void getFileInfo(string filepath, int &numChannels, float &durationMs, float &sampleRate) {
 		numChannels = 0;
 		durationMs  = 0.0f;

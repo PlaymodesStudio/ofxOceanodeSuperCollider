@@ -913,7 +913,8 @@ int scBake::getLastSynthID(ofxSCServer* server){
     return entry != serverStates.end() && entry->second.synth != nullptr ? entry->second.synth->nodeID : -1;
 }
 
-void scBake::applyGraphSuspended(ofxSCServer* server, bool){
+void scBake::applyGraphSuspended(ofxSCServer* server, bool suspended){
+    setGraphSuspendedFlag(server, suspended);
     auto entry = serverStates.find(server);
     if(entry == serverStates.end() || entry->second.synth == nullptr) return;
     const bool running = runsOn(server);

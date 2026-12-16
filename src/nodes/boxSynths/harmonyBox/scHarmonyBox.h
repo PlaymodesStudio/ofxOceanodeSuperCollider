@@ -161,6 +161,7 @@ public:
             engine.setNumChords(v, drawSeed());
         }));
         listeners.push(seedP.newListener([this](int& v){
+            seedDraws = 0;
             if(quiet() || v <= 0) return;
             engine.generate((uint64_t)v);
         }));
@@ -587,9 +588,9 @@ private:
     // a seed for a draw the Seed does not name (dice, new slots): fresh, or
     // derived from Seed so a seeded patch stays reproducible
     uint64_t drawSeed(){
-        static uint64_t count = 0;
-        return seedP.get() > 0 ? (uint64_t)seedP.get() * 7919ull + (++count) : freshSeed();
+        return seedP.get() > 0 ? (uint64_t)seedP.get() * 7919ull + (++seedDraws) : freshSeed();
     }
+    uint64_t seedDraws = 0;   // draws since Seed last changed: the same Seed repeats the same sequence
 
     // Generate: Seed 0 draws fresh, Seed > 0 moves to the next number
     // (button) or stays on it (a style or mode change)

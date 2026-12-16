@@ -321,10 +321,6 @@ void scSynthdef::setup(){
                                 ofToInt(specMap["maxval"])));
             
             setValuesToSynths = [this, toSendName, i, sentCache](bool force){
-                if(std::isnan(i.get())){
-                    ofLog() << "Trying to send a nan value";
-                    return;
-                }
                 for(auto synthServer : synths){
                     if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, {(double)i.get()}, force)) continue;
                     synthServer.second->set(toSendName, i);
@@ -382,10 +378,6 @@ void scSynthdef::setup(){
                                 ofToBool(specMap["maxval"])));
             
             setValuesToSynths = [this, toSendName, b, sentCache](bool force){
-                if(std::isnan(b.get())){
-                    ofLog() << "Trying to send a nan value";
-                    return;
-                }
                 for(auto synthServer : synths){
                     if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, {b.get() ? 1.0 : 0.0}, force)) continue;
                     synthServer.second->set(toSendName, b);
@@ -922,7 +914,7 @@ void scSynthdef::resendBusesToSynth(ofxSCServer* server){
     synth->set("inChannels", numChannels);
     auto& serverInputBuses = inputBuses[server];
     for(int i = 0; i < inputs.size(); i++){
-        auto bus = serverInputBuses.find(inputs[i]->getNodeRef());
+        auto bus = serverInputBuses.find(i);
         if(bus != serverInputBuses.end()){
             synth->set(ofToLower(inputs[i].getName()), bus->second);
         }
@@ -964,12 +956,12 @@ void scSynthdef::setOutputBus(ofxSCServer* server, int index, int bus){
 }
 
 void scSynthdef::setInputBus(ofxSCServer* server, scNode* node, int bus){
-    inputBuses[server][node] = bus;
     for(int i = 0; i < inputs.size(); i++){
         // several inputs from one multi-output source: each takes its own port's bus
         const nodePort& wiring = scNode::getGraphInputPort();
         const bool thisPort = wiring.getNodeRef() == nullptr || inputs[i].get() == wiring;
         if(inputs[i]->getNodeRef() == node && thisPort){
+            inputBuses[server][i] = bus;
             string paramName = ofToLower(inputs[i].getName());
             if(synths.count(server) != 0){
                 synths[server]->set(paramName, bus);
@@ -981,8 +973,8 @@ void scSynthdef::setInputBus(ofxSCServer* server, scNode* node, int bus){
 }
 
 void scSynthdef::resetInputBusses(ofxSCServer* server, int targetBus){
+    inputBuses[server].clear();   // also in Voice Mode, where there is no single synth
     if(synths.count(server) == 0) return;
-    inputBuses[server].clear();
     for(int i = 0; i < inputs.size(); i++){
         string paramName = ofToLower(inputs[i].getName());
         synths[server]->set(paramName, targetBus);
