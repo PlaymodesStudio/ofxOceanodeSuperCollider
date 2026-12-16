@@ -28,6 +28,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -79,6 +80,7 @@ public:
 
     // a cable uses it (in or out): it stays published
     bool connected(const std::string& key) const {
+        if(connectedOverride) if(auto answer = connectedOverride(key)) return *answer;
         auto it = published.find(key);
         return it != published.end() && (it->second->hasInConnection() || it->second->hasOutConnections());
     }
@@ -126,7 +128,7 @@ public:
         else if(published.count(key)){
             if(connected(key)) ImGui::TextDisabled("Disconnect it to unpublish");
             else if(ImGui::MenuItem("Unpublish from Node")) timeline->unpublish(key);
-        } else if(ImGui::MenuItem("Publish to Node GUI")) publish(key);
+        } else if(!node->getParameterGroup().contains(key) && ImGui::MenuItem("Publish to Node GUI")) publish(key);
         timeline->menuItems(key);
         if(extra) extra(key);
     }
@@ -143,6 +145,8 @@ public:
     }
 
     std::vector<Control> list;
+    // a control whose connection the Box knows itself (AnimaBox's Scale); no answer: the published parameter's cables
+    std::function<std::optional<bool>(const std::string&)> connectedOverride;
 
 private:
     ofxOceanodeNodeModel* node = nullptr;

@@ -45,8 +45,8 @@ const char* NOTE_NAMES[12] = {"C","C#","D","D#","E","F","F#","G","G#","A","A#","
 
 scAnimaBox::scAnimaBox(std::vector<serverManager*> s) : scNode("animaBox"), servers(std::move(s)) {
     // the window's widgets: this Box's marks, menu, modulation overlay and names
-    ui.mark = [this](const std::string& k){ mark(k); };
-    ui.menu = [this](const std::string& k){ menu(k); };
+    ui.mark = [this](const std::string& k){ controls.mark(k); };
+    ui.menu = [this](const std::string& k){ controls.menu(k); };
     ui.overlay = [this](const std::string& k, float v, float lo, float hi, bool lg){ mod.drawOverlay(k, v, lo, hi, lg); };
     ui.items = [this](const std::string& k){ return dropdowns.names(k); };
     ui.accent = pal::accent;
@@ -64,13 +64,7 @@ scAnimaBox::~scAnimaBox() {
 }
 
 template<class T> void scAnimaBox::reg(ofParameter<T>& p, std::function<void()> send) {
-    Control c;
-    c.key = p.getEscapedName(); c.param = &p;
-    c.discrete = std::is_same_v<T, bool> || std::is_same_v<T, int>;
-    c.add = [this, &p]() { return addParameter(p); };
-    c.save = [&p]() { return ofJson(p.get()); };
-    c.load = [&p](const ofJson& j) { try { p.set(j.get<T>()); } catch(const std::exception&) {} };
-    controls.push_back(std::move(c));
+    controls.add(p);
     listeners.push(p.newListener([this, &p, send](T&) { snaps.morph.edited(p); if(!restoring) send(); }));
 }
 
@@ -90,12 +84,18 @@ float scAnimaBox::v(const std::string& name) const { auto it = soundByName.find(
 ofParameter<float>& scAnimaBox::P(const std::string& name) { return soundByName.at(name)->p; }
 
 void scAnimaBox::setup() {
+    controls.setup(this, &timeline, &dropdowns, "##anima", [this](const std::string& k){ mod.modulateMenu(k); });
+    // the Scale follows its own cable (scaleConnected), not a published parameter
+    controls.connectedOverride = [this](const std::string& k) -> std::optional<bool> {
+        if(k == scale.getEscapedName()) return scaleConnected();
+        return std::nullopt;
+    };
     addOnToggle();
     scGlobalPitch::follow(this, true, [this](){
         for(auto& [s, st] : states) if(st.body) st.body->set("gtrbus", scGlobalPitch::bus(this, s));
         bandsDirty = true;
     });
-    timeline.setup(this, [this](const std::string& k){ publish(k); }, [this](const std::string& k){ unpublish(k); }, [this](){ return publishedKeys; });
+    timeline.setup(this, [this](const std::string& k){ controls.publish(k); }, [this](const std::string& k){ controls.unpublish(k); }, [this](){ return controls.publishedKeys; });
     addParameter(show.set("Show", false));
     addParameter(bands.set("Bands", 35, 1, MAX_BANDS));
     addParameter(channels.set("Channels", 2, 1, 16));
@@ -253,10 +253,10 @@ void scAnimaBox::setup() {
     h.regB = [this](ofParameter<bool>& p, std::function<void()> f){ reg(p, f); };
     h.regV = [this](ofParameter<std::vector<float>>& p, std::function<void()> f){ reg(p, f); };
     h.control = [this](const std::string& k) -> ofAbstractParameter* { for(auto& c : controls) if(c.key == k && !scSnapshots::isOwnKey(k)) return c.param; return nullptr; };
-    h.publishMenu = [this](const std::string& k){ menu(k); };
-    h.publishedUnderline = [this](const std::string& k){ mark(k); };
-    h.unpublish = [this](const std::string& k){ unpublish(k); };
-    h.publishedKeys = [this]() -> const std::vector<std::string>& { return publishedKeys; };
+    h.publishMenu = [this](const std::string& k){ controls.menu(k); };
+    h.publishedUnderline = [this](const std::string& k){ controls.mark(k); };
+    h.unpublish = [this](const std::string& k){ controls.unpublish(k); };
+    h.publishedKeys = [this]() -> const std::vector<std::string>& { return controls.publishedKeys; };
     h.voices = [this](){ return bands.get(); };
     // the classic models (Noise toggle + Random Type): the ensemble's random LFOs are
     // stepped, smooth (brownian) and smooth with Random Same (monobrownian)
@@ -281,12 +281,12 @@ void scAnimaBox::setup() {
     sh.apply = [this](const ofJson& a, const ofJson& b, float t, bool sw){ apply(a, b, t, sw); };
     sh.factory = [this](){ return factory(); };
     sh.bpm = [this](){ return bpm; };
-    sh.paramMenu = [this](const std::string& k){ mark(k); menu(k); };
+    sh.paramMenu = [this](const std::string& k){ controls.mark(k); controls.menu(k); };
     for(auto* p : {&satOn, &eqOn, &delayOn, &verbOn, &rvbOn}) snaps.morph.bypass(*p);
     sh.morphChanged = [this](){ sendAll(); stagesDirty = true; bandsDirty = true; };
     sh.morphBlocked = [this](const std::string& k) {
         if(k == scale.getEscapedName()) return scaleConnected();
-        auto it = published.find(k); return it != published.end() && it->second->hasInConnection();
+        return controls.driven(k);
     };
     snaps.setup(sh);
     // The factory sounds were converted again (FACTORY_REVISION): a library written from older
@@ -708,41 +708,6 @@ void scAnimaBox::sendStage(int s, ofxSCSynth* x, ofxSCServer* server) {
 }
 
 // ── Publishing, menus, snapshots ─────────────────────────────────────────────
-bool scAnimaBox::connected(const std::string& k) const {
-    if(k == scale.getEscapedName()) return scaleConnected();
-    auto it = published.find(k); return it != published.end() && (it->second->hasInConnection() || it->second->hasOutConnections());
-}
-void scAnimaBox::publish(const std::string& k) {
-    if(published.count(k) || getParameterGroup().contains(k)) return;
-    auto it = std::find_if(controls.begin(), controls.end(), [&](const Control& c){ return c.key == k; }); if(it == controls.end()) return;
-    if(!separator) { addSeparator("Published", ofColor(200)); separator = true; }
-    published[k] = it->add(); dropdowns.apply(k, published[k]); publishedKeys.push_back(k); parameterGroupChanged.notify(this);
-}
-void scAnimaBox::unpublish(const std::string& k) {
-    auto it = published.find(k); if(it == published.end() || connected(k)) return;
-    removeParameter(it->second->getName()); published.erase(it);
-    publishedKeys.erase(std::remove(publishedKeys.begin(), publishedKeys.end(), k), publishedKeys.end());
-    if(published.empty() && separator) { removeSeparator("Published"); separator = false; }
-    parameterGroupChanged.notify(this);
-}
-void scAnimaBox::mark(const std::string& k) {
-    timeline.mark(k);
-    if(published.count(k) && !timeline.isHidden(k)) {
-        auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-        ImGui::GetWindowDrawList()->AddLine(ImVec2(a.x, b.y), b, IM_COL32(106, 212, 196, 255), 2);
-    }
-}
-void scAnimaBox::menu(const std::string& k) {
-    if(!ImGui::BeginPopupContextItem(("##anima" + k).c_str())) return;
-    auto it = std::find_if(controls.begin(), controls.end(), [&](const Control& c){ return c.key == k; });
-    if(it != controls.end()) scTyped::jsonField(k, it->save, it->load);
-    if(timeline.isHidden(k)) { if(ImGui::MenuItem("Publish to Node GUI")) timeline.reveal(k); }
-    else if(published.count(k)) {
-        if(connected(k)) ImGui::TextDisabled("Disconnect it to unpublish");
-        else if(ImGui::MenuItem("Unpublish from Node")) timeline.unpublish(k);
-    } else if(!getParameterGroup().contains(k) && ImGui::MenuItem("Publish to Node GUI")) publish(k);
-    timeline.menuItems(k); mod.modulateMenu(k); ImGui::EndPopup();
-}
 ofJson scAnimaBox::capture() const {
     ofJson j = ofJson::object();
     for(const auto& c : controls) if(!scSnapshots::isOwnKey(c.key) && c.param != &drone) j[c.key] = c.save();
@@ -752,7 +717,7 @@ void scAnimaBox::apply(const ofJson& a, const ofJson& b, float t, bool sw) {
     restoring = true;
     for(const auto& c : controls) {
         if(scSnapshots::isOwnKey(c.key)) continue;
-        if(published.count(c.key) && published.at(c.key)->hasInConnection()) continue;
+        if(controls.published.count(c.key) && controls.published.at(c.key)->hasInConnection()) continue;
         if(c.param == &scale && scaleConnected()) continue;       // an outer node owns the scale
         if(c.param == &drone) continue;                           // a performance control, not a sound
         auto value = [&](const ofJson& state) -> ofJson { return state.contains(c.key) ? state[c.key] : initial[c.key]; };
@@ -761,7 +726,7 @@ void scAnimaBox::apply(const ofJson& a, const ofJson& b, float t, bool sw) {
     // a new band count: the bank and the modulation's voices first, or the modulation sends nothing
     if(structureDirty) rebuild();
     mod.loadMorph(a, b, t, sw, "animaMod", [this](const std::string& key){
-        auto it = published.find(key); return it != published.end() && it->second->hasInConnection();
+        return controls.driven(key);
     });
     mod.afterLoad(); mod.refresh();
     restoring = false;
@@ -786,15 +751,12 @@ void scAnimaBox::presetSave(ofJson& j) {
     mod.saveLfoOutputs(j);
     j["animaBox"] = capture();
     for(const auto& c : controls) if(scSnapshots::isOwnKey(c.key)) j["animaBox"][c.key] = c.save();
-    j["animaBoxPublished"] = publishedKeys; timeline.save(j, "animaBoxTimeline");
+    controls.savePublished(j, "animaBoxPublished"); timeline.save(j, "animaBoxTimeline");
     j["animaBoxDrone"] = drone.get();     // a patch's, not a sound's
 }
 void scAnimaBox::loadBeforeConnections(ofJson& j) {
     mod.loadLfoOutputs(j);
-    std::vector<std::string> wanted;
-    if(j.contains("animaBoxPublished") && j["animaBoxPublished"].is_array()) for(const auto& k : j["animaBoxPublished"]) if(k.is_string()) wanted.push_back(k.get<std::string>());
-    const auto old = publishedKeys; for(const auto& k : old) if(std::find(wanted.begin(), wanted.end(), k) == wanted.end()) unpublish(k);
-    for(const auto& k : wanted) publish(k); timeline.load(j, "animaBoxTimeline");
+    controls.loadPublished(j, "animaBoxPublished"); timeline.load(j, "animaBoxTimeline");
 }
 void scAnimaBox::presetRecallAfterSettingParameters(ofJson& j) {
     drone = j.value("animaBoxDrone", j.value(drone.getEscapedName(), false));
@@ -809,7 +771,7 @@ ofxOceanodeNodeModel::MorphHint scAnimaBox::morphHint(const ofxOceanodeAbstractP
     const std::string key = p.getEscapedName();
     if(key == channels.getEscapedName()) return MorphHint::Structural;
     if(key == bands.getEscapedName()) return MorphHint::Switch;
-    if(key == show.getEscapedName() || published.count(key)) return MorphHint::Skip;
+    if(key == show.getEscapedName() || controls.published.count(key)) return MorphHint::Skip;
     return MorphHint::Interpolate;
 }
 bool scAnimaBox::morphCheck(const ofJson& target, std::string& reason) const {
@@ -842,7 +804,7 @@ void scAnimaBox::update(ofEventArgs&) {
     timeline.update(); snaps.update();
     {
         const auto& names = snaps.slotNames();
-        for(const auto& k : snaps.slotKeys()) dropdowns.set(k, names, published.count(k) ? published[k] : nullptr);
+        for(const auto& k : snaps.slotKeys()) dropdowns.set(k, names, controls.published.count(k) ? controls.published[k] : nullptr);
     }
     if(structureDirty) rebuild();
     // the random draws (Random Transpose, Octave Random) on the tempo clock
@@ -944,13 +906,13 @@ void scAnimaBox::control(const std::string& name, float w, const char* label, co
         const float z = zoom();
         ImGui::PushID(key.c_str());
         const float x0 = ImGui::GetCursorPosX();
-        ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(label ? label : name.c_str()); mark(key);
+        ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(label ? label : name.c_str()); controls.mark(key);
         ImGui::SameLine(); ImGui::SetCursorPosX(x0 + ui.labelW * z);
         ImGui::SetNextItemWidth(std::max(30.0f * z, w - ui.labelW * z));
         const auto items = dropdowns.names(key);
         int k = std::clamp(rnd(c.p.get()), 0, (int)items.size() - 1);
         if(ImGui::Combo("##v", &k, items.data(), (int)items.size())) c.p = float(k);
-        menu(key);
+        controls.menu(key);
         ImGui::PopID();
     }
     if(ImGui::IsItemHovered() && !c.help.empty()) ImGui::SetTooltip("%s", c.help.c_str());
@@ -1122,8 +1084,8 @@ void scAnimaBox::drawFxTab(float w) {
         auto value = [this](ofParameter<float>& p, const char* label){
             float val = p.get(); ImGui::SetNextItemWidth(160.0f * zoom());
             if(ImGui::InputFloat(label, &val, 0, 0, "%.3f")) p.set(ofClamp(val, p.getMin(), p.getMax()));
-            const auto key = p.getEscapedName(); const bool pub = published.count(key) != 0;
-            if(ImGui::MenuItem((std::string(pub ? "Unpublish " : "Publish ") + label).c_str(), nullptr, false, !connected(key))) { if(pub) unpublish(key); else publish(key); }
+            const auto key = p.getEscapedName(); const bool pub = controls.published.count(key) != 0;
+            if(ImGui::MenuItem((std::string(pub ? "Unpublish " : "Publish ") + label).c_str(), nullptr, false, !controls.connected(key))) { if(pub) controls.unpublish(key); else controls.publish(key); }
         };
         value(eqFreq[b], "Freq (Hz)"); value(eqGain[b], "Gain (dB)"); value(eqShape[b], scEQEditor::isShelf(b) ? "Slope" : "Q");
     };

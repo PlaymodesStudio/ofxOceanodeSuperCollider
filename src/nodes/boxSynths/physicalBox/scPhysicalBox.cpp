@@ -131,8 +131,8 @@ std::vector<std::string> familyNames() {
 
 scPhysicalBox::scPhysicalBox(std::vector<serverManager*> s) : scNode("physicalBox"), servers(std::move(s)) {
     // the window's widgets: this Box's marks, menu, modulation overlay and names
-    ui.mark = [this](const std::string& k){ mark(k); };
-    ui.menu = [this](const std::string& k){ menu(k); };
+    ui.mark = [this](const std::string& k){ controls.mark(k); };
+    ui.menu = [this](const std::string& k){ controls.menu(k); };
     ui.overlay = [this](const std::string& k, float v, float lo, float hi, bool lg){ mod.drawOverlay(k, v, lo, hi, lg); };
     ui.items = [this](const std::string& k){ return dropdowns.names(k); };
     ui.accent = pal::accent;
@@ -151,13 +151,7 @@ scPhysicalBox::~scPhysicalBox() {
 }
 
 template<class T> void scPhysicalBox::reg(ofParameter<T>& p, std::function<void()> send) {
-    Control c;
-    c.key = p.getEscapedName(); c.param = &p;
-    c.discrete = std::is_same_v<T, bool> || std::is_same_v<T, int>;
-    c.add = [this, &p]() { return addParameter(p); };
-    c.save = [&p]() { return ofJson(p.get()); };
-    c.load = [&p](const ofJson& j) { try { p.set(j.get<T>()); } catch(const std::exception&) {} };
-    controls.push_back(std::move(c));
+    controls.add(p);
     listeners.push(p.newListener([this, &p, send](T&) { snaps.morph.edited(p); if(!restoring) send(); }));
 }
 
@@ -173,11 +167,12 @@ void scPhysicalBox::addSound(const std::string& name, const std::string& sc, flo
 }
 
 void scPhysicalBox::setup() {
+    controls.setup(this, &timeline, &dropdowns, "##phys", [this](const std::string& k){ mod.modulateMenu(k); });
     addOnToggle();   // On switch in the node bar (scNode.h)
     scGlobalPitch::follow(this, true, [this](){
         for(auto& [s, st] : states) for(int i = 0; i < st.builtVoices; ++i) if(auto* v = st.voices[i]) v->set("gtrbus", scGlobalPitch::bus(this, s));
     });
-    timeline.setup(this, [this](const std::string& k){ publish(k); }, [this](const std::string& k){ unpublish(k); }, [this](){ return publishedKeys; });
+    timeline.setup(this, [this](const std::string& k){ controls.publish(k); }, [this](const std::string& k){ controls.unpublish(k); }, [this](){ return controls.publishedKeys; });
     addParameter(show.set("Show", false));
     addParameter(voices.set("Voices", 4, 1, 16));
     addParameter(channels.set("Channels", 2, 1, 16));
@@ -205,8 +200,8 @@ void scPhysicalBox::setup() {
         ph.section = [this](const char* t, float w, const char* help){ sectionHeader(t, w, nullptr, pal::pickup, help); };
         ph.slider = [this](ofParameter<float>& p, const char* l, float w, const char* f, bool log){ ui.slider(p, l, w, f, log); };
         ph.toggle = [this](ofParameter<bool>& p, const char* l){ ui.toggle(p, l); };
-        ph.mark = [this](const std::string& k){ mark(k); };
-        ph.menu = [this](const std::string& k){ menu(k); };
+        ph.mark = [this](const std::string& k){ controls.mark(k); };
+        ph.menu = [this](const std::string& k){ controls.menu(k); };
         ph.labelW = &ui.labelW;
         pulse.setup(ph);
     }
@@ -398,10 +393,10 @@ void scPhysicalBox::setup() {
     h.regB = [this](ofParameter<bool>& p, std::function<void()> f){ reg(p, f); };
     h.regV = [this](ofParameter<std::vector<float>>& p, std::function<void()> f){ reg(p, f); };
     h.control = [this](const std::string& k) -> ofAbstractParameter* { for(auto& c : controls) if(c.key == k && !scSnapshots::isOwnKey(k)) return c.param; return nullptr; };
-    h.publishMenu = [this](const std::string& k){ menu(k); };
-    h.publishedUnderline = [this](const std::string& k){ mark(k); };
-    h.unpublish = [this](const std::string& k){ unpublish(k); };
-    h.publishedKeys = [this]() -> const std::vector<std::string>& { return publishedKeys; };
+    h.publishMenu = [this](const std::string& k){ controls.menu(k); };
+    h.publishedUnderline = [this](const std::string& k){ controls.mark(k); };
+    h.unpublish = [this](const std::string& k){ controls.unpublish(k); };
+    h.publishedKeys = [this]() -> const std::vector<std::string>& { return controls.publishedKeys; };
     h.voices = [this](){ return voices.get(); };
     // amount 1: the control's whole span (Pitch: 48 st); the last field, older saves' range
     mod.setup(h, {{"Pitch", 48, "st", false, 24}, {"Material", 1, ""}, {"Excite", 1, ""}, {"Position", 1, ""},
@@ -429,7 +424,7 @@ void scPhysicalBox::setup() {
     sh.apply = [this](const ofJson& a, const ofJson& b, float t, bool sw){ apply(a, b, t, sw); };
     sh.factory = [this](){ return factory(); };
     sh.bpm = [this](){ return bpm; };
-    sh.paramMenu = [this](const std::string& k){ mark(k); menu(k); };
+    sh.paramMenu = [this](const std::string& k){ controls.mark(k); controls.menu(k); };
     for(auto* p : {&satOn, &eqOn, &echoOn, &rvbOn, &spaceOn}) snaps.morph.bypass(*p);
     ampMorph.setupVca(snaps.morph,[this](const ofJson& j){return mod.envRoutes(j,"physicalMod",Amp);});
     snaps.morph.mode(soundParam("bfamily"),physical::NFAMILIES);
@@ -438,7 +433,7 @@ void scPhysicalBox::setup() {
     snaps.morph.neutralDepth(soundParam("sympset"),soundParam("symp"));
     sh.morphChanged = [this,toStages](){sendAll();toStages();};
     sh.morphBlocked = [this](const std::string& k) {
-        auto it = published.find(k); return it != published.end() && it->second->hasInConnection();
+        return controls.driven(k);
     };
     snaps.morph.mode(echoFilter, 4);
     snaps.setup(sh);
@@ -863,40 +858,6 @@ void scPhysicalBox::sendStage(int s, ofxSCSynth* x, ofxSCServer* server) {
 void scPhysicalBox::sendStageAll(int) { stagesDirty = true; }
 
 // ── Publishing, snapshots, presets ───────────────────────────────────────────
-bool scPhysicalBox::connected(const std::string& k) const {
-    auto it = published.find(k); return it != published.end() && (it->second->hasInConnection() || it->second->hasOutConnections());
-}
-void scPhysicalBox::publish(const std::string& k) {
-    if(published.count(k) || getParameterGroup().contains(k)) return;
-    auto it = std::find_if(controls.begin(), controls.end(), [&](const Control& c){ return c.key == k; }); if(it == controls.end()) return;
-    if(!separator){ addSeparator("Published", ofColor(200)); separator = true; }
-    published[k] = it->add(); dropdowns.apply(k, published[k]); publishedKeys.push_back(k); parameterGroupChanged.notify(this);
-}
-void scPhysicalBox::unpublish(const std::string& k) {
-    auto it = published.find(k); if(it == published.end() || connected(k)) return;
-    removeParameter(it->second->getName()); published.erase(it);
-    publishedKeys.erase(std::remove(publishedKeys.begin(), publishedKeys.end(), k), publishedKeys.end());
-    if(published.empty() && separator){ removeSeparator("Published"); separator = false; }
-    parameterGroupChanged.notify(this);
-}
-void scPhysicalBox::mark(const std::string& k) {
-    timeline.mark(k);
-    if(published.count(k) && !timeline.isHidden(k)) {
-        auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-        ImGui::GetWindowDrawList()->AddLine(ImVec2(a.x, b.y), b, IM_COL32(106, 212, 196, 255), 2);
-    }
-}
-void scPhysicalBox::menu(const std::string& k) {
-    if(!ImGui::BeginPopupContextItem(("##phys" + k).c_str())) return;
-    auto it = std::find_if(controls.begin(), controls.end(), [&](const Control& c){ return c.key == k; });
-    if(it != controls.end()) scTyped::jsonField(k, it->save, it->load);
-    if(timeline.isHidden(k)){ if(ImGui::MenuItem("Publish to Node GUI")) timeline.reveal(k); }
-    else if(published.count(k)){
-        if(connected(k)) ImGui::TextDisabled("Disconnect it to unpublish");
-        else if(ImGui::MenuItem("Unpublish from Node")) timeline.unpublish(k);
-    }else if(ImGui::MenuItem("Publish to Node GUI")) publish(k);
-    timeline.menuItems(k); mod.modulateMenu(k); ImGui::EndPopup();
-}
 ofJson scPhysicalBox::capture() const {
     ofJson j = ofJson::object();
     for(const auto& c : controls) if(!scSnapshots::isOwnKey(c.key) && c.key != speakerLayout.getEscapedName()) j[c.key] = c.save();
@@ -918,10 +879,10 @@ void scPhysicalBox::apply(const ofJson& aSaved, const ofJson& bSaved, float t, b
     };
     auto x=a,y=b;snaps.morph.pinSelectors(x,y,t);
     for(const auto& c : controls) if(!scSnapshots::isOwnKey(c.key) && c.key != speakerLayout.getEscapedName()
-                                     && !(published.count(c.key) && published.at(c.key)->hasInConnection()))
+                                     && !controls.driven(c.key))
         c.load(blend(value(x, c.key), value(y, c.key), t, sw, c.discrete));
     mod.loadMorph(a,b,t,sw,"physicalMod",[this](const std::string& key){
-        auto it=published.find(key);return it!=published.end() && it->second->hasInConnection();
+        return controls.driven(key);
     });
     mod.afterLoad();
     mod.refresh();
@@ -950,16 +911,12 @@ void scPhysicalBox::presetSave(ofJson& j) {
     // Snapshot controls belong in a patch, but never inside a sound snapshot.
     for(const auto& c : controls) if(scSnapshots::isOwnKey(c.key)) j["physicalBox"][c.key] = c.save();
     j["physicalBox"][speakerLayout.getEscapedName()] = speakerLayout.get();   // the room, not the sound
-    j["physicalBoxPublished"] = publishedKeys; timeline.save(j, "physicalBoxTimeline");
+    controls.savePublished(j, "physicalBoxPublished"); timeline.save(j, "physicalBoxTimeline");
 }
 void scPhysicalBox::loadBeforeConnections(ofJson& j) {
     scDroneMode::migrate(j, true);
     mod.loadLfoOutputs(j);
-    std::vector<std::string> wanted;
-    if(j.contains("physicalBoxPublished") && j["physicalBoxPublished"].is_array())
-        for(const auto& k : j["physicalBoxPublished"]) if(k.is_string()) wanted.push_back(k.get<std::string>());
-    const auto old = publishedKeys; for(const auto& k : old) if(std::find(wanted.begin(), wanted.end(), k) == wanted.end()) unpublish(k);
-    for(const auto& k : wanted) publish(k); timeline.load(j, "physicalBoxTimeline");
+    controls.loadPublished(j, "physicalBoxPublished"); timeline.load(j, "physicalBoxTimeline");
 }
 void scPhysicalBox::presetRecallAfterSettingParameters(ofJson& j) {
     scDroneMode::migrate(j, true);
@@ -981,7 +938,7 @@ ofxOceanodeNodeModel::MorphHint scPhysicalBox::morphHint(const ofxOceanodeAbstra
     if(key == channels.getEscapedName()) return MorphHint::Structural;
     if(key == voices.getEscapedName()) return MorphHint::Switch;   // other synths: rebuilt once, half way
     // the window; a published control blends with the rest of the sound
-    if(key == show.getEscapedName() || published.count(key)) return MorphHint::Skip;
+    if(key == show.getEscapedName() || controls.published.count(key)) return MorphHint::Skip;
     return MorphHint::Interpolate;
 }
 
@@ -1021,7 +978,7 @@ void scPhysicalBox::update(ofEventArgs&) {
     timeline.update(); snaps.update();
     {   // the snapshot names, to a published Snapshot / Morph A / B dropdown
         const auto& names = snaps.slotNames();
-        for(const auto& k : snaps.slotKeys()) dropdowns.set(k, names, published.count(k) ? published[k] : nullptr);
+        for(const auto& k : snaps.slotKeys()) dropdowns.set(k, names, controls.published.count(k) ? controls.published[k] : nullptr);
     }
     if(structureDirty) rebuild();
     for(auto& [server, st] : states) if(st.created && st.droneSent != (droning() ? 1 : 0)) sendNotes(server, st);
@@ -1186,7 +1143,7 @@ void scPhysicalBox::drawPad(ImVec2 a, float s) {
     if(ImGui::IsItemHovered())
         ImGui::SetTooltip("Material %.2f  (wood > glass > metal: how fast highs die, how long it rings)\n"
                           "Excite / Listen %.2f / %.2f  (0 waveguide, 1 modal body)\nRight-click: publish / modulate Material", mat.get(), exc.get(), lis);
-    menu(mat.getEscapedName());
+    controls.menu(mat.getEscapedName());
 }
 
 // The waveguide's excited shape with the contact and pickups (drag them), and
@@ -1426,7 +1383,7 @@ void scPhysicalBox::sectionHeader(const char* title, float w, ofParameter<bool>*
         ImGui::PushID(title);
         if(ImGui::Checkbox("##on", &v)) *on = v;
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s on / off", title);
-        menu(on->getEscapedName());
+        controls.menu(on->getEscapedName());
         ImGui::PopID();
         ImGui::SameLine(0, 4.0f * z);
     }
@@ -1458,12 +1415,12 @@ void scPhysicalBox::soundSlider(const std::string& sc, const char* label, float 
         const auto items = dropdowns.names(key);
         ImGui::PushID(key.c_str());
         const float x0 = ImGui::GetCursorPosX();
-        ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(label); mark(key);
+        ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(label); controls.mark(key);
         ImGui::SameLine(); ImGui::SetCursorPosX(x0 + ui.labelW * z);
         ImGui::SetNextItemWidth(std::max(30.0f * z, w - ui.labelW * z));
         int v = std::clamp(int(std::lround(c->p.get())), 0, int(items.size()) - 1);
         if(ImGui::Combo("##v", &v, items.data(), int(items.size()))) c->p = float(v);
-        menu(key);
+        controls.menu(key);
         ImGui::PopID();
         return;
     }
@@ -1471,7 +1428,7 @@ void scPhysicalBox::soundSlider(const std::string& sc, const char* label, float 
         ImGui::PushID(key.c_str());
         bool on = c->p.get() > 0.5f;
         if(ImGui::Checkbox(label, &on)) c->p = on ? 1 : 0;
-        mark(key); menu(key);
+        controls.mark(key); controls.menu(key);
         ImGui::PopID();
         return;
     }
@@ -1479,12 +1436,12 @@ void scPhysicalBox::soundSlider(const std::string& sc, const char* label, float 
         const float z = zoom();
         ImGui::PushID(key.c_str());
         const float x0 = ImGui::GetCursorPosX();
-        ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(label); mark(key);
+        ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(label); controls.mark(key);
         ImGui::SameLine(); ImGui::SetCursorPosX(x0 + ui.labelW * z);
         ImGui::SetNextItemWidth(std::max(30.0f * z, w - ui.labelW * z));
         int v = int(std::round(c->p.get()));
         if(ImGui::SliderInt("##v", &v, 1, physical::MAXM)) c->p = float(v);
-        menu(key);
+        controls.menu(key);
         ImGui::PopID();
         return;
     }
@@ -1683,7 +1640,7 @@ void scPhysicalBox::sliderVec(ofParameter<std::vector<float>>& p, const char* la
     const float x0 = ImGui::GetCursorPosX();
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(label);
-    mark(key);
+    controls.mark(key);
     ImGui::SameLine();
     ImGui::SetCursorPosX(x0 + ui.labelW * z);
     const float sw = std::max(30.0f * z, w - ui.labelW * z);
@@ -1707,7 +1664,7 @@ void scPhysicalBox::sliderVec(ofParameter<std::vector<float>>& p, const char* la
         if(ImGui::SliderFloat("##v", &v, 0, 1, fmt)) p.set({v});
         mod.drawOverlay(key, v, 0.0f, 1.0f);
     }
-    menu(key);
+    controls.menu(key);
     ImGui::PopID();
 }
 void scPhysicalBox::drawPanTab(float w) {
@@ -1866,9 +1823,9 @@ void scPhysicalBox::drawFxTab(float w) {
             ImGui::SetNextItemWidth(160.0f * zoom());
             if(ImGui::InputFloat(label, &v, 0, 0, "%.3f")) p.set(ofClamp(v, p.getMin(), p.getMax()));
             const auto key = p.getEscapedName();
-            const bool pub = published.count(key) != 0;
-            if(ImGui::MenuItem((std::string(pub ? "Unpublish " : "Publish ") + label).c_str(), nullptr, false, !connected(key))){
-                if(pub) unpublish(key); else publish(key);
+            const bool pub = controls.published.count(key) != 0;
+            if(ImGui::MenuItem((std::string(pub ? "Unpublish " : "Publish ") + label).c_str(), nullptr, false, !controls.connected(key))){
+                if(pub) controls.unpublish(key); else controls.publish(key);
             }
         };
         value(eqFreq[b], "Freq (Hz)");
@@ -1899,12 +1856,12 @@ void scPhysicalBox::drawFxTab(float w) {
         const float x0 = ImGui::GetCursorPosX();
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted("Delay");
-        mark(echoBeatVal.getEscapedName());
+        controls.mark(echoBeatVal.getEscapedName());
         ImGui::SameLine();
         ImGui::SetCursorPosX(x0 + ui.labelW * z);
         ImGui::SetNextItemWidth(cw - ui.labelW * z);
         if(ImGui::SliderInt("##echoNote", &k, 0, (int)notes.size() - 1, notes[k].first)) echoBeatVal = notes[k].second;
-        menu(echoBeatVal.getEscapedName());
+        controls.menu(echoBeatVal.getEscapedName());
     }else{
         ui.slider(echoDelay, "Delay", cw, "%.3f s", true);
     }

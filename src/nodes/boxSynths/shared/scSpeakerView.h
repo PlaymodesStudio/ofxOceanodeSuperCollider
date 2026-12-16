@@ -40,6 +40,7 @@ struct Host {
     std::function<void()> beginManual;                   // a drag starts
     std::function<void(int, float)> setVoice;            // voice v dragged to position p
     std::function<void(ImDrawList*, ImVec2, ImVec2)> canvas;   // the view's background
+    ImU32 grid = scBoxPal::grid;                         // the speaker lines and voice rings
 };
 
 inline ImU32 voiceColor(int v, int alpha) {
@@ -86,14 +87,14 @@ inline void draw(float vw, const Host& h, int& dragVoice) {
         };
         for(int v = 0; v < nv; v++){
             const float r = R * (0.35f + 0.6f * (nv > 1 ? (float)v / (nv - 1) : 1.0f));
-            dl->AddCircle(ctr, r, scBoxPal::grid, 64);
+            dl->AddCircle(ctr, r, h.grid, 64);
         }
     }else{
         const float x0 = a.x + pad, x1 = b.x - pad;
         const int sp = std::max(1, c);
         for(int k = 0; k < sp; k++){
             const float x = c <= 1 ? (x0 + x1) * 0.5f : x0 + (x1 - x0) * k / (c - 1);
-            dl->AddLine(ImVec2(x, a.y + 22 * z), ImVec2(x, b.y - 6 * z), scBoxPal::grid);
+            dl->AddLine(ImVec2(x, a.y + 22 * z), ImVec2(x, b.y - 6 * z), h.grid);
             dl->AddRectFilled(ImVec2(x - 9 * z, a.y + 4 * z), ImVec2(x + 9 * z, a.y + 20 * z), scBoxPal::header, 2 * z);
             const std::string t = c == 2 ? (k == 0 ? "L" : "R") : ofToString(k + 1);
             const ImVec2 ts = ImGui::CalcTextSize(t.c_str());

@@ -24,6 +24,7 @@
 #include <map>
 #include <memory>
 #include "../shared/scBoxWidgets.h"
+#include "../shared/scBoxControls.h"
 
 // PhysicalBox: a physical-modelling synth. Each voice is one PhysicalVoice
 // (ugens/OceanodePhysical): strike / bow / blow / scrape / external exciters
@@ -70,8 +71,8 @@ public:
     // Published pins follow the saved patch (scBoxPinMorph)
     std::vector<std::string> morphPins(const ofJson& saved) const override { return pinMorph.pins(saved); }
     bool morphPinValue(const ofJson& saved, const std::string& name, ofJson& value) const override { return pinMorph.value(saved, name, value); }
-    void morphPinsBegin(const ofJson& target) override { pinMorph.begin(target, publishedKeys, [this](const std::string& k){ publish(k); }); }
-    void morphPinsEnd(bool completed) override { pinMorph.end(completed, publishedKeys, [this](const std::string& k){ unpublish(k); }); }
+    void morphPinsBegin(const ofJson& target) override { pinMorph.begin(target, controls.publishedKeys, [this](const std::string& k){ controls.publish(k); }); }
+    void morphPinsEnd(bool completed) override { pinMorph.end(completed, controls.publishedKeys, [this](const std::string& k){ controls.unpublish(k); }); }
     std::string getWindowTitle() override { return "PhysicalBox " + ofToString(getNumIdentifier()); }
     ofParameter<bool>* getWindowToggle() override { return &show; }
 #ifdef OFXOCEANODE_HAS_TIMELINE_INSTRUMENT
@@ -88,14 +89,7 @@ private:
         std::string sc, group, fmt = "%.2f";
         bool discrete = false, log = false, voiceInput = true;   // voiceInput: a PhysicalVoice input
     };
-    struct Control {
-        std::string key;
-        ofAbstractParameter* param = nullptr;
-        std::function<std::shared_ptr<ofxOceanodeAbstractParameter>()> add;
-        std::function<ofJson()> save;
-        std::function<void(const ofJson&)> load;
-        bool discrete = false;
-    };
+    using Control = scBoxControls::Control;
     enum Stage { StSat, StEq, StEcho, StRvb, StSpace, NumStages };
     struct Fx { ofxSCSynth* synth = nullptr; ofxSCBus* in = nullptr; bool running = false; float offAt = -1;
                 scSynthControlBatch::Cache sent; };   // what its synth was last sent (cleared with it)
@@ -201,10 +195,8 @@ private:
     scDropdowns dropdowns;
     scTimelineMenu timeline;
     std::vector<std::unique_ptr<SoundControl>> soundControls;
-    std::vector<Control> controls;
-    std::map<std::string, std::shared_ptr<ofxOceanodeAbstractParameter>> published;
-    std::vector<std::string> publishedKeys;
-    bool separator = false, restoring = false, structureDirty = false;
+    scBoxControls controls;   // the editor's controls and which are published (shared/scBoxControls.h)
+    bool restoring = false, structureDirty = false;
     int placeBefore = -1;      // rebuild: the old root the new one goes before
     float bpm = 120, nextRead = 0;
     std::vector<float> live;
@@ -213,11 +205,6 @@ private:
     template<class T> void reg(ofParameter<T>&, std::function<void()>);
     void addSound(const std::string& name, const std::string& sc, float def, float lo, float hi,
                   const std::string& group, const char* fmt = "%.2f", bool log = false, bool discrete = false);
-    void publish(const std::string&);
-    void unpublish(const std::string&);
-    bool connected(const std::string&) const;
-    void menu(const std::string&);
-    void mark(const std::string&);
     enum NoteFields { NoteGate=1, NotePitch=2, NoteRouting=4, NoteAll=7 };
     void sendNotes(ofxSCServer*, State&, unsigned fields=NoteAll);
     bool canPause(ofxSCServer*, State&);

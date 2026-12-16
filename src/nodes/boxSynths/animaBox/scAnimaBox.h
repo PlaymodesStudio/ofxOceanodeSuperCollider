@@ -20,6 +20,7 @@
 #include <memory>
 #include <random>
 #include "../shared/scBoxWidgets.h"
+#include "../shared/scBoxControls.h"
 
 // AnimaBox: the Reaktor ensemble AnimaMundi (Santi Vilanova) as a Box synth.
 // A Body (oscillators or the live input, an ADSR on the note) excites up to 120
@@ -77,14 +78,7 @@ private:
         std::string group, help;
         bool discrete = false;
     };
-    struct Control {
-        std::string key;
-        ofAbstractParameter* param = nullptr;
-        std::function<std::shared_ptr<ofxOceanodeAbstractParameter>()> add;
-        std::function<ofJson()> save;
-        std::function<void(const ofJson&)> load;
-        bool discrete = false;
-    };
+    using Control = scBoxControls::Control;
     enum Stage { StSat, StEq, StDelay, StVerb, StRvb, NumStages };
     struct Fx { ofxSCSynth* synth = nullptr; ofxSCBus* in = nullptr; bool running = false; float offAt = -1;
                 scSynthControlBatch::Cache sent; };   // what its synth was last sent (cleared with it)
@@ -126,9 +120,7 @@ private:
     scTimelineMenu timeline;
     std::vector<std::unique_ptr<SoundControl>> sound;
     std::map<std::string, SoundControl*> soundByName;
-    std::vector<Control> controls;
-    std::map<std::string, std::shared_ptr<ofxOceanodeAbstractParameter>> published;
-    std::vector<std::string> publishedKeys;
+    scBoxControls controls;   // the editor's controls and which are published (shared/scBoxControls.h)
     // effects (the Box ones: Saturation, EQ, Reverb; the ensemble's: Delay, MetaVerb)
     ofParameter<bool> satOn, eqOn, delayOn, verbOn, rvbOn;
     ofParameter<float> eqGain[5], eqFreq[5], eqShape[5];
@@ -146,7 +138,7 @@ private:
     float transRand = 0, lastNote = 60, lastGateLevel = 0;
     double clockBeats = 0; long long lastStep = -1;
     float bpm = 120, nextRead = 0;
-    bool separator = false, restoring = false, structureDirty = false, bandsDirty = true, soundDirty = false, stagesDirty = false;
+    bool restoring = false, structureDirty = false, bandsDirty = true, soundDirty = false, stagesDirty = false;
     int placeBefore = -1;
     std::vector<float> live;
     ofJson initial;
@@ -157,11 +149,6 @@ private:
                       std::function<void()> send, std::vector<std::string> options = {}, const std::string& help = "");
     float v(const std::string& name) const;
     ofParameter<float>& P(const std::string& name);
-    void publish(const std::string&);
-    void unpublish(const std::string&);
-    bool connected(const std::string&) const;
-    void menu(const std::string&);
-    void mark(const std::string&);
     // pitch model (spec_pitch.md)
     void redrawDetune();
     void redrawIndexRandom();

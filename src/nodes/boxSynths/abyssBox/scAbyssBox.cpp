@@ -1,4 +1,5 @@
 #include "../shared/scDroneMode.h"
+#include "../shared/scSpeakerView.h"
 #include "scBoxWindow.h"
 #include "../../../audio/scFxRouting.h"
 #include "scAbyssBox.h"
@@ -38,8 +39,8 @@ ofJson blend(const ofJson& a, const ofJson& b, float t, bool sw, bool discrete) 
 
 scAbyssBox::scAbyssBox(std::vector<serverManager*> s) : scNode("abyssBox"), servers(std::move(s)) {
     // the window's widgets: this Box's marks, menu, modulation overlay and names
-    ui.mark = [this](const std::string& k){ mark(k); };
-    ui.menu = [this](const std::string& k){ menu(k); };
+    ui.mark = [this](const std::string& k){ controls.mark(k); };
+    ui.menu = [this](const std::string& k){ controls.menu(k); };
     ui.overlay = [this](const std::string& k, float v, float lo, float hi, bool lg){ mod.drawOverlay(k, v, lo, hi, lg); };
     ui.items = [this](const std::string& k){ return dropdowns.names(k); };
     ui.accent = pal::accent;
@@ -57,21 +58,16 @@ scAbyssBox::~scAbyssBox() {
 }
 
 template<class T> void scAbyssBox::reg(ofParameter<T>& p, std::function<void()> send) {
-    Control c;
-    c.key = p.getEscapedName(); c.param = &p;
-    c.discrete = std::is_same_v<T, bool> || std::is_same_v<T, int>;
-    c.add = [this, &p]() { return addParameter(p); };
-    c.save = [&p]() { return ofJson(p.get()); };
-    c.load = [&p](const ofJson& j) { try { p.set(j.get<T>()); } catch(const std::exception&) {} };
-    controls.push_back(std::move(c));
+    controls.add(p);
     listeners.push(p.newListener([this, &p, send](T&) { snaps.morph.edited(p); if(!restoring) send(); }));
 }
 void scAbyssBox::setup() {
+    controls.setup(this, &timeline, &dropdowns, "##abyss", [this](const std::string& k){ mod.modulateMenu(k); });
     addOnToggle();   // On switch in the node bar (scNode.h)
     scGlobalPitch::follow(this, true, [this](){
         for(auto& [s, st] : states) for(int i = 0; i < st.builtVoices; ++i) if(auto* v = st.voices[i]) v->set("gtrbus", scGlobalPitch::bus(this, s));
     });
-    timeline.setup(this, [this](const std::string& k){ publish(k); }, [this](const std::string& k){ unpublish(k); }, [this](){ return publishedKeys; });
+    timeline.setup(this, [this](const std::string& k){ controls.publish(k); }, [this](const std::string& k){ controls.unpublish(k); }, [this](){ return controls.publishedKeys; });
     addParameter(show.set("Show", false));
     addParameter(voices.set("Voices", 4, 1, 16));
     addParameter(channels.set("Channels", 2, 1, 16));
@@ -99,8 +95,8 @@ void scAbyssBox::setup() {
         ph.section=[this](const char* t,float w,const char*){ui.sectionHeader(t,w);};
         ph.slider=[this](ofParameter<float>& p,const char* l,float w,const char* f,bool log){ui.slider(p,l,w,f,log);};
         ph.toggle=[this](ofParameter<bool>& p,const char* l){ui.toggle(p,l);};
-        ph.mark=[this](const std::string& k){mark(k);};
-        ph.menu=[this](const std::string& k){menu(k);};
+        ph.mark=[this](const std::string& k){controls.mark(k);};
+        ph.menu=[this](const std::string& k){controls.menu(k);};
         ph.labelW=&ui.labelW;
         pulse.setup(ph);
     }
@@ -194,10 +190,10 @@ void scAbyssBox::setup() {
     h.regB = [this](ofParameter<bool>& p, std::function<void()> f){ reg(p, f); };
     h.regV = [this](ofParameter<std::vector<float>>& p, std::function<void()> f){ reg(p, f); };
     h.control = [this](const std::string& k) -> ofAbstractParameter* { for(auto& c : controls) if(c.key == k && !scSnapshots::isOwnKey(k)) return c.param; return nullptr; };
-    h.publishMenu = [this](const std::string& k){ menu(k); };
-    h.publishedUnderline = [this](const std::string& k){ mark(k); };
-    h.unpublish = [this](const std::string& k){ unpublish(k); };
-    h.publishedKeys = [this]() -> const std::vector<std::string>& { return publishedKeys; };
+    h.publishMenu = [this](const std::string& k){ controls.menu(k); };
+    h.publishedUnderline = [this](const std::string& k){ controls.mark(k); };
+    h.unpublish = [this](const std::string& k){ controls.unpublish(k); };
+    h.publishedKeys = [this]() -> const std::vector<std::string>& { return controls.publishedKeys; };
     h.voices = [this](){ return voices.get(); };
     mod.unifiedLfoModels = true; // Same shared LFO models and editor as PolyComb.
     mod.defaultEnvSustain = 0.8f;
@@ -224,12 +220,12 @@ void scAbyssBox::setup() {
     sh.apply = [this](const ofJson& a, const ofJson& b, float t, bool sw){ apply(a,b,t,sw); };
     sh.factory = [this](){ return factory(); };
     sh.bpm = [this](){ return bpm; };
-    sh.paramMenu = [this](const std::string& k){ mark(k); menu(k); };
+    sh.paramMenu = [this](const std::string& k){ controls.mark(k); controls.menu(k); };
     for(auto* p : {&driveOn, &delaysOn, &eqOn, &rvbOn}) snaps.morph.bypass(*p);
     ampMorph.setupVca(snaps.morph,[this](const ofJson& j){return mod.envRoutes(j,"abyssMod",Amp);});
     sh.morphChanged = [this, toStages]() { sendAll(); toStages(); };
     sh.morphBlocked = [this](const std::string& k) {
-        auto it = published.find(k); return it != published.end() && it->second->hasInConnection();
+        return controls.driven(k);
     };
     snaps.morph.mode(driveType, 6); snaps.morph.mode(delayRouting, 2);
     snaps.morph.mode(placement,4);snaps.morph.mode(speakerLayout,2);
@@ -480,40 +476,6 @@ bool scAbyssBox::getTimelineInstrument(ofxOceanodeTimelineInstrument& out) {
 }
 #endif
 
-bool scAbyssBox::connected(const std::string& k) const {
-    auto it=published.find(k);return it!=published.end() && (it->second->hasInConnection()||it->second->hasOutConnections());
-}
-void scAbyssBox::publish(const std::string& k) {
-    if(published.count(k)||getParameterGroup().contains(k)) return;
-    auto it=std::find_if(controls.begin(),controls.end(),[&](const Control& c){return c.key==k;});if(it==controls.end()) return;
-    if(!separator){addSeparator("Published",ofColor(200));separator=true;}
-    published[k]=it->add();dropdowns.apply(k,published[k]);publishedKeys.push_back(k);parameterGroupChanged.notify(this);
-}
-void scAbyssBox::unpublish(const std::string& k) {
-    auto it=published.find(k);if(it==published.end()||connected(k)) return;
-    removeParameter(it->second->getName());published.erase(it);
-    publishedKeys.erase(std::remove(publishedKeys.begin(),publishedKeys.end(),k),publishedKeys.end());
-    if(published.empty()&&separator){removeSeparator("Published");separator=false;}
-    parameterGroupChanged.notify(this);
-}
-void scAbyssBox::mark(const std::string& k) {
-    timeline.mark(k);
-    if(published.count(k)&&!timeline.isHidden(k)) {
-        auto a=ImGui::GetItemRectMin(),b=ImGui::GetItemRectMax();
-        ImGui::GetWindowDrawList()->AddLine(ImVec2(a.x,b.y),b,IM_COL32(106,212,196,255),2);
-    }
-}
-void scAbyssBox::menu(const std::string& k) {
-    if(!ImGui::BeginPopupContextItem(("##abyss"+k).c_str())) return;
-    auto it=std::find_if(controls.begin(),controls.end(),[&](const Control& c){return c.key==k;});
-    if(it!=controls.end()) scTyped::jsonField(k,it->save,it->load);
-    if(timeline.isHidden(k)){if(ImGui::MenuItem("Publish to Node GUI")) timeline.reveal(k);}
-    else if(published.count(k)){
-        if(connected(k)) ImGui::TextDisabled("Disconnect it to unpublish");
-        else if(ImGui::MenuItem("Unpublish from Node")) timeline.unpublish(k);
-    }else if(ImGui::MenuItem("Publish to Node GUI")) publish(k);
-    timeline.menuItems(k);mod.modulateMenu(k);ImGui::EndPopup();
-}
 ofJson scAbyssBox::capture() const {
     ofJson j=ofJson::object();
     for(const auto& c:controls) if(!scSnapshots::isOwnKey(c.key)) j[c.key]=c.save();
@@ -522,7 +484,7 @@ ofJson scAbyssBox::capture() const {
 void scAbyssBox::apply(const ofJson& aSaved, const ofJson& bSaved,float t,bool sw) {
     const auto a = scDroneMode::migrated(aSaved, true), b = scDroneMode::migrated(bSaved, true);
     restoring=true;
-    for(const auto& c:controls) if(!scSnapshots::isOwnKey(c.key)&&!(published.count(c.key)&&published.at(c.key)->hasInConnection())) {
+    for(const auto& c:controls) if(!scSnapshots::isOwnKey(c.key)&&!controls.driven(c.key)) {
         auto value = [&](const ofJson& state) -> ofJson {
             if(state.contains(c.key)) return state[c.key];
             return initial[c.key];
@@ -530,7 +492,7 @@ void scAbyssBox::apply(const ofJson& aSaved, const ofJson& bSaved,float t,bool s
         c.load(blend(value(a),value(b),t,sw,c.discrete));
     }
     mod.loadMorph(a,b,t,sw,"abyssMod",[this](const std::string& key){
-        auto it=published.find(key);return it!=published.end() && it->second->hasInConnection();
+        return controls.driven(key);
     });
     mod.afterLoad();
     mod.refresh();
@@ -551,16 +513,13 @@ void scAbyssBox::presetSave(ofJson& j) {
     j["abyssBox"]=capture();
     // Snapshot controls belong in a patch, but never inside a sound snapshot.
     for(const auto& c:controls) if(scSnapshots::isOwnKey(c.key)) j["abyssBox"][c.key]=c.save();
-    j["abyssBoxPublished"]=publishedKeys;timeline.save(j,"abyssBoxTimeline");
+    controls.savePublished(j, "abyssBoxPublished");timeline.save(j,"abyssBoxTimeline");
 
 }
 void scAbyssBox::loadBeforeConnections(ofJson& j) {
     scDroneMode::migrate(j, true);
     mod.loadLfoOutputs(j);
-    std::vector<std::string> wanted;
-    if(j.contains("abyssBoxPublished")&&j["abyssBoxPublished"].is_array()) for(const auto& k:j["abyssBoxPublished"]) if(k.is_string()) wanted.push_back(k.get<std::string>());
-    const auto old=publishedKeys;for(const auto& k:old) if(std::find(wanted.begin(),wanted.end(),k)==wanted.end()) unpublish(k);
-    for(const auto& k:wanted) publish(k);timeline.load(j,"abyssBoxTimeline");
+    controls.loadPublished(j, "abyssBoxPublished"); timeline.load(j,"abyssBoxTimeline");
 }
 void scAbyssBox::presetRecallAfterSettingParameters(ofJson& j) {
     scDroneMode::migrate(j, true);
@@ -579,7 +538,7 @@ ofxOceanodeNodeModel::MorphHint scAbyssBox::morphHint(const ofxOceanodeAbstractP
     if(key == channels.getEscapedName()) return MorphHint::Structural;
     if(key == voices.getEscapedName()) return MorphHint::Switch;   // other synths: rebuilt once, half way
     // the window; a published control blends with the rest of the sound
-    if(key == show.getEscapedName() || published.count(key)) return MorphHint::Skip;
+    if(key == show.getEscapedName() || controls.published.count(key)) return MorphHint::Skip;
     return MorphHint::Interpolate;
 }
 
@@ -616,7 +575,7 @@ void scAbyssBox::update(ofEventArgs&) {
     timeline.update();snaps.update();
     {   // the snapshot names, to a published Snapshot / Morph A / B dropdown
         const auto& names=snaps.slotNames();
-        for(const auto& k:snaps.slotKeys()) dropdowns.set(k,names,published.count(k)?published[k]:nullptr);
+        for(const auto& k:snaps.slotKeys()) dropdowns.set(k,names,controls.published.count(k)?controls.published[k]:nullptr);
     }
     if(structureDirty) rebuild();
     for(auto& [server,st]:states) if(st.created && st.droneSent!=(droning()?1:0)) sendNotes(server,st);
@@ -857,9 +816,9 @@ void scAbyssBox::drawFxTab(float w) {
             ImGui::SetNextItemWidth(160.0f * zoom());
             if(ImGui::InputFloat(label, &v, 0, 0, "%.3f")) p.set(ofClamp(v, p.getMin(), p.getMax()));
             const auto key = p.getEscapedName();
-            const bool pub = published.count(key) != 0;
-            if(ImGui::MenuItem((std::string(pub ? "Unpublish " : "Publish ") + label).c_str(), nullptr, false, !connected(key))){
-                if(pub) unpublish(key); else publish(key);
+            const bool pub = controls.published.count(key) != 0;
+            if(ImGui::MenuItem((std::string(pub ? "Unpublish " : "Publish ") + label).c_str(), nullptr, false, !controls.connected(key))){
+                if(pub) controls.unpublish(key); else controls.publish(key);
             }
         };
         value(eqFreq[b], "Freq (Hz)");
@@ -948,7 +907,7 @@ void scAbyssBox::sliderVec(ofParameter<std::vector<float>>& p, const char* label
     const float x0 = ImGui::GetCursorPosX();
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(label);
-    mark(key);
+    controls.mark(key);
     ImGui::SameLine();
     ImGui::SetCursorPosX(x0 + ui.labelW * z);
     const float sw = std::max(30.0f * z, w - ui.labelW * z);
@@ -972,7 +931,7 @@ void scAbyssBox::sliderVec(ofParameter<std::vector<float>>& p, const char* label
         if(ImGui::SliderFloat("##v", &v, 0, 1, fmt)) p.set({v});
         mod.drawOverlay(key, v, 0.0f, 1.0f);
     }
-    menu(key);
+    controls.menu(key);
     ImGui::PopID();
 }
 void scAbyssBox::drawPanTab(float w) {
@@ -980,11 +939,6 @@ void scAbyssBox::drawPanTab(float w) {
     const int nv = voices.get(), c = channels.get();
     const bool ring = c > 2 && speakerLayout.get() == 0;
     const float cw = colW(w, 3);
-    auto voiceCol = [](int v, int alpha){
-        ImColor col = ImColor::HSV(std::fmod(v * 0.61803f, 1.0f), 0.5f, 0.98f);
-        col.Value.w = alpha / 255.0f;
-        return (ImU32)col;
-    };
     ImGui::BeginGroup();
     ui.sectionHeader("Placement", cw);
     ui.combo(placement, "Mode", cw);
@@ -1006,92 +960,23 @@ void scAbyssBox::drawPanTab(float w) {
     nextCol();
     const float vw = 2 * cw + gapW();
     ui.sectionHeader("Speakers", vw);
-    {
-        ImDrawList* dl = ImGui::GetWindowDrawList();
-        const float h = ring ? std::min(vw, 340.0f * z) : std::max(120.0f * z, nv * 18.0f * z + 40 * z);
-        const ImVec2 a = ImGui::GetCursorScreenPos(), b(a.x + vw, a.y + h);
-        ImGui::InvisibleButton("##panView", ImVec2(vw, h));
-        const bool hovered = ImGui::IsItemHovered();
-        dl->AddRectFilled(a,b,pal::canvas,3*z);
-        dl->AddRect(a,b,pal::border,3*z);
-        const auto base = panPositions();
-        auto live = [&](int v){ const int i = VIS_PAN + v; return i < (int)this->live.size() ? this->live[i] : base[v]; };
-        const ImVec2 m = ImGui::GetMousePos();
-        int hoverVoice = -1;
-        // where position p (0..1) is drawn, for voice v
-        std::function<ImVec2(float, int)> place;
-        float pad = 30.0f * z;
-        if(ring){
-            const ImVec2 ctr((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
-            const float R = h * 0.5f - pad;
-            dl->AddCircle(ctr, R, IM_COL32(255,255,255,34), 64, 1.0f * z);
-            for(int k = 0; k < c; k++){
-                const float ang = -HALF_PI + TWO_PI * k / c;
-                const ImVec2 sp(ctr.x + std::cos(ang) * (R + 14 * z), ctr.y + std::sin(ang) * (R + 14 * z));
-                dl->AddRectFilled(ImVec2(sp.x - 7 * z, sp.y - 7 * z), ImVec2(sp.x + 7 * z, sp.y + 7 * z), pal::header, 2 * z);
-                dl->AddRect(ImVec2(sp.x - 7 * z, sp.y - 7 * z), ImVec2(sp.x + 7 * z, sp.y + 7 * z), pal::headerText, 2 * z);
-                const std::string t = ofToString(k + 1);
-                const ImVec2 ts = ImGui::CalcTextSize(t.c_str());
-                dl->AddText(ImVec2(sp.x - ts.x * 0.5f, sp.y - ts.y * 0.5f), pal::headerText, t.c_str());
-            }
-            place = [=](float p, int v){
-                const float r = R * (0.35f + 0.6f * (nv > 1 ? (float)v / (nv - 1) : 1.0f));
-                const float ang = -HALF_PI + TWO_PI * p;
-                return ImVec2(ctr.x + std::cos(ang) * r, ctr.y + std::sin(ang) * r);
-            };
-            for(int v = 0; v < nv; v++){
-                const float r = R * (0.35f + 0.6f * (nv > 1 ? (float)v / (nv - 1) : 1.0f));
-                dl->AddCircle(ctr, r, IM_COL32(255,255,255,20), 64);
-            }
-        }else{
-            const float x0 = a.x + pad, x1 = b.x - pad;
-            const int sp = std::max(1, c);
-            for(int k = 0; k < sp; k++){
-                const float x = c <= 1 ? (x0 + x1) * 0.5f : x0 + (x1 - x0) * k / (c - 1);
-                dl->AddLine(ImVec2(x, a.y + 22 * z), ImVec2(x, b.y - 6 * z), IM_COL32(255,255,255,20));
-                dl->AddRectFilled(ImVec2(x - 9 * z, a.y + 4 * z), ImVec2(x + 9 * z, a.y + 20 * z), pal::header, 2 * z);
-                const std::string t = c == 2 ? (k == 0 ? "L" : "R") : ofToString(k + 1);
-                const ImVec2 ts = ImGui::CalcTextSize(t.c_str());
-                dl->AddText(ImVec2(x - ts.x * 0.5f, a.y + 12 * z - ts.y * 0.5f), pal::headerText, t.c_str());
-            }
-            const float rowH = (h - 34 * z) / std::max(1, nv);
-            place = [=](float p, int v){ return ImVec2(x0 + (x1 - x0) * ofClamp(p, 0.0f, 1.0f), a.y + 28 * z + (v + 0.5f) * rowH); };
-        }
-        for(int v = 0; v < nv; v++){
-            const ImVec2 pb = place(base[v], v), pl = place(live(v), v);
-            dl->AddLine(pb, pl, voiceCol(v, 90), 1.0f * z);
-            dl->AddCircle(pb, 7 * z, voiceCol(v, 230), 0, 2 * z);
-            dl->AddCircleFilled(pl, 4.5f * z, voiceCol(v, 255));
-            const std::string t = ofToString(v + 1);
-            dl->AddText(ImVec2(pb.x + 9 * z, pb.y - 7 * z), voiceCol(v, 200), t.c_str());
-            if(hovered && std::hypot(m.x - pb.x, m.y - pb.y) < 9 * z) hoverVoice = v;
-        }
-        // dragging a voice: Manual from here on
-        if(ImGui::IsItemActivated() && hoverVoice >= 0){
-            panDragVoice = hoverVoice;
-            if(placement.get() != 3){ panP.set(panPositions()); placement = 3; }
-        }
-        if(ImGui::IsItemActive() && panDragVoice >= 0 && panDragVoice < nv){
-            float p;
-            if(ring){
-                const ImVec2 ctr((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
-                p = std::fmod(std::atan2(m.y - ctr.y, m.x - ctr.x) + HALF_PI + TWO_PI, TWO_PI) / TWO_PI;
-            }else{
-                p = ofClamp((m.x - (a.x + pad)) / (vw - 2 * pad), 0.0f, 1.0f);
-            }
-            if(ImGui::GetIO().KeyShift && c > 1){       // onto the nearest speaker
-                const float steps = ring ? (float)c : (float)(c - 1);
-                p = std::round(p * steps) / steps;
-                if(ring) p = std::fmod(p, 1.0f);
-            }
-            std::vector<float> v(nv);
-            for(int i=0;i<nv;++i) v[i]=first(panP.get(),i,0.5f);
-            v[panDragVoice] = p;
-            panP.set(v);
-        }
-        if(ImGui::IsItemDeactivated()) panDragVoice = -1;
-        if(hovered && hoverVoice >= 0 && panDragVoice < 0)
-            ImGui::SetTooltip("Voice %d at %.2f (now %.2f)\nDrag to place it (Shift: onto a speaker)", hoverVoice + 1, base[hoverVoice], live(hoverVoice));
+    {   // the speakers, each voice's place, dragging (shared/scSpeakerView.h)
+        scSpeakerView::Host h;
+        h.voices = nv; h.channels = c; h.ring = ring;
+        h.base = panPositions();
+        h.live = [&](int v){ const int i = VIS_PAN + v; return i < (int)live.size() ? live[i] : h.base[v]; };
+        h.beginManual = [&]{ if(placement.get() != 3){ panP.set(panPositions()); placement = 3; } };
+        h.setVoice = [&](int v, float p){
+            std::vector<float> pan(nv);
+            for(int i = 0; i < nv; ++i) pan[i] = first(panP.get(), i, 0.5f);
+            pan[v] = p; panP.set(pan);
+        };
+        h.canvas = [&](ImDrawList* dl, ImVec2 a, ImVec2 b){
+            dl->AddRectFilled(a, b, pal::canvas, 3 * scBoxLayout::zoom());
+            dl->AddRect(a, b, pal::border, 3 * scBoxLayout::zoom());
+        };
+        h.grid = IM_COL32(255, 255, 255, 20);
+        scSpeakerView::draw(vw, h, panDragVoice);
     }
     ImGui::EndGroup();
 }
@@ -1100,7 +985,7 @@ void scAbyssBox::drawCompactControl(SoundControl& c,float w,const std::string& l
     if(!c.discrete) {ui.slider(c.p,label.c_str(),w,"%.3f");return;}
     ImGui::PushID(c.sc.c_str());
     const float x=ImGui::GetCursorPosX();ImGui::AlignTextToFramePadding();ImGui::TextUnformatted(label.c_str());
-    mark(c.p.getEscapedName());ImGui::SameLine();ImGui::SetCursorPosX(x+ui.labelW*zoom());
+    controls.mark(c.p.getEscapedName());ImGui::SameLine();ImGui::SetCursorPosX(x+ui.labelW*zoom());
     ImGui::SetNextItemWidth(std::max(30*zoom(),w-ui.labelW*zoom()));
     int k=std::lround(c.p.get());
     if(dropdowns.has(c.p.getEscapedName())) {
@@ -1108,7 +993,7 @@ void scAbyssBox::drawCompactControl(SoundControl& c,float w,const std::string& l
         k=std::clamp(k,0,(int)items.size()-1);
         if(ImGui::Combo("##value",&k,items.data(),(int)items.size())) c.p=float(k);
     }else {bool on=c.p.get()>.5f;if(ImGui::Checkbox("##value",&on)) c.p=on?1:0;}
-    menu(c.p.getEscapedName());ImGui::PopID();
+    controls.menu(c.p.getEscapedName());ImGui::PopID();
 }
 
 bool scAbyssBox::droning() const {
