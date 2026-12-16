@@ -39,6 +39,12 @@ shared facilities. Typed entry and Box modulation menus have their own shared
 helpers. Individual editors still compose the menu and implement publishing
 for their own control registry.
 
+A large class keeps its member functions by subject in `.inl` files next to
+its `.cpp` (`scGrainBoxPolyWindow.inl`, `serverManagerNRT.inl`, ...), included
+at the end of that `.cpp`. They are one translation unit with it, so the apps'
+projects need no new file and the `.cpp`'s anonymous helpers stay visible. A
+new `.cpp` would have to be added to every app's Xcode project by hand.
+
 Use explicit relative includes for addon-local headers. Update `__FILE__`-based
 asset fallback paths when moving a source file; source and runtime data layouts
 are separate. SynthDefs remain in the repository's `synthdefs/` tree and bundled
