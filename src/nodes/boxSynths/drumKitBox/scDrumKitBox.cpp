@@ -10,6 +10,8 @@
 
 #include "scDrumKitBox.h"
 #include "../shared/scGlobalPitch.h"
+#include "../shared/scAudioDecode.h"
+#include "../shared/scPadKit.h"
 #include "../../../samples/scSampleEmbedding.h"
 #include "../../../audio/scSynthControlBatch.h"
 #include "../../../audio/scFxRouting.h"
@@ -76,7 +78,7 @@ scDrumKitBox::~scDrumKitBox() {
     for(auto* srv : active) free(srv);
     for(auto& p : pads) {
         p->listeners.unsubscribeAll();
-        while(!p->sample->buffers.empty()) releaseBuffers(*p->sample, p->sample->buffers.begin()->first);
+        scPadKit::releaseSample(*p->sample);
     }
 }
 
@@ -350,17 +352,7 @@ scDrumKitBox::Control& scDrumKitBox::registerPadControl(Pad& p, ofParameter<T>& 
 void scDrumKitBox::registerModControl(Pad& p, ofAbstractParameter& param,
                                       std::function<std::shared_ptr<ofxOceanodeAbstractParameter>()> add,
                                       std::function<std::string()> save, std::function<void(const std::string&)> load) {
-    Control c;
-    c.key = param.getEscapedName();
-    c.base = c.key;
-    const std::string sfx = p.index == 0 ? std::string() : "_" + ofToString(p.index + 1);
-    if(!sfx.empty() && c.base.size() > sfx.size() && c.base.compare(c.base.size() - sfx.size(), sfx.size(), sfx) == 0)
-        c.base = c.base.substr(0, c.base.size() - sfx.size());
-    c.pad = p.index;
-    c.add = std::move(add);
-    c.save = std::move(save);
-    c.load = std::move(load);
-    controls.push_back(std::move(c));
+    scPadKit::addModControl(controls, p.index, param, std::move(add), std::move(save), std::move(load));
     controlsChanged();
 }
 
@@ -483,7 +475,7 @@ scDrumKitBox::Pad* scDrumKitBox::addPad(int model, bool withModel) {
     restoring = false;
     addOutput("Pad " + ofToString(p.index + 1));
     if(withModel) applyModel(p, model, 0);   // (its synths are created below)
-    for(auto& [srv, n] : nodeSC) if(n.created) { ensureBuffers(p, srv); createPad(srv, p); }
+    for(auto& [srv, n] : nodeSC) if(n.created) { scPadKit::ensureBuffers(*p.sample, srv); createPad(srv, p); }
     sendChokeMasks();
     sendMutes();
     sendDucks();
@@ -499,18 +491,10 @@ void scDrumKitBox::removePad(int k) {
     std::vector<ofxSCServer*> active;
     for(auto& [srv, s] : p.sc) active.push_back(srv);
     for(auto* srv : active) destroyPad(srv, p);
-    std::vector<std::string> keys;
-    for(const auto& c : controls) if(c.pad == idx) keys.push_back(c.key);
-    for(const auto& key : keys) if(published.count(key)) unpublish(key, true);
-    for(const auto& c : controls) if(c.pad == idx) {
-        if(c.b) snaps.morph.erase(*c.b);
-        if(c.i) snaps.morph.erase(*c.i);
-    }
-    controls.erase(std::remove_if(controls.begin(), controls.end(), [idx](const Control& c) { return c.pad == idx; }), controls.end());
+    scPadKit::eraseControlsOf(controls, idx, [this](const std::string& key) { if(published.count(key)) unpublish(key, true); }, snaps.morph);
     controlsChanged();
     p.listeners.unsubscribeAll();
-    if(p.sample->task.valid()) p.sample->task.wait();
-    while(!p.sample->buffers.empty()) releaseBuffers(*p.sample, p.sample->buffers.begin()->first);
+    scPadKit::releaseSample(*p.sample);
     for(auto& [srv, m] : outputBuses) m.erase(idx + 1);
     removeOutput(idx + 1);
     pads.pop_back();
@@ -538,34 +522,13 @@ void scDrumKitBox::duplicatePad(int k) {
 }
 
 void scDrumKitBox::movePad(int from, int to) {
-    const int n = (int)pads.size();
-    if(from < 0 || to < 0 || from >= n || to >= n || from == to) return;
-    std::vector<ofJson> states(n);
-    std::vector<std::unique_ptr<Sample>> samples(n);
-    std::vector<std::string> names(n);
-    for(int i = 0; i < n; i++) {
-        states[i] = padState(i);
-        samples[i] = std::move(pads[i]->sample);
-        names[i] = pads[i]->name;
-    }
-    auto move = [&](auto& v) {
-        auto x = std::move(v[from]);
-        if(from < to) for(int i = from; i < to; i++) v[i] = std::move(v[i + 1]);
-        else for(int i = from; i > to; i--) v[i] = std::move(v[i - 1]);
-        v[to] = std::move(x);
-    };
-    move(states);
-    move(samples);
-    move(names);
-    for(int i = 0; i < n; i++) {
-        pads[i]->sample = std::move(samples[i]);
-        pads[i]->name = names[i];
-        applyPadState(i, states[i]);
-    }
+    if(!scPadKit::moveSettings(pads, from, to, [this](int i) { return padState(i); },
+                               [this](int i, const ofJson& state) { applyPadState(i, state); })) return;
     // ducking follows the pads it points at
+    const int n = (int)pads.size();
     std::vector<int> where(n);
     for(int i = 0; i < n; i++) where[i] = i;
-    move(where);   // where[new] = old
+    scPadKit::moveItem(where, from, to);   // where[new] = old
     std::vector<int> newOf(n);
     for(int i = 0; i < n; i++) newOf[where[i]] = i;
     restoring = true;
@@ -575,9 +538,7 @@ void scDrumKitBox::movePad(int from, int to) {
     sendChokeMasks();
     sendMutes();
     sendDucks();
-    if(selected == from) selected = to;
-    else if(from < selected && to >= selected) selected--;
-    else if(from > selected && to <= selected) selected++;
+    selected = scPadKit::selectedAfterMove(selected, from, to);
 }
 
 std::string scDrumKitBox::relKey(const std::string& key) const {
@@ -595,63 +556,23 @@ std::string scDrumKitBox::absKey(const std::string& rel, int pad) const {
     return it != controlByPadBase.end() && it->second < controls.size() ? controls[it->second].key : rel;
 }
 void scDrumKitBox::rewriteModKeys(ofJson& m, bool toRelative, int pad) const {
-    auto rewrite = [&](const std::string& key){ return toRelative ? relKey(key) : absKey(key, pad); };
-    if(m.contains("Params") && m["Params"].is_array())
-        for(auto& e : m["Params"])
-            if(e.is_object() && e.contains("key") && e["key"].is_string())
-                e["key"] = rewrite(e["key"].get<std::string>());
-    if(m.contains("Generators") && m["Generators"].is_object()) {
-        ofJson generators = ofJson::object();
-        for(auto it = m["Generators"].begin(); it != m["Generators"].end(); ++it)
-            generators[rewrite(it.key())] = it.value();
-        m["Generators"] = std::move(generators);
-    }
+    scPadKit::rewriteModKeys(m, [&](const std::string& key){ return toRelative ? relKey(key) : absKey(key, pad); });
 }
 
 ofJson scDrumKitBox::padState(int k) const {
-    const Pad& p = *pads[k];
-    ofJson j;
-    j["name"] = p.name;
-    j["path"] = p.sample->path;
-    if(!p.sound.empty()) j["sound"] = p.sound;
-    ofJson values = ofJson::object();
-    for(const auto& c : controls) if(c.pad == k) values[c.key] = c.save();
-    ofJson bases = ofJson::object();
-    for(const auto& c : controls) if(c.pad == k && p.mod.isParamTarget(c.key)) bases[c.key] = 0.0f;
-    p.mod.patchBases(bases);
-    for(auto it = bases.begin(); it != bases.end(); ++it)
-        if(it.value().is_number_integer()) values[it.key()] = ofToString(it.value().get<int>());
-        else if(it.value().is_number()) values[it.key()] = ofToString(it.value().get<float>());
-    ofJson rel = ofJson::object();
-    for(const auto& c : controls) if(c.pad == k && values.contains(c.key)) rel[c.base] = values[c.key];
-    j["controls"] = rel;
-    ofJson m;
-    p.mod.save(m, "");
-    rewriteModKeys(m, true, k);
-    j["mod"] = m;
+    ofJson j = scPadKit::padState(*pads[k], k, controls, [&](ofJson& m){ rewriteModKeys(m, true, k); });
+    if(!pads[k]->sound.empty()) j["sound"] = pads[k]->sound;
     return j;
 }
 
 void scDrumKitBox::applyPadState(int k, const ofJson& j) {
     Pad& p = *pads[k];
     restoring = true;
-    if(j.contains("name") && j["name"].is_string()) p.name = j["name"].get<std::string>();
     p.sound = j.value("sound", std::string());
-    if(j.contains("controls") && j["controls"].is_object()) {
-        const auto& v = j["controls"];
-        for(auto& c : controls)
-            if(c.pad == k && v.contains(c.base) && v[c.base].is_string())
-                try { c.load(v[c.base].get<std::string>()); } catch(...) {}
-    }
+    scPadKit::loadNameAndControls(p, k, controls, j);
     restoring = false;
     dropdowns.set(p.I("Style").getEscapedName(), styleNames(p.I("Model").get()));
-    if(j.contains("mod") && j["mod"].is_object()) {
-        ofJson m = j["mod"];
-        rewriteModKeys(m, false, k);
-        p.mod.load(m, "");
-        p.mod.refresh();
-        p.mod.afterLoad();
-    }
+    scPadKit::loadMod(p.mod, j, [&](ofJson& m){ rewriteModKeys(m, false, k); });
 }
 
 int scDrumKitBox::padChannel(const Pad& p) const {
@@ -713,7 +634,7 @@ void scDrumKitBox::loadSample(Pad& p, const std::string& path) {
     p.sample->pendingFile = path;     // decoded in update()
 }
 
-void scDrumKitBox::applyDecoded(Pad& p, scSlicerBox::Audio&& a) {
+void scDrumKitBox::applyDecoded(Pad& p, scDecodedAudio&& a) {
     Sample& s = *p.sample;
     if(!a.error.empty()) {
         s.error = std::filesystem::path(a.path).filename().string() + ": " + a.error;
@@ -734,32 +655,10 @@ void scDrumKitBox::applyDecoded(Pad& p, scSlicerBox::Audio&& a) {
     for(auto& [srv, sc] : p.sc) {
         auto old = std::move(s.buffers[srv]);
         s.buffers.erase(srv);
-        ensureBuffers(p, srv);
+        scPadKit::ensureBuffers(*p.sample, srv);
         syncLayers(srv, p);   // the definition follows the file's channels
         if(sc.layer[L_SAMPLE]) sendSound(srv, p, sc.layer[L_SAMPLE], L_SAMPLE);
         for(auto* b : old) if(b) { if(scLive::buffer(srv, b)) b->free(); delete b; }
-    }
-}
-
-void scDrumKitBox::releaseBuffers(Sample& s, ofxSCServer* srv) {
-    auto it = s.buffers.find(srv);
-    if(it == s.buffers.end()) return;
-    for(auto* b : it->second) if(b) { if(scLive::buffer(srv, b)) b->free(); delete b; }
-    s.buffers.erase(it);
-}
-
-void scDrumKitBox::ensureBuffers(Pad& p, ofxSCServer* srv) {
-    Sample& s = *p.sample;
-    if(!srv || s.playPath.empty()) return;
-    auto it = s.buffers.find(srv);
-    if(it != s.buffers.end() && (int)it->second.size() == s.channels &&
-       std::all_of(it->second.begin(), it->second.end(), [srv](ofxSCBuffer* b){ return scLive::buffer(srv, b); })) return;
-    releaseBuffers(s, srv);
-    for(int ch = 0; ch < s.channels; ++ch) {
-        auto* b = new ofxSCBuffer(0, 0, srv);
-        if(b->index < 0) { delete b; releaseBuffers(s, srv); return; }
-        b->readChannel(s.playPath, {ch});
-        s.buffers[srv].push_back(b);
     }
 }
 
@@ -1148,7 +1047,7 @@ void scDrumKitBox::createPad(ofxSCServer* srv, Pad& p) {
     scLive::ensureBus(srv, sc.bus, RATE_AUDIO, channels.get());
     scLive::ensureBus(srv, sc.vis, RATE_CONTROL, 1);
     scLive::ensureBus(srv, sc.meter, RATE_CONTROL, 1);
-    ensureBuffers(p, srv);
+    scPadKit::ensureBuffers(*p.sample, srv);
     // the pad's group: trig, sources, routes, layers, voice, effects, strip
     sc.group = new ofxSCGroup(srv);
     sc.group->create(1, n->second.root->nodeID);
@@ -1198,7 +1097,7 @@ void scDrumKitBox::destroyPad(ofxSCServer* srv, Pad& p, bool sendFree) {
 void scDrumKitBox::syncPadServer(ofxSCServer* srv, Pad& p) {
     auto it = p.sc.find(srv);
     if(it == p.sc.end() || !it->second.created) return;
-    ensureBuffers(p, srv);
+    scPadKit::ensureBuffers(*p.sample, srv);
     sendTrig(srv, p, false);
     syncLayers(srv, p);
     for(int l = 0; l < L_COUNT; l++) if(it->second.layer[l]) sendSound(srv, p, it->second.layer[l], l);
@@ -1223,7 +1122,7 @@ void scDrumKitBox::rebuildAll() {
 void scDrumKitBox::buildSynth(ofxSCServer* srv) {
     if(!srv) return;
     if(nodeSC.count(srv)) free(srv);
-    for(auto& p : pads) ensureBuffers(*p, srv);
+    for(auto& p : pads) scPadKit::ensureBuffers(*p->sample, srv);
     nodeSC[srv].root = new ofxSCGroup(srv);
 }
 
@@ -1328,7 +1227,7 @@ void scDrumKitBox::update(ofEventArgs&) {
         if(!s.pendingFile.empty() && !s.task.valid()) {
             s.decodingPath = s.pendingFile;
             s.pendingFile.clear();
-            s.task = std::async(std::launch::async, &scSlicerBox::decodeFile, s.decodingPath,
+            s.task = std::async(std::launch::async, &scAudioDecode::decodeFile, s.decodingPath,
                                 ofToDataPath("Supercollider/tmp/DrumKitBox", true), false);
         }
         if(s.task.valid() && s.task.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
@@ -1343,7 +1242,7 @@ void scDrumKitBox::update(ofEventArgs&) {
                     std::all_of(it->second.begin(), it->second.end(), [srv = srv](ofxSCBuffer* b){ return scLive::buffer(srv, b); });
                 if(!live) {
                     if(it != s.buffers.end()) { for(auto* b : it->second) delete b; s.buffers.erase(it); }
-                    ensureBuffers(p, srv);
+                    scPadKit::ensureBuffers(*p.sample, srv);
                     sendSound(srv, p, sc.layer[L_SAMPLE], L_SAMPLE);
                 }
             }

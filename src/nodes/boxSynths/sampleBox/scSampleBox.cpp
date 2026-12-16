@@ -6,6 +6,9 @@
 #include "scSampleBox.h"
 #include "scBoxWindow.h"
 #include "../shared/scGlobalPitch.h"
+#include "../shared/scAudioDecode.h"
+#include "../shared/scPadKit.h"
+#include "../shared/scPadKitWidgets.h"
 #include "../../../samples/scSampleEmbedding.h"
 #include "../../../ui/scTypedValue.h"
 #include "../../../ui/scEnvelopeCurve.h"
@@ -101,7 +104,7 @@ scSampleBox::~scSampleBox() {
     for(auto* srv : active) free(srv);
     for(auto& p : pads) {
         p->listeners.unsubscribeAll();
-        while(!p->sample->buffers.empty()) releaseBuffers(*p->sample, p->sample->buffers.begin()->first);
+        scPadKit::releaseSample(*p->sample);
     }
 }
 
@@ -490,17 +493,7 @@ scSampleBox::Control& scSampleBox::registerPadControl(Pad& p, ofParameter<T>& pa
 void scSampleBox::registerModControl(Pad& p, ofAbstractParameter& param,
                                      std::function<std::shared_ptr<ofxOceanodeAbstractParameter>()> add,
                                      std::function<std::string()> save, std::function<void(const std::string&)> load) {
-    Control c;
-    c.key = param.getEscapedName();
-    c.base = c.key;
-    const std::string sfx = p.index == 0 ? std::string() : "_" + ofToString(p.index + 1);
-    if(!sfx.empty() && c.base.size() > sfx.size() && c.base.compare(c.base.size() - sfx.size(), sfx.size(), sfx) == 0)
-        c.base = c.base.substr(0, c.base.size() - sfx.size());
-    c.pad = p.index;
-    c.add = std::move(add);
-    c.save = std::move(save);
-    c.load = std::move(load);
-    controls.push_back(std::move(c));
+    scPadKit::addModControl(controls, p.index, param, std::move(add), std::move(save), std::move(load));
     rebuildPadControlIndex();
 }
 
@@ -695,7 +688,7 @@ scSampleBox::Pad* scSampleBox::addPad() {
     setupPad(p);
     restoring = false;
     addOutput("Pad " + ofToString(p.index + 1));
-    for(auto& [srv, n] : nodeSC) if(n.created) { ensureBuffers(p, srv); createPad(srv, p); }
+    for(auto& [srv, n] : nodeSC) if(n.created) { scPadKit::ensureBuffers(*p.sample, srv); createPad(srv, p); }
     sendChokeMasks();
     sendMutes();
     return &p;
@@ -712,18 +705,10 @@ void scSampleBox::removePad(int k) {
     for(auto& [srv, s] : p.sc) active.push_back(srv);
     for(auto* srv : active) destroyPad(srv, p);
     // its published controls go, connected or not
-    std::vector<std::string> keys;
-    for(const auto& c : controls) if(c.pad == idx) keys.push_back(c.key);
-    for(const auto& key : keys) if(published.count(key)) unpublish(key, true);
-    for(const auto& c : controls) if(c.pad == idx) {
-        if(c.b) snaps.morph.erase(*c.b);
-        if(c.i) snaps.morph.erase(*c.i);
-    }
-    controls.erase(std::remove_if(controls.begin(), controls.end(), [idx](const Control& c) { return c.pad == idx; }), controls.end());
+    scPadKit::eraseControlsOf(controls, idx, [this](const std::string& key) { if(published.count(key)) unpublish(key, true); }, snaps.morph);
     rebuildPadControlIndex();
     p.listeners.unsubscribeAll();
-    if(p.sample->task.valid()) p.sample->task.wait();
-    while(!p.sample->buffers.empty()) releaseBuffers(*p.sample, p.sample->buffers.begin()->first);
+    scPadKit::releaseSample(*p.sample);
     for(auto& [srv, m] : outputBuses) m.erase(idx + 1);
     removeOutput(idx + 1);
     pads.pop_back();
@@ -750,37 +735,13 @@ void scSampleBox::duplicatePad(int k) {
 // Every pad's settings, sample and name go with it; the pads keep their
 // places (their parameters' names, outputs and synths)
 void scSampleBox::movePad(int from, int to) {
-    const int n = (int)pads.size();
-    if(from < 0 || to < 0 || from >= n || to >= n || from == to) return;
-    std::vector<ofJson> states(n);
-    std::vector<std::unique_ptr<Sample>> samples(n);
-    std::vector<std::string> names(n);
-    for(int i = 0; i < n; i++) {
-        states[i] = padState(i);
-        samples[i] = std::move(pads[i]->sample);
-        names[i] = pads[i]->name;
-    }
-    auto move = [&](auto& v) {
-        auto x = std::move(v[from]);
-        if(from < to) for(int i = from; i < to; i++) v[i] = std::move(v[i + 1]);
-        else for(int i = from; i > to; i--) v[i] = std::move(v[i - 1]);
-        v[to] = std::move(x);
-    };
-    move(states);
-    move(samples);
-    move(names);
-    for(int i = 0; i < n; i++) {
-        pads[i]->sample = std::move(samples[i]);
-        pads[i]->name = names[i];
-        applyPadState(i, states[i]);
-        pads[i]->playheads.clear();
-    }
+    if(!scPadKit::moveSettings(pads, from, to, [this](int i) { return padState(i); },
+                               [this](int i, const ofJson& state) { applyPadState(i, state); })) return;
+    for(auto& p : pads) p->playheads.clear();
     for(auto& p : pads) syncPad(*p);
     sendChokeMasks();
     sendMutes();
-    if(selected == from) selected = to;
-    else if(from < selected && to >= selected) selected--;
-    else if(from > selected && to <= selected) selected++;
+    selected = scPadKit::selectedAfterMove(selected, from, to);
 }
 
 // ── A pad's settings, keyed by base name; its modulation with relative keys ──
@@ -796,63 +757,21 @@ std::string scSampleBox::absKey(const std::string& rel, int pad) const {
     return rel;
 }
 void scSampleBox::rewriteModKeys(ofJson& m, bool toRelative, int pad) const {
-    auto rewrite = [&](const std::string& key){ return toRelative ? relKey(key) : absKey(key, pad); };
-    if(m.contains("Params") && m["Params"].is_array())
-        for(auto& e : m["Params"])
-            if(e.is_object() && e.contains("key") && e["key"].is_string())
-                e["key"] = rewrite(e["key"].get<std::string>());
-    if(m.contains("Generators") && m["Generators"].is_object()){
-        ofJson generators = ofJson::object();
-        for(auto it = m["Generators"].begin(); it != m["Generators"].end(); ++it)
-            generators[rewrite(it.key())] = it.value();
-        m["Generators"] = std::move(generators);
-    }
+    scPadKit::rewriteModKeys(m, [&](const std::string& key){ return toRelative ? relKey(key) : absKey(key, pad); });
 }
 
 ofJson scSampleBox::padState(int k) const {
-    const Pad& p = *pads[k];
-    ofJson j;
-    j["name"] = p.name;
-    j["path"] = p.sample->path;
-    // a modulated control: its own value (the base)
-    ofJson values = ofJson::object();
-    for(const auto& c : controls) if(c.pad == k) values[c.key] = c.save();
-    ofJson bases = ofJson::object();
-    for(const auto& c : controls) if(c.pad == k && p.mod.isParamTarget(c.key)) bases[c.key] = 0.0f;
-    p.mod.patchBases(bases);
-    for(auto it = bases.begin(); it != bases.end(); ++it)
-        if(it.value().is_number_integer()) values[it.key()] = ofToString(it.value().get<int>());
-        else if(it.value().is_number()) values[it.key()] = ofToString(it.value().get<float>());
-    ofJson rel = ofJson::object();
-    for(const auto& c : controls) if(c.pad == k && values.contains(c.key)) rel[c.base] = values[c.key];
-    j["controls"] = rel;
-    ofJson m;
-    p.mod.save(m, "");
-    rewriteModKeys(m, true, k);
-    j["mod"] = m;
-    return j;
+    return scPadKit::padState(*pads[k], k, controls, [&](ofJson& m){ rewriteModKeys(m, true, k); });
 }
 
 void scSampleBox::applyPadState(int k, const ofJson& j) {
     Pad& p = *pads[k];
     restoring = true;
-    if(j.contains("name") && j["name"].is_string()) p.name = j["name"].get<std::string>();
-    if(j.contains("controls") && j["controls"].is_object()) {
-        const auto& v = j["controls"];
-        for(auto& c : controls)
-            if(c.pad == k && v.contains(c.base) && v[c.base].is_string())
-                try { c.load(v[c.base].get<std::string>()); } catch(...) {}
-        // saved before Sample Gain existed: unity, not the pad's current one
-        if(!v.contains(sampleGainBase)) p.sampleGain = 1.0f;
-    }
+    scPadKit::loadNameAndControls(p, k, controls, j);
+    // saved before Sample Gain existed: unity, not the pad's current one
+    if(j.contains("controls") && j["controls"].is_object() && !j["controls"].contains(sampleGainBase)) p.sampleGain = 1.0f;
     restoring = false;
-    if(j.contains("mod") && j["mod"].is_object()) {
-        ofJson m = j["mod"];
-        rewriteModKeys(m, false, k);
-        p.mod.load(m, "");
-        p.mod.refresh();
-        p.mod.afterLoad();
-    }
+    scPadKit::loadMod(p.mod, j, [&](ofJson& m){ rewriteModKeys(m, false, k); });
 }
 
 int scSampleBox::padChannel(const Pad& p) const {
@@ -892,7 +811,7 @@ void scSampleBox::loadSample(Pad& p, const std::string& path) {
     p.sample->pendingFile = path;     // decoded in update()
 }
 
-void scSampleBox::applyDecoded(Pad& p, scSlicerBox::Audio&& a) {
+void scSampleBox::applyDecoded(Pad& p, scDecodedAudio&& a) {
     Sample& s = *p.sample;
     if(!a.error.empty()) {
         s.error = std::filesystem::path(a.path).filename().string() + ": " + a.error;
@@ -934,32 +853,10 @@ void scSampleBox::applyDecoded(Pad& p, scSlicerBox::Audio&& a) {
         // the new buffers first, the old ones freed once the synth reads the new
         auto old = std::move(s.buffers[srv]);
         s.buffers.erase(srv);
-        ensureBuffers(p, srv);
+        scPadKit::ensureBuffers(*p.sample, srv);
         if(oldChannels != s.channels) replaceEngine(srv, p);
         else sendEngine(srv, p);
         for(auto* b : old) if(b) { if(scLive::buffer(srv, b)) b->free(); delete b; }
-    }
-}
-
-void scSampleBox::releaseBuffers(Sample& s, ofxSCServer* srv) {
-    auto it = s.buffers.find(srv);
-    if(it == s.buffers.end()) return;
-    for(auto* b : it->second) if(b) { if(scLive::buffer(srv, b)) b->free(); delete b; }
-    s.buffers.erase(it);
-}
-
-void scSampleBox::ensureBuffers(Pad& p, ofxSCServer* srv) {
-    Sample& s = *p.sample;
-    if(!srv || s.playPath.empty()) return;
-    auto it = s.buffers.find(srv);
-    if(it != s.buffers.end() && (int)it->second.size() == s.channels &&
-       std::all_of(it->second.begin(), it->second.end(), [srv](ofxSCBuffer* b){ return scLive::buffer(srv, b); })) return;
-    releaseBuffers(s, srv);
-    for(int ch = 0; ch < s.channels; ++ch) {
-        auto* b = new ofxSCBuffer(0, 0, srv);
-        if(b->index < 0) { delete b; releaseBuffers(s, srv); return; }   // no free buffer
-        b->readChannel(s.playPath, {ch});
-        s.buffers[srv].push_back(b);
     }
 }
 
@@ -1199,7 +1096,7 @@ void scSampleBox::createPad(ofxSCServer* srv, Pad& p) {
     scLive::ensureBus(srv, sc.vis, RATE_CONTROL, MaxVoices);
     scLive::ensureBus(srv, sc.latest, RATE_CONTROL, 1);
     scLive::ensureBus(srv, sc.meter, RATE_CONTROL, 1);
-    ensureBuffers(p, srv);
+    scPadKit::ensureBuffers(*p.sample, srv);
     auto group = [&](ofxSCGroup*& g, int target) { g = new ofxSCGroup(srv); g->create(1, target); };   // tail
     group(sc.group, n->second.root->nodeID);
     group(sc.voices, sc.group->nodeID);
@@ -1260,7 +1157,7 @@ void scSampleBox::replaceEngine(ofxSCServer* srv, Pad& p) {
 void scSampleBox::syncPadServer(ofxSCServer* srv, Pad& p) {
     auto it = p.sc.find(srv);
     if(it == p.sc.end() || !it->second.created) return;
-    ensureBuffers(p, srv);
+    scPadKit::ensureBuffers(*p.sample, srv);
     syncEngine(srv, p);
     syncFx(srv, p);
     for(int fx = 0; fx < FX_COUNT; fx++) sendFx(srv, p, fx);
@@ -1284,7 +1181,7 @@ void scSampleBox::rebuildAll() {
 void scSampleBox::buildSynth(ofxSCServer* srv) {
     if(!srv) return;
     if(nodeSC.count(srv)) free(srv);
-    for(auto& p : pads) ensureBuffers(*p, srv);
+    for(auto& p : pads) scPadKit::ensureBuffers(*p->sample, srv);
     nodeSC[srv].root = new ofxSCGroup(srv);
 }
 
@@ -1520,7 +1417,7 @@ void scSampleBox::update(ofEventArgs&) {
         if(!s.pendingFile.empty() && !s.task.valid()) {
             s.decodingPath = s.pendingFile;
             s.pendingFile.clear();
-            s.task = std::async(std::launch::async, &scSlicerBox::decodeFile, s.decodingPath,
+            s.task = std::async(std::launch::async, &scAudioDecode::decodeFile, s.decodingPath,
                                 ofToDataPath("Supercollider/tmp/SampleBox", true), false);
         }
         if(s.task.valid() && s.task.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
@@ -1535,7 +1432,7 @@ void scSampleBox::update(ofEventArgs&) {
                 std::all_of(it->second.begin(), it->second.end(), [srv = srv](ofxSCBuffer* b){ return scLive::buffer(srv, b); });
             if(!live) {
                 if(it != s.buffers.end()) { for(auto* b : it->second) delete b; s.buffers.erase(it); }
-                ensureBuffers(p, srv);
+                scPadKit::ensureBuffers(*p.sample, srv);
                 sendEngine(srv, p);
             }
         }
@@ -1712,11 +1609,6 @@ bool scSampleBox::isConnected(const std::string& key) const {
     auto it = published.find(key);
     return it != published.end() && it->second &&
         (it->second->hasInConnection() || it->second->hasOutConnections());
-}
-// ── The pad list ────────────────────────────────────────────────────────────
-
-namespace {
-struct PadDrag { const void* node; int pad; };
 }
 
 void scSampleBox::rebuildPadControlIndex() {

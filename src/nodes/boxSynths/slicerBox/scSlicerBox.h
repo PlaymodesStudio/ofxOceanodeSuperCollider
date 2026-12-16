@@ -36,6 +36,7 @@
 #include "../../../timing/scTransportSync.h"
 #include "../shared/scSnapshots.h"
 #include "../shared/scBoxMacroMorph.h"
+#include "../shared/scDecodedAudio.h"
 #include "../../../ui/scDropdowns.h"
 #include "ofxSCSynth.h"
 #include "ofxSCBus.h"
@@ -107,20 +108,8 @@ public:
     void morphApply(float t, bool switched) override { macroMorph.apply(snaps, t, switched); }
     void morphEnd(bool completed) override { macroMorph.end(snaps, completed); }
 
-    // The audio of a file, decoded on a worker thread
-    struct Audio {
-        std::string path;           // as chosen
-        std::string playPath;       // what scsynth reads (the file, or a temporary WAV)
-        std::vector<float> mono;    // mixdown, for the waveform and the transients
-        int channels = 0;           // of the played file: 1 or 2
-        int frames = 0;
-        float sampleRate = 44100;
-        std::vector<float> flux;    // spectral flux per hop (onset strength), 0..1
-        int fluxHop = 256, fluxSize = 1024;
-        std::string error;
-    };
-    // analyse = false skips the spectral flux (no transients wanted)
-    static Audio decodeFile(std::string path, std::string tmpDir, bool analyse = true);
+    // The audio of a file, decoded on a worker thread (scAudioDecode::decodeFile)
+    using Audio = scDecodedAudio;
     // Onsets (in frames) inside from..to: peaks of the flux over an adaptive
     // threshold set by sensitivity 0..1, at least minFrames apart (the
     // stronger kept), each pulled back to the start of its attack

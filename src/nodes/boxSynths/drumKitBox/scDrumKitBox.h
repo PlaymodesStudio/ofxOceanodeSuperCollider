@@ -54,7 +54,7 @@
 #include "../shared/scKeyboardPiano.h"
 #include "../../../serverManager.h"
 #include "../../../samples/scSampleBrowser.h"
-#include "../slicerBox/scSlicerBox.h"
+#include "../shared/scDecodedAudio.h"
 #include "../../../ui/scEQEditor.h"
 #include "../shared/scModulation.h"
 #include "../shared/scAudioParam.h"
@@ -176,7 +176,7 @@ private:
         int channels = 1;
         float seconds = 0.0f, rate = 0.0f;
         std::vector<float> peaks;
-        std::future<scSlicerBox::Audio> task;
+        std::future<scDecodedAudio> task;
         std::string decodingPath, pendingFile, error;
         std::map<ofxSCServer*, std::vector<ofxSCBuffer*>> buffers;
     };
@@ -316,9 +316,7 @@ private:
 
     // ── Sample layer ────────────────────────────────────────────────────────
     void loadSample(Pad& p, const std::string& path);
-    void applyDecoded(Pad& p, scSlicerBox::Audio&& audio);
-    void ensureBuffers(Pad& p, ofxSCServer*);
-    void releaseBuffers(Sample& s, ofxSCServer*);
+    void applyDecoded(Pad& p, scDecodedAudio&& audio);
 
     // ── Synths ──────────────────────────────────────────────────────────────
     void createPad(ofxSCServer*, Pad& p);

@@ -49,7 +49,7 @@
 #include "../../../serverManager.h"
 #include "../../../timing/scTransportSync.h"
 #include "../../../samples/scSampleBrowser.h"
-#include "../slicerBox/scSlicerBox.h"
+#include "../shared/scDecodedAudio.h"
 #include "../../../ui/scEQEditor.h"
 #include "../shared/scModulation.h"
 #include "../shared/scAudioParam.h"
@@ -167,7 +167,7 @@ private:
         int frames = 0, fineFrames = 16;
         std::vector<float> fineMin, fineMax;
         float viewStart = 0.0f, viewEnd = 1.0f;     // 0..1 of the file
-        std::future<scSlicerBox::Audio> task;
+        std::future<scDecodedAudio> task;
         std::string decodingPath, pendingFile, error;
         std::map<ofxSCServer*, std::vector<ofxSCBuffer*>> buffers;
     };
@@ -312,9 +312,7 @@ private:
 
     // ── Sample and synths ───────────────────────────────────────────────────
     void loadSample(Pad& p, const std::string& path);
-    void applyDecoded(Pad& p, scSlicerBox::Audio&& audio);
-    void ensureBuffers(Pad& p, ofxSCServer*);
-    void releaseBuffers(Sample& s, ofxSCServer*);
+    void applyDecoded(Pad& p, scDecodedAudio&& audio);
     std::string engineDef(const Pad& p) const;
     void syncEngine(ofxSCServer*, Pad& p);   // the right definition (see engineDef), its values
     void settleEngines();                     // _M -> R / T on idle pads

@@ -261,19 +261,7 @@ void scSampleBox::drawPadList(float w, float h) {
         if(ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal) && !ImGui::GetDragDropPayload())
             ImGui::SetTooltip("Click: edit   Double-click: rename   Drag: move it   Right-click: more\n"
                               "Drop a sample here (browser or Finder) to load it into this pad");
-        if(ImGui::BeginDragDropSource()) {
-            const PadDrag d{this, k};
-            ImGui::SetDragDropPayload("SampleBoxPad", &d, sizeof(d));
-            ImGui::Text("Move %s", padLabel(p).c_str());
-            ImGui::EndDragDropSource();
-        }
-        if(ImGui::BeginDragDropTarget()) {
-            if(const ImGuiPayload* pl = ImGui::AcceptDragDropPayload("SampleBoxPad")) {
-                const PadDrag d = *(const PadDrag*)pl->Data;
-                if(d.node == this && d.pad != k) { pendingMoveFrom = d.pad; pendingMoveTo = k; }
-            }
-            ImGui::EndDragDropTarget();
-        }
+        scPadKit::padRowDragDrop("SampleBoxPad", this, k, padLabel(p), pendingMoveFrom, pendingMoveTo);
         std::string dropped;
         if(browser.acceptDropOnLastItem(dropped)) { loadSample(p, dropped); selected = k; }
         if(ImGui::BeginPopupContextItem("##padMenu")) {
@@ -331,10 +319,7 @@ void scSampleBox::drawPadList(float w, float h) {
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("Play this pad");
         ImGui::SameLine(0, 3 * z);
         auto flag = [&](ofParameter<bool>& f, const char* text, ImU32 on) {
-            const bool lit = f.get();   // the colour pushed must be the one popped, whatever the click does
-            if(lit) ImGui::PushStyleColor(ImGuiCol_Button, on);
-            if(ImGui::Button(text, ImVec2(btn, btn))) f = !f.get();
-            if(lit) ImGui::PopStyleColor();
+            scPadKit::flagButton(f, text, on, ImVec2(btn, btn));
             drawPublishMenu(f.getEscapedName());
         };
         flag(p.mute, "M", IM_COL32(190, 90, 70, 255));
@@ -991,31 +976,12 @@ void scSampleBox::drawStrip(Pad& p, float w, float h) {
     const float faderTop = ImGui::GetCursorScreenPos().y + 4 * z;
     const float faderH = std::max(40.0f * z, a.y + h - faderTop - 2 * btnH - 14 * z);
     ImGui::SetCursorScreenPos(ImVec2(a.x + 4 * z, faderTop));
-    float lv = p.level.get();
-    const float db = lv > 0.0001f ? 20.0f * std::log10(lv) : -INFINITY;
-    char fmt[16];
-    if(std::isinf(db)) std::snprintf(fmt, sizeof(fmt), "-inf");
-    else std::snprintf(fmt, sizeof(fmt), "%+.1f", db);
-    if(ImGui::VSliderFloat("##level", ImVec2(iw * 0.55f, faderH), &lv, 0.0f, 2.0f, fmt)) p.level = lv;
-    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Level %.2f (%s dB)", p.level.get(), fmt);
-    drawPublishMenu(p.level.getEscapedName());
-    {
-        const float mx = a.x + 4 * z + iw * 0.62f, mw = iw * 0.3f;
-        dl->AddRectFilled(ImVec2(mx, faderTop), ImVec2(mx + mw, faderTop + faderH), pal::canvas, 2.0f * z);
-        const float mdb = p.meter > 0.00001f ? 20.0f * std::log10(p.meter) : -80.0f;
-        const float k = ofClamp((mdb + 60.0f) / 66.0f, 0.0f, 1.0f);   // -60 .. +6 dB
-        const ImU32 mc = mdb > 0.0f ? IM_COL32(230, 80, 60, 255) : mdb > -6.0f ? IM_COL32(230, 200, 80, 255) : pal::padCol(p.index, 230);
-        if(k > 0.0f) dl->AddRectFilled(ImVec2(mx, faderTop + faderH * (1 - k)), ImVec2(mx + mw, faderTop + faderH), mc, 2.0f * z);
-        const float zero = faderTop + faderH * (1 - 60.0f / 66.0f);
-        dl->AddLine(ImVec2(mx - 2 * z, zero), ImVec2(mx + mw + 2 * z, zero), pal::gridStrong);
-    }
+    scPadKit::levelFader(p.level, p.meter, pal::padCol(p.index, 230), a.x + 4 * z, iw, faderTop, faderH,
+                         [this](const std::string& key) { drawPublishMenu(key); });
     // mute, solo
     ImGui::SetCursorScreenPos(ImVec2(a.x + 4 * z, faderTop + faderH + 6 * z));
     auto flag = [&](ofParameter<bool>& f, const char* text, ImU32 col, float bw) {
-        const bool lit = f.get();   // the colour pushed must be the one popped, whatever the click does
-        if(lit) ImGui::PushStyleColor(ImGuiCol_Button, col);
-        if(ImGui::Button(text, ImVec2(bw, 0))) f = !f.get();
-        if(lit) ImGui::PopStyleColor();
+        scPadKit::flagButton(f, text, col, ImVec2(bw, 0));
         drawPublishMenu(f.getEscapedName());
     };
     const float half = (iw - 4 * z) * 0.5f;
