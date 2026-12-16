@@ -2,8 +2,10 @@
 #include "../../synthdefs/scSynthdef.h"
 #include "scBoxWindow.h"
 #include "../shared/scKeyboardPiano.h"
+#include "../../../ui/scTimelineMenu.h"
 #include "ofImage.h"
 #include "ofxOceanodeShared.h"
+#include <set>
 
 // Retain scSynthdef's vector controls, NRT scheduling, global tuning,
 // snapshots and dynamic channel compilation. The editor uses those same pins.
@@ -13,11 +15,48 @@ class scWaspBox final : public scSynthdef {
     scKeyboardPiano piano;
     ofImage panel;
     bool attempted = false;
+    // Every panel control is a node parameter already (scSynthdef's pins),
+    // hidden on the node. Publishing to the node GUI only shows its widget,
+    // so the panel and the node edit the same parameter. "Pins" shows them all.
+    std::set<std::string> published;
+    scTimelineMenu timeline;
     using Floats = std::vector<float>;
     struct Dial {
         const char *key;
         int x, y;
     };
+    ofxOceanodeAbstractParameter *nodeParameter(const std::string &key) {
+        auto &group = getParameterGroup();
+        return group.contains(key) ? dynamic_cast<ofxOceanodeAbstractParameter *>(&group.get(key)) : nullptr;
+    }
+    bool visible(const std::string &key) const { return pins.get() || published.count(key); }
+    void setPublished(const std::string &key, bool on) {
+        if (on)
+            published.insert(key);
+        else
+            published.erase(key);
+        compact(pins.get());
+    }
+    // After a panel control: its marks (timeline line, underline when on the
+    // node) and its right-click menu (value, publish, timeline and MIDI).
+    void controlMenu(const std::string &key) {
+        if (visible(key)) {
+            auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+            ImGui::GetWindowDrawList()->AddLine(ImVec2(a.x, b.y), b, IM_COL32(106, 212, 196, 255), 2);
+        }
+        timeline.nodeParameterMenu(key, nullptr, [this, key]() {
+            auto *p = nodeParameter(key);
+            if (pins.get())
+                ImGui::TextDisabled("Pins shows every control");
+            else if (!published.count(key)) {
+                if (ImGui::MenuItem("Publish to Node GUI"))
+                    setPublished(key, true);
+            } else if (p && (p->hasInConnection() || p->hasOutConnections()))
+                ImGui::TextDisabled("Disconnect it to unpublish");
+            else if (ImGui::MenuItem("Unpublish from Node"))
+                setPublished(key, false);
+        });
+    }
     void compact(bool all) {
         for (auto &spec : synthDescription.params) {
             auto key = spec.first;
@@ -25,10 +64,12 @@ class scWaspBox final : public scSynthdef {
             if (key == "Pitch" || key == "Gate" || key == "Gain" || key == "Out" ||
                 !getParameterGroup().contains(key))
                 continue;
-            if (auto *p = dynamic_cast<ofxOceanodeAbstractParameter *>(&getParameterGroup().get(key))) {
+            if (auto *p = nodeParameter(key)) {
                 auto f = p->getFlags();
-                p->setFlags(all ? f & ~ofxOceanodeParameterFlags_NoGuiWidget
-                                : f | ofxOceanodeParameterFlags_NoGuiWidget);
+                auto wanted = all || published.count(key) ? f & ~ofxOceanodeParameterFlags_NoGuiWidget
+                                                          : f | ofxOceanodeParameterFlags_NoGuiWidget;
+                if (wanted != f)
+                    p->setFlags(wanted);
             }
         }
     }
@@ -108,6 +149,7 @@ class scWaspBox final : public scSynthdef {
                 if (!skin) {
                     if (ImGui::SliderInt(d.key, &v, 0, hi))
                         write<float>(d.key, v);
+                    controlMenu(d.key);
                     continue;
                 }
                 ImGui::SetCursorScreenPos(pos(d.x - 15, d.y - 15));
@@ -121,6 +163,7 @@ class scWaspBox final : public scSynthdef {
                 }
                 if (ImGui::IsItemHovered() || ImGui::IsItemActive())
                     ImGui::SetTooltip("%s  %d", d.key, v);
+                controlMenu(d.key);
                 float a = (.75f + 1.5f * v / hi) * PI;
                 dl->AddLine(pos(d.x + 6 * cos(a), d.y + 6 * sin(a)),
                             pos(d.x + 13 * cos(a), d.y + 13 * sin(a)), IM_COL32(198, 255, 158, 255),
@@ -148,6 +191,7 @@ class scWaspBox final : public scSynthdef {
                 }
                 if (ImGui::IsItemHovered())
                     ImGui::SetTooltip("%s", key);
+                controlMenu(key);
                 ImGui::PopID();
                 ImGui::PopID();
             };
@@ -186,7 +230,7 @@ class scWaspBox final : public scSynthdef {
                 ImGui::SetCursorScreenPos(ImVec2(corner.x, corner.y + imageH));
                 ImGui::Dummy(ImVec2(imageW, 0));
             }
-            ImGui::TextDisabled("Drag dials up or down. Pins: automation and exact values.");
+            ImGui::TextDisabled("Drag dials up or down. Right-click: value, publish, timeline, MIDI.");
             scKeyboardPiano::endContent();
         }
         ImGui::End();
@@ -204,6 +248,21 @@ class scWaspBox final : public scSynthdef {
         addParameter(pins.set("Pins", false));
         visibility = pins.newListener([this](bool &all) { compact(all); });
         compact(false);
+        timeline.setup(
+            this, nullptr, nullptr, [this]() { return std::vector<std::string>(published.begin(), published.end()); });
+    }
+    void presetSave(ofJson &json) override {
+        scSynthdef::presetSave(json);
+        json["waspBoxPublished"] = std::vector<std::string>(published.begin(), published.end());
+    }
+    void loadBeforeConnections(ofJson &json) override {
+        scSynthdef::loadBeforeConnections(json);
+        published.clear();
+        if (json.contains("waspBoxPublished") && json["waspBoxPublished"].is_array())
+            for (auto &k : json["waspBoxPublished"])
+                if (k.is_string())
+                    published.insert(k.get<std::string>());
+        compact(pins.get());
     }
     std::string getWindowTitle() override { return "WaspBox " + ofToString(getNumIdentifier()); }
     ofParameter<bool> *getWindowToggle() override { return &show; }

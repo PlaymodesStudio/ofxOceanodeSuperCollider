@@ -117,8 +117,10 @@ private:
 public:
     // A window control that edits a node parameter already (no publishing):
     // its mark, and a right-click menu with a typed value and the timeline
-    // entries. Call right after the control.
-    void nodeParameterMenu(const std::string& key, const char* title = nullptr) {
+    // entries. Call right after the control. publishItems: the node's own
+    // Publish / Unpublish entries (a hidden node parameter it shows or hides).
+    void nodeParameterMenu(const std::string& key, const char* title = nullptr,
+                           const std::function<void()>& publishItems = nullptr) {
         mark(key);
         auto* p = parameter(key);
         if(!p || !ImGui::BeginPopupContextItem(("##tlnode" + key).c_str())) return;
@@ -140,6 +142,7 @@ public:
             if(enter) ImGui::CloseCurrentPopup();
         }
         ImGui::TextDisabled("On the node");
+        if(publishItems) publishItems();
         menuItems(key);
         ImGui::EndPopup();
     }
