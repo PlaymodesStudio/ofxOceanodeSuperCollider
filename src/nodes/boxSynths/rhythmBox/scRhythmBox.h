@@ -51,7 +51,8 @@ public:
     ofParameter<bool>* getWindowToggle() override { return &showWindow; }
 private:
 public:
-    enum class TrackType : int { Sample, Slice, Kick, Noise, Snare, Click };
+    // Stored as ints in presets and snapshots: append new types at the end.
+    enum class TrackType : int { Sample, Slice, Kick, Noise, Snare, Click, Sub };
     // ── Constants ─────────────────────────────────────────────────────────────
     static constexpr int   MAX_TRACKS  = 8;
     static constexpr int   MAX_STEPS   = 64;
@@ -108,6 +109,12 @@ public:
         float       kickPitchCurve  = -12.0f;
         float       kickPMPitch     = 0.0f;
         float       kickPMIndex     = 0.0f;
+        // Sub synth: a phase-aligned sine on the kick's pitch fields (End = note,
+        // Peak = where a slide starts) plus this much 2nd harmonic.
+        float       subHarm         = 0.0f;
+        float       subFMRatio      = 1.0f;   // modulator frequency / note
+        float       subFMIndex      = 0.0f;   // 0 = pure sine
+        float       subFMDecay      = 0.0f;   // seconds for the index to fall to 0 (0 = steady)
 
         // Noise synth.
         int         noiseType      = 0;     // white, pink, crackle, dust

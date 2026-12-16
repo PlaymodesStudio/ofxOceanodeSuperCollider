@@ -19,6 +19,7 @@ static const char* rhythmBoxSynthName(scRhythmBox::TrackType type) {
         case scRhythmBox::TrackType::Noise: return "RhythmBoxNoiseTrack";
         case scRhythmBox::TrackType::Snare: return "RhythmBoxSnareTrack";
         case scRhythmBox::TrackType::Click: return "RhythmBoxClickTrack";
+        case scRhythmBox::TrackType::Sub:   return "RhythmBoxSubTrack";
         case scRhythmBox::TrackType::Sample:
         default: return "RhythmBoxSampleTrack";
     }
@@ -31,6 +32,7 @@ static const char* rhythmBoxTrackTypeName(scRhythmBox::TrackType type) {
         case scRhythmBox::TrackType::Noise: return "Noise";
         case scRhythmBox::TrackType::Snare: return "Synth Snare";
         case scRhythmBox::TrackType::Click: return "Click";
+        case scRhythmBox::TrackType::Sub:   return "Sub";
         case scRhythmBox::TrackType::Sample:
         default: return "Sample";
     }
@@ -815,6 +817,10 @@ void scRhythmBox::createTrackSynth(ofxSCServer* srv, int ti) {
     s->set("kickPitchCurve",    tc.kickPitchCurve);
     s->set("kickPMPitch",       tc.kickPMPitch);
     s->set("kickPMIndex",       tc.kickPMIndex);
+    s->set("subHarm",           tc.subHarm);
+    s->set("subFMRatio",        tc.subFMRatio);
+    s->set("subFMIndex",        tc.subFMIndex);
+    s->set("subFMDecay",        tc.subFMDecay);
     s->set("noiseType",         (float)tc.noiseType);
     s->set("noiseDensity",      tc.noiseDensity);
     s->set("snareToneNote",     tc.snareToneNote);
@@ -898,6 +904,9 @@ void scRhythmBox::sendTypedConfigToAll(int ti) {
         updates.set("kickPitchAttack", tc.kickPitchAttack); updates.set("kickPitchDecay", tc.kickPitchDecay);
         updates.set("kickPitchCurve", tc.kickPitchCurve); updates.set("kickPMPitch", tc.kickPMPitch);
         updates.set("kickPMIndex", tc.kickPMIndex);
+        updates.set("subHarm", tc.subHarm);
+        updates.set("subFMRatio", tc.subFMRatio); updates.set("subFMIndex", tc.subFMIndex);
+        updates.set("subFMDecay", tc.subFMDecay);
         updates.set("noiseType", (float)tc.noiseType); updates.set("noiseDensity", tc.noiseDensity);
         updates.set("snareToneNote", tc.snareToneNote); updates.set("snareToneDecay", tc.snareToneDecay);
         updates.set("snareToneLevel", tc.snareToneLevel); updates.set("snareNoiseFreq", tc.snareNoiseFreq);
@@ -1159,6 +1168,19 @@ void scRhythmBox::addTrack(TrackType type) {
     tc.name = std::string(rhythmBoxTrackTypeName(type)) + " " + ofToString(ti + 1);
     snprintf(nameEditBuf[ti], sizeof(nameEditBuf[ti]), "%s", tc.name.c_str());
     if(type == TrackType::Slice) initSlicePoints(ti);
+    if(type == TrackType::Sub) {
+        // A plain held note: Peak = End means no slide until From is moved.
+        tc.kickEndNote = tc.kickStartNote = 33.0f;   // A1, 55 Hz
+        tc.kickPitchAttack = 0.0001f;
+        tc.kickPitchDecay  = 0.06f;
+        tc.kickPitchCurve  = -4.0f;
+        tc.envAttack    = 0.003f;
+        tc.envHoldSteps = 1;
+        tc.envDecay     = 0.3f;
+        tc.envCurveD    = -4.0f;
+        sendTrackConfigScalars(ti);
+        sendTypedConfigToAll(ti);
+    }
     numTracksP.set(numTracks);
 }
 
@@ -1790,6 +1812,7 @@ void scRhythmBox::drawSequencerWindow() {
                 if(ImGui::MenuItem("Sample"))     addTrack(TrackType::Sample);
                 if(ImGui::MenuItem("Slice"))      addTrack(TrackType::Slice);
                 if(ImGui::MenuItem("Synth Kick")) addTrack(TrackType::Kick);
+                if(ImGui::MenuItem("Sub"))        addTrack(TrackType::Sub);
                 if(ImGui::MenuItem("Noise"))      addTrack(TrackType::Noise);
                 if(ImGui::MenuItem("Synth Snare"))addTrack(TrackType::Snare);
                 if(ImGui::MenuItem("Click"))      addTrack(TrackType::Click);
@@ -2544,7 +2567,7 @@ void scRhythmBox::drawTrack(int ti) {
         if(t == 9 && !isSampleTrack) return false;
         if(t == 10) return false;
         if(t == 12) return false;
-        if(t == 13 && tc.type != TrackType::Kick && tc.type != TrackType::Sample) return false;
+        if(t == 13 && tc.type != TrackType::Kick && tc.type != TrackType::Sub && tc.type != TrackType::Sample) return false;
         if(t == 6 && tc.type == TrackType::Click) return false;
         if(t == 14 && tc.type == TrackType::Click) return false;
         return true;
@@ -3793,14 +3816,18 @@ void scRhythmBox::drawTrack(int ti) {
     // ── Typed source tab (replaces WAV for synth tracks, COMB for click) ────
     if(td.activeTab == 5 && !isSampleTrack) {
         ImGui::Spacing();
-        if(tc.type == TrackType::Kick) {
+        if(tc.type == TrackType::Kick || tc.type == TrackType::Sub) {
+            const bool isSub = tc.type == TrackType::Sub;
             const float plotW = std::max(180.0f, ImGui::GetContentRegionAvail().x);
             const float plotH = 82.0f;
             ImVec2 p = ImGui::GetCursorScreenPos();
             ImGui::InvisibleButton("##kickenvplot", {plotW, plotH});
             dl->AddRectFilled(p, {p.x + plotW, p.y + plotH}, IM_COL32(20,22,28,255), 4.f);
             auto px = [&](float t) { return p.x + 8.f + t * (plotW - 16.f); };
-            auto py = [&](float note) { return p.y + plotH - 8.f - ofClamp((note - 12.f) / 115.f, 0.f, 1.f) * (plotH - 16.f); };
+            // A sub lives in a narrow low range: frame its two notes instead of the whole MIDI range.
+            const float noteLo = isSub ? std::min(tc.kickStartNote, tc.kickEndNote) - 6.f : 12.f;
+            const float noteHi = isSub ? std::max(tc.kickStartNote, tc.kickEndNote) + 6.f : 127.f;
+            auto py = [&](float note) { return p.y + plotH - 8.f - ofClamp((note - noteLo) / (noteHi - noteLo), 0.f, 1.f) * (plotH - 16.f); };
             auto evalKickCurve = [](float t, float curve) {
                 if(std::fabs(curve) < 0.001f) return t;
                 return (float)(std::expm1((double)curve * t) / std::expm1((double)curve));
@@ -3828,11 +3855,14 @@ void scRhythmBox::drawTrack(int ti) {
                             IM_COL32(240,130,50,255), false, 2.f);
             const ImVec2 peakPoint = {px(attackPart), py(tc.kickStartNote)};
             dl->AddCircleFilled(peakPoint, 4.f, IM_COL32(255,220,150,255));
-            dl->AddText({p.x + 6, p.y + 5}, IM_COL32(170,175,185,255), "Pitch AD (steep curves are allowed)");
+            dl->AddText({p.x + 6, p.y + 5}, IM_COL32(170,175,185,255),
+                        isSub ? "Pitch slide From -> Note (From = Note: no slide). PITCH tab: notes per step"
+                              : "Pitch AD (steep curves are allowed)");
             bool changed = false;
-            ImGui::TextUnformatted("Peak"); ImGui::SameLine(0,4); ImGui::SetNextItemWidth(72);
+            ImGui::TextUnformatted(isSub ? "From" : "Peak"); ImGui::SameLine(0,4); ImGui::SetNextItemWidth(72);
             changed |= windowControl(trackControlKey(ti, "kickStartNote"), [&](){ return ImGui::DragFloat("##khi", &tc.kickStartNote, 1.f, 12.f, 127.f, "%.0f MIDI"); });
-            ImGui::SameLine(0,10); ImGui::TextUnformatted("End"); ImGui::SameLine(0,4); ImGui::SetNextItemWidth(72);
+            if(isSub && ImGui::IsItemHovered()) ImGui::SetTooltip("Where each note's slide starts (MIDI). Set it equal to Note for a steady pitch.");
+            ImGui::SameLine(0,10); ImGui::TextUnformatted(isSub ? "Note" : "End"); ImGui::SameLine(0,4); ImGui::SetNextItemWidth(72);
             changed |= windowControl(trackControlKey(ti, "kickEndNote"), [&](){ return ImGui::DragFloat("##klo", &tc.kickEndNote, 1.f, 12.f, 127.f, "%.0f MIDI"); });
             ImGui::SameLine(0,10); ImGui::TextUnformatted("A"); ImGui::SameLine(0,4); ImGui::SetNextItemWidth(70);
             changed |= windowControl(trackControlKey(ti, "kickPitchAttack"), [&](){ return ImGui::DragFloat("##kat", &tc.kickPitchAttack, 0.0001f, 0.0001f, 1.f, "%.4fs"); });
@@ -3840,10 +3870,31 @@ void scRhythmBox::drawTrack(int ti) {
             changed |= windowControl(trackControlKey(ti, "kickPitchDecay"), [&](){ return ImGui::DragFloat("##kdec", &tc.kickPitchDecay, 0.001f, 0.0001f, 4.f, "%.3fs"); });
             ImGui::SameLine(0,10); ImGui::TextUnformatted("Curve"); ImGui::SameLine(0,4); ImGui::SetNextItemWidth(70);
             changed |= windowControl(trackControlKey(ti, "kickPitchCurve"), [&](){ return ImGui::DragFloat("##kcurve", &tc.kickPitchCurve, 0.25f, -40.f, 40.f, "%.1f"); });
+            if(isSub) {
+                if(ImGui::IsItemHovered()) ImGui::SetTooltip("Shape of the slide: 0 = straight, negative = fast at first");
+                ImGui::TextUnformatted("Harmonic"); ImGui::SameLine(0,4); ImGui::SetNextItemWidth(110);
+                changed |= windowControl(trackControlKey(ti, "subHarm"), [&](){ return ImGui::SliderFloat("##subharm", &tc.subHarm, 0.f, 1.f, "%.2f"); });
+                if(ImGui::IsItemHovered()) ImGui::SetTooltip("Adds the octave above, so the sub is heard on small speakers too");
+                ImGui::SameLine(0,12); ImGui::TextUnformatted("FM  Ratio"); ImGui::SameLine(0,4); ImGui::SetNextItemWidth(70);
+                changed |= windowControl(trackControlKey(ti, "subFMRatio"), [&](){ return ImGui::DragFloat("##subfmratio", &tc.subFMRatio, 0.01f, 0.125f, 16.f, "%.2f"); });
+                if(ImGui::IsItemHovered()) ImGui::SetTooltip("Modulator frequency as a multiple of the note.\nWhole numbers (1, 2, 3) stay harmonic; others sound metallic.");
+                ImGui::SameLine(0,8); ImGui::TextUnformatted("Index"); ImGui::SameLine(0,4); ImGui::SetNextItemWidth(70);
+                changed |= windowControl(trackControlKey(ti, "subFMIndex"), [&](){ return ImGui::DragFloat("##subfmindex", &tc.subFMIndex, 0.02f, 0.f, 20.f, "%.2f"); });
+                if(ImGui::IsItemHovered()) ImGui::SetTooltip("How many harmonics the FM adds: 0 = pure sine");
+                ImGui::SameLine(0,8); ImGui::TextUnformatted("Decay"); ImGui::SameLine(0,4); ImGui::SetNextItemWidth(70);
+                changed |= windowControl(trackControlKey(ti, "subFMDecay"), [&](){ return ImGui::DragFloat("##subfmdecay", &tc.subFMDecay, 0.005f, 0.f, 4.f, tc.subFMDecay <= 0.0005f ? "steady" : "%.3fs"); });
+                if(ImGui::IsItemHovered()) ImGui::SetTooltip("Time for the FM to fade after each hit, leaving the pure sine.\n0 = the harmonics stay for the whole note.");
+                tc.subFMRatio = ofClamp(tc.subFMRatio, 0.125f, 16.f);
+                tc.subFMIndex = ofClamp(tc.subFMIndex, 0.f, 20.f);
+                tc.subFMDecay = ofClamp(tc.subFMDecay, 0.f, 4.f);
+                ImGui::TextDisabled("%.1f Hz. AMP: attack / hold (steps) / decay. DUR: length per step.",
+                                    440.0f * std::pow(2.0f, (tc.kickEndNote - 69.0f) / 12.0f));
+            } else {
             const char* waveNames[] = { "PM sine", "Pulse" };
             changed |= windowControl(trackControlKey(ti, "kickWaveType"), [&](){ return ImGui::Combo("Wave##kwave", &tc.kickWaveType, waveNames, 2); });
             ImGui::SameLine(0,10); ImGui::TextUnformatted("PM index"); ImGui::SameLine(0,4); ImGui::SetNextItemWidth(80);
             changed |= windowControl(trackControlKey(ti, "kickPMIndex"), [&](){ return ImGui::DragFloat("##kpmi", &tc.kickPMIndex, 0.1f, 0.f, 64.f, "%.2f"); });
+            }
             if(changed) sendTypedConfigToAll(ti);
         } else if(tc.type == TrackType::Noise) {
             const char* noiseNames[] = { "White", "Pink", "Crackle", "Dust" };
@@ -4863,7 +4914,7 @@ void scRhythmBox::drawTrack(int ti) {
         ImGui::Spacing();
     }
 
-    if(td.activeTab == 13 && (tc.type == TrackType::Kick || tc.type == TrackType::Sample)) {
+    if(td.activeTab == 13 && (tc.type == TrackType::Kick || tc.type == TrackType::Sub || tc.type == TrackType::Sample)) {
         td.stepShape.resize(MAX_STEPS, 0.0f);
         ImGui::TextDisabled("Tanh clipper drive per step: 0 = clean, higher values = more distortion.");
         bool changed = false;
@@ -4929,6 +4980,8 @@ static ofJson serializeTrackConfig(const scRhythmBox::TrackConfig& tc) {
     j["filterRandom"]  = tc.filterRandom;
     j["filterRandomRange"] = tc.filterRandomRange;
     j["kickWaveType"] = tc.kickWaveType;
+    j["subHarm"] = tc.subHarm;
+    j["subFMRatio"] = tc.subFMRatio; j["subFMIndex"] = tc.subFMIndex; j["subFMDecay"] = tc.subFMDecay;
     j["kickStartNote"] = tc.kickStartNote;
     j["kickEndNote"] = tc.kickEndNote;
     j["kickPitchAttack"] = tc.kickPitchAttack;
@@ -4990,7 +5043,7 @@ static ofJson serializeTrackConfig(const scRhythmBox::TrackConfig& tc) {
 
 static void deserializeTrackConfig(const ofJson& j, scRhythmBox::TrackConfig& tc) {
     if(j.contains("name"))          tc.name          = j["name"].get<std::string>();
-    if(j.contains("type"))          tc.type = static_cast<scRhythmBox::TrackType>(ofClamp(j["type"].get<int>(), 0, 5));
+    if(j.contains("type"))          tc.type = static_cast<scRhythmBox::TrackType>(ofClamp(j["type"].get<int>(), 0, (int)scRhythmBox::TrackType::Sub));
     if(j.contains("minimized"))     tc.minimized     = j["minimized"].get<bool>();
     if(j.contains("numBeats"))      tc.numBeats      = j["numBeats"].get<int>();
     if(j.contains("stepsPerBeat"))  tc.stepsPerBeat  = j["stepsPerBeat"].get<int>();
@@ -5018,6 +5071,10 @@ static void deserializeTrackConfig(const ofJson& j, scRhythmBox::TrackConfig& tc
     if(j.contains("filterRandom"))  tc.filterRandom   = j["filterRandom"].get<bool>();
     if(j.contains("filterRandomRange")) tc.filterRandomRange = j["filterRandomRange"].get<float>();
     if(j.contains("kickWaveType")) tc.kickWaveType = j["kickWaveType"].get<int>();
+    tc.subHarm = j.value("subHarm", 0.0f);
+    tc.subFMRatio = j.value("subFMRatio", 1.0f);
+    tc.subFMIndex = j.value("subFMIndex", 0.0f);
+    tc.subFMDecay = j.value("subFMDecay", 0.0f);
     if(j.contains("kickStartNote")) tc.kickStartNote = j["kickStartNote"].get<float>();
     if(j.contains("kickEndNote")) tc.kickEndNote = j["kickEndNote"].get<float>();
     if(j.contains("kickPitchAttack")) tc.kickPitchAttack = j["kickPitchAttack"].get<float>();
@@ -6097,6 +6154,14 @@ void scRhythmBox::initializeTrackControls() {
             [this, ti](){ return trackConfigs[ti].filterRandom; }, [this, ti](const auto& v){ trackConfigs[ti].filterRandom = v; });
         bindTrackControl(ti, "filterRandomRange", 0.0f, 1.0f,
             [this, ti](){ return trackConfigs[ti].filterRandomRange; }, [this, ti](const auto& v){ trackConfigs[ti].filterRandomRange = v; });
+        bindTrackControl(ti, "subHarm", 0.0f, 1.0f,
+            [this, ti](){ return trackConfigs[ti].subHarm; }, [this, ti](const auto& v){ trackConfigs[ti].subHarm = v; });
+        bindTrackControl(ti, "subFMRatio", 0.125f, 16.0f,
+            [this, ti](){ return trackConfigs[ti].subFMRatio; }, [this, ti](const auto& v){ trackConfigs[ti].subFMRatio = v; });
+        bindTrackControl(ti, "subFMIndex", 0.0f, 20.0f,
+            [this, ti](){ return trackConfigs[ti].subFMIndex; }, [this, ti](const auto& v){ trackConfigs[ti].subFMIndex = v; });
+        bindTrackControl(ti, "subFMDecay", 0.0f, 4.0f,
+            [this, ti](){ return trackConfigs[ti].subFMDecay; }, [this, ti](const auto& v){ trackConfigs[ti].subFMDecay = v; });
         bindTrackControl(ti, "kickWaveType", 0, 1,
             [this, ti](){ return trackConfigs[ti].kickWaveType; }, [this, ti](const auto& v){ trackConfigs[ti].kickWaveType = v; });
         bindTrackControl(ti, "kickStartNote", 12.0f, 127.0f,

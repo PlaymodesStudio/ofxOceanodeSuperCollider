@@ -85,7 +85,7 @@ with tempfile.TemporaryDirectory(prefix='rhythmbox-duration-') as directory:
 
     # Half duration: sample 0.4 s -> cut at 0.2 s; kick envelope 0.3 s -> cut at 0.15 s.
     # Noise envelope 0.3 + 0.1 s release -> cut at 0.2 s.
-    for kind, cut in [('Sample', SOUND / 2), ('Slice', SOUND / 2), ('Kick', .15), ('Noise', .2)]:
+    for kind, cut in [('Sample', SOUND / 2), ('Slice', SOUND / 2), ('Kick', .15), ('Sub', .15), ('Noise', .2)]:
         full = render(out, now, kind, 1., ('durFade', .005))
         half = render(out, now, kind, .5, ('durFade', .005))
         first = next(i / RATE for i, v in enumerate(full) if abs(v) > 1e-3)

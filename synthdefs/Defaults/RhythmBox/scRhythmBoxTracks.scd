@@ -39,7 +39,8 @@ makeSource = { |defName, kind|
          filterMode = 0, filterRandom = 0, filterRandomRange = 0,
          kickWaveType = 0, kickStartNote = 105, kickEndNote = 36,
          kickPitchAttack = 0.0001, kickPitchDecay = 0.18, kickPitchCurve = -12,
-         kickPMPitch = 0, kickPMIndex = 0,
+         kickPMPitch = 0, kickPMIndex = 0, subHarm = 0,
+         subFMRatio = 1, subFMIndex = 0, subFMDecay = 0,
          noiseType = 0, noiseDensity = 0.5,
          snareToneNote = 58, snareToneDecay = 0.11, snareToneLevel = 0.7,
          snareNoiseFreq = 2810, snareNoiseLevel = 1, clickCombOctave = 3,
@@ -390,6 +391,36 @@ makeSource = { |defName, kind|
                     shaped = (clean * drive).tanh;
                     Select.ar(K2A.ar(latchedShape > 0.0001), [clean, shaped]) ! 2
                 }, {
+                  if(kind == \sub, {
+                    // Sub: a sine on the kick's pitch slide (Peak -> End), whose
+                    // phase restarts at every hit so it stays aligned with the
+                    // kick it reinforces. A hit over a sounding note dips the
+                    // level for 1.5 ms while the phase jumps, so it never clicks.
+                    var subTrig, dip, fenv, freq, phase, clean, shaped, drive;
+                    var modPhase, fmIndex;
+                    subTrig = TDelay.ar(trigAR, 0.0015);
+                    dip = EnvGen.ar(Env([1, 0, 1], [0.0015, 0.0005], \sin), trigAR);
+                    fenv = EnvGen.ar(Env([kickEndNote, kickStartNote, kickEndNote],
+                        [kickPitchAttack.max(0.0001), kickPitchDecay.max(0.0001)],
+                        [kickPitchCurve.neg, kickPitchCurve]), subTrig);
+                    freq = (fenv + totalPitch).midicps.clip(1, 20000);
+                    phase = Phasor.ar(subTrig, freq * SampleDur.ir, 0, 1, 0) * 2pi;
+                    // Simple FM for more harmonics: a sine at Ratio x the note
+                    // bends the carrier's phase by Index radians. The modulator
+                    // restarts with the carrier, so every hit has the same tone.
+                    // Decay > 0 lets the index fall to 0 after each hit (a pluck).
+                    modPhase = Phasor.ar(subTrig, freq * subFMRatio.clip(0.125, 16) * SampleDur.ir, 0, 1, 0) * 2pi;
+                    fmIndex = Select.ar(K2A.ar(subFMDecay > 0.0005), [
+                        K2A.ar(subFMIndex.max(0)),
+                        EnvGen.ar(Env([0, 1, 0], [0, subFMDecay.max(0.0005)], -4), subTrig) * subFMIndex.max(0)
+                    ]);
+                    phase = phase + (SinOsc.ar(0, modPhase) * fmIndex);
+                    clean = (SinOsc.ar(0, phase) + (SinOsc.ar(0, phase * 2) * subHarm.clip(0, 1)))
+                            / (1 + (subHarm.clip(0, 1) * 0.5)) * dip;
+                    drive = latchedShape.max(0) + 1;
+                    shaped = (clean * drive).tanh;
+                    Select.ar(K2A.ar(latchedShape > 0.0001), [clean, shaped]) ! 2
+                  }, {
                     if(kind == \noise, {
                         var density, waves;
                         density = noiseDensity.clip(0, 1);
@@ -413,6 +444,7 @@ makeSource = { |defName, kind|
                             trigAR ! 2
                         })
                     })
+                  })
                 })
             });
 
@@ -445,7 +477,7 @@ makeSource = { |defName, kind|
             // a fade of durFade seconds. A retriggered EnvGen ramps from where it
             // is, so the envelope starts with a zero-length rise back to 1.
             if(kind != \click) {
-                if(kind == \kick) { refLen = envAttack.max(0) + voiceHold + voiceDecay };
+                if((kind == \kick) or: { kind == \sub }) { refLen = envAttack.max(0) + voiceHold + voiceDecay };
                 if(kind == \noise) {
                     refLen = envAttack.max(0) + voiceDecay + voiceHold + envRelease.max(0.0001)
                 };
@@ -540,6 +572,7 @@ makeSource.(\RhythmBoxKickTrack,   \kick);
 makeSource.(\RhythmBoxNoiseTrack,  \noise);
 makeSource.(\RhythmBoxSnareTrack,  \snare);
 makeSource.(\RhythmBoxClickTrack,  \click);
+makeSource.(\RhythmBoxSubTrack,    \sub);
 
 "RhythmBox typed dry sources written to: ".post; defDir.postln;
 )
