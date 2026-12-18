@@ -301,6 +301,14 @@ void scAnalogBox::setup() {
     shiftDelay.set("Freq Shift Delay", 0.0f, 0.0f, 2.0f);  reg(shiftDelay, toStage(StShift));
     shiftTone.set("Freq Shift Tone", 12000.0f, 200.0f, 20000.0f); reg(shiftTone, toStage(StShift));
     shiftMix.set("Freq Shift Mix", 1.0f, 0.0f, 1.0f);      reg(shiftMix, toStage(StShift));
+    combOn.set("Comb On", false);                           reg(combOn, toStages);
+    combFollow.set("Comb Follow Pitch", true);             reg(combFollow, toStage(StComb));
+    combPitch.set("Comb Pitch", 48.0f, 12.0f, 120.0f);     reg(combPitch, toStage(StComb));
+    combCoarse.set("Comb Coarse", 0.0f, -48.0f, 48.0f);    reg(combCoarse, toStage(StComb));
+    combFine.set("Comb Fine", 0.0f, -100.0f, 100.0f);      reg(combFine, toStage(StComb));
+    combDecay.set("Comb Decay", 1.5f, 0.01f, 20.0f);       reg(combDecay, toStage(StComb));
+    combTone.set("Comb Tone", 12000.0f, 200.0f, 20000.0f); reg(combTone, toStage(StComb));
+    combMix.set("Comb Mix", 0.5f, 0.0f, 1.0f);             reg(combMix, toStage(StComb));
     chorusRate.set("Chorus Rate", 0.6f, 0.01f, 10.0f);      reg(chorusRate, toStage(StChorus));
     chorusDepth.set("Chorus Depth", 3.0f, 0.0f, 20.0f);     reg(chorusDepth, toStage(StChorus));
     chorusDelay.set("Chorus Delay", 8.0f, 1.0f, 40.0f);     reg(chorusDelay, toStage(StChorus));
@@ -440,9 +448,10 @@ void scAnalogBox::setup() {
         h.factory = [this](){ return factorySnapshots(); };
         h.bpm = [this](){ return currentBpm; };
         h.paramMenu = [this](const std::string& k){ publishedUnderline(k); publishMenu(k); };
-        for(auto* p : {&shaperOn, &satOn, &ringFxOn, &shiftOn, &chorusOn, &eqOn, &echoOn, &rvbOn})
+        for(auto* p : {&shaperOn, &satOn, &ringFxOn, &shiftOn, &combOn, &chorusOn, &eqOn, &echoOn, &rvbOn})
             snaps.morph.bypass(*p, scMorphPolicies::field(p->getEscapedName(), "controls"));
         snaps.morph.bypass(shiftBoth, scMorphPolicies::field(shiftBoth.getEscapedName(), "controls"));
+        snaps.morph.bypass(combFollow, scMorphPolicies::field(combFollow.getEscapedName(), "controls"));
         for(int k = 0; k < MAX_FILTERS; ++k) {
             auto f = filterRef(k);
             snaps.morph.bypass(*f.on, scMorphPolicies::field(f.on->getEscapedName(), "controls"));
@@ -1203,7 +1212,7 @@ void scAnalogBox::update(ofEventArgs&) {
     {
         bool rebuild = false;
         for(auto& [server, st] : states) if(st.created && st.builtVoices != n()) rebuild = true;
-        if(rebuild){ modulation.voicesChanged(); rebuildAll(); }
+        if(rebuild){ modulation.voicesChanged(); rebuildAll(); sendStageAll(StComb); }   // (the comb follows the pool's voices)
     }
     if(ampDirty){ ampDirty = false; forStates([this](ofxSCServer*, ServerState& st){ sendAmp(st); }); }
     modulation.showing = showWindow.get();
@@ -1264,6 +1273,7 @@ float scAnalogBox::stageOn(int s) const {
         case StSat: return snaps.morph.activation(satOn);
         case StRing: return snaps.morph.activation(ringFxOn);
         case StShift: return snaps.morph.activation(shiftOn);
+        case StComb: return snaps.morph.activation(combOn);
         case StChorus: return snaps.morph.activation(chorusOn);
         case StEq: return snaps.morph.activation(eqOn);
         case StEcho: return snaps.morph.activation(echoOn);
@@ -1272,7 +1282,7 @@ float scAnalogBox::stageOn(int s) const {
 }
 
 std::string scAnalogBox::stageDef(int s) const {
-    static const char* names[NumStages] = {"ABFxShaper", "mixerProSat", "ABFxRing", "ABFxShift", "ABFxChorus", "mixerProEQ", "mixerProEcho", "mixerProRvb"};
+    static const char* names[NumStages] = {"ABFxShaper", "mixerProSat", "ABFxRing", "ABFxShift", "ABFxComb", "ABFxChorus", "mixerProEQ", "mixerProEcho", "mixerProRvb"};
     return names[s] + ofToString(outChannels.get());
 }
 
@@ -1290,6 +1300,7 @@ float scAnalogBox::stageTail(int s) const {
     }
     if(s == StRvb) return std::min(30.0f, rvbDecay.get() + rvbPredelay.get() * 0.001f + 0.3f);
     if(s == StChorus) return 0.1f;
+    if(s == StComb) return std::min(30.0f, combDecay.get() + 0.1f);
     if(s == StShift){
         const float feed = ofClamp(shiftFeed.get(), 0.0f, 0.95f);
         const float repeats = feed > 0.001f ? std::log(0.001f) / std::log(feed) : 0.0f;
@@ -1332,6 +1343,19 @@ void scAnalogBox::sendStage(int s, ServerState& st) {
             c.set("delay", shiftDelay.get());
             c.set("tone", shiftTone.get());
             c.set("mix", shiftMix.get());
+            c.set("on", on);
+            break;
+        case StComb:
+            c.set("follow", snaps.morph.activation(combFollow) > 0.5f ? 1.0f : 0.0f);
+            c.set("voices", float(n()));
+            c.set("note", st.noteBus ? float(st.noteBus->index) : 0.0f);
+            c.set("gates", st.gateBus ? float(st.gateBus->index) : 0.0f);
+            c.set("pitch", combPitch.get());
+            c.set("coarse", std::round(combCoarse.get()));
+            c.set("fine", combFine.get());
+            c.set("decay", combDecay.get());
+            c.set("tone", combTone.get());
+            c.set("mix", combMix.get());
             c.set("on", on);
             break;
         case StChorus:
@@ -2379,6 +2403,23 @@ void scAnalogBox::drawFxTab(float w) {
     ui.slider(shiftTone, "Tone", cw, "%.0f Hz", true);
     ui.slider(shiftMix, "Mix", cw, "%.2f");
     endDisabled(!shiftOn.get());
+    nextCol();
+    ui.sectionHeader("Comb", cw, &combOn);
+    disabledIf(!combOn.get());
+    ui.toggle(combFollow, "Follow Pitch");
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("One comb per voice at the note it plays (the Pitch input), ringing while and after it sounds;\noff: one comb at Pitch below");
+    disabledIf(combFollow.get());
+    ui.slider(combPitch, "Pitch", cw, "%.1f");
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("The comb's note (MIDI) when it does not follow the voices");
+    endDisabled(combFollow.get());
+    ui.slider(combCoarse, "Coarse", cw, "%+.0f st");
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Transpose the comb in semitones (+12: an octave up)");
+    ui.slider(combFine, "Fine", cw, "%+.0f ct");
+    ui.slider(combDecay, "Decay", cw, "%.2f s", true);
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("How long it rings (to -60 dB)");
+    ui.slider(combTone, "Tone", cw, "%.0f Hz", true);
+    ui.slider(combMix, "Mix", cw, "%.2f");
+    endDisabled(!combOn.get());
     nextCol();
     ui.sectionHeader("Chorus", cw, &chorusOn);
     disabledIf(!chorusOn.get());

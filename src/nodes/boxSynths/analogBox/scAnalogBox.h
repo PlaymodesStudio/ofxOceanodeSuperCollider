@@ -76,7 +76,7 @@ public:
     // (new targets go at the end: presets keep the matrix by index)
     enum Target { TPitch, TSlave, TWidth, TSkew, TRound, TFm, TNoise, TCut, TRes, TDrive, TFb, TAmp, TPan,
                   TCut2, TRes2, TCut3, TRes3, TCut4, TRes4, NUM_TARGETS };
-    enum Stage { StShaper, StSat, StRing, StShift, StChorus, StEq, StEcho, StRvb, NumStages };
+    enum Stage { StShaper, StSat, StRing, StShift, StComb, StChorus, StEq, StEcho, StRvb, NumStages };
 
     explicit scAnalogBox(std::vector<serverManager*> servers);
     ~scAnalogBox();
@@ -336,6 +336,9 @@ private:
     // ── Effects ──────────────────────────────────────────────────────────────
     ofParameter<bool> shaperOn, satOn, ringFxOn, chorusOn, shiftOn, shiftBoth;
     ofParameter<float> shiftHz, shiftSpread, shiftFeed, shiftDelay, shiftTone, shiftMix;
+    // Comb: a comb filter at a pitch, or one per voice at its note (Follow), + coarse / fine
+    ofParameter<bool> combOn, combFollow;
+    ofParameter<float> combPitch, combCoarse, combFine, combDecay, combTone, combMix;
     ofParameter<float> shaperDrive, shaperMix;
     ofParameter<float> satDrive, satBias, satTone, satOutput, satMix;
     ofParameter<float> ringFreq, ringSpread, ringMix;
