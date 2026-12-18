@@ -320,7 +320,7 @@ private:
     // server builds its graph, so the MacroMixer can start the source on a
     // free server. Only when every strip names the same server.
     ofParameter<bool> followGraphServer;
-    // --- Mute Pauses Sources (Inspector, off by default) ---
+    // --- Mute Pauses Sources (Inspector, on by default) ---
     // A strip silenced by mute or solo stops asking for its input: the nodes
     // that feed nothing else are paused on the server (serverManager::
     // updateGraphSuspension) after Pause Delay seconds, and resume at once.

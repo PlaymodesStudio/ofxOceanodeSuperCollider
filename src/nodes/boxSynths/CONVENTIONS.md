@@ -554,7 +554,7 @@ The SuperCollider nodes use one of two mechanisms. `scGlobalPitch`
 
 ## Pausing under a muted mixer strip
 
-SC Mixer Pro's **Mute Pauses Sources** (Inspector, off by default) pauses the
+SC Mixer Pro's **Mute Pauses Sources** (Inspector, on by default) pauses the
 nodes that only feed strips silenced by mute or solo. `serverManager` decides
 who is unheard (`updateGraphSuspension`); a node takes part by overriding
 `scNode::applyGraphSuspended(server, suspended)`:

@@ -1373,7 +1373,10 @@ std::set<scNode*> serverManager::computeUnheardNodes(){
     std::set<scNode*> decided;
     for(auto it = nodesList.rbegin(); it != nodesList.rend(); ++it){
         scNode* node = *it;
-        bool heard = node->getNumOutputs() == 0 || node->keepsGraphAlive() || node->isMacroMixerBridge()
+        // A MacroMixer ScBus bridge is judged like any node: a Macro wired
+        // into a muted strip pauses what is inside it. (The bridge's own
+        // crossfade synth keeps running: it has no applyGraphSuspended.)
+        bool heard = node->getNumOutputs() == 0 || node->keepsGraphAlive()
                   || scNode::isExternallyTapped(server, node);
         if(!heard){
             const auto found = consumers.find(node);

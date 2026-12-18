@@ -120,12 +120,12 @@ void scMixerPro::setup() {
     // on S1).
     addInspectorParameter(followGraphServer.set("Follow Graph Server", false));
     nodeListeners.push(followGraphServer.newListener([this](bool&) { resetFollow(); }));
-    // Off: a muted strip's sources keep running (unchanged). On: the synths
+    // On (default; off keeps a muted strip's sources running): the synths
     // that only feed strips silenced by mute or solo are paused on the server
     // to save CPU, Pause Delay seconds after the strip goes silent (so tails
     // end), and resume the moment it is heard again. Paused synths stand
     // still: free-running LFOs and long tails continue from where they were.
-    addInspectorParameter(pauseMuted.set("Mute Pauses Sources", false));
+    addInspectorParameter(pauseMuted.set("Mute Pauses Sources", true));
     addInspectorParameter(pauseDelay.set("Pause Delay", 2.0f, 0.0f, 30.0f));
     nodeListeners.push(pauseMuted.newListener([this](bool&) { sentNeedsSource.clear(); }));
     nodeListeners.push(pauseDelay.newListener([this](float& seconds) {
