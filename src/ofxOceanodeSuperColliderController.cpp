@@ -10,6 +10,7 @@
 #include "imgui.h"
 #include "serverManager.h"
 #include "scNode.h"
+#include "nodes/routing/scOutput.h"
 #include "synthdefs/scSynthdefCompiler.h"
 #include "ofxOceanodeSuperColliderConfig.h"
 #include <algorithm>

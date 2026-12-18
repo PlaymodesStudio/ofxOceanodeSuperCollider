@@ -44,6 +44,14 @@ public:
     void free(ofxSCServer* server) override;
     
     bool isInputConnected(){return inputs[0]->getNodeRef() != nullptr;}
+    // The first output channel it writes to (its Chan)
+    int getOutputChannel() const { return outputChannel.get(); }
+    // How many channels its input carries: 0 with nothing wired in, -1 when
+    // the node wired in does not say.
+    int getInputNumChannels(){
+        scNode* node = inputs[0]->getNodeRef();
+        return node == nullptr ? 0 : node->getOutputNumChannels(inputs[0]->getIndex());
+    }
     scNode* getInputNode(){return inputs[0]->getNodeRef();}
     
     void setInputBus(ofxSCServer* server, scNode* node, int bus) override;

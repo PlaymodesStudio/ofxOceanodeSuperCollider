@@ -262,6 +262,8 @@ public:
     
     scPreferences preferences;
     ofEvent<void> graphComputed;
+    // The Output nodes on this server
+    const std::vector<scOutput*>& getOutputNodes() const { return outputs; }
 private:
     // True for folders under the data SynthDef directory, which the full
     // scan in loadDefs() already covers

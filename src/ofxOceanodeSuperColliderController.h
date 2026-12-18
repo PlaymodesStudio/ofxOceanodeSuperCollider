@@ -422,6 +422,10 @@ private:
     void finishTimelineRender(bool ok, const std::string& message);
     void cancelTimelineRender();
     int maxNRTChannels() const;
+    // How many output channels the patch writes to (the widest Output's Chan
+    // plus what is wired into it), within maxNRTChannels. maxNRTChannels when
+    // a node wired into an Output does not say how wide it is.
+    int patchOutputChannels() const;
 };
 
 #endif /* ofxOceanodeSuperColliderController_h */

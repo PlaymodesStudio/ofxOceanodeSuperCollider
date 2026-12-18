@@ -570,6 +570,8 @@ private:
     // compact: without the EQ curve preview, the first thing dropped when the
     // window (or an open editor) leaves too little room
     float trackStripMinHeight(float w, bool compact) const;
+    // Its master is as wide as its N Chan.
+    int getOutputNumChannels(int) override { return numChannels.get(); }
     // A track's origin synth: from the node wired into it, up its "In"
     // cables (through the effects) to the node that makes the sound
     scNode* originOf(Track& tr);

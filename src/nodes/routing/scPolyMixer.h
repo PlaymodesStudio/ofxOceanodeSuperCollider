@@ -56,6 +56,7 @@ public:
 	bool isNRTStemPoint() const override { return true; }
 	
 	int getOutputBusIndex(ofxSCServer* server, int index);
+	int getOutputNumChannels(int) override { return numChannels.get(); }
 	
 	void resendParametersForNRT() override { resendParams.notify(); }
 	ofEvent<void> resendParams;

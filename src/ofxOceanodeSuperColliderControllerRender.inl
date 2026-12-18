@@ -16,11 +16,31 @@ int ofxOceanodeSuperColliderController::maxNRTChannels() const{
     return channels == std::numeric_limits<int>::max() ? 128 : channels;
 }
 
+int ofxOceanodeSuperColliderController::patchOutputChannels() const{
+    // The servers' bus count is a ceiling (128 by default), not what the
+    // patch plays: a stereo mixer into an Output on Chan 0 uses two. A render
+    // that wide is mostly silence, and its downmix spread two channels over
+    // 128 positions, left of centre.
+    const int ceiling = maxNRTChannels();
+    int used = 0;
+    for(auto s : outputServers){
+        if(s == nullptr) continue;
+        for(scOutput* output : s->getOutputNodes()){
+            if(output == nullptr) continue;
+            const int width = output->getInputNumChannels();
+            if(width == 0) continue;            // nothing wired in
+            if(width < 0) return ceiling;       // the source does not say
+            used = std::max(used, output->getOutputChannel() + width);
+        }
+    }
+    return used > 0 ? std::min(used, ceiling) : ceiling;
+}
+
 void ofxOceanodeSuperColliderController::openTimelineRender(const TimelineRenderSettings& settings){
     timelineRenderWindowOpen = true;
     if(isTimelineRendering()) return;
     timelineRender = settings;
-    timelineRender.channels = timelineRender.channelsFollowProject ? maxNRTChannels()
+    timelineRender.channels = timelineRender.channelsFollowProject ? patchOutputChannels()
         : std::max(1, std::min(timelineRender.channels, maxNRTChannels()));
     timelineRenderMessage.clear();
     timelineRenderFailed = false;
@@ -396,14 +416,29 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
         s.tailSeconds = std::max(0.0f, std::min(120.0f, s.tailSeconds));
         ImGui::SameLine();
         {
-            // The project's width unless fewer are asked for
-            const int projectChannels = maxNRTChannels();
-            if(s.channelsFollowProject) s.channels = projectChannels;
-            if(ImGui::InputInt("Channels", &s.channels)) s.channelsFollowProject = s.channels >= projectChannels;
-            s.channels = std::max(1, std::min(s.channels, projectChannels));
+            // As wide as the patch plays unless another width is asked for
+            const int patchChannels = patchOutputChannels();
+            const int maxChannels = maxNRTChannels();
+            if(s.channelsFollowProject) s.channels = patchChannels;
+            if(ImGui::InputInt("Channels", &s.channels)) s.channelsFollowProject = s.channels == patchChannels;
+            s.channels = std::max(1, std::min(s.channels, maxChannels));
             if(ImGui::IsItemHovered())
-                ImGui::SetTooltip("How many of the project's %d output channels are rendered,\n"
-                                  "from the first. All of them unless set to fewer.", projectChannels);
+                ImGui::SetTooltip("How many output channels are rendered, from the first. By default\n"
+                                  "as many as the patch's Outputs write to (%d); the servers have %d.",
+                                  patchChannels, maxChannels);
+            // What the patch plays, beside the field: the default to go back to
+            ImGui::SameLine();
+            ImGui::TextDisabled("Project: %d ch", patchChannels);
+            if(ImGui::IsItemHovered())
+                ImGui::SetTooltip("The patch's Outputs write to %d channels (their Chan plus the width\n"
+                                  "of what is wired into them); the servers have %d.%s",
+                                  patchChannels, maxChannels,
+                                  patchChannels == maxChannels ? "\nA node wired into an Output that does not say how wide it is\n"
+                                                                 "counts as all of them." : "");
+            if(!s.channelsFollowProject){
+                ImGui::SameLine();
+                if(ImGui::SmallButton("Use")) s.channelsFollowProject = true;
+            }
         }
         ImGui::PopItemWidth();
         if(s.channels > 2){
