@@ -9,9 +9,12 @@
 #include "ofxSuperCollider.h"
 #include "audio/scAudioRouting.h"
 #include "nodes/recording/scBake.h"
+#include "nodes/boxSynths/shared/scBoxSwap.h"
 
 #ifdef OFXOCEANODE_HAS_NODE_CONTEXT_MENU
 bool scNode::drawNodeContextMenu(){
+    // A replace deletes this node: return at once
+    if(scBoxSwap::drawMenu(*this)) return true;
     return scBake::drawNodeMenu(*this);
 }
 #endif
