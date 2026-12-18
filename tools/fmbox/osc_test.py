@@ -93,7 +93,8 @@ struct scFMBox {
         std::array<ofxSCSynth*,16> voices{};
         std::array<std::map<std::string,float>,16> sent;
         std::array<std::vector<float>,16> morphSent;
-        struct Bus {int index=64;}*gates=nullptr,*velocities=nullptr;
+        struct Bus {int index=64;}*gates=nullptr,*velocities=nullptr,*poolPitch=nullptr;
+        int poolInputs=0;   // Extra Voices (scVoicePool): 0 = no pool
         std::map<std::string,std::vector<float>> nativeSent,spreadSent;
         int spreadOutSent=-1;
         struct Fx {std::map<std::string,std::vector<float>> sent;int outSent=-1;};
@@ -206,6 +207,32 @@ PAUSE_TEST
     assert(server.packets.size()==1 && server.packets[0].second.messages[0].args[3]=="0.000000");
     std::cout<<"PASS: Pulse follows Gate without admitting raw gates, and pitch changes leave pulse enable state untouched.\n";
 #endif
+    {
+        // Extra Voices (scVoicePool): 3 inputs onto the 5 built voices through
+        // ModGateAlloc. Gate / Pitch go to the allocator, 3 wide, one packet,
+        // no /n_run; the voices read the pool's pitch bus.
+        gate.created=true;for(auto&v:voices)v.created=true;
+        scFMBox::State::Bus poolBus{200};st.poolPitch=&poolBus;st.poolInputs=3;
+        box.pulse.busValue=-1;box.pauseOn=false;server.packets.clear();
+        server.tag=7000;box.gate.value={1,0,0.5f,1,1};box.sendNotes(&server,st,scFMBox::NoteGate);
+        assert(server.packets.size()==1 && server.packets[0].first==7000);
+        {const auto&g=server.packets[0].second.messages;
+         assert(g.size()==1 && g[0].address=="/n_setn" && g[0].args[0]=="100" && g[0].args[1]=="gate" && g[0].args[2]=="3");}
+        server.packets.clear();server.tag=7001;box.pitch.value={61,62,63,64,65};box.sendNotes(&server,st,scFMBox::NotePitch);
+        assert(server.packets.size()==1);
+        {const auto&g=server.packets[0].second.messages;
+         assert(g.size()==1 && g[0].args[0]=="100" && g[0].args[1]=="pitch" && g[0].args[2]=="3" && g[0].args[5]=="63.000000");}
+        server.packets.clear();box.sendNotes(&server,st,scFMBox::NoteRouting);
+        bool pitchout=false;int mapped=0;
+        for(const auto&p:server.packets)for(const auto&m:p.second.messages){
+            if(m.args[0]=="100" && m.args[1]=="pitchout" && m.args[3]=="200.000000") pitchout=true;
+            if(m.args[0]=="100") assert(m.args[1]!="drone" && m.args[1]!="velout" && (m.args[1]!="velocity" || m.args[2]=="3"));
+            for(int i=0;i<5;++i) if(m.args[0]==std::to_string(101+i) && m.args[1]=="pitch_ar" && m.args[3]==std::to_string(200+i)+".000000") ++mapped;
+        }
+        assert(pitchout && mapped==5);
+        st.poolInputs=0;st.poolPitch=nullptr;
+        std::cout<<"PASS: Extra Voices: Gate and Pitch reach the allocator inputs-wide in one packet without /n_run; each voice reads its pool pitch.\n";
+    }
     std::cout<<"PASS: five voices use one pitch packet and one gate packet; 200 automation callbacks coalesce to one sound send with zero note writes; note-offs, creation, routing and NRT replay preserved.\n";
 }
 '''.replace('PAUSE_TEST', PAUSE_TEST if 'syncPause(' in notes else '').replace('NOTES', notes).replace('QUEUE', sound_queue).replace('STAGE', stage_queue).replace('REPLAY', replay)

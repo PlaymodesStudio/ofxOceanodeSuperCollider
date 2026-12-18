@@ -4,6 +4,7 @@
 #include "../../../audio/scFxRouting.h"
 #include "scPhysicalBox.h"
 #include "../shared/scGlobalPitch.h"
+#include "../shared/scVoicePool.h"
 #include "../../../ui/scTypedValue.h"
 #include "../../../audio/scSynthControlBatch.h"
 #include "../shared/scSynthdefIndex.h"
@@ -187,6 +188,8 @@ void scPhysicalBox::setup() {
 
     drone.set("Drone", false);
     reg(drone, [this](){ for(auto& [s,st]:states)sendNotes(s,st,NoteRouting); });
+    extraVoices.set("Extra Voices", false);   // off: old presets sound the same
+    reg(extraVoices, [](){});                 // update() rebuilds at the new pool size
     pulseEnabled.set("Pulse", false);
     reg(pulseEnabled, [this](){ sendAll(); });
 
@@ -398,7 +401,7 @@ void scPhysicalBox::setup() {
     h.publishedUnderline = [this](const std::string& k){ controls.mark(k); };
     h.unpublish = [this](const std::string& k){ controls.unpublish(k); };
     h.publishedKeys = [this]() -> const std::vector<std::string>& { return controls.publishedKeys; };
-    h.voices = [this](){ return voices.get(); };
+    h.voices = [this](){ return n(); };
     // amount 1: the control's whole span (Pitch: 48 st); the last field, older saves' range
     mod.setup(h, {{"Pitch", 48, "st", false, 24}, {"Material", 1, ""}, {"Excite", 1, ""}, {"Position", 1, ""},
         {"Hardness", 1, ""}, {"Bow Pressure", 1.2f, "", false, 1}, {"Bow Speed", 1, ""}, {"Breath", 1.2f, "", false, 1},
@@ -450,14 +453,18 @@ bool scPhysicalBox::canPause(ofxSCServer* server, State& st) {
     return gateIn.bus(server) < 0 && pulse.bus(server) < 0 && st.in < 0 && !droning();
 }
 void scPhysicalBox::syncPause(ofxSCServer* server, State& st) {
-    scGateVoices::syncPause(st.voices.data(), st.builtVoices, st.pauser, canPause(server, st));
+    // pooled, the server picks the voice: none sleeps (scVoicePool.h)
+    scGateVoices::syncPause(st.voices.data(), st.builtVoices, st.pauser, st.poolInputs == 0 && canPause(server, st));
 }
+// not while droning nor pulsing (the Pulse generator writes the gates)
+bool scPhysicalBox::allocating() const { return scVoicePool::active(extraVoices.get(), drone.get() || pulsing(), voices.get(), VOICE_LIMIT); }
+int scPhysicalBox::n() const { return scVoicePool::size(allocating(), voices.get(), VOICE_LIMIT); }
 void scPhysicalBox::sendNotes(ofxSCServer* server, State& st, unsigned fields) {
     if(!st.gate) return;
     syncPause(server, st);
     auto now = scheduled.inEffectNow();   // not a scheduled send: the notes as they stand now
-    const scGateVoices notes{server, st.gate, st.voices.data(), st.builtVoices, st.pauser,
-                             gate.get(), pitch.get(), 48, pulse.bus(server)};
+    const scGateVoices notes = scGateVoices{server, st.gate, st.voices.data(), st.builtVoices, st.pauser,
+                             gate.get(), pitch.get(), 48, pulse.bus(server)}.pool(st.poolInputs, st.poolPitch ? st.poolPitch->index : -1);
     if(notes.sendBundle(fields)) return;
     if(fields & NoteGate) notes.sendGate();
     if(fields & NoteRouting) {
@@ -474,7 +481,9 @@ void scPhysicalBox::sendSound(ofxSCServer* server, State& st) {
     static const char* names[NUM_TARGETS - 1] = {"mpitch", "mmat", "mexc", "mpos", "mhard", "mpress", "mspeed",
         "mbreath", "mscrape", "mbright", "mdecay", "mshape", "mcouple", "mcascade", "mamp"};
     const float vcaW = ampMorph.vcaAmount(liveVca());
-    const float comp = 1.0f / std::sqrt(std::max(1.0f, float(st.builtVoices) / st.builtChannels));
+    // the level of Voices notes: a pool's extra voices only carry releases
+    const int sounding = st.poolInputs > 0 ? st.poolInputs : st.builtVoices;
+    const float comp = 1.0f / std::sqrt(std::max(1.0f, float(sounding) / st.builtChannels));
     const int inBus = st.in >= 0 ? st.in : st.silent->index;
     const float clock = ofGetElapsedTimef();
     syncPause(server, st);   // an audio input came or went
@@ -505,7 +514,7 @@ void scPhysicalBox::sendSound(ofxSCServer* server, State& st) {
         set("in", inBus + (st.in >= 0 ? i % std::max(1, st.inChannels) : 0));
         set("voice", i);
         set("master", master.get());
-        set("normalization", 1.0f / (st.builtVoices * comp));
+        set("normalization", 1.0f / (sounding * comp));
         set("vca", vcaW);
         set("vis", st.vis->index);
         for(int t = 0; t < NUM_TARGETS - 1; ++t) set(names[t], mod.targetBus(server, t) + i);
@@ -579,10 +588,16 @@ void scPhysicalBox::createSynth(ofxSCServer* server) {
     if(!scLive::bus(server, st.gates) || !scLive::bus(server, st.audio) || !scLive::bus(server, st.silent) || !scLive::bus(server, st.vis)) {
         release(server, st); return;
     }
-    st.builtVoices = voices.get(); st.builtChannels = channels.get(); st.created = true;
+    st.builtVoices = n(); st.builtChannels = channels.get();
+    st.poolInputs = allocating() ? voices.get() : 0;
+    if(st.poolInputs > 0) {
+        st.poolPitch = new ofxSCBus(RATE_AUDIO, 16, server);
+        if(!scLive::bus(server, st.poolPitch)) { release(server, st); return; }
+    }
+    st.created = true;
     mod.create(server, st.groups[SlSrc]->nodeID, st.groups[SlRoute]->nodeID, st.gates->index);
     if(pulsing()) startPulse(server, st);
-    st.gate = new ofxSCSynth("ModGate" + ofToString(st.builtVoices), server);
+    st.gate = new ofxSCSynth(st.poolInputs > 0 ? scVoicePool::def(st.poolInputs, st.builtVoices) : "ModGate" + ofToString(st.builtVoices), server);
     for(int i = 0; i < st.builtVoices; ++i) st.voices[i] = new ofxSCSynth("PhysicalBoxVoice", server);
     st.spread = new ofxSCSynth("PhysicalBoxSpread" + ofToString(st.builtChannels), server);
     sendNotes(server, st); sendSound(server, st);
@@ -605,6 +620,7 @@ void scPhysicalBox::release(ofxSCServer* server, State& st) {
     st.pauser = -1; st.wokeAt.fill(0);
     for(auto& w : st.familyWake) w.clear();
     scLive::dropBus(server, st.gates); scLive::dropBus(server, st.audio); scLive::dropBus(server, st.silent); scLive::dropBus(server, st.vis);
+    scLive::dropBus(server, st.poolPitch); st.poolInputs = 0;
 }
 void scPhysicalBox::rebuild() {
     structureDirty = false; mod.voicesChanged();
@@ -817,6 +833,7 @@ void scPhysicalBox::loadBeforeConnections(ofJson& j) {
 void scPhysicalBox::presetRecallAfterSettingParameters(ofJson& j) {
     scDroneMode::migrate(j, true);
     if(!j.contains(drone.getEscapedName())) drone = false;
+    if(!j.contains(extraVoices.getEscapedName())) extraVoices = false;   // older presets: no pool
     if(!j.contains(pulseEnabled.getEscapedName())) pulseEnabled = false;
     if(!j.contains("physicalBox")) return;
     auto state = j["physicalBox"];
@@ -860,7 +877,7 @@ bool scPhysicalBox::morphBegin(const ofJson& target, std::string& reason) {
 
 void scPhysicalBox::requireSynthdefs() {
     for(const auto& entry : std::vector<std::pair<std::string, std::string>>{
-        {"PhysicalBoxVoice.scsyndef", "PhysicalBox"}, {"ModGate1.scsyndef", "Modulation"}, {"PulseGate.scsyndef", "Modulation"}, {"mixerProEQ2.scsyndef", "MixerPro"}}) {
+        {"PhysicalBoxVoice.scsyndef", "PhysicalBox"}, {"ModGate1.scsyndef", "Modulation"}, {"ModGateAlloc1_2.scsyndef", "Modulation"}, {"PulseGate.scsyndef", "Modulation"}, {"mixerProEQ2.scsyndef", "MixerPro"}}) {
         std::filesystem::path folder;
         try {
             folder = scSynthdefIndex::find(entry.first);   // one walk of the tree per process
@@ -876,6 +893,8 @@ void scPhysicalBox::update(ofEventArgs&) {
         const auto& names = snaps.slotNames();
         for(const auto& k : snaps.slotKeys()) dropdowns.set(k, names, controls.published.count(k) ? controls.published[k] : nullptr);
     }
+    // the pool's size follows Voices, Extra Voices, Drone and Pulse: rebuilt at the new one
+    for(auto& [server, st] : states) if(st.created && st.builtVoices != n()) structureDirty = true;
     if(structureDirty) rebuild();
     for(auto& [server, st] : states) if(st.created && st.droneSent != (droning() ? 1 : 0)) sendNotes(server, st);
     // Pulse on / off / again (a new Seed, Reset)
@@ -967,6 +986,12 @@ void scPhysicalBox::drawHeader() {
     };
     ui.labelW = 54;
     ImGui::BeginGroup(); ui.sliderInt(voices, "Voices", 170 * z); ImGui::EndGroup();
+    ImGui::SameLine(0, 6 * z);
+    ui.toggle(extraVoices, allocating() ? ("+" + ofToString(n() - voices.get()) + "##xv").c_str() : "Extra##xv");
+    if(ImGui::IsItemHovered())
+        ImGui::SetTooltip("Extra Voices: gated, the synth runs up to twice as many voices (16 at most)\n"
+                          "and each new note takes a free one, so a note never cuts a release short.\n"
+                          "Off while Drone or Pulse. Voices stays the number of Gate / Pitch inputs. Now: %d voices.", n());
     next(170 * z);
     ImGui::BeginGroup(); ui.sliderInt(channels, "Channels", 170 * z); ImGui::EndGroup();
     next(170 * z);
@@ -991,7 +1016,7 @@ void scPhysicalBox::drawHeader() {
 
 void scPhysicalBox::drawDisplay(float w) {
     const float z = zoom();
-    const float h = 176 * z, pad = h, meters = std::max(60.0f * z, voices.get() * 11.0f * z);
+    const float h = 176 * z, pad = h, meters = std::max(60.0f * z, n() * 11.0f * z);
     const ImVec2 a = ImGui::GetCursorScreenPos();
     drawPad(a, pad);
     drawObject(ImVec2(a.x + pad + gapW(), a.y), ImVec2(w - pad - meters - 2 * gapW(), h));
@@ -1248,9 +1273,9 @@ void scPhysicalBox::drawMeters(ImVec2 a, ImVec2 size) {
     const ImVec2 b(a.x + size.x, a.y + size.y);
     dl->AddRectFilled(a, b, pal::canvas, 3 * z);
     dl->AddRect(a, b, pal::border, 3 * z);
-    const int n = voices.get();
-    const float cw = (size.x - 8 * z) / std::max(1, n);
-    for(int v = 0; v < n; ++v) {
+    const int nv = n();   // the running voices (pooled: the pool)
+    const float cw = (size.x - 8 * z) / std::max(1, nv);
+    for(int v = 0; v < nv; ++v) {
         const size_t o = size_t(v * VIS_VOICE);
         const float level = o < live.size() ? std::sqrt(ofClamp(live[o] * 4, 0.0f, 1.0f)) : 0;
         const bool on = o + 1 < live.size() && live[o + 1] > 0.0001f;
@@ -1476,7 +1501,7 @@ void scPhysicalBox::drawBodyPicture(float w) {
     const auto pl = physical::place(soundParam("bfamily").get(), soundParam("bshape").get());
     const float material = soundParam("material").get();
     float level = 0;
-    for(int v = 0; v < voices.get(); ++v) { const size_t o = size_t(v * VIS_VOICE); if(o < live.size()) level = std::max(level, live[o]); }
+    for(int v = 0; v < n(); ++v) { const size_t o = size_t(v * VIS_VOICE); if(o < live.size()) level = std::max(level, live[o]); }
     level = std::sqrt(ofClamp(level * 4, 0.0f, 1.0f));
     const ImVec2 pa(a.x + 4 * z, a.y + 4 * z), pb(b.x - 4 * z, b.y - 16 * z);
     dl->PushClipRect(a, b, true);
@@ -1505,7 +1530,7 @@ void scPhysicalBox::drawBodyPicture(float w) {
 std::vector<float> scPhysicalBox::panPositions() const {
     return snaps.morph.evaluateVector(speakerLayout,[&](int layoutMode){
         return snaps.morph.evaluateVector(placement,[&](int placementMode){
-    const int nv = voices.get(), c = channels.get();
+    const int nv = n(), c = channels.get();
     const bool ring = c > 2 && layoutMode == 0;
     std::vector<float> p(nv, 0.5f);
     if(placementMode == 2) {
@@ -1565,7 +1590,7 @@ void scPhysicalBox::sliderVec(ofParameter<std::vector<float>>& p, const char* la
 }
 void scPhysicalBox::drawPanTab(float w) {
     const float z = zoom();
-    const int nv = voices.get(), c = channels.get();
+    const int nv = n(), c = channels.get();
     const bool ring = c > 2 && speakerLayout.get() == 0;
     const float cw = colW(w, 3);
     auto voiceCol = [](int v, int alpha) {

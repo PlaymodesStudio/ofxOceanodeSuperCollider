@@ -7,6 +7,7 @@
 //
 
 #include "scPolyComb.h"
+#include "../shared/scVoicePool.h"
 #include "../shared/scGlobalPitch.h"
 #include "scPolyCombControlSteps.h"
 #include "../../../ui/scQuantizedSlider.h"
@@ -161,6 +162,10 @@ void scPolyComb::setup() {
 
     // ── Gate, amp envelope, pitch ────────────────────────────────────────────
     drone.set("Drone", false);                      reg(drone, [this]() { sendEnvMode(true); });
+    // Extra Voices (scVoicePool): off by default and for older presets / snapshots
+    // (the pool spreads pans, detunes and the per-voice values over more voices)
+    extraVoices.set("Extra Voices", false);         reg(extraVoices, [](){});   // (update() rebuilds at the new pool size)
+    for(const auto& c : controls) if(c.key == extraVoices.getEscapedName()) deltaDefaults[c.key] = c.save();
     ampA.set("Amp Attack", 0.01f, 0.001f, 10.0f);          reg(ampA, toAmpEnv);
     ampD.set("Amp Decay", 0.3f, 0.001f, 10.0f);            reg(ampD, toAmpEnv);
     ampS.set("Amp Sustain", 0.8f, 0.0f, 1.0f);             reg(ampS, toAmpEnv);
@@ -564,22 +569,41 @@ void scPolyComb::setup() {
 void scPolyComb::forStates(const std::function<void(ofxSCServer*, ServerState&)>& f) {
     // While a voice rebuild fades out, controls already describe the requested
     // width. Sending those arrays to the old synths overwrites adjacent controls.
-    for(auto& [server, st] : states) if(st.created && st.builtVoices == n()) f(server, st);
+    for(auto& [server, st] : states) if(st.created && fits(st)) f(server, st);
     if(!applyingSnapshot) syncVoiceMorph();
 }
 int scPolyComb::src(const ServerState& st, int s) const { return modulation.sourceBus(st.server, s); }
+
+// The pool: not while droning (no notes to hand out), nor with a Pitch cable
+// narrower than Voices (the allocator reads one channel per input; PCPitch's
+// \pitch_k spreading would be lost)
+bool scPolyComb::poolUnavailable() const {
+    if(droning()) return true;
+    const int k = pitchIn.channels();
+    return !internalPitch() && k > 0 && k < nIn();     // (channels: -1 without a cable)
+}
+bool scPolyComb::allocating() const {
+    // a voice-count morph keeps the main bank as it was built (heldPool); after it, update() rebuilds
+    if(!voiceMorphWeights.empty() && heldPool >= 0) return heldPool > 0;
+    return scVoicePool::active(extraVoices.get(), poolUnavailable(), nIn(), MAX_VOICES);
+}
+int scPolyComb::n() const { return scVoicePool::size(allocating(), nIn(), MAX_VOICES); }
+std::vector<float> scPolyComb::perVoice(const std::vector<float>& v, float fallback) const {
+    if(!allocating()) return expand(v, n(), fallback);
+    return scVoicePool::cycled(expand(v, nIn(), fallback), n(), fallback);
+}
 int scPolyComb::mod(const ServerState& st, int t) const { return modulation.targetBus(st.server, t); }
 
 void scPolyComb::sendVec(ofxSCSynth* s, const std::string& name, const std::vector<float>& v) {
     if(!s) return;
     if(v.size() <= 1) s->setMultiple(name, first(v), n());
-    else s->set(name, expand(v, n()));
+    else s->set(name, perVoice(v, 0.0f));   // per input (pooled: cycled over the pool)
 }
 
 // The same through a batch: one value spread over the voices, or the vector expanded
 void scPolyComb::setVec(scSynthControlBatch& c, const std::string& name, const std::vector<float>& v) {
     if(v.size() <= 1) c.set(name, std::vector<float>(n(), first(v)));
-    else c.set(name, expand(v, n()));
+    else c.set(name, perVoice(v, 0.0f));
 }
 
 #ifdef OFXOCEANODE_HAS_TIMELINE_INSTRUMENT
@@ -587,16 +611,31 @@ bool scPolyComb::getTimelineInstrument(ofxOceanodeTimelineInstrument& out) {
     if(!gateIn.handle || !pitchIn.handle) return false;
     out.gate = gateIn.handle.get();
     out.pitch = pitchIn.handle.get();
-    out.voices = n();
+    out.voices = nIn();     // the inputs, not the pool
     return true;
 }
 #endif
 
 void scPolyComb::sendGate(ServerState& st, bool notesOnly) {
-    if(st.builtVoices != n()) return;
+    if(!fits(st)) return;
     auto* s = st.gateS;
     if(!s) return;
     auto inEffect = noteInputs.inEffectNow();
+    if(allocating()){
+        // ModGateAlloc<Voices>_<n()>: the inputs (Voices wide) -> the pool (n() wide).
+        // Values expanded here as unpooled (the last repeats), so cycling changes nothing.
+        const auto gates = expand(gate.get(), nIn());
+        if(notesOnly && s->isCreated()){ scVoicePool::sendNotes(s, st.server, nIn(), &gates, nullptr); return; }
+        scVoicePool::Buses b;
+        b.gateOut = st.gateBus ? st.gateBus->index : 0;
+        b.pitchOut = st.poolPitch ? st.poolPitch->index : 0;
+        b.vel = src(st, SRC_VEL);
+        b.rnd = src(st, SRC_RND);
+        b.gateCable = gateIn.bus(st.server);
+        b.pitchCable = internalPitch() ? -1 : pitchIn.bus(st.server);
+        scVoicePool::send(s, nIn(), gates, oscillatorPitches(), {1.0f}, b);   // the gate level carries the velocity
+        return;
+    }
     scSynthControlBatch controls(s, st.server);
     controls.set("gate", expand(gate.get(), n()));
     controls.set("drone", droning() ? 1.0f : 0.0f);
@@ -632,25 +671,37 @@ void scPolyComb::sendAmpEnv(ServerState& st) {
 
 
 void scPolyComb::sendPitch(ServerState& st, bool notesOnly) {
-    if(st.builtVoices != n()) return;
+    if(!fits(st)) return;
     sendSub(st, notesOnly);
     auto* s = st.pitchS;
     if(!s) return;
     auto inEffect = noteInputs.inEffectNow();
+    const bool pooled = allocating();
+    const auto pitches = oscillatorPitches();
+    // pooled: the pitches go through the allocator (each pool voice's, held through its release)
+    if(pooled && st.gateS){
+        if(!notesOnly){   // the Pitch source (a cable, Pitch External) may have changed
+            const int cable = internalPitch() ? -1 : pitchIn.bus(st.server);
+            st.gateS->set("pitch_sel", cable >= 0 ? 1.0f : 0.0f);
+            if(cable >= 0) st.gateS->mapan("pitch_ar", cable, nIn());
+        }
+        scVoicePool::sendNotes(st.gateS, st.server, nIn(), nullptr, &pitches);
+    }
     scSynthControlBatch controls(s, st.server);
-    controls.set("pitch", oscillatorPitches());
+    controls.set("pitch", pitches);
     if(!notesOnly || !s->isCreated()){
         controls.set("out", st.noteBus ? st.noteBus->index : 0);
         controls.set("mpitch", mod(st, 0));
-        const int pb = internalPitch() ? -1 : pitchIn.bus(st.server);
+        // pooled: the allocator's pitch per pool voice, as a cable n() wide
+        const int pb = pooled ? (st.poolPitch ? st.poolPitch->index : -1) : internalPitch() ? -1 : pitchIn.bus(st.server);
         controls.set("pitch_sel", pb >= 0 ? 1.0f : 0.0f);
         if(pb >= 0) s->mapan("pitch_ar", pb, n());
         controls.set("gtrbus", scGlobalPitch::bus(transposeOwner, st.server));
         // the cable's own values, spread over the voices as the Oceanode values are
-        controls.set("pitch_k", (float)pitchIn.channels());
-        controls.set("pitch_expand", expandPitch.get() ? 1.0f : 0.0f);
-        controls.set("transpose", expand(transpose.get(), n()));
-        controls.set("detune", expand(detune.get(), n()));
+        controls.set("pitch_k", pooled ? -1.0f : (float)pitchIn.channels());
+        controls.set("pitch_expand", (!pooled && expandPitch.get()) ? 1.0f : 0.0f);
+        controls.set("transpose", perVoice(transpose.get(), 0.0f));   // per input (pooled: cycled)
+        controls.set("detune", perVoice(detune.get(), 0.0f));
         controls.set("glide", modulation.voiceValues(glide));
         controls.set("vibrate", modulation.voiceValues(vibRate));
         controls.set("vibrand", modulation.voiceValues(vibRand));
@@ -658,11 +709,11 @@ void scPolyComb::sendPitch(ServerState& st, bool notesOnly) {
     }
     controls.send();
     if(ringPitchSource.get()==2 && st.ins[IRing].synth)
-        sendVec(st.ins[IRing].synth,"ringpitch",resonatorPitches());
+        st.ins[IRing].synth->set("ringpitch",perVoice(resonatorPitches(),72.f));
     if(combMapped()){
         // The resonators' mapped notes move with Pitch; their other controls do not.
         if(notesOnly && st.ins[IComb].synth && st.ins[IComb].synth->isCreated())
-            sendVec(st.ins[IComb].synth, "combpitch", combMapPitches());
+            st.ins[IComb].synth->set("combpitch", perVoice(combMapPitches(),0.f));
         else sendIns(st, IComb);
     }
 }
@@ -748,7 +799,7 @@ void scPolyComb::sendIns(ServerState& st, int i) {
             c.set("satlevel", modulation.voiceValues(combSatLevel));
             if(combMapped()){              // map contribution plus the remaining live oscillator follow
                 c.set("combmode", combMapAmount());
-                vec("combpitch", combMapPitches());
+                c.set("combpitch", perVoice(combMapPitches(), 0.f));
             }else{
                 // Follow the oscillator note bus so glide and live pitch inputs
                 // keep working; the shared-map controls are an added interval.
@@ -772,7 +823,7 @@ void scPolyComb::sendIns(ServerState& st, int i) {
             {
                 const auto weights=snaps.morph.weights(ringPitchSource);
                 const float fixed=weights[0]+weights[2];
-                auto pitches=expand(ringPitch.get(),n(),72.f), resonators=expand(resonatorPitches(),n(),72.f);
+                auto pitches=perVoice(ringPitch.get(),72.f), resonators=perVoice(resonatorPitches(),72.f);
                 if(fixed>0) for(int v=0;v<n();++v) pitches[v]=(weights[0]*pitches[v]+weights[2]*resonators[v])/fixed;
                 c.set("ringmode",fixed);vec("ringpitch",pitches);
             }
@@ -840,7 +891,7 @@ void scPolyComb::sendSub(ServerState& st, bool notesOnly) {
 }
 
 void scPolyComb::sendSpread(ServerState& st) {
-    if(st.builtVoices != n()) return;
+    if(!fits(st)) return;
     auto* s = st.spread;
     if(!s) return;
     scSynthControlBatch c(s, st.server, &st.spreadSent);   // only what changed
@@ -870,7 +921,7 @@ ofxSCSynth* scPolyComb::make(ofxSCServer* server, ServerState& st, const std::st
 // The oscillators (by level), FM and the inserts (by their On): created the
 // first time they are wanted, paused when not (inserts after a short fade)
 void scPolyComb::updateParts(ofxSCServer* server, ServerState& st) {
-    if(!st.created || st.builtVoices != n()) return;
+    if(!st.created || !fits(st)) return;
     const float now = ofGetElapsedTimef();
     auto bring = [&](Part& p, bool wanted, const std::string& defName, int slot, float tail, std::function<void()> send){
         if(p.synth && p.definition != defName){
@@ -955,6 +1006,7 @@ void scPolyComb::ensureBuses(ofxSCServer* server, ServerState& st) {
     audio(st.scratch, W);
     control(st.noteBus, 3 * W);       // PCPitch: the note, before vibrato, before the glide
     control(st.visBlock, 3 * W + 1);
+    if(allocating()) audio(st.poolPitch, W);   // the pool voices' pitches (ModGateAlloc's \pitchout)
     if(st.modCreated && st.gateBus != oldGate) modulation.setGateBus(server, st.gateBus ? st.gateBus->index : 0);
 }
 
@@ -964,6 +1016,7 @@ void scPolyComb::createAll(ofxSCServer* server, ServerState& st) {
     ensureBuses(server, st);
     clearSent(st);   // new synths know nothing yet
     st.builtVoices = n();
+    st.builtInputs = nIn();
     st.builtChannels = outChannels.get();
     auto fixed = [&](ofxSCSynth*& s, const std::string& defName, int slot, std::function<void()> send){
         s = make(server, st, defName, slot);
@@ -978,7 +1031,7 @@ void scPolyComb::createAll(ofxSCServer* server, ServerState& st) {
         modulation.create(server, st.groups[SlSrc]->nodeID, st.groups[SlRoute]->nodeID, st.gateBus ? st.gateBus->index : 0);
         st.modCreated = true;
     }
-    fixed(st.gateS, def("ModGate"), SlGate, [&](){ sendGate(st); });
+    fixed(st.gateS, allocating() ? scVoicePool::def(nIn(), n()) : def("ModGate"), SlGate, [&](){ sendGate(st); });
     fixed(st.ampEnv, def("ModEnvAr"), SlSrc, [&](){ sendAmpEnv(st); });
     fixed(st.pitchS, def("PCPitch"), SlPitch, [&](){ sendPitch(st); });
     fixed(st.amp, def("PCAmp"), SlAmp, [&](){ sendAmp(st); if(fadingIn) st.amp->set("level", 0.0f); });
@@ -1031,7 +1084,7 @@ void scPolyComb::freeAll(ofxSCServer* server, ServerState& st) {
     st.created = false;
     auto audio = [&](ofxSCBus*& b){ if(b && scLive::bus(server, b)) b->free(); delete b; b = nullptr; };
     auto control = [&](ofxSCBus*& b){ if(b && scLive::bus(server, b)) b->free(); delete b; b = nullptr; };
-    audio(st.gateBus); audio(st.envBus); audio(st.fmBus); audio(st.oscBus); audio(st.voiceBus);
+    audio(st.gateBus); audio(st.envBus); audio(st.fmBus); audio(st.oscBus); audio(st.voiceBus); audio(st.poolPitch);
     for(auto*& b : st.insBus) audio(b);
     audio(st.scratch);
     for(auto& f : st.fx) audio(f.in);
@@ -1095,6 +1148,7 @@ void scPolyComb::sendEnvMode(bool force) {
     const int d = droning() ? 1 : 0;
     if(!force && d == sentDrone) return;
     sentDrone = d;
+    if(allocating()) return;   // ModGateAlloc has no \drone (droning: no pool, rebuilt as ModGate)
     forStates([d](ofxSCServer*, ServerState& st){ if(st.gateS) st.gateS->set("drone", (float)d); });
 }
 
@@ -1131,7 +1185,7 @@ void scPolyComb::free(ofxSCServer* server) {
     it->second.outBus = -1;
     bool any=false; for(const auto& item:states) any|=item.second.created;
     if(!any && !voiceRenderer) {
-        voicePeers.clear(); voiceMorphWeights.clear(); morphRenderVoices=0; voiceAliasCount=0;
+        voicePeers.clear(); voiceMorphWeights.clear(); morphRenderVoices=0; voiceAliasCount=0; heldPool=-1;
         voiceHandoff=0; voiceEndpointSince=-1; morphDomainVoices=0;
     }
 }
@@ -1265,6 +1319,13 @@ void scPolyComb::update(ofEventArgs& args) {
         pitchCableChannels = pitchIn.channels();
         forStates([this](ofxSCServer*, ServerState& st){ sendPitch(st); });
     }
+    // the pool's size follows Voices, Extra Voices, drone and the Pitch cable: rebuilt
+    // at the new one (not while a voice-count morph runs its banks: after it)
+    if(rebuildAt < 0.0f && voiceMorphWeights.empty()){
+        bool rebuild = false;
+        for(auto& [server, st] : states) if(st.created && !fits(st)) rebuild = true;
+        if(rebuild){ modulation.voicesChanged(); requestRebuild(); }
+    }
     if(rebuildAt >= 0.0f && ofGetElapsedTimef() >= rebuildAt){
         rebuildAt = -1.0f;
         fadingIn = true;
@@ -1278,7 +1339,7 @@ void scPolyComb::update(ofEventArgs& args) {
     updateVoiceMorph(args);
     const float now = ofGetElapsedTimef();
     for(auto& [server, st] : states){
-        if(!st.created || st.builtVoices != n()) continue;
+        if(!st.created || !fits(st)) continue;
         if(deltaRouted() != (st.delta != nullptr)) updateDelta(server, st);   // a Delta route made / removed
         bool reroute = false;
         auto settle = [&](Part& p){
@@ -1570,9 +1631,10 @@ void scPolyComb::publishedUnderline(const std::string& key) const {
 }
 
 std::vector<float> scPolyComb::panPositions() const {
-    return snaps.morph.evaluateVector(spreadLayout,[&](int layoutMode){
+    // per input; pooled, cycled over the pool (input i's notes keep its place)
+    auto positions = snaps.morph.evaluateVector(spreadLayout,[&](int layoutMode){
         return snaps.morph.evaluateVector(spreadMode,[&](int placementMode){
-    const int nv = n(), c = outChannels.get();
+    const int nv = nIn(), c = outChannels.get();
     const bool ring = c > 2 && layoutMode == 0;
     std::vector<float> p(nv, 0.5f);
     if(placementMode == 2) return expand(panP.get(), nv, 0.5f);
@@ -1591,12 +1653,13 @@ std::vector<float> scPolyComb::panPositions() const {
 
         });
     });
+    return allocating() ? scVoicePool::cycled(positions, n(), 0.5f) : positions;
 }
 
 // The incoming pitches over the voices: as many as there are; the rest repeat
 // the last, or (Expand) the whole vector again, 12 semitones up each time.
 std::vector<float> scPolyComb::spreadPitch(const std::vector<float>& v) const {
-    const int nv = n();
+    const int nv = nIn();
     if(v.empty()) return std::vector<float>(nv, 60.0f);
     std::vector<float> out(nv);
     const int k = (int)v.size();
@@ -1618,7 +1681,7 @@ std::vector<float> scPolyComb::processedPitch() const {
 // or per voice, and send only the affected pitch controls before the new gate.
 void scPolyComb::randomizeMapSeedsOnGate(const std::vector<float>& values) {
     bool rising=false;
-    for(int i=0;i<n();++i){
+    for(int i=0;i<nIn();++i){
         const float now=values.empty()?0.f:values[std::min((size_t)i,values.size()-1)];
         const float before=previousMapGate.empty()?0.f:previousMapGate[std::min((size_t)i,previousMapGate.size()-1)];
         if(now>0.f && before<=0.f)rising=true;
@@ -1639,19 +1702,21 @@ void scPolyComb::randomizeMapSeedsOnGate(const std::vector<float>& values) {
     auto inEffect=noteInputs.inEffectNow();
     forStates([&](ofxSCServer*,ServerState& st){
         if(oscillators && internalPitch() && st.pitchS){
+            const auto pitches=oscillatorPitches();
+            if(allocating()) scVoicePool::sendNotes(st.gateS,st.server,nIn(),nullptr,&pitches);   // (before the gate)
             scSynthControlBatch controls(st.pitchS,st.server);
-            controls.set("pitch",oscillatorPitches());controls.send();
+            controls.set("pitch",pitches);controls.send();
         }
         if(resonators && combMapped() && st.ins[IComb].synth)
-            sendVec(st.ins[IComb].synth,"combpitch",combMapPitches());
+            st.ins[IComb].synth->set("combpitch",perVoice(combMapPitches(),0.f));
         if((combMapped()?resonators:(oscillators && internalPitch())) && ringPitchSource.get()==2 && st.ins[IRing].synth)
-            sendVec(st.ins[IRing].synth,"ringpitch",resonatorPitches());
+            st.ins[IRing].synth->set("ringpitch",perVoice(resonatorPitches(),72.f));
     });
 }
 
 // The index domain and its published controls follow the active voice count.
 void scPolyComb::updatePitchIndexLimits() {
-    const int count=std::clamp(std::max(n(),morphDomainVoices),1,(int)MAX_VOICES);
+    const int count=std::clamp(std::max(nIn(),morphDomainVoices),1,(int)MAX_VOICES);
     for(auto* m:{&oscMap,&combMap}){
         m->first.setMin(1.f);m->first.setMax((float)count);
         m->first.setWithoutEventNotifications(std::clamp(std::round(m->first.get()),1.f,(float)count));
@@ -1705,7 +1770,7 @@ pcmap::Map scPolyComb::mapOf(const MapParams& m) const {
 std::vector<float> scPolyComb::mapPitches(const MapParams& m) const {
     // A map expands one played root into voices. Incoming chord positions must
     // not add a second, unrelated per-voice pitch shape after indexation.
-    return pcmap::playedPitches(mapOf(m),n(),first(pitch.get(),60.0f),pitchShiftMode.get()==1,
+    return pcmap::playedPitches(mapOf(m),nIn(),first(pitch.get(),60.0f),pitchShiftMode.get()==1,
                                scramble.get() ? scrambleOrder : std::vector<int>{});
 }
 
@@ -1721,23 +1786,23 @@ float scPolyComb::combMapAmount() const {
 }
 std::vector<float> scPolyComb::combMapPitches() const {
     if(pitchMorph.active() && internalPitch()) {
-        auto notes=pitchMorph.evaluate(n(),first(pitch.get(),60.f),pitchMorphOverrides());
+        auto notes=pitchMorph.evaluate(nIn(),first(pitch.get(),60.f),pitchMorphOverrides());
         // Retain the live oscillator note bus (including transpose/detune) for
         // the inherited fraction. The residual makes the resulting pitches the
         // exact weighted endpoint map pitches, rather than a second map blend.
-        for(int i=0;i<n();++i) notes.resonator[i]-=(1-notes.own)*notes.oscillator[i];
+        for(int i=0;i<nIn();++i) notes.resonator[i]-=(1-notes.own)*notes.oscillator[i];
         return notes.resonator;
     }
     return resonatorPitches();
 }
 std::vector<float> scPolyComb::oscillatorPitches() const {
     if(internalPitch() && pitchMorph.active())
-        return pitchMorph.evaluate(n(),first(pitch.get(),60.f),pitchMorphOverrides()).oscillator;
+        return pitchMorph.evaluate(nIn(),first(pitch.get(),60.f),pitchMorphOverrides()).oscillator;
     return internalPitch()?mapPitches(oscMap):processedPitch();
 }
 std::vector<float> scPolyComb::resonatorPitches() const {
     if(internalPitch() && pitchMorph.active())
-        return pitchMorph.evaluate(n(),first(pitch.get(),60.f),pitchMorphOverrides()).resonator;
+        return pitchMorph.evaluate(nIn(),first(pitch.get(),60.f),pitchMorphOverrides()).resonator;
     if(combMapped())return mapPitches(combMap);
     auto notes=oscillatorPitches();
     for(auto& note:notes)note=ofClamp(note+combMap.transpose.get()+combMap.offset.get(),0.f,135.f);
@@ -1745,11 +1810,11 @@ std::vector<float> scPolyComb::resonatorPitches() const {
 }
 
 std::vector<float> scPolyComb::ringSourcePitches() const {
-    if(ringPitchSource.get()==0)return expand(ringPitch.get(),n());
+    if(ringPitchSource.get()==0)return expand(ringPitch.get(),nIn());
     if(ringPitchSource.get()==2)return resonatorPitches();
     auto notes=oscillatorPitches();
-    const auto coarse=expand(transpose.get(),n());
-    for(int i=0;i<n();++i)notes[i]+=coarse[i];
+    const auto coarse=expand(transpose.get(),nIn());
+    for(int i=0;i<nIn();++i)notes[i]+=coarse[i];
     return notes;
 }
 
@@ -1842,10 +1907,10 @@ void scPolyComb::updateDelta(ofxSCServer* server, ServerState& st) {
 }
 
 void scPolyComb::updateScramble() {
-    scrambleOrder.resize(n());
+    scrambleOrder.resize(nIn());
     std::iota(scrambleOrder.begin(), scrambleOrder.end(), 0);
-    if(scramble.get() && n() > 1){
-        std::mt19937 rng(0x504f4c59 + n() * 31);
+    if(scramble.get() && nIn() > 1){
+        std::mt19937 rng(0x504f4c59 + nIn() * 31);
         std::shuffle(scrambleOrder.begin(), scrambleOrder.end(), rng);
     }
 }
@@ -2056,7 +2121,7 @@ void scPolyComb::drawWindow() {
         return;
     }
     if(!open){ showWindow = false; ImGui::End(); return; }
-    keyboardPiano.beginContent(pitch, gate, n());
+    keyboardPiano.beginContent(pitch, gate, nIn());
     const float w = ImGui::GetContentRegionAvail().x;
 
     // ── Header: voices, channels, master, gate mode, voices' levels ─────────
@@ -2064,6 +2129,13 @@ void scPolyComb::drawWindow() {
         const float x0 = ImGui::GetCursorPosX();
         ui.labelW = 54.0f;
         ImGui::BeginGroup(); ui.sliderInt(voices, "Voices", 170 * z); ImGui::EndGroup();
+        ImGui::SameLine(0, 6 * z);
+        ui.toggle(extraVoices, allocating() ? ("+" + ofToString(n() - nIn()) + "##xv").c_str() : "Extra##xv");
+        if(ImGui::IsItemHovered())
+            ImGui::SetTooltip("Extra Voices: gated, the synth runs twice as many voices (32 at most)\n"
+                              "and each new note takes the next one, so a note never cuts a release short.\n"
+                              "Voices stays the number of Gate / Pitch inputs. Not while droning, above 16 Voices\n"
+                              "or with a Pitch cable narrower than Voices. Now: %d voices.", n());
         ImGui::SameLine(0, 12 * z);
         ImGui::BeginGroup(); ui.sliderInt(outChannels, "Channels", 170 * z); ImGui::EndGroup();
         ImGui::SameLine(0, 12 * z);
@@ -2709,7 +2781,7 @@ void scPolyComb::drawPitchTab(float w) {
     ImGui::SameLine(0,12*z);
     ui.toggle(combMapOn,"Resonators: own map");
     if(w<1100*z)ImGui::NewLine();else ImGui::SameLine(0,12*z);
-    ImGui::TextDisabled("Pitch %s / %.1f   |   %d voices",scPitchMapView::noteName(first(pitch.get(),60)).c_str(),first(pitch.get(),60),n());
+    ImGui::TextDisabled("Pitch %s / %.1f   |   %d voices",scPitchMapView::noteName(first(pitch.get(),60)).c_str(),first(pitch.get(),60),nIn());
     const bool sideBySide=w>=1320*z;
     const float cw=sideBySide?(w-gapW())*.5f:w;
     ImGui::BeginGroup();
@@ -2838,7 +2910,7 @@ void scPolyComb::drawMapColumn(MapParams& edits,const char* id,float w,bool comb
         ImGui::AlignTextToFramePadding();ImGui::TextUnformatted("Start index");publishedUnderline(m.first.getEscapedName());
         ImGui::SameLine();ImGui::SetCursorPosX(x0+ui.labelW*z);ImGui::SetNextItemWidth(std::max(30*z,right-ui.labelW*z));
         int start=(int)std::lround(m.first.get()-1);
-        if(ImGui::SliderInt("##start-index",&start,0,n()-1))m.first.set((float)start+1);
+        if(ImGui::SliderInt("##start-index",&start,0,nIn()-1))m.first.set((float)start+1);
         publishMenu(m.first.getEscapedName());
     }
     ticks(m.interval,"Step",right,1.f,user?"%.0f deg":harmonic?"x%.0f":"%.0f st");
@@ -2900,16 +2972,16 @@ void scPolyComb::drawMapColumn(MapParams& edits,const char* id,float w,bool comb
     ImGui::EndGroup();
     const auto map=mapOf(m);
     std::vector<float> positions;
-    for(int i=0;i<n();++i){
-        const float index=pcmap::voiceIndex(map,i,n());
+    for(int i=0;i<nIn();++i){
+        const float index=pcmap::voiceIndex(map,i,nIn());
         positions.push_back(user?std::floor(map.interval*(index-1)+map.degreeOffset+1e-5f):map.interval*index);
     }
     // Keep hover information in the same voice order as the final notes.
-    if(scramble.get() && (int)scrambleOrder.size()>=n()){
+    if(scramble.get() && (int)scrambleOrder.size()>=nIn()){
         const auto rawPositions=positions;
-        for(int i=0;i<n();++i){const int j=std::clamp(scrambleOrder[i],0,n()-1);positions[i]=rawPositions[j];}
+        for(int i=0;i<nIn();++i){const int j=std::clamp(scrambleOrder[i],0,nIn()-1);positions[i]=rawPositions[j];}
     }
-    ImGui::TextColored(ImColor(accent),"GENERATED NOTES  /  %d voices, indices 0..%d",n(),n()-1);
+    ImGui::TextColored(ImColor(accent),"GENERATED NOTES  /  %d voices, indices 0..%d",nIn(),nIn()-1);
     scPitchMapView::result(comb?resonatorPitches():oscillatorPitches(),positions,w,132*z,z,inherited?pal::textDim:accent);
     ui.labelW=savedLabel;ImGui::PopStyleVar(2);ImGui::PopID();
 }

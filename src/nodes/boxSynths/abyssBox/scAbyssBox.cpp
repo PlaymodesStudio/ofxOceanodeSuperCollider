@@ -5,6 +5,7 @@
 #include "../../../audio/scFxRouting.h"
 #include "scAbyssBox.h"
 #include "../shared/scGlobalPitch.h"
+#include "../shared/scVoicePool.h"
 #include "scAbyssBoxData.h"
 #include "../../../ui/scTypedValue.h"
 
@@ -82,6 +83,8 @@ void scAbyssBox::setup() {
     // Pulse: the automatic gates
     drone.set("Drone", false);
     reg(drone,[this](){for(auto& [s,st]:states)sendNotes(s,st,NoteRouting);});
+    extraVoices.set("Extra Voices", false);   // off: old presets sound the same
+    reg(extraVoices,[](){});                  // update() rebuilds at the new pool size
     pulseEnabled.set("Pulse", false);
     reg(pulseEnabled,[this](){sendAll();});
 
@@ -195,7 +198,7 @@ void scAbyssBox::setup() {
     h.publishedUnderline = [this](const std::string& k){ controls.mark(k); };
     h.unpublish = [this](const std::string& k){ controls.unpublish(k); };
     h.publishedKeys = [this]() -> const std::vector<std::string>& { return controls.publishedKeys; };
-    h.voices = [this](){ return voices.get(); };
+    h.voices = [this](){ return n(); };
     mod.unifiedLfoModels = true; // Same shared LFO models and editor as PolyComb.
     mod.defaultEnvSustain = 0.8f;
     // amount 1: the control's whole span (Pitch: 48 st); the last field, older saves' range
@@ -241,14 +244,20 @@ bool scAbyssBox::canPause(ofxSCServer* server, State&) {
     return gateIn.bus(server) < 0 && pulse.bus(server) < 0 && !droning();
 }
 void scAbyssBox::syncPause(ofxSCServer* server, State& st) {
-    scGateVoices::syncPause(st.voices.data(), st.builtVoices, st.pauser, canPause(server, st));
+    // pooled, the server picks the voice: none sleeps (scVoicePool.h)
+    scGateVoices::syncPause(st.voices.data(), st.builtVoices, st.pauser, st.poolInputs == 0 && canPause(server, st));
 }
+// not while droning nor pulsing (the Pulse generator writes the gates), nor
+// without an envelope on Amp: an AbyssVoice has no gate of its own, so every
+// voice sounds (the pool's idle ones at their last pitch)
+bool scAbyssBox::allocating() const { return scVoicePool::active(extraVoices.get(), drone.get() || pulsing() || !liveVca(), voices.get(), VOICE_LIMIT); }
+int scAbyssBox::n() const { return scVoicePool::size(allocating(), voices.get(), VOICE_LIMIT); }
 void scAbyssBox::sendNotes(ofxSCServer* server, State& st, unsigned fields) {
     if(!st.gate) return;
     syncPause(server, st);
     auto now = scheduled.inEffectNow();   // not a scheduled send: the notes as they stand now
-    const scGateVoices notes{server, st.gate, st.voices.data(), st.builtVoices, st.pauser,
-                             gate.get(), pitch.get(), 60, pulse.bus(server)};
+    const scGateVoices notes = scGateVoices{server, st.gate, st.voices.data(), st.builtVoices, st.pauser,
+                             gate.get(), pitch.get(), 60, pulse.bus(server)}.pool(st.poolInputs, st.poolPitch ? st.poolPitch->index : -1);
     if(notes.sendBundle(fields)) return;
     if(fields & NoteGate) notes.sendGate();
     if(fields & NoteRouting) {
@@ -338,10 +347,16 @@ void scAbyssBox::createSynth(ofxSCServer* server) {
     st.gates=new ofxSCBus(RATE_AUDIO,16,server); st.audio=new ofxSCBus(RATE_AUDIO,16,server);
     st.vis=new ofxSCBus(RATE_CONTROL,VIS_SIZE,server);
     if(!scLive::bus(server, st.gates)||!scLive::bus(server, st.audio)||!scLive::bus(server, st.vis)) { release(server,st); return; }
-    st.builtVoices=voices.get(); st.builtChannels=channels.get(); st.created=true;
+    st.builtVoices=n(); st.builtChannels=channels.get();
+    st.poolInputs=allocating() ? voices.get() : 0;
+    if(st.poolInputs>0){
+        st.poolPitch=new ofxSCBus(RATE_AUDIO,16,server);
+        if(!scLive::bus(server, st.poolPitch)) { release(server,st); return; }
+    }
+    st.created=true;
     mod.create(server,st.groups[SlSrc]->nodeID,st.groups[SlRoute]->nodeID,st.gates->index);
     if(pulsing()) pulse.start(server,st.groups[SlGate]->nodeID,st.vis->index+VIS_PULSE,st.builtVoices);
-    st.gate=new ofxSCSynth("ModGate"+ofToString(st.builtVoices),server);
+    st.gate=new ofxSCSynth(st.poolInputs>0 ? scVoicePool::def(st.poolInputs,st.builtVoices) : "ModGate"+ofToString(st.builtVoices),server);
     for(int i=0;i<st.builtVoices;++i) st.voices[i]=new ofxSCSynth("AbyssBoxVoice",server);
     st.spread=new ofxSCSynth("AbyssBoxSpread"+ofToString(st.builtChannels),server);
     sendNotes(server,st); sendSound(server,st);
@@ -363,6 +378,7 @@ void scAbyssBox::release(ofxSCServer* server, State& st) {
     delete st.root; st.root=nullptr; st.created=false;st.droneSent=-1;
     st.pauser=-1; st.wokeAt.fill(0);
     scLive::dropBus(server, st.gates); scLive::dropBus(server, st.audio); scLive::dropBus(server, st.vis);
+    scLive::dropBus(server, st.poolPitch); st.poolInputs=0;
 }
 void scAbyssBox::rebuild() {
     structureDirty=false; mod.voicesChanged();
@@ -442,6 +458,7 @@ void scAbyssBox::loadBeforeConnections(ofJson& j) {
 void scAbyssBox::presetRecallAfterSettingParameters(ofJson& j) {
     scDroneMode::migrate(j, true);
     if(!j.contains(drone.getEscapedName())) drone = false;
+    if(!j.contains(extraVoices.getEscapedName())) extraVoices = false;   // older presets: no pool
     if(!j.contains(pulseEnabled.getEscapedName())) pulseEnabled = false;
     if(!j.contains("abyssBox")) return;
     auto state=j["abyssBox"];
@@ -479,7 +496,7 @@ bool scAbyssBox::morphBegin(const ofJson& target, std::string& reason) {
 
 void scAbyssBox::requireSynthdefs() {
     for(const auto& entry:std::vector<std::pair<std::string,std::string>>{
-        {"AbyssBoxVoice.scsyndef","AbyssBox"},{"ModLfo1.scsyndef","Modulation"},{"AbyssBoxSpread2.scsyndef","AbyssBox"},{"PulseGate.scsyndef","Modulation"},{"mixerProEQ2.scsyndef","MixerPro"}}) {
+        {"AbyssBoxVoice.scsyndef","AbyssBox"},{"ModLfo1.scsyndef","Modulation"},{"ModGateAlloc1_2.scsyndef","Modulation"},{"AbyssBoxSpread2.scsyndef","AbyssBox"},{"PulseGate.scsyndef","Modulation"},{"mixerProEQ2.scsyndef","MixerPro"}}) {
         std::filesystem::path folder;
         try {
             folder=scSynthdefIndex::find(entry.first);   // one walk of the tree per process
@@ -495,6 +512,8 @@ void scAbyssBox::update(ofEventArgs&) {
         const auto& names=snaps.slotNames();
         for(const auto& k:snaps.slotKeys()) dropdowns.set(k,names,controls.published.count(k)?controls.published[k]:nullptr);
     }
+    // the pool's size follows Voices, Extra Voices, Drone, Pulse and an envelope on Amp: rebuilt at the new one
+    for(auto& [server,st]:states) if(st.created && st.builtVoices!=n()) structureDirty=true;
     if(structureDirty) rebuild();
     for(auto& [server,st]:states) if(st.created && st.droneSent!=(droning()?1:0)) sendNotes(server,st);
     // Pulse on / off / again (a new Seed, Reset); AbyssBoxGate holds no level, so it stays
@@ -768,7 +787,7 @@ void scAbyssBox::drawSoundTab(float w) {
 std::vector<float> scAbyssBox::panPositions() const {
     return snaps.morph.evaluateVector(speakerLayout,[&](int layoutMode){
         return snaps.morph.evaluateVector(placement,[&](int placementMode){
-    const int nv=voices.get(), c=channels.get();
+    const int nv=n(), c=channels.get();
     const bool ring=c>2 && layoutMode==0;
     std::vector<float> out(nv,0.5f);
     const float width=1,randomAmount=1;
@@ -829,7 +848,7 @@ void scAbyssBox::sliderVec(ofParameter<std::vector<float>>& p, const char* label
 }
 void scAbyssBox::drawPanTab(float w) {
     const float z = zoom();
-    const int nv = voices.get(), c = channels.get();
+    const int nv = n(), c = channels.get();
     const bool ring = c > 2 && speakerLayout.get() == 0;
     const float cw = colW(w, 3);
     ImGui::BeginGroup();
@@ -902,6 +921,12 @@ void scAbyssBox::drawHeader() {
     };
     ui.labelW=54;
     ImGui::BeginGroup();ui.sliderInt(voices,"Voices",170*z);ImGui::EndGroup();
+    ImGui::SameLine(0,6*z);
+    ui.toggle(extraVoices,allocating() ? ("+"+ofToString(n()-voices.get())+"##xv").c_str() : "Extra##xv");
+    if(ImGui::IsItemHovered())
+        ImGui::SetTooltip("Extra Voices: gated, the synth runs up to twice as many voices (16 at most)\n"
+                          "and each new note takes a free one, so a note never cuts a release short.\n"
+                          "Off while Drone or Pulse, or with no envelope on Amp. Voices stays the number of Gate / Pitch inputs. Now: %d voices.",n());
     next(170*z);
     ImGui::BeginGroup();ui.sliderInt(channels,"Channels",170*z);ImGui::EndGroup();
     next(170*z);

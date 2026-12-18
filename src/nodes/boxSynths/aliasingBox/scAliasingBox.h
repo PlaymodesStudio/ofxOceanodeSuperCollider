@@ -85,6 +85,8 @@ private:
         ofxSCBus* audio = nullptr;      // one channel per voice, into the spreader
         ofxSCBus* vis = nullptr;
         int out = -1, builtVoices = 0, builtChannels = 0;
+        int poolInputs = 0;                  // built with Extra Voices: the inputs (0: no pool)
+        ofxSCBus* poolPitch = nullptr;       // pooled: each voice's pitch (ModGateAlloc \pitchout)
         bool created = false;
         int droneSent = -1;
         float pauser = -1;                   // \pauser sent to the voices (-1: not yet)
@@ -109,6 +111,11 @@ private:
     void drawFilterCard(int,float,float);
     void drawHeader();
     bool droning() const;
+    // Extra Voices (shared/scVoicePool.h): Voices stays the Gate / Pitch
+    // inputs; pooled, n() voices run (2 x Voices, 16 at most)
+    static constexpr int VOICE_LIMIT = 16;
+    bool allocating() const;
+    int n() const;
     void drawCompactControl(SoundControl&,float,const std::string&);
     ofParameter<float>& soundParam(const std::string&);
     void drawFxTab(float);
@@ -125,7 +132,7 @@ private:
     ofParameter<bool> show;
     ofParameter<void> resetLFOs;
     ofParameter<int> voices, channels;
-    ofParameter<bool> drone;
+    ofParameter<bool> drone, extraVoices;
     ofParameter<float> master;
     ofParameter<std::vector<float>> gate, pitch;
     scAudioParam gateIn, pitchIn;

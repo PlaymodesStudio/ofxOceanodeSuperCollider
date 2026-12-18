@@ -32,6 +32,7 @@
 
 #pragma once
 #include "../shared/scDroneMode.h"
+#include "../shared/scVoicePool.h"
 
 #include "../../../scNode.h"
 #include "../shared/scKeyboardPiano.h"
@@ -347,8 +348,13 @@ private:
         ofxSCGroup* modGroup = nullptr;
         ofxSCGroup* modSources = nullptr;
         ofxSCGroup* modRoutes = nullptr;
-        ofxSCSynth* gateS = nullptr;   // ModGate<voices>: the gates the envelopes follow
+        ofxSCSynth* gateS = nullptr;   // ModGate<voices> (pooled: ModGateAlloc<voices>_<n()>): the gates the envelopes follow
+        std::string gateDef;           // the def gateS was made from
+        int gateInputs = 1;            // its inputs (voices() then)
         ofxSCBus* gateBus = nullptr;   // audio, 16
+        ofxSCBus* poolPitch = nullptr; // audio, MAX_VOICES: the pool voices' pitches (ModGateAlloc \pitchout)
+        bool builtPooled = false;      // the banks were built at the pool's size
+        std::vector<float> sentPoolPitch;   // the allocator's \pitch last sent
         bool modCreated = false;
     };
 
@@ -361,6 +367,22 @@ private:
     std::vector<scConfigurationMorph::Field> bankFields() const;
     static void clearBanks(ServerState& st);
     int voices() const { return std::clamp(std::max(numVoices.get(),bankCapacity), 1, MAX_VOICES); }
+    // Extra Voices (scVoicePool): voices() stays the Gate / Pitch inputs (the
+    // timeline, the piano, the allocator's inputs); pooled, the synths run
+    // n() = min(8, 2 x inputs) voices and ModGateAlloc hands each new note the
+    // next one, its pitch through \pitch_ar. Not while droning or at 8 voices.
+    // The bank keys stay in inputs (snapshots, the configuration morph own
+    // them): bankVoices(v, pooled) is a bank's synth size. What goes to a
+    // running synth follows how it was built (st.builtPooled), not the live switch.
+    int nIn() const { return voices(); }
+    bool allocating() const { return scVoicePool::active(extraVoices.get(), !ampGated(), nIn(), MAX_VOICES); }
+    int n() const { return scVoicePool::size(allocating(), nIn(), MAX_VOICES); }
+    static int bankVoices(int v, bool pooled) { return pooled ? std::min(MAX_VOICES, 2 * v) : v; }
+    std::string bankDef(int v, int l, bool pooled) const { return "PulsarBox_" + ofToString(bankVoices(v, pooled)) + "_" + ofToString(outputs()) + "_" + ofToString(l); }
+    static bool isAlloc(const std::string& gateDef) { return gateDef.rfind("ModGateAlloc", 0) == 0; }
+    std::string gateDef() const { return allocating() ? scVoicePool::def(nIn(), n()) : "ModGate" + ofToString(voices()); }
+    // The allocator's pitch per input (MIDI notes before \tr, as the synth's \fund path)
+    std::vector<float> poolPitches() const;
     int outputs() const { return std::clamp(numOutputs.get(), 1, MAX_OUTPUTS); }
     int layers() const { return std::clamp(numLayers.get(), 1, LAYERS); }
     std::string defName() const;
@@ -412,7 +434,7 @@ private:
     void createGate(ofxSCServer* server, ServerState& st);
     // A scheduled note (inside its timetag): only what a note changes.
     void sendNotes(bool gateChanged);
-    void sendGate(ofxSCServer* server, ServerState& st);
+    void sendGate(ofxSCServer* server, ServerState& st, bool notesOnly=false);
     void createMod(ofxSCServer* server, ServerState& st);
     void freeMod(ofxSCServer* server, ServerState& st, bool sendFree);
     // 0: Fundamental, 1: Pitch (values), 2: Pitch (a cable)
@@ -594,6 +616,7 @@ private:
     ofParameter<float> transpose, glide, attack, release, volume, rateJitter;
     ofParameter<float> decay, sustain, attackCurve, decayCurve, releaseCurve;
     ofParameter<bool> drone;
+    ofParameter<bool> extraVoices;   // "Extra Voices": a voice pool (scVoicePool), default off
     float ampGatedSent = -1;
     // Formants
     ofParameter<int> numLayers;

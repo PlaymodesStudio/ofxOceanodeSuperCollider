@@ -30,6 +30,11 @@ scPulsarBox::~scPulsarBox() {
             delete st.gateBus;
             st.gateBus = nullptr;
         }
+        if(st.poolPitch){
+            if(scLive::bus(server, st.poolPitch)) st.poolPitch->free();
+            delete st.poolPitch;
+            st.poolPitch = nullptr;
+        }
         for(auto*& b : st.bufs) if(b){ if(scLive::buffer(server, b)) b->free(); delete b; b = nullptr; }
     }
 }
@@ -70,6 +75,7 @@ void scPulsarBox::setup() {
     levels.set("Levels", {0.5f}, {0.0f}, {1.0f});
 
     drone.set("Drone", false);
+    extraVoices.set("Extra Voices", false);   // off: old presets sound the same
     attack.set("Attack", 0.005f, 0.0f, 10.0f);
     decay.set("Decay", 0.3f, 0.001f, 10.0f);
     sustain.set("Sustain", 1.0f, 0.0f, 1.0f);
@@ -152,6 +158,8 @@ void scPulsarBox::setup() {
                    &formantJitter, &levelJitter, &probability, &rotate, &panJitter})
         listeners.push(p->newListener([controls](float&){ controls(); }));
     listeners.push(drone.newListener([this,controls](bool&){snaps.morph.edited(drone);controls();}));
+    // (update() rebuilds at the new pool size)
+    listeners.push(extraVoices.newListener([this](bool&){ viewDirty = true; }));
     for(auto* p : {&burst, &rest, &panMode})
         listeners.push(p->newListener([this,p,controls](int&){snaps.morph.edited(*p);controls();}));
     // Formants: a synth with that many layers (the others are not built)
@@ -186,6 +194,9 @@ void scPulsarBox::update(ofEventArgs&) {
         }
     }
     if(bankRetireAt>=0 && now>=bankRetireAt){bankRetireAt=-1;structureDirty=true;}
+    // Extra Voices / Drone: the pool on or off, or another allocator: rebuilt at the new size
+    for(auto& [server, st] : states)
+        if(st.synth && (st.builtPooled != allocating() || (st.gateS && st.gateDef != gateDef()))) structureDirty = true;
     if(structureDirty && synthdefsReady()){ structureDirty = false; applyStructure(); }
     if(const float g = ampGatedAmount(); g != ampGatedSent){ ampGatedSent = g; controlsDirty = true; }
     if(tablesDirty){
@@ -232,14 +243,16 @@ void scPulsarBox::buildSynth(ofxSCServer* server) {
     auto wanted=bankWeights;
     if(wanted.empty())wanted[std::vector<int>{numVoices.get(),layers()}]=1;
     bankCapacity=1;
+    for(const auto& entry:wanted)bankCapacity=std::max(bankCapacity,entry.first[0]);   // first: the pool follows it
+    const bool pooled=allocating();
     for(const auto& entry:wanted){
         const auto key=std::make_pair(entry.first[0],entry.first[1]);
         auto& bank=st.banks[key];bank.weight=entry.second;
-        bank.synth=new ofxSCSynth("PulsarBox_"+ofToString(key.first)+"_"+ofToString(outputs())+"_"+ofToString(key.second),server);
-        bankCapacity=std::max(bankCapacity,key.first);
+        bank.synth=new ofxSCSynth(bankDef(key.first,key.second,pooled),server);
     }
     st.synth=st.banks.begin()->second.synth;
     st.builtVoices=voices();st.builtOutputs=outputs();st.builtLayers=layers();
+    st.builtPooled=pooled;
     st.sent.clear();
     sendAll(server,true);   // set before /s_new: baked into it
 }
@@ -292,7 +305,7 @@ int scPulsarBox::getLastSynthID(ofxSCServer* server) {
 void scPulsarBox::setInputBus(ofxSCServer* server, scNode* node, int bus) {
     auto& st = states[server];
     const bool g = gateIn.take(server, node, bus), p = pitchIn.take(server, node, bus);
-    if(g) sendGate(server, st);
+    if(g || (p && isAlloc(st.gateDef))) sendGate(server, st);   // pooled, the pitch cable goes into the allocator
     if(p || g) sendModArgs(server, st);
 }
 
@@ -351,6 +364,7 @@ bool scPulsarBox::getTimelineInstrument(ofxOceanodeTimelineInstrument& out) {
 void scPulsarBox::presetRecallAfterSettingParameters(ofJson& json) {
     scDroneMode::migrate(json);
     if(!json.contains(drone.getEscapedName())) drone = false;
+    if(!json.contains(extraVoices.getEscapedName())) extraVoices = false;   // saved before it: off
     if(json.contains("bankPreset") && json["bankPreset"].is_string()) snaps.currentPreset = json["bankPreset"].get<std::string>();
     if(json.contains("viewHeight") && json["viewHeight"].is_number())
         viewHeight = ofClamp(json["viewHeight"].get<float>(), 160.0f, 2000.0f);
@@ -519,7 +533,7 @@ void scPulsarBox::sendAll(ofxSCServer* server, bool force, bool includeGate) {
     auto& st = it->second;
     for(auto& entry:st.banks){
         auto& bank=entry.second;
-        auto controls=synthValues(st,entry.first.first);
+        auto controls=synthValues(st,bankVoices(entry.first.first,st.builtPooled));
         controls["morphgain"]={bank.weight};
         if(st.outBus>=0)controls["out"]={float(st.outBus)};
         scSynthControlBatch updates(bank.synth,server);
@@ -532,6 +546,21 @@ void scPulsarBox::sendAll(ofxSCServer* server, bool force, bool includeGate) {
         }
         updates.send();
     }
+    // pooled: the inputs' pitches (Fundamental / Pitch edits) to the allocator
+    if(st.gateS && st.gateS->isCreated() && isAlloc(st.gateDef)){
+        auto pitches = poolPitches();
+        if(force || pitches != st.sentPoolPitch){
+            st.sentPoolPitch = pitches;
+            scVoicePool::sendNotes(st.gateS, server, st.gateInputs, nullptr, &pitches);
+        }
+    }
+}
+
+std::vector<float> scPulsarBox::poolPitches() const {
+    // the synth's \fund path: fund.cpsmidi - \tr (quantized), + \tr; voiceFund holds Transpose
+    std::vector<float> p(nIn());
+    for(int i = 0; i < nIn(); ++i) p[i] = 69.0f + 12.0f * std::log2(voiceFund(i) / 440.0f) - transpose.get();
+    return p;
 }
 
 void scPulsarBox::applyStructure() {
@@ -539,15 +568,23 @@ void scPulsarBox::applyStructure() {
     if(wanted.empty())wanted[std::vector<int>{numVoices.get(),layers()}]=1;
     const bool retire=bankRetireAt<0;
     int capacity=1;for(const auto& e:wanted)capacity=std::max(capacity,e.first[0]);
+    // the pool decided once, on the voices these banks will have (set exactly below)
+    const int oldVoices=voices(), oldCapacity=bankCapacity;
+    {   int c=capacity;
+        if(!retire)for(const auto& [server,st]:states)for(const auto& e:st.banks)c=std::max(c,e.first.first);
+        bankCapacity=c; }
+    const bool pooled=allocating();
+    bankCapacity=oldCapacity;
     for(auto& [server,st]:states){
         if(!st.synth)continue;
-        const bool outputsChanged=st.builtOutputs!=outputs();
+        // another Outputs count, or the pool on / off (the same key, another def)
+        const bool outputsChanged=st.builtOutputs!=outputs() || st.builtPooled!=pooled;
         if(outputsChanged)clearBanks(st);
         for(auto& e:st.banks)e.second.weight=0;
         for(const auto& e:wanted){
             const auto key=std::make_pair(e.first[0],e.first[1]);
             auto& bank=st.banks[key];bank.weight=e.second;
-            if(!bank.synth)bank.synth=new ofxSCSynth("PulsarBox_"+ofToString(key.first)+"_"+ofToString(outputs())+"_"+ofToString(key.second),server);
+            if(!bank.synth)bank.synth=new ofxSCSynth(bankDef(key.first,key.second,pooled),server);
         }
         if(retire)for(auto i=st.banks.begin();i!=st.banks.end();){
             if(i->second.weight==0){i->second.synth->free();delete i->second.synth;i=st.banks.erase(i);}else ++i;
@@ -555,6 +592,7 @@ void scPulsarBox::applyStructure() {
         for(const auto& e:st.banks)capacity=std::max(capacity,e.first.first);
         st.synth=st.banks.begin()->second.synth;
         st.builtOutputs=outputs();
+        st.builtPooled=pooled;
         sendAll(server,false);
         ofxSCSynth* anchor=nullptr;
         for(const auto& e:st.banks)if(e.second.synth->isCreated()){anchor=e.second.synth;break;}
@@ -564,10 +602,15 @@ void scPulsarBox::applyStructure() {
         }
         if(st.modGroup)st.modGroup->moveBefore(st.synth->nodeID);
     }
-    const int oldVoices=voices();bankCapacity=capacity;
-    if(oldVoices!=voices())mod.voicesChanged();
+    bankCapacity=capacity;
+    // the pool on / off or resized: another voice count for the modulation
+    // (off, as before: only a change of voices())
+    bool gateChanged=false;
+    for(auto& [server,st]:states)
+        if(st.synth && st.modCreated && st.gateDef!=gateDef() && (isAlloc(st.gateDef) || isAlloc(gateDef())))gateChanged=true;
+    if(oldVoices!=voices() || gateChanged)mod.voicesChanged();
     for(auto& [server,st]:states)if(st.synth){
-        if(st.modCreated && (oldVoices!=voices() || st.builtVoices!=voices())){
+        if(st.modCreated && (oldVoices!=voices() || st.builtVoices!=voices() || st.gateDef!=gateDef())){
             if(st.gateS){st.gateS->free();delete st.gateS;st.gateS=nullptr;}
             createGate(server,st);mod.rebuild(server);
         }
@@ -593,7 +636,7 @@ void scPulsarBox::setupModulation() {
     h.publishedUnderline = [](const std::string&){};      // controlMenu underlines the control
     h.unpublish = [this](const std::string& k){ unpublishByKey(k); };
     h.publishedKeys = [this]() -> const std::vector<std::string>& { return publishedKeys; };
-    h.voices = [this](){ return voices(); };
+    h.voices = [this](){ return n(); };   // pooled: every pool voice
     for(auto* p : {&glide,&attack,&decay,&sustain,&release,&attackCurve,&decayCurve,&releaseCurve,&rateJitter,&formantJitter,&levelJitter,&panJitter}) mod.addVoiceParam(*p);
     for(int g=0;g<LAYERS;++g) for(auto* p : {&formantHz[g],&formantRatio[g],&cycles[g],&layerLevel[g],&layerDelay[g],&layerPan[g]}) mod.addVoiceParam(*p);
     mod.maxVoices = MAX_VOICES;
@@ -614,22 +657,40 @@ void scPulsarBox::setupModulation() {
 
 void scPulsarBox::createGate(ofxSCServer* server, ServerState& st) {
     if(!st.modSources) return;
-    st.gateS = new ofxSCSynth("ModGate" + ofToString(voices()), server);
+    st.gateDef = gateDef();
+    st.gateInputs = voices();
+    st.gateS = new ofxSCSynth(st.gateDef, server);
+    st.sentPoolPitch.clear();
     sendGate(server, st);
     st.gateS->createAndRun(0, st.modSources->nodeID, true);   // the head of the sources
 }
 
 void scPulsarBox::sendNotes(bool gateChanged) {
     auto now = noteInputs.inEffectNow();
-    for(auto& [server,st]:states){sendAll(server,false,gateChanged);if(gateChanged)sendGate(server,st);}
+    for(auto& [server,st]:states){sendAll(server,false,gateChanged);if(gateChanged)sendGate(server,st,true);}
 }
 
-void scPulsarBox::sendGate(ofxSCServer* server, ServerState& st) {
+void scPulsarBox::sendGate(ofxSCServer* server, ServerState& st, bool notesOnly) {
     if(!st.gateS) return;
-    scSynthControlBatch updates(st.gateS,server);
     const int gb = gateIn.bus(server);
     std::vector<float> g(voices(), 0.0f);   // a cable: only the cable (Gate's own 1 would hold every gate)
     if(gb < 0) for(int v = 0; v < voices(); v++) g[v] = pulsarbox::valueFor(gate.get(), v, 1.0f);
+    if(isAlloc(st.gateDef)){
+        // ModGateAlloc<inputs>_<n()> (scVoicePool): the inputs -> the pool, each
+        // voice's pitch on poolPitch (the synths' \pitch_ar, sendModArgs)
+        if(notesOnly && st.gateS->isCreated()){ scVoicePool::sendNotes(st.gateS, server, st.gateInputs, &g, nullptr); return; }
+        scVoicePool::Buses b;
+        b.gateOut = st.gateBus ? st.gateBus->index : 0;
+        b.pitchOut = st.poolPitch ? st.poolPitch->index : 0;
+        b.vel = mod.sourceBus(server, scModulation::SRC_VEL);
+        b.rnd = mod.sourceBus(server, scModulation::SRC_RND);
+        b.gateCable = gb;
+        b.pitchCable = pitchMode(server) == 2 ? pitchIn.bus(server) : -1;
+        st.sentPoolPitch = poolPitches();
+        scVoicePool::send(st.gateS, st.gateInputs, g, st.sentPoolPitch, {1.0f}, b);   // the gate's level is the velocity
+        return;
+    }
+    scSynthControlBatch updates(st.gateS,server);
     updates.set("gate", g);
     if(gb >= 0){ updates.set("gate_sel", 1.0f); st.gateS->mapan("gate_ar", gb, voices()); }
     else updates.set("gate_sel", 0.0f);
@@ -646,6 +707,11 @@ void scPulsarBox::createMod(ofxSCServer* server, ServerState& st) {
         st.gateBus = new ofxSCBus(RATE_AUDIO, scModulation::W, server);
         if(!(st.gateBus->index >= 0 && st.gateBus->index < (int)server->audioBusses.size()
              && server->audioBusses[st.gateBus->index] == st.gateBus)){ st.gateBus->free(); delete st.gateBus; st.gateBus = nullptr; }
+    }
+    if(!scLive::bus(server, st.poolPitch)){
+        delete st.poolPitch;
+        st.poolPitch = new ofxSCBus(RATE_AUDIO, MAX_VOICES, server);
+        if(!scLive::bus(server, st.poolPitch)){ st.poolPitch->free(); delete st.poolPitch; st.poolPitch = nullptr; }
     }
     st.modGroup = new ofxSCGroup(server);
     st.modGroup->create(0, 1);
@@ -676,7 +742,8 @@ int scPulsarBox::pitchMode(ofxSCServer* server) const {
 }
 
 void scPulsarBox::sendModArgs(ofxSCServer* server, ServerState& st) {
-    const int pb=pitchIn.bus(server);
+    // pooled: each voice's pitch from the allocator (poolPitch), else the Pitch cable
+    const int pb=st.builtPooled ? (st.modCreated && st.poolPitch && isAlloc(st.gateDef) ? st.poolPitch->index : -1) : pitchIn.bus(server);
     // Only what changed: every modulation change (each morph frame) lands here
     for(auto& e:st.banks){
         auto& bank=e.second;
@@ -686,7 +753,7 @@ void scPulsarBox::sendModArgs(ofxSCServer* server, ServerState& st) {
         updates.set("gatebus",st.modCreated && st.gateBus?float(st.gateBus->index):-1.0f);
         updates.set("mod",st.modCreated?float(mod.targetBus(server,0)):-1.0f);
         updates.send();
-        if(pb>=0 && bank.mappedPitch!=pb)bank.synth->mapan("pitch_ar",pb,e.first.first);
+        if(pb>=0 && bank.mappedPitch!=pb)bank.synth->mapan("pitch_ar",pb,bankVoices(e.first.first,st.builtPooled));
         bank.mappedPitch=pb;
     }
 }
@@ -823,7 +890,7 @@ float scPulsarBox::grain(int g, const LayerView& l, double t) const {
 
 void scPulsarBox::computeView() {
     auto& w = view;
-    const int vv = std::clamp(viewVoice, 0, voices() - 1);
+    const int vv = std::clamp(viewVoice, 0, n() - 1);
     w.fund = voiceFund(vv);
     w.period = 1.0f / w.fund;
     float maxEnd = 0;
@@ -934,6 +1001,7 @@ void scPulsarBox::initializePublishActions() {
     addPublishAction(glide);
     addPublishAction(levels);
     addPublishAction(drone);
+    addPublishAction(extraVoices);
     addPublishAction(attack);
     addPublishAction(decay);
     addPublishAction(sustain);
@@ -1204,14 +1272,22 @@ void scPulsarBox::drawHeader() {
     int v = numVoices.get();
     if(ImGui::SliderInt("##pbvoices", &v, 1, MAX_VOICES, "Voices %d")) numVoices = v;
     ImGui::SameLine();
+    bool xv = extraVoices.get();
+    if(ImGui::Checkbox(allocating() ? ("+" + ofToString(n() - nIn()) + "##pbxv").c_str() : "Extra##pbxv", &xv)) extraVoices = xv;
+    controlMenu(extraVoices.getEscapedName());
+    if(ImGui::IsItemHovered())
+        ImGui::SetTooltip("Extra Voices: gated, the synth runs up to twice as many voices (8 at most)\n"
+                          "and each new note takes a free one, so a note never cuts a release short.\n"
+                          "Voices stays the number of Gate / Pitch inputs. Now: %d voices.", n());
+    ImGui::SameLine();
     ImGui::SetNextItemWidth(110);
     int o = numOutputs.get();
     if(ImGui::SliderInt("##pboutputs", &o, 1, MAX_OUTPUTS, "Outputs %d")) numOutputs = o;
-    if(voices() > 1){
+    if(n() > 1){
         ImGui::SameLine();
         ImGui::SetNextItemWidth(110);
-        int vv = std::clamp(viewVoice, 0, voices() - 1) + 1;
-        if(ImGui::SliderInt("##pbviewvoice", &vv, 1, voices(), "View voice %d")){ viewVoice = vv - 1; viewDirty = true; }
+        int vv = std::clamp(viewVoice, 0, n() - 1) + 1;
+        if(ImGui::SliderInt("##pbviewvoice", &vv, 1, n(), "View voice %d")){ viewVoice = vv - 1; viewDirty = true; }
     }
     // snapshots, named presets, morph (scSnapshots)
     snaps.drawBar(std::max(1.0f, ImGui::GetContentRegionAvail().x));
@@ -1550,7 +1626,7 @@ void scPulsarBox::drawPulseTab() {
     ImGui::TableNextColumn();
     heading("FUNDAMENTAL");
     sliderVector(fundamental, "%.2f Hz", true);
-    const float f = voiceFund(std::clamp(viewVoice, 0, voices() - 1));
+    const float f = voiceFund(std::clamp(viewVoice, 0, n() - 1));
     const std::string note = pulsarbox::noteName(f);
     ImGui::TextDisabled("%s", (f < 20.0f ? "rhythm: " + ofToString(f * 60.0f, 0) + " pulses / min"
                                          : "pitch: " + note).c_str());
@@ -1671,7 +1747,7 @@ void scPulsarBox::drawOutputRing(ImVec2 size) {
     ImGui::InvisibleButton("##ring", size);
     auto* dl = ImGui::GetWindowDrawList();
     dl->AddRectFilled(o, ImVec2(o.x + size.x, o.y + size.y), IM_COL32(13, 16, 24, 255), 5.0f);
-    const int O = outputs(), v = std::clamp(viewVoice, 0, voices() - 1);
+    const int O = outputs(), v = std::clamp(viewVoice, 0, n() - 1);
     const ImVec2 c(o.x + size.x * 0.5f, o.y + size.y * 0.5f);
     const float r = size.y * 0.38f;
     auto at = [&](float pos){

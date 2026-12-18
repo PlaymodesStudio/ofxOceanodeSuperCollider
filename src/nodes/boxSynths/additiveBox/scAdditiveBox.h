@@ -65,6 +65,8 @@
 #include "../shared/scBoxMacroMorph.h"
 #include "../shared/scAmpMorph.h"
 #include "../shared/scVoiceCountMorph.h"
+#include "../shared/scVoicePool.h"
+#include "scAdditivePool.h"
 #include "../../../ui/scDropdowns.h"
 #include "ofxSCGroup.h"
 #include "imgui.h"
@@ -252,7 +254,20 @@ private:
         ofxSCBuffer* laneBufs[2 * MAX_LANES] = {};        // the lanes' cycles, then their noise curves
         std::vector<float> sentLanes[2 * MAX_LANES];
     };
-    int numVoicesClamped() const;
+    int numVoicesClamped() const;   // the voices built: the pool's while Extra Voices is active
+    // Extra Voices (scAdditivePool.h): Voices stays the Gate / Pitch inputs
+    int numInputsClamped() const;
+    bool poolActive() const;        // on, gated, no Gate / Pitch cable, Voices under the limit
+    bool cabled() const;
+    int inputOf(int voice) const;   // the input a voice belongs to (its controls, its random draws)
+    float voiceGate(int voice) const;
+    float voicePitch(int voice) const;
+    uint64_t poolNow() const;       // the timetag "now" is for the pool (a scheduled send's own)
+    bool poolStale() const;         // built for another pool than the one wanted
+    void resetPool();
+    void refreshPool();             // the voices again if the pool size changed (drone, cable, Extra Voices)
+    scAdditivePool pool;
+    bool poolOn = false;
     int numOutputsClamped() const;
     int unisonClamped() const;
     int partialCap() const;
@@ -402,7 +417,7 @@ private:
     bool comboInt(ofParameter<int>& parameter, const std::vector<std::string>& options);
     bool sliderInt(ofParameter<int>& parameter);
     bool sliderFloat(ofParameter<float>& parameter, const char* format = "%.3f", bool logarithmic = false);
-    bool checkbox(ofParameter<bool>& parameter);
+    bool checkbox(ofParameter<bool>& parameter, const char* label = nullptr);   // label: shown instead of the name
     void group(const char* title);
     float liveLevel(int voice, int slot) const;        // display slot of a voice, -1 if no data
     float livePos(int voice, int slot) const;          // its position (0..1 around the outputs), NAN if no data
@@ -416,6 +431,7 @@ private:
     // Voice
     ofParameter<std::vector<float>> pitch, gate, levels, glide;
     ofParameter<bool> drone;
+    ofParameter<bool> extraVoices;   // "Extra Voices": a pool of up to 2 x Voices (default off)
     bool gateEvent = false;
     scScheduledInputs noteInputs;    // the timeline's notes, timetagged (Gate, Pitch while published)
     ofParameter<std::vector<int>> trig;

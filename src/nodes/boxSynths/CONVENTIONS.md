@@ -251,6 +251,27 @@ if needed). Recreate existing timeline note-group bindings that still refer
 to the removed Velocity parameter; sound snapshots retain their sensitivity
 settings.
 
+### Extra Voices (voice pool)
+
+A Box has one voice per Gate input. Without a pool, a new note on an input
+whose last note still releases restarts that voice: its tail is cut and its
+pitch jumps. **Extra Voices** gives the Box a pool of
+`min(limit, 2 x Voices)` voices (`shared/scVoicePool.h`): its gate synth is
+`ModGateAlloc<Voices>_<pool>` (`synthdefs/Defaults/Modulation/gateAlloc.scd`)
+instead of `ModGate<pool>`, which hands each new note the next pool voice
+and writes each pool voice's pitch to `\pitchout`, held through its release.
+The voices read that bus as their audio pitch.
+
+- **Voices** stays the number of inputs: the timeline, sequencers and
+  `getTimelineInstrument` see that, never the pool size.
+- Off while droning, in server-side gate modes (Pulse) and at the voice
+  limit. Silent-voice pausing is off while the pool is active (the server
+  picks the voice; C++ cannot wake it).
+- **Default off** except AnalogBox (on since it was built): presets saved
+  without it keep their voice layout and sound.
+- Drum kits, WaspBox ("cut itself" is the instrument) and GrainBox do not
+  have it.
+
 ## Envelopes
 
 Use the shared ADSR cards: Attack, Decay, Sustain, Release, curve controls and

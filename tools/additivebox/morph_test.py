@@ -26,7 +26,7 @@ snap=(ROOT/'src/nodes/boxSynths/shared/scSnapshots.h').read_text()
 snapshot_helpers='\n'.join(block(snap,sig) for sig in (
     'static ofJson blendValue(', 'static bool logKey(', 'template<typename Actions, typename Skip>'))
 methods='\n'.join(block(source,sig) for sig in (
-    'int scAdditiveBox::numVoicesClamped()', 'float scAdditiveBox::voiceMorphGain(',
+    'int scAdditiveBox::numVoicesClamped()', 'int scAdditiveBox::numInputsClamped()', 'float scAdditiveBox::voiceMorphGain(',
     'void scAdditiveBox::finishVoiceMorph(', 'ofJson scAdditiveBox::captureSound(',
     'void scAdditiveBox::applySound(', 'void scAdditiveBox::loadSound(',
     'void scAdditiveBox::syncVoices(', 'int scAdditiveBox::capForCount(', 'int scAdditiveBox::partialCap(',
@@ -70,6 +70,7 @@ struct Mod{
  void patchBases(ofJson&)const{}void save(ofJson&j,const std::string&p)const{j[p+"Matrix"]=matrix;}
 };
 using scModulation=Mod;
+namespace scVoicePool{inline int size(bool a,int n,int l){return a?std::min(l,2*n):n;}}
 struct scAdditiveBox{
  static constexpr int MAX_VOICES=16,MAX_PARTIALS=256;
  static constexpr std::array<int,6>CAPS={8,16,32,64,128,256};
@@ -78,6 +79,7 @@ struct scAdditiveBox{
  float partialMorphRetireAt=-1,renderPartialGain=1;bool partialBankMode=false;int builtCap=32,renderPartialCap=0;
  int voiceMorphCapacity=0;float voiceMorphRetireAt=-1;bool applyingVoiceMorph=false,loadingBankPreset=false;
  const ofJson*modSource=nullptr;
+ bool poolActive()const{return false;} int inputOf(int v)const{return v;} int numInputsClamped()const;
  std::map<ofxSCServer*,State>states;
  std::vector<Action>publishActions;
  std::set<std::string>driven;

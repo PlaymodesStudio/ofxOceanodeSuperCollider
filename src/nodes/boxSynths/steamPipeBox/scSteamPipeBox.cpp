@@ -5,6 +5,7 @@
 #include "../../../audio/scFxRouting.h"
 #include "scSteamPipeBox.h"
 #include "../shared/scGlobalPitch.h"
+#include "../shared/scVoicePool.h"
 #include "scSteamPipeBoxData.h"
 #include "../../../ui/scTypedValue.h"
 #include "../../../ui/scEnvelopeCurve.h"
@@ -82,6 +83,8 @@ void scSteamPipeBox::setup() {
     // Pulse: the automatic gates
     drone.set("Drone", false);
     reg(drone,[this](){for(auto& [s,st]:states)sendNotes(s,st,NoteRouting);});
+    extraVoices.set("Extra Voices", false);   // off: old presets sound the same
+    reg(extraVoices,[](){});                  // update() rebuilds at the new pool size
     pulseEnabled.set("Pulse", false);
     reg(pulseEnabled,[this](){sendAll();});
 
@@ -216,7 +219,7 @@ void scSteamPipeBox::setup() {
     h.publishedUnderline = [this](const std::string& k){ controls.mark(k); };
     h.unpublish = [this](const std::string& k){ controls.unpublish(k); };
     h.publishedKeys = [this]() -> const std::vector<std::string>& { return controls.publishedKeys; };
-    h.voices = [this](){ return voices.get(); };
+    h.voices = [this](){ return n(); };
     mod.unifiedLfoModels = true; // Same shared LFO models and editor as PolyComb.
     // amount 1: the control's whole span (Pitch: 48 st); the last field, older saves' range
     mod.setup(h, {{"Pitch",48,"st",false,24}, {"Tune",120,"st",false,48}, {"Allpass Tune",120,"st",false,48},
@@ -299,19 +302,25 @@ bool scSteamPipeBox::canPause(ofxSCServer* server, State&) {
     return gateIn.bus(server) < 0 && pulse.bus(server) < 0 && !droning();
 }
 void scSteamPipeBox::syncPause(ofxSCServer* server, State& st) {
-    scGateVoices::syncPause(st.voices.data(), st.builtVoices, st.pauser, canPause(server, st));
+    // pooled, the server picks the voice: none sleeps (scVoicePool.h)
+    scGateVoices::syncPause(st.voices.data(), st.builtVoices, st.pauser, st.poolInputs == 0 && canPause(server, st));
 }
+// not while droning nor pulsing (the Pulse generator writes the gates)
+bool scSteamPipeBox::allocating() const { return scVoicePool::active(extraVoices.get(), drone.get() || pulsing(), voices.get(), VOICE_LIMIT); }
+int scSteamPipeBox::n() const { return scVoicePool::size(allocating(), voices.get(), VOICE_LIMIT); }
 void scSteamPipeBox::sendNotes(ofxSCServer* server, State& st, unsigned fields) {
     if(!st.gate) return;
     syncPause(server, st);
     auto now = scheduled.inEffectNow();   // not a scheduled send: the notes as they stand now
-    const scGateVoices notes{server, st.gate, st.voices.data(), st.builtVoices, st.pauser,
-                             gate.get(), pitch.get(), 60, pulse.bus(server)};
+    const scGateVoices notes = scGateVoices{server, st.gate, st.voices.data(), st.builtVoices, st.pauser,
+                             gate.get(), pitch.get(), 60, pulse.bus(server)}.pool(st.poolInputs, st.poolPitch ? st.poolPitch->index : -1);
     if(notes.sendBundle(fields)) return;
     if(fields & NoteGate) notes.sendGate();
     if(fields & NoteRouting) {
         st.droneSent = droning() ? 1 : 0;
-        notes.sendRouting({st.gates->index, st.velocities->index, mod.sourceBus(server, scModulation::SRC_VEL),
+        // pooled, the allocator writes its gates into \velocities and SteamPipeBoxPoolGate
+        // passes them on to \gates a block late (poolGate.scd: the velocity has settled)
+        notes.sendRouting({st.poolInputs>0 ? st.velocities->index : st.gates->index, st.velocities->index, mod.sourceBus(server, scModulation::SRC_VEL),
                            mod.sourceBus(server, scModulation::SRC_RND), float(st.droneSent), true, gateIn.bus(server)});
     }
     if(fields & (NoteGate|NoteRouting)) pulse.enable(server, gate.get(), st.builtVoices, gateIn.bus(server));
@@ -334,6 +343,7 @@ void scSteamPipeBox::sendSound(ofxSCServer* server, State& st) {
             c->sc=="polarity" ? snaps.morph.value(c->p) : mod.voiceValue(c->p,i));
         for(int e=0;e<1;++e) for(int k=0;k<3;++k) set(std::string(e?"filter_curve":"amp_curve")+ofToString(k),mod.voiceValue(envCurves[e][k],i));
         set("gatebus",st.gates->index+i);
+        // pooled, the velocity is the allocator's gate x level (Gate carries it), in \velocities
         set("velabus",st.velocities->index+i);
         set("out",st.audio->index+i);
         set("voice",i); set("voices",st.builtVoices);
@@ -398,14 +408,26 @@ void scSteamPipeBox::createSynth(ofxSCServer* server) {
     st.gates=new ofxSCBus(RATE_AUDIO,16,server); st.velocities=new ofxSCBus(RATE_AUDIO,16,server); st.audio=new ofxSCBus(RATE_AUDIO,16,server);
     st.vis=new ofxSCBus(RATE_CONTROL,VIS_SIZE,server);
     if(!scLive::bus(server, st.gates)||!scLive::bus(server, st.velocities)||!scLive::bus(server, st.audio)||!scLive::bus(server, st.vis)) { release(server,st); return; }
-    st.builtVoices=voices.get(); st.builtChannels=channels.get(); st.created=true;
+    st.builtVoices=n(); st.builtChannels=channels.get();
+    st.poolInputs=allocating() ? voices.get() : 0;
+    if(st.poolInputs>0){
+        st.poolPitch=new ofxSCBus(RATE_AUDIO,16,server);
+        if(!scLive::bus(server, st.poolPitch)) { release(server,st); return; }
+    }
+    st.created=true;
     mod.create(server,st.groups[SlSrc]->nodeID,st.groups[SlRoute]->nodeID,st.gates->index);
     if(pulsing()) pulse.start(server,st.groups[SlGate]->nodeID,st.vis->index+VIS_PULSE,st.builtVoices);
-    st.gate=new ofxSCSynth("SteamPipeBoxGate"+ofToString(st.builtVoices),server);
+    st.gate=new ofxSCSynth(st.poolInputs>0 ? scVoicePool::def(st.poolInputs,st.builtVoices) : "SteamPipeBoxGate"+ofToString(st.builtVoices),server);
     for(int i=0;i<st.builtVoices;++i) st.voices[i]=new ofxSCSynth("SteamPipeBoxVoice",server);
     st.spread=new ofxSCSynth("SteamPipeBoxSpread"+ofToString(st.builtChannels),server);
     sendNotes(server,st); sendSound(server,st);
     st.gate->createAndRun(1,st.groups[SlGate]->nodeID,true);
+    if(st.poolInputs>0){
+        st.poolGate=new ofxSCSynth("SteamPipeBoxPoolGate"+ofToString(st.builtVoices),server);
+        st.poolGate->set("in",st.velocities->index);
+        st.poolGate->set("out",st.gates->index);
+        st.poolGate->createAndRun(1,st.groups[SlGate]->nodeID,true);   // after the allocator
+    }
     for(int i=0;i<st.builtVoices;++i) st.voices[i]->createAndRun(1,st.groups[SlVoice]->nodeID,true);
     st.spread->createAndRun(1,st.groups[SlSpread]->nodeID,true);
     routeChain(st);
@@ -415,7 +437,7 @@ void scSteamPipeBox::release(ofxSCServer* server, State& st) {
     if(st.created && st.root) st.root->free();
     if(st.created) mod.free(server,false);
     for(auto& f:st.fx) { delete f.synth; f.synth=nullptr; scLive::dropBus(server, f.in); f.running=false; f.offAt=-1; f.sent.clear(); }
-    delete st.gate; st.gate=nullptr; delete st.spread; st.spread=nullptr; st.spreadSent.clear();
+    delete st.gate; st.gate=nullptr; delete st.poolGate; st.poolGate=nullptr; delete st.spread; st.spread=nullptr; st.spreadSent.clear();
     pulse.release(server);
     for(auto*& v:st.voices) { delete v; v=nullptr; }
     for(auto& cache:st.sent) cache.clear();
@@ -423,6 +445,7 @@ void scSteamPipeBox::release(ofxSCServer* server, State& st) {
     delete st.root; st.root=nullptr; st.created=false;st.droneSent=-1;
     st.pauser=-1; st.wokeAt.fill(0);
     scLive::dropBus(server, st.gates); scLive::dropBus(server, st.velocities); scLive::dropBus(server, st.audio); scLive::dropBus(server, st.vis);
+    scLive::dropBus(server, st.poolPitch); st.poolInputs=0;
 }
 void scSteamPipeBox::rebuild() {
     structureDirty=false; mod.voicesChanged();
@@ -521,6 +544,7 @@ void scSteamPipeBox::loadBeforeConnections(ofJson& j) {
 void scSteamPipeBox::presetRecallAfterSettingParameters(ofJson& j) {
     scDroneMode::migrate(j, true);
     if(!j.contains(drone.getEscapedName())) drone = false;
+    if(!j.contains(extraVoices.getEscapedName())) extraVoices = false;   // older presets: no pool
     if(!j.contains(pulseEnabled.getEscapedName())) pulseEnabled = false;
     if(!j.contains("steampipeBox")) return;
     auto state=j["steampipeBox"];
@@ -560,7 +584,7 @@ bool scSteamPipeBox::morphBegin(const ofJson& target, std::string& reason) {
 
 void scSteamPipeBox::requireSynthdefs() {
     for(const auto& entry:std::vector<std::pair<std::string,std::string>>{
-        {"SteamPipeBoxVoice.scsyndef","SteamPipeBox"},{"ModLfo1.scsyndef","Modulation"},{"SteamPipeBoxSpread2.scsyndef","SteamPipeBox"},{"PulseGate.scsyndef","Modulation"},{"mixerProEQ2.scsyndef","MixerPro"}}) {
+        {"SteamPipeBoxVoice.scsyndef","SteamPipeBox"},{"ModLfo1.scsyndef","Modulation"},{"ModGateAlloc1_2.scsyndef","Modulation"},{"SteamPipeBoxPoolGate2.scsyndef","SteamPipeBox"},{"SteamPipeBoxSpread2.scsyndef","SteamPipeBox"},{"PulseGate.scsyndef","Modulation"},{"mixerProEQ2.scsyndef","MixerPro"}}) {
         std::filesystem::path folder;
         try {
             folder=scSynthdefIndex::find(entry.first);   // one walk of the tree per process
@@ -576,6 +600,8 @@ void scSteamPipeBox::update(ofEventArgs&) {
         const auto& names=snaps.slotNames();
         for(const auto& k:snaps.slotKeys()) dropdowns.set(k,names,controls.published.count(k)?controls.published[k]:nullptr);
     }
+    // the pool's size follows Voices, Extra Voices, Drone and Pulse: rebuilt at the new one
+    for(auto& [server,st]:states) if(st.created && st.builtVoices!=n()) structureDirty=true;
     if(structureDirty) rebuild();
     for(auto& [server,st]:states) if(st.created && st.droneSent!=(droning()?1:0)) sendNotes(server,st);
     // Pulse on / off / again (a new Seed, Reset); SteamPipeBoxGate holds no level, so it stays
@@ -889,10 +915,11 @@ void scSteamPipeBox::drawNativeEnvelope(int e,float w) {
     auto* dl=ImGui::GetWindowDrawList();
     const ImVec2 ma(origin.x+w-14*z,origin.y),mb(origin.x+w,origin.y+110*z);
     dl->AddRectFilled(ma,mb,pal::canvas,3*z);dl->AddRect(ma,mb,pal::border,3*z);
-    for(int v=0;v<voices.get();++v) {
+    const int nv=n();
+    for(int v=0;v<nv;++v) {
         const int offset=v*6+2;
         const float level=offset<int(live.size()) ? ofClamp(live[offset],0.0f,1.0f) : 0;
-        const float x=ma.x+14*z*(.25f+.5f*(voices.get()>1 ? float(v)/(voices.get()-1) : .5f));
+        const float x=ma.x+14*z*(.25f+.5f*(nv>1 ? float(v)/(nv-1) : .5f));
         dl->AddCircleFilled(ImVec2(x,mb.y-4*z-level*102*z),2.2f*z,level>.001f ? col : IM_COL32(255,255,255,34));
     }
     ImGui::SetCursorScreenPos(ImVec2(origin.x,origin.y+110*z+ImGui::GetStyle().ItemSpacing.y));
@@ -972,7 +999,7 @@ void scSteamPipeBox::drawSoundTab(float w) {
 std::vector<float> scSteamPipeBox::panPositions() const {
     return snaps.morph.evaluateVector(speakerLayout,[&](int layoutMode){
         return snaps.morph.evaluateVector(placement,[&](int placementMode){
-    const int nv=voices.get(), c=channels.get();
+    const int nv=n(), c=channels.get();
     const bool ring=c>2 && layoutMode==0;
     std::vector<float> out(nv,0.5f);
     float width=1,randomAmount=1;
@@ -1037,7 +1064,7 @@ void scSteamPipeBox::sliderVec(ofParameter<std::vector<float>>& p, const char* l
 }
 void scSteamPipeBox::drawPanTab(float w) {
     const float z = zoom();
-    const int nv = voices.get(), c = channels.get();
+    const int nv = n(), c = channels.get();
     const bool ring = c > 2 && speakerLayout.get() == 0;
     const float cw = colW(w, 3);
     ImGui::BeginGroup();
@@ -1118,6 +1145,12 @@ void scSteamPipeBox::drawHeader() {
     };
     ui.labelW=54;
     ImGui::BeginGroup();ui.sliderInt(voices,"Voices",170*z);ImGui::EndGroup();
+    ImGui::SameLine(0,6*z);
+    ui.toggle(extraVoices,allocating() ? ("+"+ofToString(n()-voices.get())+"##xv").c_str() : "Extra##xv");
+    if(ImGui::IsItemHovered())
+        ImGui::SetTooltip("Extra Voices: gated, the synth runs up to twice as many voices (16 at most)\n"
+                          "and each new note takes a free one, so a note never cuts a release short.\n"
+                          "Off while Drone or Pulse. Voices stays the number of Gate / Pitch inputs. Now: %d voices.",n());
     next(170*z);
     ImGui::BeginGroup();ui.sliderInt(channels,"Channels",170*z);ImGui::EndGroup();
     next(170*z);

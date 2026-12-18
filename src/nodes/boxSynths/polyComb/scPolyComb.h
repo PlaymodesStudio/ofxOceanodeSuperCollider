@@ -144,7 +144,7 @@ private:
         ofxSCGroup* root = nullptr;
         std::array<ofxSCGroup*, NumSlots> groups{};
         bool created = false;
-        ofxSCSynth* gateS = nullptr;                    // ModGate: gates (their levels), random
+        ofxSCSynth* gateS = nullptr;                    // ModGate: gates (their levels), random (pooled: ModGateAlloc)
         ofxSCSynth* ampEnv = nullptr;                   // ModEnvAr: the amp envelope
         ofxSCServer* server = nullptr;
         bool modCreated = false;                        // the shared modulation's synths and buses
@@ -164,6 +164,7 @@ private:
         ofxSCBus* gateBus = nullptr;                    // audio: the gates
         ofxSCBus* envBus = nullptr;                     // audio: the amp envelope
         ofxSCBus* noteBus = nullptr;                    // control, 2W: the note (modulated), the note before
+        ofxSCBus* poolPitch = nullptr;                  // audio: the pool voices' pitches (Extra Voices)
         ofxSCBus* fmBus = nullptr;                      // audio: FM, Hz to add
         ofxSCBus* oscBus = nullptr;                     // audio: the oscillators' sum
         std::array<ofxSCBus*, NumIns> insBus{};         // audio: each insert's output
@@ -171,6 +172,7 @@ private:
         ofxSCBus* visBlock = nullptr;                   // control: amp levels, positions (the window)
         int outBus = -1;
         int builtVoices = 0, builtChannels = 0;
+        int builtInputs = 0;                            // the inputs its gate synth takes (pooled: < builtVoices)
         // Allocated only during a voice-count transition, before shared FX.
         ofxSCSynth* voiceMix = nullptr;
         ofxSCBus* voiceMainBus = nullptr;
@@ -206,7 +208,19 @@ private:
     void publishedUnderline(const std::string& key) const;
 
     // ── Engine ───────────────────────────────────────────────────────────────
-    int n() const { return morphRenderVoices > 0 ? morphRenderVoices : voices.get(); }
+    // Voices: the Gate / Pitch inputs (nIn). Gated, with Extra Voices, the
+    // synth runs a pool of 2 x Voices voices (n(); scVoicePool, ModGateAlloc
+    // hands each new note the next one): a note never restarts a voice still
+    // releasing. Everything per voice is built at n(); the pitches (maps,
+    // scramble, expand) are worked out per input, nIn().
+    int nIn() const { return morphRenderVoices > 0 ? morphRenderVoices : voices.get(); }
+    bool poolUnavailable() const;
+    bool allocating() const;
+    int n() const;
+    bool fits(const ServerState& st) const { return st.builtVoices == n() && st.builtInputs == nIn(); }
+    // a per-input vector (pitches) over the voices: as before unpooled; pooled,
+    // cycled (voice j: input j % Voices, exact while the inputs play in turn)
+    std::vector<float> perVoice(const std::vector<float>& v, float fallback) const;
     std::string def(const std::string& name) const { return name + ofToString(n()); }
     int src(const ServerState& st, int s) const;
     int mod(const ServerState& st, int t) const;
@@ -311,6 +325,7 @@ private:
 
     // ── Voice ────────────────────────────────────────────────────────────────
     ofParameter<bool> drone;
+    ofParameter<bool> extraVoices;        // the voice pool (scVoicePool), off by default: older patches as they were
     int sentDrone = -1;
     bool droning() const;          // Whether continuous playback is enabled
     void sendEnvMode(bool force = false);
@@ -416,6 +431,7 @@ private:
     scPolyComb* transposeOwner = this;   // Global Transpose: a voice-morph renderer reads its parent's choice
     std::map<std::string, std::function<void()>> morphSends;   // queued while a snapshot applies, one per part
     int morphRenderVoices = 0, voiceAliasCount = 0, morphDomainVoices = 0;
+    int heldPool = -1;   // a voice-count morph: whether the main bank runs the pool (-1: none running)
     struct VoicePeer {
         std::unique_ptr<scPolyComb> node;
         ofJson lastSound;

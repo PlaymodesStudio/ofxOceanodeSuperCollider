@@ -167,6 +167,7 @@ void scAdditiveBox::setup(){
     pitch.set("Pitch", {48.0f}, {0.0f}, {127.0f});
     gate.set("Gate", {0.0f}, {0.0f}, {1.0f});
     drone.set("Drone", false);
+    extraVoices.set("Extra Voices", false);   // off: old presets sound the same
     levels.set("Levels", {0.5f}, {0.0f}, {1.0f});
     glide.set("Glide", {0.0f}, {0.0f}, {5.0f});
     trig.set("Trig", {0}, {0}, {1});
@@ -421,13 +422,19 @@ void scAdditiveBox::setup(){
     // ── Listeners ────────────────────────────────────────────────────────────
     nodeListeners.push(drone.newListener([this](bool&){
         if(loadingBankPreset) return;
+        refreshPool();   // the pool is off while droning
         mod.refresh();
         markDirty();
         flushDirty(); // resolve the VCA mode before resuming the voices
         resendAllVoices();   // update gates, restore cable mappings, resume paused voices
     }));
+    nodeListeners.push(extraVoices.newListener([this](bool&){
+        if(loadingBankPreset) return;
+        refreshPool();
+    }));
     auto structure = [this](){
         if(loadingBankPreset) return;
+        if(poolStale()) resetPool();
         // A manual voice-count/unison edit takes ownership of the live sound.
         voiceMorphWeights.clear(); voiceMorphCapacity=0; voiceMorphRetireAt=-1;
         // New voices start with the gate they are given (no edge, no reroll)
@@ -462,6 +469,21 @@ void scAdditiveBox::setup(){
     // A scheduled pitch is sent at its instant: the voices recomputed now.
     nodeListeners.push(pitch.newListener([this](std::vector<float>& v){
         if(scScheduling::isBackendSendSuppressed()) return;
+        if(poolOn){
+            // Extra Voices: a pitch reaches a voice only while its input's gate is open on it
+            const uint64_t due = ofxSCServer::getScopedTimetag();
+            voiceDirty.resize(MAX_VOICES, false);
+            bool any = false;
+            for(int i = 0; i < numInputsClamped(); i++){
+                const int k = pool.movePitch(i, valueFor(v, i, 48.0f), due, poolNow());
+                if(k >= 0){ voiceDirty[k] = true; any = true; }
+            }
+            lastPitch = v;
+            if(!any) return;
+            dirty = true;
+            if(noteInputs.isSending()) flushDirty();
+            return;
+        }
         // only the voices whose note moved are computed again: at 16 voices x
         // 256 partials every note used to recompute the whole instrument
         const int V = numVoicesClamped();
@@ -559,7 +581,34 @@ void scAdditiveBox::update(ofEventArgs&){
             forPartialBanks(server,[&](){for(int v=0;v<int(st.voices.size());++v)syncVoice(server,v,false);});
         }
     }
+    // Extra Voices: a cable came or went (the pool off), notes whose stamp has passed
+    if(poolStale()) refreshPool();
+    std::vector<int> landed;
+    if(poolOn){
+        const uint64_t now = poolNow();
+        for(int k = 0; k < pool.size; k++){
+            auto& slot = pool.slots[k];
+            if(slot.due == 0 || now < slot.due) continue;
+            slot.due = 0;
+            voiceDirty.resize(MAX_VOICES, false);
+            voiceDirty[k] = true; dirty = true;
+            landed.push_back(k);
+        }
+    }
     if(dirty) flushDirty();
+    if(!landed.empty()){
+        // a send in between (a control edited) gave the voice its previous note
+        // ahead of the stamped one: the gates as they stand now, where they differ
+        gateEvent = true;
+        for(auto& [server, st] : states){
+            if(!st.created) continue;
+            syncNoteWriters(server);
+            forPartialBanks(server,[&](){
+                for(int k : landed) if(k < (int)st.voices.size() && k < (int)voiceData.size()) sendVoice(server, k, voiceData[k], false);
+            });
+        }
+        gateEvent = false;
+    }
 
     // Display bus of the first server, only while the window is open
     // only while the window was really drawn (not hidden behind a tab or
@@ -614,7 +663,7 @@ bool scAdditiveBox::getTimelineInstrument(ofxOceanodeTimelineInstrument& out){
     if(!gateIn.handle && !pitchIn.handle) return false;
     out.gate = gateIn.handle.get();
     out.pitch = pitchIn.handle.get();
-    out.voices = numVoicesClamped();
+    out.voices = numInputsClamped();   // the inputs, never the pool
     return true;
 }
 #endif
@@ -628,14 +677,61 @@ void scAdditiveBox::draw(ofEventArgs&){
 // Partials
 // ════════════════════════════════════════════════════════════════════════════
 
-int scAdditiveBox::numVoicesClamped() const { return std::clamp(std::max(numVoices.get(),voiceMorphCapacity), 1, MAX_VOICES); }
+int scAdditiveBox::numInputsClamped() const { return std::clamp(std::max(numVoices.get(),voiceMorphCapacity), 1, MAX_VOICES); }
+int scAdditiveBox::numVoicesClamped() const { return scVoicePool::size(poolActive(), numInputsClamped(), MAX_VOICES); }
+
+// ── Extra Voices ────────────────────────────────────────────────────────────
+// A pool allocated here (scAdditivePool.h), not on the server: each voice's
+// arrays are computed from its pitch, and a paused voice is resumed by index.
+bool scAdditiveBox::cabled() const {
+    for(const auto& [server, st] : states) if(gateIn.bus(server) >= 0 || pitchIn.bus(server) >= 0) return true;
+    return false;
+}
+bool scAdditiveBox::poolActive() const {
+    return scVoicePool::active(extraVoices.get(), drone.get() || cabled(), numInputsClamped(), MAX_VOICES);
+}
+int scAdditiveBox::inputOf(int voice) const {
+    return poolOn && pool.inputs > 0 ? voice % pool.inputs : voice;
+}
+uint64_t scAdditiveBox::poolNow() const {
+    const uint64_t scoped = ofxSCServer::getScopedTimetag();   // inside a scheduled send: its instant
+    return scoped != 0 ? scoped : ofxSCServer::timetagNow();
+}
+float scAdditiveBox::voiceGate(int voice) const {
+    if(poolOn && voice < pool.size) return pool.gateAt(voice, poolNow());
+    return std::max(0.0f, valueFor(gate.get(), voice, 0.0f));
+}
+float scAdditiveBox::voicePitch(int voice) const {
+    if(poolOn && voice < pool.size) return pool.pitchAt(voice, poolNow());
+    return valueFor(pitch.get(), voice, 48.0f);
+}
+bool scAdditiveBox::poolStale() const {
+    const bool want = poolActive();
+    if(want != poolOn) return true;
+    return want && (pool.size != numVoicesClamped() || pool.inputs != numInputsClamped());
+}
+void scAdditiveBox::resetPool(){
+    poolOn = poolActive();
+    if(poolOn) pool.reset(numInputsClamped(), numVoicesClamped(), gate.get(), pitch.get());
+    for(int v = 0; v < MAX_VOICES; v++) gateOpen[v] = valueFor(gate.get(), v, 0.0f) > 0;
+}
+void scAdditiveBox::refreshPool(){
+    if(!poolStale()) return;
+    resetPool();
+    for(auto& [server, st] : states) syncVoices(server);
+    mod.voicesChanged();
+    for(auto& [server, st] : states) if(st.modCreated) mod.rebuild(server);
+    markDirty();
+    flushDirty();
+    resendAllVoices();   // every voice's gate as it stands now, the paused ones resumed
+}
 bool scAdditiveBox::soundDriven(const std::string& key) const {
     if(key==numVoices.getEscapedName()) return voiceCountHandle && voiceCountHandle->hasInConnection();
     auto it=publishedHandles.find(key);
     return it!=publishedHandles.end() && it->second && it->second->hasInConnection();
 }
 float scAdditiveBox::voiceMorphGain(int voice) const {
-    return voiceMorphWeights.empty() ? 1.0f : scVoiceCountMorph::presence(voiceMorphWeights,voice);
+    return voiceMorphWeights.empty() ? 1.0f : scVoiceCountMorph::presence(voiceMorphWeights,inputOf(voice));
 }
 void scAdditiveBox::finishVoiceMorph(){
     voiceMorphRetireAt=-1;
@@ -766,7 +862,7 @@ void scAdditiveBox::syncNoteWriters(ofxSCServer* server,bool force){
         if(gb<0){
             if(remap)sent.erase("gate");
             if(gateEvent || force || remap || droneChanged || !writer->isCreated())
-                set("gate",drone.get() ? 1.f : std::max(0.f,valueFor(gate.get(),v,0.f)));
+                set("gate",drone.get() ? 1.f : voiceGate(v));
         }else if(remap)writer->mapan("gate",gb+v,1);
         st.noteMapped[v]=gb;
         set("voice",float(v));
@@ -790,7 +886,7 @@ float scAdditiveBox::sampleRate() const {
 float scAdditiveBox::random01(int voice, int salt, int partial) const {
     const int roll = voice < (int)rolls.size() ? rolls[voice] : 0;
     const uint32_t s = seed.get() != 0 ? uint32_t(seed.get()) : freshSeed;
-    uint32_t h = hash32(s * 0x9E3779B1U ^ hash32(uint32_t(voice) * 0x85EBCA77U + uint32_t(roll) * 0xC2B2AE3DU));
+    uint32_t h = hash32(s * 0x9E3779B1U ^ hash32(uint32_t(inputOf(voice)) * 0x85EBCA77U + uint32_t(roll) * 0xC2B2AE3DU));
     h = hash32(h ^ (uint32_t(salt) * 0x27D4EB2FU) ^ hash32(uint32_t(partial) + 0x165667B1U));
     return float(h >> 8) * (1.0f / 16777216.0f);
 }
@@ -894,7 +990,7 @@ std::vector<float> scAdditiveBox::filter1Curve(int voice) const {
 }
 
 float scAdditiveBox::voiceCutoff(int voice) const {
-    const float p = valueFor(pitch.get(), voice, 48.0f) + mod.voiceValue(transpose, voice);
+    const float p = voicePitch(voice) + mod.voiceValue(transpose, voice);
     return valueFor(cutoff.get(), voice, 100.0f) + valueFor(keytrack.get(), voice, 0.0f) * (p - 60.0f);
 }
 
@@ -911,7 +1007,7 @@ scAdditiveBox::VoiceData scAdditiveBox::computeVoice(int v, int u) const {
         const float steps = std::ceil((U - 1) / 2.0f);
         side = ((u % 2) ? 1.0f : -1.0f) * std::ceil(u / 2.0f) / steps;
     }
-    const float p = valueFor(pitch.get(), v, 48.0f) + mod.voiceValue(transpose, v)
+    const float p = voicePitch(v) + mod.voiceValue(transpose, v)
                   + side * mod.voiceValue(unisonDetune, v) / 200.0f + u * mod.voiceValue(unisonInterval, v);
     const float f0 = midiToHz(p);
     const float st = valueFor(stretch.get(), v, 1.0f);
@@ -1550,7 +1646,7 @@ std::map<std::string, float> scAdditiveBox::coreScalars(int v, int u) const {
     const float blend = mod.morphVoiceValue(unisonBlend,v,snaps.morph);
     const float uGain = (u == 0 ? 1.0f : blend) / std::sqrt(1.0f + blend * blend * (U - 1));
     return {
-        {"pitch", valueFor(pitch.get(), v, 48.0f) + mod.voiceValue(transpose, v) + side * mod.voiceValue(unisonDetune, v) / 200.0f + u * mod.voiceValue(unisonInterval, v)},
+        {"pitch", voicePitch(v) + mod.voiceValue(transpose, v) + side * mod.voiceValue(unisonDetune, v) / 200.0f + u * mod.voiceValue(unisonInterval, v)},
         {"amp", valueFor(levels.get(), v, 0.5f) * uGain * voiceMorphGain(v) * renderPartialGain},
         {"panoff", side * mod.voiceValue(unisonSpread, v) * 0.5f},
     };
@@ -1632,15 +1728,15 @@ void scAdditiveBox::sendVoice(ofxSCServer* server, int v, const VoiceData& data,
     // A scalar gate unmaps the cable. Forget its cache also during snapshot
     // recall, so leaving Drone maps the same cable again.
     if(gb < 0) for(auto& sent : vs.sentS) sent.second.erase("@gate");
-    const float rawPitch = valueFor(pitch.get(), v, 48.0f);
+    const float rawPitch = voicePitch(v);
     // (from the value, not gateOpen: scheduled notes move gateOpen ahead of now)
-    extra["gate"] = drone.get() ? 1.0f : std::max(0.0f, valueFor(gate.get(), v, 0.0f));
+    extra["gate"] = drone.get() ? 1.0f : voiceGate(v);
     extra["velbus"] = float(st.modCreated ? mod.sourceBus(server, scModulation::SRC_VEL) + v : (st.visJunk ? st.visJunk->index : 0));
     // the synths get the input note and the offsets apart: Global Scale quantizes the note only
     extra["pitchoff"] = mod.voiceValue(transpose, v);
     if(pb < 0) extra["pitch"] = rawPitch;
     extra["gtrbus"] = float(scGlobalPitch::bus(this, server));
-    extra["gdr"] = scGlobalPitch::random(this, v);   // this voice's Global Detune, the same in all its synths
+    extra["gdr"] = scGlobalPitch::random(this, inputOf(v));   // this voice's Global Detune, the same in all its synths
     skipScalars.clear();
     if(gb >= 0) skipScalars.insert("gate");
     if(pb >= 0) skipScalars.insert("pitch");
@@ -1728,12 +1824,16 @@ void scAdditiveBox::resendAllVoices(){
 }
 
 void scAdditiveBox::setInputBus(ofxSCServer* server, scNode* node, int bus){
-    if(gateIn.take(server, node, bus) | pitchIn.take(server, node, bus)) resendAllVoices();
+    if(gateIn.take(server, node, bus) | pitchIn.take(server, node, bus)){
+        if(poolStale()){ refreshPool(); return; }   // a cable: the pool off first (it resends every voice)
+        resendAllVoices();
+    }
 }
 void scAdditiveBox::resetInputBusses(ofxSCServer* server, int){
     const bool had = gateIn.bus(server) >= 0 || pitchIn.bus(server) >= 0;
     gateIn.reset(server); pitchIn.reset(server);
-    if(had) resendAllVoices();
+    if(had && poolStale()) refreshPool();   // the cable gone: the pool back (it resends every voice)
+    else if(had) resendAllVoices();
 }
 
 void scAdditiveBox::freeVoice(ofxSCServer* server, VoiceSC& vs, bool sendFree){
@@ -1928,12 +2028,46 @@ void scAdditiveBox::rebuildDefs(){
 // are now
 void scAdditiveBox::applyStructure(){
     for(int v = 0; v < MAX_VOICES; v++) gateOpen[v] = valueFor(gate.get(), v, 0.0f) > 0;
+    if(poolStale()) resetPool();
     if((!partialBankMode && partialCap()!=builtCap) || numOutputsClamped()!=builtOutputs)rebuildDefs();
     for(auto& [server, st] : states) syncVoices(server);
     markDirty();
 }
 
 void scAdditiveBox::onGate(const std::vector<float>& values){
+    if(poolOn){
+        // Extra Voices: a new note takes a free voice (its own computed from its
+        // pitch, resumed), a closing gate releases the voice it opened
+        gateEvent = true;
+        const uint64_t due = ofxSCServer::getScopedTimetag();
+        for(int i = 0; i < numInputsClamped(); i++){
+            const float level = valueFor(values, i, 0.0f);
+            const bool open = level > 0;
+            if(open == gateOpen[i]) continue;
+            gateOpen[i] = open;
+            const int k = open ? pool.noteOn(i, level, valueFor(pitch.get(), i, 48.0f), due) : pool.noteOff(i, due, poolNow());
+            if(k < 0) continue;
+            const bool recompute = open || pool.reverted;   // a new pitch, or a move just before the close undone
+            if(recompute && (int)voiceData.size() > k){
+                if(open && reroll) rolls[k]++;
+                voiceDirty.resize(MAX_VOICES, false);
+                voiceDirty[k] = true;
+                computeDirtyVoices();   // its arrays, filter curve, sweep at the new pitch
+                voiceDirty[k] = false;
+            }
+            for(auto& [server, st] : states){
+                syncNoteWriters(server);
+                forPartialBanks(server,[&](){
+                    if(k >= (int)st.voices.size() || (int)voiceData.size() <= k) return;
+                    if(recompute) uploadCurves(server, false);
+                    sendVoice(server, k, voiceData[k], false);   // also the gate
+                    if(open && getActive() && st.voices[k].grp && st.voices[k].grp->isCreated()) st.voices[k].grp->run(true);
+                });
+            }
+        }
+        gateEvent = false;
+        return;
+    }
     gateEvent = true;
     const int V = numVoicesClamped();
     for(int v = 0; v < V; v++){
@@ -1958,12 +2092,15 @@ void scAdditiveBox::onGate(const std::vector<float>& values){
 
 void scAdditiveBox::onTrig(const std::vector<int>& values){
     // Rising edges only; `trig` is a trigger control, so a 1 fires once
-    const int V = numVoicesClamped();
-    for(int v = 0; v < V; v++){
-        const int t = valueFor(values, v, 0);
-        const bool rise = t > 0 && lastTrig[v] <= 0;
-        lastTrig[v] = t;
+    // (Extra Voices: Trig i re-attacks the voice input i plays or last played)
+    const int V = poolOn ? numInputsClamped() : numVoicesClamped();
+    for(int i = 0; i < V; i++){
+        const int t = valueFor(values, i, 0);
+        const bool rise = t > 0 && lastTrig[i] <= 0;
+        lastTrig[i] = t;
         if(!rise) continue;
+        const int v = poolOn ? pool.voiceFor(i) : i;
+        if(v < 0) continue;
         if(reroll){
             rolls[v]++;
             if((int)voiceData.size() > v){ voiceData[v] = computeVoice(v, 0); dataGen++; }
@@ -2238,6 +2375,7 @@ void scAdditiveBox::initializePublishActions(){
     addPublishAction(transpose);
     addPublishAction(gate);
     addPublishAction(drone);
+    addPublishAction(extraVoices);
     addPublishAction(levels);
     addPublishAction(glide);
     addPublishAction(trig);
@@ -2462,6 +2600,7 @@ void scAdditiveBox::presetRecallBeforeSettingParameters(ofJson& json){
 
 void scAdditiveBox::presetRecallAfterSettingParameters(ofJson& json){
     if(!json.contains(drone.getEscapedName())) drone = false;
+    if(!json.contains(extraVoices.getEscapedName())) extraVoices = false;
     if(json.contains("bankPreset") && json["bankPreset"].is_string()) snaps.currentPreset = json["bankPreset"].get<std::string>();
     if(json.contains("viewHeight") && json["viewHeight"].is_number())
         viewHeight = ofClamp(json["viewHeight"].get<float>(), 140.0f, 2000.0f);
@@ -2760,7 +2899,7 @@ void scAdditiveBox::drawWindow(){
     ImGui::SetNextWindowSize(ImVec2(1180.0f, 900.0f), ImGuiCond_FirstUseEver);
     scBoxWindowOnTop();
     if(ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)){
-        keyboardPiano.beginContent(pitch, gate, numVoicesClamped());
+        keyboardPiano.beginContent(pitch, gate, numInputsClamped());
         windowDrawn = true;
         ImGui::PushID(this);
         if((int)voiceData.size() != numVoicesClamped()) dirty = true;
@@ -2840,6 +2979,16 @@ void scAdditiveBox::drawHeader(){
     ImGui::SameLine();
     ImGui::SetNextItemWidth(130.0f);
     sliderInt(numVoices);
+    ImGui::SameLine();
+    {
+        const std::string label = (poolOn ? "+" + ofToString(numVoicesClamped() - numInputsClamped()) : std::string("Extra")) + "##xv";
+        checkbox(extraVoices, label.c_str());
+        if(ImGui::IsItemHovered())
+            ImGui::SetTooltip("Extra Voices: gated, each Gate input plays up to two voices (16 at most) in turn,\n"
+                              "so a new note never cuts its last one's release short (it keeps its pitch).\n"
+                              "Voices stays the number of Gate / Pitch inputs. Off with a Gate / Pitch cable. Now: %d voices.",
+                              numVoicesClamped());
+    }
     ImGui::SameLine();
     ImGui::SetNextItemWidth(130.0f);
     sliderInt(numOutputs);
@@ -3189,9 +3338,9 @@ bool scAdditiveBox::sliderFloat(ofParameter<float>& p, const char* format, bool 
     return changed;
 }
 
-bool scAdditiveBox::checkbox(ofParameter<bool>& p){
+bool scAdditiveBox::checkbox(ofParameter<bool>& p, const char* label){
     bool v = p.get();
-    const bool changed = ImGui::Checkbox(p.getName().c_str(), &v);
+    const bool changed = ImGui::Checkbox(label ? label : p.getName().c_str(), &v);
     if(changed) p = v;
     controlMenu(p.getEscapedName());
     return changed;
@@ -3209,8 +3358,8 @@ void scAdditiveBox::drawSoundTab(){
     sliderVector(glide, "%.2f s", true);
     sliderFloat(volume, "%.2f");
     if(ImGui::Button("Retrig", ImVec2(-FLT_MIN, 0))){
-        trig = std::vector<int>(numVoicesClamped(), 1);
-        trig = std::vector<int>(numVoicesClamped(), 0);
+        trig = std::vector<int>(numInputsClamped(), 1);
+        trig = std::vector<int>(numInputsClamped(), 0);
     }
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Re-attack every voice (publish Trig to patch it)");
     controlMenu(trig.getEscapedName());

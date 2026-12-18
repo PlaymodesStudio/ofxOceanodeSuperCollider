@@ -8,6 +8,7 @@
 
 #include "scWavetableBox.h"
 #include "../shared/scGlobalPitch.h"
+#include "../shared/scVoicePool.h"
 #include "../../../serverManager.h"
 #include "ofxSCServer.h"
 #include <algorithm>
@@ -313,6 +314,7 @@ void scWavetableBox::setup(){
 
     gate.set("Gate", {0.0f}, {0.0f}, {1.0f});
     drone.set("Drone", false);
+    extraVoicesOn.set("Extra Voices", false);
     addParameter(resetLFOs.set("Reset LFOs"));
     snaps.setupParameters();   // Snapshot, Morph... (scSnapshots, shared by the synths)
     initializePublishActions();
@@ -402,6 +404,13 @@ void scWavetableBox::setup(){
         nodeListeners.push(p.newListener([this,control,fallback,&p](std::vector<float>&){
             if(&p==&pitch && scScheduling::isBackendSendSuppressed())return;
             snaps.morph.edited(p);
+            if(&p==&pitch && pooling()){
+                for(auto& [server, st] : modStates){
+                    if(st.gateSynth && !st.gateSynth->isCreated()) sendGateControls(server);   // kept for its /s_new
+                    else scVoicePool::sendNotes(st.gateSynth, server, voices.get(), nullptr, &pitch.get());
+                }
+                return;
+            }
             if(!snaps.morph.applying())sendVector(control,snaps.morph.value(p),fallback);
         }));
     };
@@ -442,7 +451,13 @@ void scWavetableBox::setup(){
         snaps.morph.edited(drone);
         if(snaps.morph.applying()) return;
         if(!restoring) modulation.refresh();
+        if(!restoring && graphOutdated()){ rebuildGraph(); return; }   // the pool is off while droning
         for(auto& [server, state] : modStates) sendModulation(server);
+    }));
+    nodeListeners.push(extraVoicesOn.newListener([this](bool&){
+        snaps.morph.edited(extraVoicesOn);
+        if(snaps.morph.applying() || restoring) return;
+        if(graphOutdated()) rebuildGraph();
     }));
     nodeListeners.push(resetLFOs.newListener([this](){ modulation.resetLfos(); }));
     requireEffectSynthdefs();
@@ -943,7 +958,11 @@ std::string scWavetableBox::getSynthDefName() const {
 
 void scWavetableBox::rebuildGraph(){
     modWidth = keepModWidth ? std::max(modWidth, renderingVoices()) : renderingVoices();
-    const std::string gateName = "ModGate" + ofToString(modulationWidth());
+    const std::string gateName = gateDefName();
+    // Pool on <-> off: each voice's pitch is mapped to the pool's bus or set;
+    // forget what the voices were sent so the set (which unmaps) goes out
+    const bool poolChanged = builtPool != pooling();
+    builtPool = pooling();
     const bool oscillatorChanged = built2D != (rows > 1) || builtLive != isLive() || builtOversample != oversample.get();
     // A new def (N Chan, 1D <-> 2D) or a new init-time value (os): replace
     // each running synth in place (/s_new action 4), every value baked in
@@ -975,6 +994,7 @@ void scWavetableBox::rebuildGraph(){
             sendModulation(server);
             st.gateSynth->createAndRun(0, st.root->nodeID, true);
         }
+        if(poolChanged) forgetVoiceControls(server);
         if(!oscillatorChanged){ syncOscillatorVoices(server); sendAll(server); continue; }
         freeExtraVoices(server);
         const int oldNodeID = synth->nodeID;
@@ -989,7 +1009,7 @@ void scWavetableBox::rebuildGraph(){
 }
 
 std::vector<float> scWavetableBox::expand(const std::vector<float>& values, float fallback) const {
-    if(renderingVoice >= 0) return {valueFor(values, renderingVoice, fallback)};
+    if(renderingVoice >= 0) return {valueFor(values, inputSlot(renderingVoice), fallback)};
     const int n = renderingVoices();
     std::vector<float> out(n);
     for(int i = 0; i < n; i++) out[i] = valueFor(values, i, fallback);
@@ -1021,7 +1041,8 @@ void scWavetableBox::sendAll(ofxSCServer* server){
     auto setI = [&](const std::string& control, const std::vector<int>& v){
         setF(control, std::vector<float>(v.begin(), v.end()), 0);
     };
-    setF("pitch", pitch, 60);
+    // pooled: mapped to the allocator's pitch in addModulation (a set would unmap it)
+    if(!pooling()) setF("pitch", pitch, 60);
     controls.set("gtrbus", (float)scGlobalPitch::bus(this, server));
     setF("levels", levels, 0);
     setF("pos", position, 0);
@@ -1029,8 +1050,8 @@ void scWavetableBox::sendAll(ofxSCServer* server){
     setI("w1mode", warp1);
     setF("w1amt", warp1Amt, 0);
     setI("w2mode", warp2);
-    controls.set("w1weights", snaps.morph.weights(warp1, renderingVoice));
-    controls.set("w2weights", snaps.morph.weights(warp2, renderingVoice));
+    controls.set("w1weights", snaps.morph.weights(warp1, inputSlot(renderingVoice)));
+    controls.set("w2weights", snaps.morph.weights(warp2, inputSlot(renderingVoice)));
     setF("w2amt", warp2Amt, 0);
     setF("fm",snaps.morph.value(fm),0);
     setF("ratio", fmRatio, 1);
@@ -1094,6 +1115,7 @@ void scWavetableBox::buildSynth(ofxSCServer* server){
     synths[server] = new ofxSCSynth(getSynthDefName(), server);
     forgetVoiceControls(server);
     builtVoices = renderingVoices();
+    builtPool = pooling();
     built2D = rows > 1;
     builtLive = isLive();
     builtOversample = oversample;
@@ -1266,6 +1288,7 @@ void scWavetableBox::initializePublishActions(){
     addPublishAction(outChannels);
     addPublishAction(gate);
     addPublishAction(drone);
+    addPublishAction(extraVoicesOn);
     addPublishAction(source, sourceNames);
     addPublishAction(liveIn);
     addPublishAction(liveFrames);
@@ -1328,7 +1351,7 @@ void scWavetableBox::applySound(const ofJson& aSaved, const ofJson& bSaved, floa
     // an explicit recall (a == b) or manual edit can still change it.
     const auto qualityKey = oversample.getEscapedName();
     const bool retainQuality = a.value(qualityKey,ofJson(oversample.get())) != b.value(qualityKey,ofJson(oversample.get()));
-    const int before = renderingVoices();
+    const int before = pooling() ? voices.get() : renderingVoices();   // the pool's extra oscillators are not a voice count
     voiceMorphWeights = hasPublishedConnection(voices.getEscapedName())
         ? scVoiceCountMorph::endpoint(ofJson{{"Voices", voices.get()}}, voices.get(), MAX_CHANNELS, "Voices")
         : scVoiceCountMorph::blend(a, b, t, voices.get(), MAX_CHANNELS, "Voices");
@@ -1358,7 +1381,7 @@ void scWavetableBox::applySound(const ofJson& aSaved, const ofJson& bSaved, floa
     modulation.afterLoad();
     modulation.refresh();
     restoring = false;
-    if(renderingVoices()!=builtVoices || built2D!=(rows.get()>1) || builtOversample!=oversample.get())rebuildGraph();
+    if(graphOutdated() || built2D!=(rows.get()>1) || builtOversample!=oversample.get())rebuildGraph();
     // Host.morphChanged sends the result once, through the voice caches
 }
 
@@ -1513,6 +1536,7 @@ void scWavetableBox::presetRecallBeforeSettingParameters(ofJson& json){
 void scWavetableBox::presetRecallAfterSettingParameters(ofJson& json){
     migrateLegacy(json);
     if(!json.contains(drone.getEscapedName())) drone = false;
+    if(!json.contains(extraVoicesOn.getEscapedName())) extraVoicesOn = false;   // older presets: no pool
     restoring = true;
     if(json.contains("waterfallHeight") && json["waterfallHeight"].is_number())
         waterfallHeight = ofClamp(json["waterfallHeight"].get<float>(), 120.0f, 2000.0f);
@@ -1525,7 +1549,7 @@ void scWavetableBox::presetRecallAfterSettingParameters(ofJson& json){
     voiceMorphWeights = scVoiceCountMorph::endpoint(json, voices.get(), MAX_CHANNELS, "Voices");
     voiceMorphCapacity = scVoiceCountMorph::activeCount(voiceMorphWeights);
     restoring = false;
-    if(renderingVoices()!=builtVoices || built2D!=(rows.get()>1) || builtOversample!=oversample.get())rebuildGraph();
+    if(graphOutdated() || built2D!=(rows.get()>1) || builtOversample!=oversample.get())rebuildGraph();
     for(auto& [server, synth] : synths) sendAll(server);
     updateOutputs();
     if(!pathToSetAfterLoad.empty()){
@@ -2118,7 +2142,7 @@ void scWavetableBox::createModulation(ofxSCServer* server){
     auto existing = modStates.find(server);
     if(existing != modStates.end()){
         auto& st = existing->second;
-        const auto name = "ModGate" + ofToString(modulationWidth());
+        const auto name = gateDefName();
         if(st.gateSynth && st.gateSynth->getName() != name){
             st.gateSynth->free(); delete st.gateSynth;
             st.gateSynth = new ofxSCSynth(name, server);
@@ -2139,9 +2163,11 @@ void scWavetableBox::createModulation(ofxSCServer* server){
     st.panBus=new ofxSCBus(RATE_AUDIO,MAX_CHANNELS,server);
     for(auto*& bus:st.fxBus)bus=new ofxSCBus(RATE_AUDIO,MAX_CHANNELS,server);
     st.gates = new ofxSCBus(RATE_AUDIO, MAX_CHANNELS, server);
+    st.poolPitch = new ofxSCBus(RATE_AUDIO, MAX_CHANNELS, server);
     modulation.create(server, st.sources->nodeID, st.routes->nodeID, st.gates->index);
     if(modWidth < 1) modWidth = renderingVoices();
-    st.gateSynth = new ofxSCSynth("ModGate" + ofToString(modulationWidth()), server);
+    builtPool = pooling();
+    st.gateSynth = new ofxSCSynth(gateDefName(), server);
     sendModulation(server);
     st.gateSynth->createAndRun(0, st.root->nodeID, true);
     st.root->run(runsOn(server));
@@ -2161,7 +2187,7 @@ void scWavetableBox::freeModulation(ofxSCServer* server){
         if(bus && bus->index>=0 && bus->index<int(server->audioBusses.size()) && server->audioBusses[bus->index]==bus)bus->free();
         delete bus;bus=nullptr;
     };
-    releaseBus(st.voiceBus);releaseBus(st.panBus);for(auto*& bus:st.fxBus)releaseBus(bus);
+    releaseBus(st.voiceBus);releaseBus(st.panBus);releaseBus(st.poolPitch);for(auto*& bus:st.fxBus)releaseBus(bus);
     // Server restarts invalidate the bus allocator's pointers.
     if(st.gates && st.gates->index >= 0 && st.gates->index < int(server->audioBusses.size()) && server->audioBusses[st.gates->index] == st.gates) st.gates->free();
     delete st.gates;
@@ -2181,6 +2207,24 @@ void scWavetableBox::sendGateControls(ofxSCServer* server){
     if(it == modStates.end() || !it->second.gateSynth) return;
     auto& st = it->second;
     scSynthControlBatch gateControls(st.gateSynth,server,&st.gateSent);
+    if(pooling()){
+        // ModGateAlloc<Voices>_<pool>: the inputs in (Voices wide), the pool out
+        const int inputs = voices.get();
+        if(!st.gateSynth->isCreated()){
+            gateControls.set("gate", gateValues());
+            gateControls.set("pitch", scVoicePool::cycled(pitch.get(), inputs, 60.0f));
+        }
+        gateControls.set("velocity", std::vector<float>(inputs, 1.0f)); // Gate carries note velocity.
+        gateControls.set("vel_sel", 0.0f);
+        gateControls.set("gate_sel", 0.0f);
+        gateControls.set("pitch_sel", 0.0f);
+        gateControls.set("out", st.gates->index);
+        gateControls.set("pitchout", st.poolPitch ? st.poolPitch->index : 0);
+        gateControls.set("vel", modulation.sourceBus(server, scModulation::SRC_VEL));
+        gateControls.set("rnd", modulation.sourceBus(server, scModulation::SRC_RND));
+        gateControls.send();
+        return;
+    }
     if(!st.gateSynth->isCreated())gateControls.set("gate", gateValues());
     gateControls.set("velocity", std::vector<float>(modulationWidth(), 1.0f)); // Gate carries note velocity.
     gateControls.set("vel_sel", 0.0f);
@@ -2205,6 +2249,17 @@ void scWavetableBox::addModulation(ofxSCServer* server, scSynthControlBatch& con
     if(it == modStates.end()) return;
     auto& st = it->second;
     controls.set("gateBus", st.gates->index + renderingVoice);
+    if(pooling() && st.poolPitch){
+        // the allocator's pitch for this pool voice, held through its release.
+        // "@pitchmap" only marks the map in the voice's cache (never sent)
+        const float bus = float(st.poolPitch->index + renderingVoice);
+        auto& sent = voiceSent[server][std::max(0, renderingVoice)];
+        auto mapped = sent.find("@pitchmap");
+        if(mapped == sent.end() || mapped->second != std::vector<float>{bus}){
+            synths.at(server)->mapa("pitch", int(bus));
+            sent["@pitchmap"] = {bus};
+        }
+    }
     controls.set("drone", ampMorph.droneAmount());
     controls.set("vca", ampMorph.vcaAmount(liveVca()));
     controls.set("velBus", modulation.sourceBus(server, scModulation::SRC_VEL) + renderingVoice);
@@ -2225,7 +2280,27 @@ float scWavetableBox::visualValue(const ofParameter<std::vector<float>>& p, int 
 #include "scWavetableBoxLibrary.inl"
 
 int scWavetableBox::renderingVoices() const {
-    return std::clamp(std::max(voices.get(), voiceMorphCapacity), 1, MAX_CHANNELS);
+    return std::clamp(std::max(scVoicePool::size(pooling(), voices.get(), MAX_CHANNELS), voiceMorphCapacity), 1, MAX_CHANNELS);
+}
+
+// Not while droning, at the 16-voice limit, or during a voice-count morph
+// (its weights are per input; the pool returns when the morph is done)
+bool scWavetableBox::pooling() const {
+    return scVoicePool::active(extraVoicesOn.get(), drone.get(), voices.get(), MAX_CHANNELS)
+        && voiceMorphCapacity <= voices.get();
+}
+
+int scWavetableBox::inputSlot(int voice) const {
+    return pooling() ? std::max(0, voice) % std::max(1, voices.get()) : voice;
+}
+
+std::string scWavetableBox::gateDefName() const {
+    return pooling() ? scVoicePool::def(voices.get(), scVoicePool::size(true, voices.get(), MAX_CHANNELS))
+                     : "ModGate" + ofToString(modulationWidth());
+}
+
+bool scWavetableBox::graphOutdated() const {
+    return renderingVoices() != builtVoices || builtPool != pooling();
 }
 
 float scWavetableBox::voiceMorphGain(int voice) const {
@@ -2236,6 +2311,7 @@ float scWavetableBox::voiceMorphGain(int voice) const {
 // and compensate here, before the level lag, rather than changing two gains
 // with different smoothing when the last outgoing oscillator is retired.
 float scWavetableBox::voiceOutputGain(int voice) const {
+    voice = inputSlot(voice);   // pooled: as loud as one input's voice
     const float channels = std::max(1, outChannels.get());
     const float rendered = std::sqrt(std::max(1.0f, MAX_CHANNELS / channels));
     if(voiceMorphWeights.empty()) return rendered / std::sqrt(std::max(1.0f, voices.get() / channels));
@@ -2300,12 +2376,13 @@ void scWavetableBox::finishVoiceMorph(){
     voiceMorphRetireAt = -1;
     voiceMorphCapacity = 0;
     // Only outgoing oscillators are freed. Common oscillators retain phase.
-    if(renderingVoices() != builtVoices) rebuildGraph();
+    if(graphOutdated()) rebuildGraph();
     if(scVoiceCountMorph::single(voiceMorphWeights)) voiceMorphWeights.clear();
 }
 
 // Voices past the sounding ones (a morph's retained width) stay closed
 std::vector<float> scWavetableBox::gateValues() const {
+    if(pooling()) return scVoicePool::cycled(gate.get(), voices.get(), 0.0f);   // the allocator's inputs
     std::vector<float> out(modulationWidth(), 0.0f);
     for(int i = 0; i < std::min(renderingVoices(), int(out.size())); ++i) out[i] = valueFor(gate.get(), i, 0.0f);
     return out;

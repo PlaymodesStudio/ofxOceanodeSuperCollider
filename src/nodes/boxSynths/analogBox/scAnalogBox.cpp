@@ -9,6 +9,7 @@
 //
 
 #include "scAnalogBox.h"
+#include "../shared/scVoicePool.h"
 #include "../shared/scGlobalPitch.h"
 #include "../../../ui/scEnvelopeCurve.h"
 #include "../../../ui/scTypedValue.h"
@@ -532,7 +533,7 @@ void scAnalogBox::sendGate(ServerState& st, bool notesOnly, bool pitchOnly) {
         update.send();return;
     }
     if(allocating()){
-        // ABGateAlloc<Voices>: the inputs (Voices wide) -> the pool (n() wide)
+        // ModGateAlloc<Voices>_<n()> (scVoicePool): the inputs (Voices wide) -> the pool (n() wide)
         const int ni = nIn();
         auto vec = [&](const std::string& name, const std::vector<float>& v, float def){
             if(v.size() <= 1) s->setMultiple(name, first(v, def), ni); else s->set(name, expand(v, ni));
@@ -983,7 +984,7 @@ void scAnalogBox::createAll(ofxSCServer* server, ServerState& st) {
         modulation.create(server, st.groups[SlSrc]->nodeID, st.groups[SlRoute]->nodeID, st.gateBus ? st.gateBus->index : 0);
         st.modCreated = true;
     }
-    fixed(st.gateS, allocating() ? "ABGateAlloc" + ofToString(nIn()) : def("ModGate"), SlGate, [&](){ sendGate(st); });
+    fixed(st.gateS, allocating() ? scVoicePool::def(nIn(), n()) : def("ModGate"), SlGate, [&](){ sendGate(st); });
     fixed(st.pitchS, def("ABPitch"), SlPitch, [&](){ sendPitch(st); });
     updateParts(server, st);
     updateStages(server, st);

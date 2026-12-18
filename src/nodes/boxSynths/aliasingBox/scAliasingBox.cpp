@@ -5,6 +5,7 @@
 #include "../../../audio/scFxRouting.h"
 #include "scAliasingBox.h"
 #include "../shared/scGlobalPitch.h"
+#include "../shared/scVoicePool.h"
 #include "scAliasingBoxData.h"
 #include "../../../ui/scTypedValue.h"
 #include "../../../ui/scEnvelopeCurve.h"
@@ -81,6 +82,8 @@ void scAliasingBox::setup() {
 
     drone.set("Drone", false);
     reg(drone,[this](){for(auto& [s,st]:states)sendNotes(s,st,NoteRouting);});
+    extraVoices.set("Extra Voices", false);   // off: old presets sound the same
+    reg(extraVoices,[](){});                  // update() rebuilds at the new pool size
 
     scheduled.add(gateIn.handle, gate); scheduled.add(pitchIn.handle, pitch);
     scheduled.enable(this, [this](){ for(auto& [s, st] : states) if(st.created) return true; return false; });
@@ -184,7 +187,7 @@ void scAliasingBox::setup() {
     h.publishedUnderline = [this](const std::string& k){ controls.mark(k); };
     h.unpublish = [this](const std::string& k){ controls.unpublish(k); };
     h.publishedKeys = [this]() -> const std::vector<std::string>& { return controls.publishedKeys; };
-    h.voices = [this](){ return voices.get(); };
+    h.voices = [this](){ return n(); };
     // amount 1: the control's whole span (Pitch: 48 st); the last field, older saves' range
     mod.setup(h, {{"Pitch",48,"st",false,24}, {"Write Pitch",194,"st",false,48}, {"Read Pitch",128,"st",false,48}, {"Write Symmetry",1,""},
         {"LP Pitch",130,"st",false,48}, {"HP Pitch",140,"st",false,48}, {"LP Resonance",0.98f,"",false,1}, {"HP Resonance",0.98f,"",false,1},
@@ -243,14 +246,17 @@ bool scAliasingBox::canPause(ofxSCServer* server, State& st) {
     return true;
 }
 void scAliasingBox::syncPause(ofxSCServer* server, State& st) {
-    scGateVoices::syncPause(st.voices.data(), st.builtVoices, st.pauser, canPause(server, st));
+    // pooled, the server picks the voice: none sleeps (scVoicePool.h)
+    scGateVoices::syncPause(st.voices.data(), st.builtVoices, st.pauser, st.poolInputs == 0 && canPause(server, st));
 }
+bool scAliasingBox::allocating() const { return scVoicePool::active(extraVoices.get(), droning(), voices.get(), VOICE_LIMIT); }
+int scAliasingBox::n() const { return scVoicePool::size(allocating(), voices.get(), VOICE_LIMIT); }
 void scAliasingBox::sendNotes(ofxSCServer* server, State& st, unsigned fields) {
     if(!st.gate) return;
     syncPause(server, st);
     auto now = scheduled.inEffectNow();   // not a scheduled send: the notes as they stand now
-    const scGateVoices notes{server, st.gate, st.voices.data(), st.builtVoices, st.pauser,
-                             gate.get(), pitch.get()};
+    const scGateVoices notes = scGateVoices{server, st.gate, st.voices.data(), st.builtVoices, st.pauser,
+                             gate.get(), pitch.get()}.pool(st.poolInputs, st.poolPitch ? st.poolPitch->index : -1);
     if(notes.sendBundle(fields)) return;
     if(fields & NoteGate) notes.sendGate();
     if(fields & NoteRouting) {
@@ -265,7 +271,9 @@ void scAliasingBox::sendSound(ofxSCServer* server, State& st) {
     if(!st.created) return;
     static const char* names[NUM_TARGETS] = {"mpitch","mwrite","mread","msym","mlp","mhp","mlpres","mhpres","mlpfm","mhpfm","mdrive","mamp","mpan"};
     const float vcaW = ampMorph.vcaAmount(liveVca());
-    const float comp=1.0f/std::sqrt(std::max(1.0f,float(st.builtVoices)/st.builtChannels));
+    // the level of Voices notes: a pool's extra voices only carry releases
+    const int sounding=st.poolInputs>0 ? st.poolInputs : st.builtVoices;
+    const float comp=1.0f/std::sqrt(std::max(1.0f,float(sounding)/st.builtChannels));
     const float clock=ofGetElapsedTimef();
     for(int i=0;i<st.builtVoices;++i) if(auto* v=st.voices[i]) {
         scSynthControlBatch updates(v,server);
@@ -291,7 +299,7 @@ void scAliasingBox::sendSound(ofxSCServer* server, State& st) {
         set("out",st.audio->index+i);
         set("voice",i); set("voices",st.builtVoices);
         set("master",master.get()); set("bpm",bpm);
-        set("normalization",1.0f/(st.builtVoices*comp));
+        set("normalization",1.0f/(sounding*comp));
         set("vca", vcaW);
         set("vis",st.vis->index);
         for(int t=0;t<NUM_TARGETS-1;++t) set(names[t],mod.targetBus(server,t)+i);
@@ -338,11 +346,17 @@ void scAliasingBox::createSynth(ofxSCServer* server) {
     auto& st=it->second;
     createRoot(server, st);   // the root in place and its part groups (shared/scRootedBox.h)
     st.gates=new ofxSCBus(RATE_AUDIO,16,server); st.audio=new ofxSCBus(RATE_AUDIO,16,server);
-    st.vis=new ofxSCBus(RATE_CONTROL,scAliasingTableView::channels(voices.get()),server);
+    st.vis=new ofxSCBus(RATE_CONTROL,scAliasingTableView::channels(n()),server);
     if(!scLive::bus(server, st.gates)||!scLive::bus(server, st.audio)||!scLive::bus(server, st.vis)) { release(server,st); return; }
-    st.builtVoices=voices.get(); st.builtChannels=channels.get(); st.created=true;
+    st.builtVoices=n(); st.builtChannels=channels.get();
+    st.poolInputs=allocating() ? voices.get() : 0;
+    if(st.poolInputs>0){
+        st.poolPitch=new ofxSCBus(RATE_AUDIO,16,server);
+        if(!scLive::bus(server, st.poolPitch)) { release(server,st); return; }
+    }
+    st.created=true;
     mod.create(server,st.groups[SlSrc]->nodeID,st.groups[SlRoute]->nodeID,st.gates->index);
-    st.gate=new ofxSCSynth("ModGate"+ofToString(st.builtVoices),server);
+    st.gate=new ofxSCSynth(st.poolInputs>0 ? scVoicePool::def(st.poolInputs,st.builtVoices) : "ModGate"+ofToString(st.builtVoices),server);
     for(int i=0;i<st.builtVoices;++i) st.voices[i]=new ofxSCSynth("AliasingBoxVoice",server);
     st.spread=new ofxSCSynth("PolyCombSpread"+ofToString(st.builtChannels),server);
     sendNotes(server,st); sendSound(server,st);
@@ -363,6 +377,7 @@ void scAliasingBox::release(ofxSCServer* server, State& st) {
     delete st.root; st.root=nullptr; st.created=false;st.droneSent=-1;
     st.pauser=-1; st.wokeAt.fill(0);
     scLive::dropBus(server, st.gates); scLive::dropBus(server, st.audio); scLive::dropBus(server, st.vis);
+    scLive::dropBus(server, st.poolPitch); st.poolInputs=0;
 }
 void scAliasingBox::rebuild() {
     structureDirty=false; mod.voicesChanged();
@@ -440,6 +455,7 @@ void scAliasingBox::loadBeforeConnections(ofJson& j) {
 void scAliasingBox::presetRecallAfterSettingParameters(ofJson& j) {
     scDroneMode::migrate(j);
     if(!j.contains(drone.getEscapedName())) drone = false;
+    if(!j.contains(extraVoices.getEscapedName())) extraVoices = false;   // older presets: no pool
     if(j.contains("aliasingBoxDisplay")) {
         const auto& d=j["aliasingBoxDisplay"];
         tableMode=std::clamp(d.value("mode",0),0,1);
@@ -492,7 +508,7 @@ bool scAliasingBox::morphBegin(const ofJson& target, std::string& reason) {
 }
 void scAliasingBox::requireSynthdefs() {
     for(const auto& entry:std::vector<std::pair<std::string,std::string>>{
-        {"AliasingBoxVoice.scsyndef","AliasingBox"},{"ModGate1.scsyndef","Modulation"},{"PolyCombSpread2.scsyndef","PolyComb"},{"mixerProEQ2.scsyndef","MixerPro"}}) {
+        {"AliasingBoxVoice.scsyndef","AliasingBox"},{"ModGate1.scsyndef","Modulation"},{"ModGateAlloc1_2.scsyndef","Modulation"},{"PolyCombSpread2.scsyndef","PolyComb"},{"mixerProEQ2.scsyndef","MixerPro"}}) {
         std::filesystem::path folder;
         try {
             folder=scSynthdefIndex::find(entry.first);   // one walk of the tree per process
@@ -508,6 +524,8 @@ void scAliasingBox::update(ofEventArgs&) {
         const auto& names=snaps.slotNames();
         for(const auto& k:snaps.slotKeys()) dropdowns.set(k,names,controls.published.count(k)?controls.published[k]:nullptr);
     }
+    // the pool's size follows Voices, Extra Voices and Drone: rebuilt at the new one
+    for(auto& [server,st]:states) if(st.created && st.builtVoices!=n()) structureDirty=true;
     if(structureDirty) rebuild();
     for(auto& [server,st]:states) if(st.created && st.droneSent!=(droning()?1:0)) sendNotes(server,st);
     mod.showing=show.get();mod.update();
@@ -534,14 +552,15 @@ void scAliasingBox::drawDisplay(float w) {
     const float z=ofxOceanodeShared::getZoomLevel();
     ImGui::TextDisabled("TABLE MEMORY");ImGui::SameLine(0,18*z);
     ImGui::RadioButton("Lines",&tableMode,0);ImGui::SameLine();ImGui::RadioButton("Intensity",&tableMode,1);
-    ImGui::SameLine(0,18*z);ImGui::TextDisabled("%d voices / read: pale / write: violet",voices.get());
+    const int nv=n();   // the running voices (pooled: the pool)
+    ImGui::SameLine(0,18*z);ImGui::TextDisabled("%d voices / read: pale / write: violet",nv);
     auto a=ImGui::GetCursorScreenPos();
-    const float height=ofClamp(voices.get()*22.0f,150.0f,260.0f)*z;   // leaves the tabs their room
-    scAliasingTableView::draw(ImGui::GetWindowDrawList(),a,ImVec2(w,height),live,voices.get(),tableMode,0,1,z);
+    const float height=ofClamp(nv*22.0f,150.0f,260.0f)*z;   // leaves the tabs their room
+    scAliasingTableView::draw(ImGui::GetWindowDrawList(),a,ImVec2(w,height),live,nv,tableMode,0,1,z);
     ImGui::InvisibleButton("##tableMemory",ImVec2(w,height));
     if(ImGui::IsItemHovered()) {
         const auto mouse=ImGui::GetMousePos();
-        int voice=std::clamp(int((mouse.y-a.y)/height*voices.get()),0,voices.get()-1);
+        int voice=std::clamp(int((mouse.y-a.y)/height*nv),0,nv-1);
         float pos=ofClamp((mouse.x-a.x-25*z)/std::max(1.0f,w-25*z),0.0f,1.0f);
         int bin=std::clamp(int(pos*scAliasingTableView::BINS),0,scAliasingTableView::BINS-1);
         ImGui::SetTooltip("Voice %d | table %.1f%% | value %.3f\nWrite %.2f Hz | read %.2f Hz",voice+1,pos*(tableRange?tableRange->get():1)*100,
@@ -838,10 +857,11 @@ void scAliasingBox::drawNativeEnvelope(int e,float w) {
     auto* dl=ImGui::GetWindowDrawList();
     const ImVec2 ma(origin.x+w-14*z,origin.y),mb(origin.x+w,origin.y+110*z);
     dl->AddRectFilled(ma,mb,pal::canvas,3*z);dl->AddRect(ma,mb,pal::border,3*z);
-    for(int v=0;v<voices.get();++v) {
-        const int offset=e ? scAliasingTableView::filterEnv(voices.get())+v : v*6+2;
+    const int nv=n();
+    for(int v=0;v<nv;++v) {
+        const int offset=e ? scAliasingTableView::filterEnv(nv)+v : v*6+2;
         const float level=e && !soundOn("filter_on") ? 0.0f : ofClamp(scAliasingTableView::value(live,offset),0.0f,1.0f);
-        const float x=ma.x+14*z*(.25f+.5f*(voices.get()>1 ? float(v)/(voices.get()-1) : .5f));
+        const float x=ma.x+14*z*(.25f+.5f*(nv>1 ? float(v)/(nv-1) : .5f));
         dl->AddCircleFilled(ImVec2(x,mb.y-4*z-level*102*z),2.2f*z,level>.001f ? col : IM_COL32(255,255,255,34));
     }
     ImGui::SetCursorScreenPos(ImVec2(origin.x,origin.y+110*z+ImGui::GetStyle().ItemSpacing.y));
@@ -974,6 +994,12 @@ void scAliasingBox::drawHeader() {
     };
     ui.labelW=54;
     ImGui::BeginGroup();ui.sliderInt(voices,"Voices",170*z);ImGui::EndGroup();
+    ImGui::SameLine(0,6*z);
+    ui.toggle(extraVoices,allocating() ? ("+"+ofToString(n()-voices.get())+"##xv").c_str() : "Extra##xv");
+    if(ImGui::IsItemHovered())
+        ImGui::SetTooltip("Extra Voices: gated, the synth runs up to twice as many voices (16 at most)\n"
+                          "and each new note takes a free one, so a note never cuts a release short.\n"
+                          "Voices stays the number of Gate / Pitch inputs. Now: %d voices.",n());
     next(170*z);
     ImGui::BeginGroup();ui.sliderInt(channels,"Channels",170*z);ImGui::EndGroup();
     next(170*z);

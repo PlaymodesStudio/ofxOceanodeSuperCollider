@@ -7,6 +7,13 @@ bool scWavetableBox::checkbox(ofParameter<bool>& p){
 }
 void scWavetableBox::drawHeader(){
     ImGui::SetNextItemWidth(135);sliderInt(voices);ImGui::SameLine();
+    checkbox(extraVoicesOn);
+    if(ImGui::IsItemHovered())
+        ImGui::SetTooltip("Extra Voices: gated, the synth runs up to twice as many voices (16 at most)\n"
+                          "and each new note takes a free one, so a note never cuts a release short.\n"
+                          "Voices stays the number of Gate / Pitch inputs. Now: %d voices%s.",
+                          renderingVoices(), pooling() ? "" : (extraVoicesOn ? " (off: droning or at 16)" : ""));
+    ImGui::SameLine();
     ImGui::SetNextItemWidth(135);sliderInt(outChannels);ImGui::SameLine();
     ImGui::SetNextItemWidth(160);sliderFloat(master);ImGui::SameLine();checkbox(drone);
     ImGui::SameLine();ImGui::TextDisabled(drone?"droning":"gated");

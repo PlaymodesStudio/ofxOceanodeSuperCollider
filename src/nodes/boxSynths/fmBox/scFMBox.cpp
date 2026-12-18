@@ -6,6 +6,7 @@
 #include "../../../audio/scFxRouting.h"
 #include "scFMBox.h"
 #include "../shared/scGlobalPitch.h"
+#include "../shared/scVoicePool.h"
 #include "../../../ui/scTypedValue.h"
 #include "../../../ui/scEnvelopeCurve.h"
 #include "../../../audio/scSynthControlBatch.h"
@@ -88,6 +89,8 @@ void scFMBox::setup() {
 
     drone.set("Drone", false);
     reg(drone,[this](){ for(auto& [s, st] : states) sendNotes(s, st, NoteRouting); });
+    extraVoices.set("Extra Voices", false);   // off: old presets sound the same
+    reg(extraVoices,[](){});                  // update() rebuilds at the new pool size
 
     scheduled.add(gateIn.handle, gate); scheduled.add(pitchIn.handle, pitch);
     scheduled.enable(this, [this](){ for(auto& [s, st] : states) if(st.created) return true; return false; });
@@ -216,7 +219,7 @@ void scFMBox::setup() {
     h.publishedUnderline = [this](const std::string& k){ controls.mark(k); };
     h.unpublish = [this](const std::string& k){ controls.unpublish(k); };
     h.publishedKeys = [this]() -> const std::vector<std::string>& { return controls.publishedKeys; };
-    h.voices = [this](){ return voices.get(); };
+    h.voices = [this](){ return n(); };
     // amount 1: the control's whole span (Pitch: 48 st); the last field, older saves' range
     std::vector<scModulation::Target> targets={{"Pitch",48,"st",false,24},{"FM Amount",10,"",false,4},{"Feedback",7,""},{"Amp",1,""},{"Pan",1,""}};
     for(const auto& kind: {std::string("Coarse"),std::string("Detune"),std::string("Output")})
@@ -281,14 +284,17 @@ void scFMBox::setup() {
 // opens out of the node's sight (a cable), nor droning (no gate closes).
 bool scFMBox::canPause(ofxSCServer* server) { return gateIn.bus(server) < 0 && !droning(); }
 void scFMBox::syncPause(ofxSCServer* server, State& st) {
-    scGateVoices::syncPause(st.voices.data(), st.builtVoices, st.pauser, canPause(server));
+    // pooled, the server picks the voice: none sleeps (scVoicePool.h)
+    scGateVoices::syncPause(st.voices.data(), st.builtVoices, st.pauser, canPause(server) && st.poolInputs == 0);
 }
+bool scFMBox::allocating() const { return scVoicePool::active(extraVoices.get(), droning(), voices.get(), VOICE_LIMIT); }
+int scFMBox::n() const { return scVoicePool::size(allocating(), voices.get(), VOICE_LIMIT); }
 void scFMBox::sendNotes(ofxSCServer* server, State& st, unsigned fields) {
     if(!st.gate) return;
     syncPause(server, st);
     auto now = scheduled.inEffectNow();   // not a scheduled send: the notes as they stand now
-    const scGateVoices notes{server, st.gate, st.voices.data(), st.builtVoices, st.pauser,
-                             gate.get(), pitch.get()};
+    const scGateVoices notes = scGateVoices{server, st.gate, st.voices.data(), st.builtVoices, st.pauser,
+                             gate.get(), pitch.get()}.pool(st.poolInputs, st.poolPitch ? st.poolPitch->index : -1);
     if(notes.sendBundle(fields)) return;
     if(fields & NoteGate) notes.sendGate();
     if(fields & NoteRouting) {
@@ -302,7 +308,9 @@ void scFMBox::sendSound(ofxSCServer* server, State& st) {
     if(!st.created) return;
     static const char* names[5] = {"mpitch","mscale","mfeedback","mamp","mpan"};
     const float vcaW = ampMorph.vcaAmount(liveVca());
-    const float comp=1.0f/std::sqrt(std::max(1.0f,float(st.builtVoices)/st.builtChannels));
+    // the level of Voices notes: a pool's extra voices only carry releases
+    const int sounding=st.poolInputs>0 ? st.poolInputs : st.builtVoices;
+    const float comp=1.0f/std::sqrt(std::max(1.0f,float(sounding)/st.builtChannels));
     // FMBox sound frame begin: snapshot data is identical across voices.
     struct PreparedControl {
         bool effective=false, activation=false, hasTuning=false;
@@ -381,7 +389,7 @@ void scFMBox::sendSound(ofxSCServer* server, State& st) {
         set("out",st.audio->index+i);
         set("voice",i); set("voices",st.builtVoices);
         set("master",master.get()); set("bpm",bpm);
-        set("normalization",1.0f/(st.builtVoices*comp));
+        set("normalization",1.0f/(sounding*comp));
         set("vca", vcaW);
         set("vis",st.vis->index);
         for(int t=0;t<5;++t) if(t!=Pan) set(names[t],mod.targetBus(server,t)+i);
@@ -440,9 +448,15 @@ void scFMBox::createSynth(ofxSCServer* server) {
     st.vis=new ofxSCBus(RATE_CONTROL,112,server);
     st.nativeBus=new ofxSCBus(RATE_AUDIO,2,server);
     if(!scLive::bus(server, st.gates)||!scLive::bus(server, st.audio)||!scLive::bus(server, st.vis)||!scLive::bus(server, st.nativeBus)) { release(server,st); return; }
-    st.builtVoices=voices.get(); st.builtChannels=channels.get(); st.created=true;
+    st.builtVoices=n(); st.builtChannels=channels.get();
+    st.poolInputs=allocating() ? voices.get() : 0;
+    if(st.poolInputs>0){
+        st.poolPitch=new ofxSCBus(RATE_AUDIO,16,server);
+        if(!scLive::bus(server, st.poolPitch)) { release(server,st); return; }
+    }
+    st.created=true;
     mod.create(server,st.groups[SlSrc]->nodeID,st.groups[SlRoute]->nodeID,st.gates->index);
-    st.gate=new ofxSCSynth("ModGate"+ofToString(st.builtVoices),server);
+    st.gate=new ofxSCSynth(st.poolInputs>0 ? scVoicePool::def(st.poolInputs,st.builtVoices) : "ModGate"+ofToString(st.builtVoices),server);
     for(int i=0;i<st.builtVoices;++i) st.voices[i]=new ofxSCSynth("FMBoxVoice",server);
     st.native=new ofxSCSynth("FMBoxDX7LFO",server);
     st.spread=new ofxSCSynth("PolyCombSpread"+ofToString(st.builtChannels),server);
@@ -468,6 +482,7 @@ void scFMBox::release(ofxSCServer* server, State& st) {
     for(auto*& g:st.groups) { delete g; g=nullptr; }
     delete st.root; st.root=nullptr; st.created=false;st.droneSent=-1;
     scLive::dropBus(server, st.gates); scLive::dropBus(server, st.audio); scLive::dropBus(server, st.vis);
+    scLive::dropBus(server, st.poolPitch); st.poolInputs=0;
 }
 void scFMBox::rebuild() {
     structureDirty=false; mod.voicesChanged();
@@ -675,6 +690,7 @@ void scFMBox::loadBeforeConnections(ofJson& j) {
 void scFMBox::presetRecallAfterSettingParameters(ofJson& j) {
     scDroneMode::migrate(j);
     if(!j.contains(drone.getEscapedName())) drone = false;
+    if(!j.contains(extraVoices.getEscapedName())) extraVoices = false;   // older presets: no pool
     if(!j.contains("fmBox")) return;
     auto state=j["fmBox"];
     apply(state,state,1,true);
@@ -709,7 +725,7 @@ bool scFMBox::morphBegin(const ofJson& target, std::string& reason) {
 }
 void scFMBox::requireSynthdefs() {
     for(const auto& entry:std::vector<std::pair<std::string,std::string>>{
-        {"FMBoxVoice.scsyndef","FMBox"},{"FMBoxDX7LFO.scsyndef","FMBox"},{"ModGate1.scsyndef","Modulation"},{"PolyCombSpread2.scsyndef","PolyComb"},{"mixerProEQ2.scsyndef","MixerPro"}}) {
+        {"FMBoxVoice.scsyndef","FMBox"},{"FMBoxDX7LFO.scsyndef","FMBox"},{"ModGate1.scsyndef","Modulation"},{"ModGateAlloc1_2.scsyndef","Modulation"},{"PolyCombSpread2.scsyndef","PolyComb"},{"mixerProEQ2.scsyndef","MixerPro"}}) {
         std::filesystem::path folder;
         try {
             folder=scSynthdefIndex::find(entry.first);   // one walk of the tree per process
@@ -725,6 +741,8 @@ void scFMBox::update(ofEventArgs&) {
         const auto& names=snaps.slotNames();
         for(const auto& k:snaps.slotKeys()) dropdowns.set(k,names,controls.published.count(k)?controls.published[k]:nullptr);
     }
+    // the pool's size follows Voices, Extra Voices and Drone: rebuilt at the new one
+    for(auto& [server,st]:states) if(st.created && st.builtVoices!=n()) structureDirty=true;
     if(structureDirty) rebuild();
     for(auto& [server,st]:states) if(st.created && st.droneSent!=(droning()?1:0)) sendNotes(server,st);
     mod.showing=show.get();mod.update();
@@ -1039,7 +1057,7 @@ void scFMBox::drawSoundTab(float w) {
                 ImGui::Indent();ImGui::TreePop();
             }
             ImGui::PopID();
-            float peak=0;for(int v=0;v<voices.get();++v)if(v*6+op<int(live.size()))peak=std::max(peak,live[v*6+op]);
+            float peak=0;for(int v=0;v<n();++v)if(v*6+op<int(live.size()))peak=std::max(peak,live[v*6+op]);
             ImGui::ProgressBar(ofClamp(peak,0.0f,1.0f),ImVec2(cw,5*zoom()),"");
         }
         ImGui::EndGroup();ImGui::Spacing();
@@ -1249,6 +1267,12 @@ void scFMBox::drawHeader() {
     ui.labelW=54;
     ImGui::BeginGroup();ui.sliderInt(voices,"Voices",170*z);ImGui::EndGroup();
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Maximum simultaneous notes. Keyboard chords use separate voices.");
+    ImGui::SameLine(0,6*z);
+    ui.toggle(extraVoices,allocating() ? ("+"+ofToString(n()-voices.get())+"##xv").c_str() : "Extra##xv");
+    if(ImGui::IsItemHovered())
+        ImGui::SetTooltip("Extra Voices: gated, the synth runs up to twice as many voices (16 at most)\n"
+                          "and each new note takes a free one, so a note never cuts a release short.\n"
+                          "Voices stays the number of Gate / Pitch inputs. Now: %d voices.",n());
     next(170*z);
     ImGui::BeginGroup();ui.sliderInt(channels,"Channels",170*z);ImGui::EndGroup();
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Audio output channels. Use Voices for keyboard polyphony and Width to spread voices.");
@@ -1267,7 +1291,7 @@ void scFMBox::drawHeader() {
 }
 
 std::vector<float> scFMBox::panPositions() const {
-    const int nv = voices.get(), c = channels.get();
+    const int nv = n(), c = channels.get();
     float width=0;for(const auto& control:sound)if(control->sc=="stereo")width=control->p.get();
     const bool ring = c > 2 && spreadLayout.get() == 0;
     std::vector<float> p(nv, 0.5f);
@@ -1327,7 +1351,7 @@ void scFMBox::sliderVec(ofParameter<std::vector<float>>& p, const char* label, f
 
 void scFMBox::drawPanTab(float w) {
     const float z = zoom();
-    const int nv = voices.get(), c = channels.get();
+    const int nv = n(), c = channels.get();
     const bool ring = c > 2 && spreadLayout.get() == 0;
     const float cw = colW(w, 3);
     ImGui::BeginGroup();

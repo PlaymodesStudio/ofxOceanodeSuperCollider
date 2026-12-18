@@ -311,6 +311,9 @@ private:
     ofParameter<std::vector<float>> pitch, levels, position, posY;
     ofParameter<std::vector<float>> gate;
     ofParameter<bool> drone;
+    // Extra Voices (scVoicePool.h): a pool of oscillators past the inputs, so a
+    // new note never restarts a voice that is still releasing. Default off.
+    ofParameter<bool> extraVoicesOn;
     ofParameter<void> resetLFOs;
     ofParameter<int> rows;
     ofParameter<std::vector<int>> warp1, warp2;
@@ -328,6 +331,7 @@ private:
         ofxSCGroup* routes = nullptr;
         ofxSCGroup* voice = nullptr;
         ofxSCBus* gates = nullptr;
+        ofxSCBus* poolPitch = nullptr;     // audio: each pool voice's pitch (ModGateAlloc's \pitchout)
         ofxSCSynth* gateSynth = nullptr;
         scSynthControlBatch::Cache gateSent;
         ofxSCGroup* processing = nullptr;
@@ -410,6 +414,13 @@ private:
     void freeExtraVoices(ofxSCServer* server);
     void finishVoiceMorph();
     int builtVoices = 0;
+    bool builtPool = false;
+    // Extra Voices: Voices stays the Gate / Pitch inputs; while pooling the
+    // oscillators are the pool (scVoicePool::size), fed by ModGateAlloc
+    bool pooling() const;
+    int inputSlot(int voice) const;       // the input a voice's per-input values follow
+    std::string gateDefName() const;
+    bool graphOutdated() const;
     // Gate/modulation width: grows with a morph's voice capacity and shrinks only
     // on a manual Voices change or a recall (a rebuild resets LFO phases)
     int modWidth = 0;

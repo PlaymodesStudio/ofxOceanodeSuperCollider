@@ -9,8 +9,9 @@ void scPolyComb::prepareVoiceMorph(const ofJson& a,const ofJson& b,float t) {
     bool running=false;
     for(const auto& item:states) running|=item.second.created;
     if(!running) return; // offline loading needs no temporary graph
-    if(voiceMorphWeights.empty()) morphRenderVoices=n();
-    morphDomainVoices=n();
+    // (counts are Voices, the inputs: a bank with Extra Voices runs more, nIn() names it)
+    if(voiceMorphWeights.empty()){ heldPool=allocating() ? 1 : 0; morphRenderVoices=nIn(); }
+    morphDomainVoices=nIn();
     for(int i=0;i<MAX_VOICES;++i) if(wa[i]>0 || wb[i]>0) morphDomainVoices=std::max(morphDomainVoices,i+1);
     auto weights=scVoiceCountMorph::blend(a,b,t,fallback,MAX_VOICES);
     if(weights!=voiceMorphWeights) {
@@ -32,10 +33,10 @@ void scPolyComb::configureVoiceMix(ServerState& st) {
         if(st.voicePeerBuses[count-1]) inputs[count]=st.voicePeerBuses[count-1]->index;
         // During promotion both mixer slots read the same running bank. Its
         // coefficient moves home without changing the waveform or envelopes.
-        if(voiceAliasCount==count && count==n()) inputs[count]=st.voiceMainBus->index;
+        if(voiceAliasCount==count && count==nIn()) inputs[count]=st.voiceMainBus->index;
         if(voiceHandoff==2) continue;
         const float gain=voiceMorphWeights[count-1];
-        if(count==n()) weights[0]+=gain;
+        if(count==nIn()) weights[0]+=gain;
         else if(voicePeers.count(count)) weights[count]=gain;
     }
     if(voiceHandoff==2) weights[0]=1;
@@ -66,7 +67,7 @@ void scPolyComb::syncVoiceMorph() {
     const float now=ofGetElapsedTimef();
     const auto sound=captureSnapshot();
     for(int count=1;count<=MAX_VOICES;++count) {
-        const bool wanted=voiceMorphWeights[count-1]>0 && count!=n();
+        const bool wanted=voiceMorphWeights[count-1]>0 && count!=nIn();
         if(!wanted) continue;
         auto& peer=voicePeers[count];
         peer.unusedSince=-1;
@@ -146,10 +147,12 @@ bool scPolyComb::adoptVoiceBank(int count) {
     auto& peer=*found->second.node;
     for(const auto& [server,st]:states) if(st.created) {
         auto it=peer.states.find(server);
-        if(it==peer.states.end() || !it->second.created || !peer.modulation.hasVoiceBank(server,count)) return false;
+        // (a peer with Extra Voices runs its pool: its modulation is built at peer.n())
+        if(it==peer.states.end() || !it->second.created || !peer.fits(it->second) || !peer.modulation.hasVoiceBank(server,peer.n())) return false;
         if(!(server->isNRTCapturing() && server->isNRTCaptureOnly()) && !it->second.spread->isCreated()) return false;
     }
     syncingVoiceMorph=true;
+    heldPool=peer.allocating() ? 1 : 0;   // the main bank is now the peer's (pooled or not)
     morphRenderVoices=count;
     voices.setWithoutEventNotifications(count);
     rebuildAt=-1;
@@ -172,7 +175,7 @@ bool scPolyComb::adoptVoiceBank(int count) {
             if(bus && (audio ? scLive::bus(server, bus) : scLive::bus(server, bus))) bus->free();
             delete bus; bus=nullptr;
         };
-        for(auto* bus:{&st.gateBus,&st.envBus,&st.fmBus,&st.oscBus,&st.voiceBus,&st.scratch}) drop(*bus,true);
+        for(auto* bus:{&st.gateBus,&st.envBus,&st.fmBus,&st.oscBus,&st.voiceBus,&st.scratch,&st.poolPitch}) drop(*bus,true);
         for(auto*& bus:st.insBus) drop(bus,true);
         drop(st.noteBus,false); drop(st.visBlock,false);
         st.gateS=std::exchange(incoming.gateS,nullptr); st.ampEnv=std::exchange(incoming.ampEnv,nullptr);
@@ -185,8 +188,9 @@ bool scPolyComb::adoptVoiceBank(int count) {
         st.fmBus=std::exchange(incoming.fmBus,nullptr); st.oscBus=std::exchange(incoming.oscBus,nullptr);
         st.voiceBus=std::exchange(incoming.voiceBus,nullptr); st.scratch=std::exchange(incoming.scratch,nullptr);
         st.noteBus=std::exchange(incoming.noteBus,nullptr); st.visBlock=std::exchange(incoming.visBlock,nullptr);
+        st.poolPitch=std::exchange(incoming.poolPitch,nullptr);   // (its pool's, if it runs one)
         for(int i=0;i<NumIns;++i) st.insBus[i]=std::exchange(incoming.insBus[i],nullptr);
-        st.builtVoices=incoming.builtVoices; st.spreadLanes=incoming.spreadLanes;
+        st.builtVoices=incoming.builtVoices; st.builtInputs=incoming.builtInputs; st.spreadLanes=incoming.spreadLanes;
         // This bank's spreader already writes here. Keep that bus as the main
         // output, then fade two aliases of it to a single mixer coefficient.
         std::swap(st.voiceMainBus,st.voicePeerBuses[count-1]);
@@ -226,7 +230,7 @@ void scPolyComb::releaseVoiceMorph() {
         releaseVoiceMorphServer(server,st);
         if(st.created) routeChain(st);
     }
-    voicePeers.clear(); voiceMorphWeights.clear(); morphRenderVoices=0; voiceAliasCount=0;
+    voicePeers.clear(); voiceMorphWeights.clear(); morphRenderVoices=0; voiceAliasCount=0; heldPool=-1;
     voiceHandoff=0; voiceEndpointSince=-1; voiceHandoffAt=-1; morphDomainVoices=0;
     updatePitchIndexLimits();
 }
@@ -246,7 +250,7 @@ void scPolyComb::updateVoiceMorph(ofEventArgs& args) {
     // Peer routes fade for 30 ms; wait substantially longer before freeing any.
     for(auto it=voicePeers.begin();it!=voicePeers.end();) {
         const int count=it->first;
-        const bool audible=voiceHandoff!=2 && voiceMorphWeights[count-1]>0 && count!=n();
+        const bool audible=voiceHandoff!=2 && voiceMorphWeights[count-1]>0 && count!=nIn();
         if(audible) { it->second.unusedSince=-1; ++it; continue; }
         if(it->second.unusedSince<0) it->second.unusedSince=now;
         if(now-it->second.unusedSince<0.2f) { ++it; continue; }
@@ -260,13 +264,13 @@ void scPolyComb::updateVoiceMorph(ofEventArgs& args) {
     const int endpoint=scVoiceCountMorph::single(voiceMorphWeights);
     for(const auto& [server,st]:states) if(st.created && st.voiceMix &&
         (st.voiceMixReady<0 || now<st.voiceMixReady || (endpoint>0 &&
-         (st.voiceMixWeights.empty() || st.voiceMixWeights[endpoint==n() ? 0 : endpoint]<0.999f)))) {
+         (st.voiceMixWeights.empty() || st.voiceMixWeights[endpoint==nIn() ? 0 : endpoint]<0.999f)))) {
         voiceEndpointSince=-1; return;
     }
     if(!endpoint) { voiceEndpointSince=-1; return; }
     if(voiceEndpointSince<0) voiceEndpointSince=now;
     if(voiceHandoff==0 && now-voiceEndpointSince>=0.2f) {
-        if(endpoint==n()) { releaseVoiceMorph(); return; }
+        if(endpoint==nIn()) { releaseVoiceMorph(); return; }
         // Promote the running endpoint graph, including modulation and
         // resonator/envelope state. No second voice rebuild or note retrigger.
         if(adoptVoiceBank(endpoint)) {

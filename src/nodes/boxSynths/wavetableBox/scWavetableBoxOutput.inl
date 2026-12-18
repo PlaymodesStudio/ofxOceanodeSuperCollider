@@ -74,14 +74,15 @@ std::vector<float> scWavetableBox::voicePositions() const{
         if(channels > 2 && layoutMode == 0) return float(voice) / count * spreadWidth.get() + spreadCenter.get() * 0.5f;
         return 0.5f + spreadCenter.get() * 0.5f + (count > 1 ? (float(voice) / (count - 1) - 0.5f) * spreadWidth.get() : 0);
     };
-    for(int voice = 0; voice < renderingVoices(); ++voice){
-        if(voiceMorphWeights.empty()){ positions[voice] = position(voice, voices.get()); continue; }
+    for(int pv = 0; pv < renderingVoices(); ++pv){
+        const int voice = inputSlot(pv);   // pooled: a pool voice sits where its input would
+        if(voiceMorphWeights.empty()){ positions[pv] = position(voice, voices.get()); continue; }
         float sum = 0, weight = 0;
         for(size_t i = size_t(voice); i < voiceMorphWeights.size(); ++i){
             sum += voiceMorphWeights[i] * position(voice, int(i) + 1);
             weight += voiceMorphWeights[i];
         }
-        if(weight > 0) positions[voice] = sum / weight;
+        if(weight > 0) positions[pv] = sum / weight;
     }
     return positions;
         });

@@ -48,6 +48,7 @@ struct scAdditiveBox {
     int numVoicesClamped()const{return 2;}
     float valueFor(const std::vector<float>& v,int i,float fallback){return v.empty()?fallback:v[i%v.size()];}
     bool gateEvent=false;
+    float voiceGate(int v){return std::max(0.f,valueFor(gate.get(),v,0.f));}   // the pool-off fallback
     void syncNoteWriters(ofxSCServer*,bool=false);
 };
 METHOD
