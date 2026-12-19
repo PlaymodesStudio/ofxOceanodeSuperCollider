@@ -933,7 +933,8 @@ private:
                         const ofJson json = ofLoadJson(file.getAbsolutePath());
                         const std::string name = json.is_object() && json.contains("Name") && json["Name"].is_string()
                                                      ? json["Name"].get<std::string>() : std::string();
-                        if(pitchName(name) && (type == "v_f" || type == "f")) pitch = true;
+                        // (An int pitch too: the roll's float pitch cables into it.)
+                        if(pitchName(name) && (type == "v_f" || type == "f" || type == "v_i" || type == "i")) pitch = true;
                         if(gateName(name)) gate = true;
                         if(levelName(name) && (type == "v_f" || type == "f")) level = true;
                     }
@@ -1017,6 +1018,7 @@ private:
         if(track->getInspectorParameterGroup().contains("Local Name"))
             track->getInspectorParameter<std::string>("Local Name").set(name);
         auto* pitchPin = macroPin(*track, pitchName, true);
+        if(pitchPin == nullptr) pitchPin = macroPin(*track, pitchName);   // an int pitch
         auto* gatePin = macroPin(*track, gateName);
         // No gate: a drone, its level played as the gate.
         if(gatePin == nullptr) gatePin = macroPin(*track, levelName, true);
@@ -1034,6 +1036,7 @@ private:
         if(roll == nullptr) return fail("The Timeline Piano Roll node could not be made.");
         if(pitchPin == nullptr || gatePin == nullptr || outPin == nullptr)
             return fail("\"" + name + "\" has no pitch and gate pins, or no audio out.");
+        // (An int pitch too: core cables floats into ints.)
         if(inner->createConnection(*roll->pitchOutput(), *pitchPin) == nullptr ||
            inner->createConnection(*roll->gateOutput(), *gatePin) == nullptr)
             return fail("\"" + name + "\": its pitch or gate pin takes no notes from the piano roll.");
