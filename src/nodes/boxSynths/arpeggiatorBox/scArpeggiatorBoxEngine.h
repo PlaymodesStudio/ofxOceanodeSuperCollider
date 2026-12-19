@@ -273,6 +273,11 @@ public:
     Params p;
     uint64_t seed = 1;          // the node Seed in effect
     uint64_t fresh = 0x9E3779B9; // a section seed of 0: new draws every cycle (renewed every pass)
+    // Extra salt per unseeded stream (S_PATTERN..S_DEV) and for the random
+    // durations: 0 changes nothing. The piano roll's Arp rolls the streams
+    // ticked "each loop" again in every repeat of its clip with these.
+    uint64_t streamSalt[S_DEV - S_PATTERN + 1] = {};
+    uint64_t durRndSalt = 0;
     int64_t origin = 0;         // the ordinal of step 0 (Reset)
     bool armed = false;         // One Shot: a Reset happened
 
@@ -562,7 +567,7 @@ public:
         const int baseRel = patOff * std::max(0, p.sourceStride);
         const int baseSrc = p.sourceStart + baseRel;
         const bool stepDurAccent = eventStepActive(false, shiftedAcc, c, shift);
-        const float sharedDur = p.durRndm > 0.0f ? p.durRndm * (float)unit(H(seed, U64(r), 0, T_DUR_RND)) : 0.0f;
+        const float sharedDur = p.durRndm > 0.0f ? p.durRndm * (float)unit(H(seed ^ durRndSalt, U64(r), 0, T_DUR_RND)) : 0.0f;
         const float stepVel = p.velStepRndm > 0.0f
             ? std::clamp(p.velStepRndm * (float)unit(H(streamSeed(p.velStepRndSeed, p.velStepRndCycle, S_VELSTEP, c), U64(wrapI(step, s)), 0, T_VELSTEP, salt(shift))), 0.0f, 1.0f)
             : 0.0f;
@@ -599,7 +604,7 @@ public:
             nt.accent = eventNoteActive(true, shiftedAcc, v, stepAccented, c, shift);
             nt.longNote = eventNoteActive(false, shiftedAcc, v, stepDurAccent, c, shift);
             const float durOff = p.durRndPerStep ? sharedDur
-                               : (p.durRndm > 0.0f ? p.durRndm * (float)unit(H(seed, U64(r), U64(v + 1), T_DUR_RND)) : 0.0f);
+                               : (p.durRndm > 0.0f ? p.durRndm * (float)unit(H(seed ^ durRndSalt, U64(r), U64(v + 1), T_DUR_RND)) : 0.0f);
             nt.dur = noteDuration(nt.longNote, durOff);
             float vel = p.velBase;
             if(p.velRndm > 0.0f)
@@ -627,7 +632,7 @@ public:
             if(p.bassMode != BASS_RANDOM) add = p.bassProb >= 1.0f || unit(H(seed, U64(r), T_BASS_PROB)) <= p.bassProb;
             if(add) {
                 const float bassDurOff = p.durRndPerStep ? sharedDur
-                                       : (p.durRndm > 0.0f ? p.durRndm * (float)unit(H(seed, U64(r), 100, T_DUR_RND)) : 0.0f);
+                                       : (p.durRndm > 0.0f ? p.durRndm * (float)unit(H(seed ^ durRndSalt, U64(r), 100, T_DUR_RND)) : 0.0f);
                 const double dur = noteDuration(stepDurAccent, bassDurOff);
                 const int voices = std::clamp(p.bassPoly, 1, MAX_BASS);
                 const int octOff = bassOctaveOffset(step - shift, c, shift);
@@ -836,7 +841,10 @@ private:
     // `fresh` is renewed on jumps and loop passes); else repeating per step,
     // or a new set each cycle (eachCycle)
     uint64_t streamSeed(int base, bool eachCycle, uint64_t stream, int64_t c) const {
-        if(base == 0) return H(fresh, stream, U64(c), 0xF4E5);
+        if(base == 0) {
+            const uint64_t extra = stream >= S_PATTERN && stream <= S_DEV ? streamSalt[stream - S_PATTERN] : 0;
+            return H(fresh ^ extra, stream, U64(c), 0xF4E5);
+        }
         if(eachCycle) return H(seed, stream, U64(c), 0xC1C1E);
         return H((uint64_t)(uint32_t)base, stream, 0x5EED);
     }

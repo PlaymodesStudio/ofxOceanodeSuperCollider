@@ -23,6 +23,11 @@
 //  directly: were the output to take them anyway, the timeline would suppress
 //  that frame write too, and the synth would never hear the gate.
 //
+//  Its cables may cross macro edges (a channel's synth in the track's macro,
+//  this node outside it, cabled to the macro's Pitch / Gate / Velocity pins):
+//  the events go through the pins and routers to the synth, as through any
+//  cable (scMacroPins.h).
+//
 //  It asks the synth behind its Gate for its voices and whether it takes a
 //  velocity, so the piano roll treats it as that synth. Header only.
 //
@@ -33,6 +38,7 @@
 #include "ofxOceanodeNodeModel.h"
 #include "ofxOceanodeScheduling.h"
 #include "ofxOceanodeConnection.h"
+#include "scMacroPins.h"
 #include <set>
 
 class scPianoRollNode : public ofxOceanodeNodeModel {
@@ -63,8 +69,8 @@ public:
             auto* output = outputs[i];
             if(output == nullptr) continue;
             bool wanted = false;
-            for(auto* cable : output->getOutConnections())
-                if(ofxOceanodeScheduling::hasParameterTarget(&cable->getSinkParameter())) { wanted = true; break; }
+            for(auto* sink : scMacroPins::sinksThrough(*output))
+                if(ofxOceanodeScheduling::hasParameterTarget(sink)) { wanted = true; break; }
             if(wanted == registered[i]) continue;
             registered[i] = wanted;
             if(wanted)
@@ -85,15 +91,31 @@ public:
         // Velocity only when the synth takes one (else its gate is the velocity).
         out.velocity = known && behind.velocity != nullptr ? velocityParameter.get() : nullptr;
         out.voices = known ? behind.voices : 0;
+        if(!known) {
+            // No synth behind it (a macro from the library, whose Gate pin goes
+            // on to anything): as many voices as that pin takes values, and
+            // velocity when its Velocity output is cabled.
+            for(auto* cable : gateParameter->getOutConnections()) {
+                auto& pin = cable->getSinkParameter();
+                if(pin.valueType() == typeid(std::vector<float>).name())
+                    out.voices = std::max<int>(1, (int)pin.cast<std::vector<float>>().getParameter().get().size());
+                else if(pin.valueType() == typeid(std::vector<int>).name())
+                    out.voices = std::max<int>(1, (int)pin.cast<std::vector<int>>().getParameter().get().size());
+                else out.voices = 1;
+                break;
+            }
+            if(velocityParameter != nullptr && !velocityParameter->getOutConnections().empty()) out.velocity = velocityParameter.get();
+        }
         return true;
     }
 #endif
 
-    // The node whose parameter Gate is cabled to (the synth); nullptr when none.
+    // The node whose parameter Gate is cabled to (the synth, inside a macro
+    // or not); nullptr when none.
     ofxOceanodeNodeModel* synthBehind() {
         if(gateParameter == nullptr) return nullptr;
-        for(auto* cable : gateParameter->getOutConnections())
-            if(auto* node = cable->getSinkParameter().getNodeModel()) return node;
+        for(auto* sink : scMacroPins::sinksThrough(*gateParameter))
+            if(auto* node = sink->getNodeModel()) return node;
         return nullptr;
     }
     ofxOceanodeAbstractParameter* pitchOutput() { return pitchParameter.get(); }
@@ -101,13 +123,14 @@ public:
     ofxOceanodeAbstractParameter* velocityOutput() { return velocityParameter.get(); }
 
 private:
-    // A timestamped event for an output: to every parameter it is cabled to.
+    // A timestamped event for an output: to every parameter it is cabled to
+    // (through macro pins and routers).
     // True when any of them scheduled it (false: the timeline sets the value
     // on its frame, and the cables carry it on, untimed).
     static bool forward(ofxOceanodeAbstractParameter& output, const ofxOceanodeScheduledParameterEvent& event) {
         bool scheduled = false;
-        for(auto* cable : output.getOutConnections())
-            scheduled |= ofxOceanodeScheduling::dispatch(&cable->getSinkParameter(), event);
+        for(auto* sink : scMacroPins::sinksThrough(output))
+            scheduled |= ofxOceanodeScheduling::dispatch(sink, event);
         return scheduled;
     }
 

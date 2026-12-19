@@ -32,7 +32,10 @@
 #include "../nodes/synthdefs/scSynthdef.h"
 #include "../nodes/timeline/timelineWaveTrack.h"
 #include "../nodes/timeline/scPianoRollNode.h"
+#include "../nodes/timeline/scMacroPins.h"
 #include <algorithm>
+#include <cctype>
+#include <cstring>
 #include <functional>
 #include <map>
 #include <set>
@@ -121,73 +124,144 @@ public:
             return a.category != b.category ? a.category < b.category : ofToLower(a.label) < ofToLower(b.label);
         });
         models.insert(models.end(), defs.begin(), defs.end());
+        // Macros from the library that play notes (a pitch and a gate pin and
+        // an audio out) or that are effects (audio in and out).
+        const auto& macros = libraryMacros();
+        models.insert(models.end(), macros.begin(), macros.end());
         return models;
     }
 
+    // A channel: its graph (the synth, then the effects added later) in a
+    // macro of its own in the Song, named after the track, whose audio comes
+    // out of its "Out" pin into the track's Mixer Pro strip. The notes enter
+    // through a Timeline Piano Roll beside the macro, cabled to its Pitch,
+    // Gate and Velocity pins: routers inside take them to the synth, and
+    // timestamped notes go through them as through any cable (scMacroPins.h).
+    // Kits, and synths whose note inputs are not float vectors, are played
+    // directly as before (the track binds the synth inside the macro).
     ofxOceanodeNodeModel* createChannel(ofxOceanodeContainer& canvas, const std::string& model, const std::string& name,
                                         const ofColor& color, int channels, std::string& error) override {
         channels = std::max(1, channels);
+        if(isLibraryMacro(model)) return createMacroChannel(canvas, model, name, color, channels, error);
         auto* song = songMacro(canvas, true);
         auto inner = song == nullptr ? nullptr : song->getContainer();
         if(inner == nullptr) {
             error = "The Song macro could not be made.";
             return nullptr;
         }
-        // Every change to the Song's canvas in one canvas edit: creating a node
-        // with none open would clear the canvas history.
+        // Every change to a canvas in one canvas edit: creating a node with
+        // none open would clear the canvas history.
         inner->beginCanvasEdit();
         scMixerPro* mixer = songMixer(*inner, channels);
-        ofxOceanodeNode* node = mixer == nullptr ? nullptr : inner->createNodeFromName(model);
-        if(node == nullptr) {
+        auto* trackNode = mixer == nullptr ? nullptr : inner->createNodeFromName("Macro");
+        auto* track = trackNode == nullptr ? nullptr : dynamic_cast<ofxOceanodeNodeMacro*>(&trackNode->getNodeModel());
+        auto graph = track == nullptr ? nullptr : track->getContainer();
+        if(graph == nullptr) {
+            if(trackNode != nullptr) trackNode->deleteSelf();
             inner->endCanvasEdit();
-            error = mixer == nullptr ? "The Song's Mixer Pro could not be made." : "No node is called \"" + model + "\".";
+            error = mixer == nullptr ? "The Song's Mixer Pro could not be made." : "The track's macro could not be made.";
+            return nullptr;
+        }
+        if(track->getInspectorParameterGroup().contains("Local Name"))
+            track->getInspectorParameter<std::string>("Local Name").set(name);
+        graph->beginCanvasEdit();
+        ofxOceanodeNode* node = graph->createNodeFromName(model);
+        if(node == nullptr) {
+            graph->endCanvasEdit();
+            trackNode->deleteSelf();
+            inner->endCanvasEdit();
+            error = "No node is called \"" + model + "\".";
             return nullptr;
         }
         auto& instrument = node->getNodeModel();
         prepareInstrument(instrument, channels);
-        // The notes go in through a Piano Roll node cabled to the synth's
-        // note inputs (timestamps pass through it). Kits, and note inputs that
-        // are not float vectors, are played directly as before.
+        node->getNodeGui().setPosition(glm::vec2(0.0f, 40.0f));
+        nChanPin(*graph, *track, instrument, channels);
+
         ofxOceanodeNodeModel* played = &instrument;
         ofxOceanodeNode* playedNode = nullptr;
         ofxOceanodeTimelineInstrument notes;
         if(instrument.getTimelineInstrument(notes) && !notes.kit && floatVector(notes.pitch) && floatVector(notes.gate) &&
            (notes.velocity == nullptr || floatVector(notes.velocity))) {
-            if(auto* rollNode = inner->createNodeFromName("Timeline Piano Roll")) {
-                auto* roll = dynamic_cast<scPianoRollNode*>(&rollNode->getNodeModel());
-                // Another model under that name: not ours, not left behind.
-                if(roll == nullptr) rollNode->deleteSelf();
-                else {
-                    inner->createConnection(*roll->pitchOutput(), *notes.pitch);
-                    inner->createConnection(*roll->gateOutput(), *notes.gate);
-                    if(notes.velocity != nullptr) inner->createConnection(*roll->velocityOutput(), *notes.velocity);
-                    played = roll;
-                    playedNode = rollNode;
-                }
+            auto* rollNode = inner->createNodeFromName("Timeline Piano Roll");
+            auto* roll = rollNode == nullptr ? nullptr : dynamic_cast<scPianoRollNode*>(&rollNode->getNodeModel());
+            // Another model under that name: not ours, not left behind.
+            if(rollNode != nullptr && roll == nullptr) rollNode->deleteSelf();
+            if(roll != nullptr) {
+                // A pin each (Velocity too: a synth that takes it later, by
+                // Replace, finds it there), cabled inside to the synth.
+                int row = 0;
+                auto notePin = [&](const char* pinName, ofxOceanodeAbstractParameter* output, ofxOceanodeAbstractParameter* input) {
+                    auto* pin = makeRouter(*graph, *track, "Router v_f", pinName, glm::vec2(-260.0f, 40.0f + 70.0f * row++));
+                    if(pin == nullptr) return;
+                    // As wide as the synth's input (a Router v_f is 0..1: a pitch
+                    // would be clamped), and kept out of the macro's snapshots
+                    // (one must never recall a held gate).
+                    if(auto* r = dynamic_cast<::router<std::vector<float>>*>(scMacroPins::routerBehindPin(*pin))) {
+                        if(input != nullptr) {
+                            auto& range = input->cast<std::vector<float>>().getParameter();
+                            r->getMin().set(range.getMin());
+                            r->getMax().set(range.getMax());
+                        } else if(std::string(pinName) == "Pitch") {
+                            r->getMin().set({0.0f});
+                            r->getMax().set({127.0f});
+                        }
+                        r->getSnapshotExcludeParam().set(true);
+                    }
+                    if(input != nullptr)
+                        if(auto* value = scMacroPins::valueBehindPin(*pin)) graph->createConnection(*value, *input);
+                    inner->createConnection(*output, *pin);
+                };
+                notePin("Pitch", roll->pitchOutput(), notes.pitch);
+                notePin("Gate", roll->gateOutput(), notes.gate);
+                notePin("Velocity", roll->velocityOutput(), notes.velocity);
+                played = roll;
+                playedNode = rollNode;
             }
         }
+        // The audio out of the macro.
+        auto* outPin = makeRouter(*graph, *track, "Router ScBus", "Out", glm::vec2(420.0f, 40.0f));
+        if(auto* output = firstAudioOutput(instrument); output != nullptr && outPin != nullptr)
+            if(auto* value = scMacroPins::valueBehindPin(*outPin)) graph->createConnection(*output, *value);
+        graph->endCanvasEdit();
 
         const int strip = mixer->claimStrip(name, color);
-        node->getNodeGui().setPosition(glm::vec2(0.0f, 40.0f + 160.0f * std::max(0, strip)));
+        trackNode->getNodeGui().setPosition(glm::vec2(0.0f, 40.0f + 160.0f * std::max(0, strip)));
         // Its notes' node on its left, on the same row.
-        if(playedNode != nullptr) playedNode->getNodeGui().setPosition(node->getNodeGui().getPosition() + glm::vec2(-320.0f, 0.0f));
+        if(playedNode != nullptr) playedNode->getNodeGui().setPosition(trackNode->getNodeGui().getPosition() + glm::vec2(-320.0f, 0.0f));
         auto* input = mixer->stripInput(strip);
-        auto* output = firstAudioOutput(instrument);
-        if(input != nullptr && output != nullptr) inner->createConnection(*output, *input);
+        if(input != nullptr && outPin != nullptr) inner->createConnection(*outPin, *input);
         else ofLogWarning("scTimelineChannels") << name << ": not routed to the mixer (no audio output, or the mixer is full).";
         inner->endCanvasEdit();
         return played;
     }
 
     ofxOceanodeNodeModel* soundSource(ofxOceanodeNodeModel& node) override {
-        if(auto* roll = dynamic_cast<scPianoRollNode*>(&node)) return roll->synthBehind();
-        return &node;
+        auto* roll = dynamic_cast<scPianoRollNode*>(&node);
+        if(roll == nullptr) return &node;
+        // The synth behind its Gate, when its sound reaches a strip (a track
+        // macro made here: the synth inside it); else the macro its Gate goes
+        // into, when that is what plays into a strip (a library macro).
+        auto* synth = roll->synthBehind();
+        int strip = -1;
+        if(synth != nullptr && mixerOf(*synth, strip) != nullptr) return synth;
+        for(auto* cable : roll->gateOutput()->getOutConnections())
+            if(auto* macro = dynamic_cast<ofxOceanodeNodeMacro*>(cable->getSinkParameter().getNodeModel()))
+                if(mixerOf(*macro, strip) != nullptr) return macro;
+        return synth;
     }
 
     bool setChannelStrip(ofxOceanodeNodeModel& source, const std::string& name, const ofColor& color) override {
         int strip = -1;
-        if(auto* mixer = mixerOf(source, strip)) return mixer->setStripLook(strip, name, color);
-        return false;
+        auto* mixer = mixerOf(source, strip);
+        if(mixer == nullptr) return false;
+        // A graph in a macro of its own (not the Song): the macro takes the name too.
+        if(auto* track = trackMacroOf(source); track != nullptr && track->getContainer().get() != mixer->getHostContainer() &&
+           track->getInspectorParameterGroup().contains("Local Name")) {
+            auto& local = track->getInspectorParameter<std::string>("Local Name");
+            if(local.get() != name) local.set(name);
+        }
+        return mixer->setStripLook(strip, name, color);
     }
 
     std::vector<ofxOceanodeNodeModel*> channelChain(ofxOceanodeNodeModel& source) override {
@@ -205,6 +279,33 @@ public:
         int strip = -1;
         auto* mixer = mixerOf(source, strip);
         return mixer == nullptr ? -1.0f : mixer->stripLevel(strip);
+    }
+
+    // A track macro's N Chan pin drives its synth and effects; nodes it does
+    // not reach (a graph from before, an effect cabled by hand) are set one
+    // by one, unless a cable sets theirs. The mixer too: it is the Song's.
+    bool setChannelWidth(ofxOceanodeNodeModel& source, int channels) override {
+        channels = std::clamp(channels, 1, 64);
+        bool done = false;
+        auto setFree = [&](ofxOceanodeNodeModel& model) {
+            auto* nChan = parameterNamed(model, "N Chan");
+            if(nChan == nullptr || nChan->valueType() != typeid(int).name() || nChan->hasInConnection()) return;
+            auto& value = nChan->cast<int>().getParameter();
+            if(value.get() != channels) value.set(channels);
+            done = true;
+        };
+        if(auto* host = source.getHostContainer())
+            if(auto* pin = nChanRouterIn(*host)) {
+                auto& value = pin->cast<int>().getParameter();
+                if(value.get() != channels) value.set(channels);
+                done = true;
+            }
+        int strip = -1;
+        std::vector<ofxOceanodeNodeModel*> chain;
+        auto* mixer = mixerOf(source, strip, &chain);
+        for(auto* model : chain) setFree(*model);
+        if(mixer != nullptr) setFree(*mixer);
+        return done;
     }
 
     ofxOceanodeNodeModel* createWaveChannel(ofxOceanodeContainer& canvas, const std::string& waveTrackKey,
@@ -229,22 +330,42 @@ public:
             error = "The Song macro could not be made.";
             return nullptr;
         }
+        // Its graph in a macro of its own, as an instrument channel's.
         inner->beginCanvasEdit();
         scMixerPro* mixer = songMixer(*inner, std::max(1, channels));
-        auto* node = mixer == nullptr ? nullptr : inner->createNodeFromName("SC Timeline Wave Track");
+        auto* trackNode = mixer == nullptr ? nullptr : inner->createNodeFromName("Macro");
+        auto* track = trackNode == nullptr ? nullptr : dynamic_cast<ofxOceanodeNodeMacro*>(&trackNode->getNodeModel());
+        auto graph = track == nullptr ? nullptr : track->getContainer();
+        if(graph == nullptr) {
+            if(trackNode != nullptr) trackNode->deleteSelf();
+            inner->endCanvasEdit();
+            error = "The wave track's macro could not be made.";
+            return nullptr;
+        }
+        if(track->getInspectorParameterGroup().contains("Local Name"))
+            track->getInspectorParameter<std::string>("Local Name").set(name);
+        graph->beginCanvasEdit();
+        auto* node = graph->createNodeFromName("SC Timeline Wave Track");
         auto* wave = node == nullptr ? nullptr : dynamic_cast<timelineWaveTrack*>(&node->getNodeModel());
         if(wave == nullptr) {
             if(node != nullptr) node->deleteSelf();
+            graph->endCanvasEdit();
+            trackNode->deleteSelf();
             inner->endCanvasEdit();
             error = "The wave track's node could not be made.";
             return nullptr;
         }
         wave->bindChannelTrack(waveTrackKey);
+        node->getNodeGui().setPosition(glm::vec2(0.0f, 40.0f));
+        nChanPin(*graph, *track, *wave, std::max(1, channels));
+        auto* outPin = makeRouter(*graph, *track, "Router ScBus", "Out", glm::vec2(420.0f, 40.0f));
+        if(auto* output = firstAudioOutput(*wave); output != nullptr && outPin != nullptr)
+            if(auto* value = scMacroPins::valueBehindPin(*outPin)) graph->createConnection(*output, *value);
+        graph->endCanvasEdit();
         const int strip = mixer->claimStrip(name, color);
-        node->getNodeGui().setPosition(glm::vec2(0.0f, 40.0f + 160.0f * std::max(0, strip)));
+        trackNode->getNodeGui().setPosition(glm::vec2(0.0f, 40.0f + 160.0f * std::max(0, strip)));
         auto* input = mixer->stripInput(strip);
-        auto* output = firstAudioOutput(*wave);
-        if(input != nullptr && output != nullptr) inner->createConnection(*output, *input);
+        if(input != nullptr && outPin != nullptr) inner->createConnection(*outPin, *input);
         inner->endCanvasEdit();
         return wave;
     }
@@ -262,7 +383,7 @@ public:
         ofxOceanodeTimelineInstrument oldNotes;
         const bool synth = old.getTimelineInstrument(oldNotes) && oldNotes.gate != nullptr;
         container->beginCanvasEdit();
-        auto* node = container->createNodeFromName(model);
+        auto* node = createModel(*container, model);
         if(node == nullptr) {
             container->endCanvasEdit();
             error = "No node is called \"" + model + "\".";
@@ -276,10 +397,15 @@ public:
         fresh.getTimelineInstrument(newNotes);
         // Where an old parameter goes: its role (a synth's notes, the first
         // audio input and output), else the parameter of the same name.
+        // (A macro from the library has no note roles: its pins go by name.)
+        const bool oldMacro = dynamic_cast<ofxOceanodeNodeMacro*>(&old) != nullptr;
         auto counterpart = [&](ofxOceanodeAbstractParameter& p) -> ofxOceanodeAbstractParameter* {
             if(&p == oldNotes.pitch) return newNotes.pitch;
             if(&p == oldNotes.gate) return newNotes.gate;
             if(&p == oldNotes.velocity) return newNotes.velocity;
+            if(oldMacro && pitchName(p.getName()) && newNotes.pitch != nullptr) return newNotes.pitch;
+            if(oldMacro && gateName(p.getName()) && newNotes.gate != nullptr) return newNotes.gate;
+            if(oldMacro && velocityName(p.getName()) && newNotes.velocity != nullptr) return newNotes.velocity;
             if(&p == firstAudioInput(old)) return firstAudioInput(fresh);
             if(&p == firstAudioOutput(old)) return firstAudioOutput(fresh);
             auto* named = parameterNamed(fresh, p.getName());
@@ -324,11 +450,19 @@ public:
         }
         // A Timeline Piano Roll before a synth that takes velocity now and
         // didn't: cabled too.
+        // In a track macro: its Velocity pin's router.
         if(synth && oldNotes.velocity == nullptr && newNotes.velocity != nullptr && oldNotes.gate != nullptr)
             for(auto& c : cables)
-                if(c.sink == oldNotes.gate)
+                if(c.sink == oldNotes.gate) {
                     if(auto* roll = dynamic_cast<scPianoRollNode*>(c.source->getNodeModel()))
                         container->createConnection(*roll->velocityOutput(), *newNotes.velocity);
+                    else if(dynamic_cast<abstractRouter*>(c.source->getNodeModel()) != nullptr)
+                        for(auto* other : container->getAllModules())
+                            if(auto* router = dynamic_cast<abstractRouter*>(&other->getNodeModel()))
+                                if(router->getNameParam().get() == "Velocity")
+                                    if(auto* value = scMacroPins::routerValue(*router); value != nullptr && floatVector(value))
+                                        container->createConnection(*value, *newNotes.velocity);
+                }
         node->getNodeGui().setPosition(oldNode->getNodeGui().getPosition());
         oldNode->deleteSelf();
         container->endCanvasEdit();
@@ -343,7 +477,7 @@ public:
             return nullptr;
         }
         container->beginCanvasEdit();
-        auto* node = container->createNodeFromName(model);
+        auto* node = createModel(*container, model);
         auto* effect = node == nullptr ? nullptr : &node->getNodeModel();
         auto* in = effect == nullptr ? nullptr : firstAudioInput(*effect);
         auto* effectOut = effect == nullptr ? nullptr : firstAudioOutput(*effect);
@@ -358,6 +492,9 @@ public:
         auto& group = effect->getParameterGroup();
         if(group.contains("N Chan") && after.getParameterGroup().contains("N Chan"))
             effect->getParameter<int>("N Chan").set(after.getParameter<int>("N Chan").get());
+        // A track macro's N Chan pin drives it, as it drives the synth.
+        if(auto* nChan = parameterNamed(*effect, "N Chan"); nChan != nullptr && nChan->valueType() == typeid(int).name())
+            if(auto* value = nChanRouterIn(*container)) container->createConnection(*value, *nChan);
         // The cable the chain follows (the first from that output), moved
         // after the effect.
         ofxOceanodeAbstractParameter* sink = nullptr;
@@ -440,10 +577,12 @@ public:
     // The mixer strip `source`'s audio reaches, following its first audio
     // output through any effects in a line; nullptr when it reaches none.
     // chain (optional): the nodes passed on the way, `source` first.
+    // The audio crosses macro edges on the way (a channel's synth and
+    // effects in the track's macro, its strip outside): through the routers
+    // and pins, which are not in the chain (scMacroPins.h).
     static scMixerPro* mixerOf(ofxOceanodeNodeModel& source, int& strip,
                                std::vector<ofxOceanodeNodeModel*>* chain = nullptr) {
-        auto* container = source.getHostContainer();
-        if(container == nullptr) return nullptr;
+        if(source.getHostContainer() == nullptr) return nullptr;
         ofxOceanodeNodeModel* at = &source;
         std::set<ofxOceanodeNodeModel*> seen;
         while(at != nullptr && seen.insert(at).second) {
@@ -451,14 +590,12 @@ public:
             auto* output = firstAudioOutput(*at);
             if(output == nullptr) return nullptr;
             ofxOceanodeNodeModel* next = nullptr;
-            for(const auto& cable : container->getAllConnections()) {
-                if(&cable->getSourceParameter() != output) continue;
-                auto& sink = cable->getSinkParameter();
-                if(auto* mixer = dynamic_cast<scMixerPro*>(sink.getNodeModel())) {
-                    strip = mixer->stripOfInput(sink);
+            for(auto* sink : scMacroPins::sinksThrough(*output)) {
+                if(auto* mixer = dynamic_cast<scMixerPro*>(sink->getNodeModel())) {
+                    strip = mixer->stripOfInput(*sink);
                     if(strip >= 0) return mixer;
                 }
-                if(next == nullptr) next = sink.getNodeModel();
+                if(next == nullptr) next = sink->getNodeModel();
             }
             at = next;
         }
@@ -467,6 +604,228 @@ public:
 
 private:
     std::map<std::string, ofxOceanodeTimelineAudioModel> synthdefs;
+
+    // ── Macros from the library ──
+    // Listed as "macro:<its folder>"; made as the canvas makes them.
+    static constexpr const char* kMacroPrefix = "macro:";
+    static bool isLibraryMacro(const std::string& model) { return model.rfind(kMacroPrefix, 0) == 0; }
+    static ofxOceanodeNode* createModel(ofxOceanodeContainer& container, const std::string& model) {
+        if(!isLibraryMacro(model)) return container.createNodeFromName(model);
+        const std::string path = model.substr(std::strlen(kMacroPrefix));
+        auto registry = container.getRegistry();
+        auto created = registry == nullptr || !ofDirectory(path).exists() ? nullptr : registry->create("Macro");
+        return created == nullptr ? nullptr : &container.createNode(std::move(created), path);
+    }
+    // A router's name as the matching reads it: lower case, letters only ("pitch[]" is "pitch").
+    static std::string plainName(const std::string& name) {
+        std::string out;
+        for(char c : name) if(std::isalpha(static_cast<unsigned char>(c))) out += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return out;
+    }
+    static bool pitchName(const std::string& name) {
+        static const std::set<std::string> names = {"pitch", "pitches", "pitchin", "note", "notes", "midinote"};
+        return names.count(plainName(name)) > 0;
+    }
+    static bool gateName(const std::string& name) {
+        static const std::set<std::string> names = {"gate", "gates", "gatein"};
+        return names.count(plainName(name)) > 0;
+    }
+    static bool velocityName(const std::string& name) {
+        static const std::set<std::string> names = {"velocity", "velocities", "vel", "velocityin"};
+        return names.count(plainName(name)) > 0;
+    }
+    static bool nChanName(const std::string& name) {
+        static const std::set<std::string> names = {"nchan", "nch", "channels", "numchannels"};
+        return names.count(plainName(name)) > 0;
+    }
+    static bool numberRouterType(const std::string& type) { return type == "v_f" || type == "f" || type == "v_i" || type == "i"; }
+
+    // The library's macros that fit a channel, read from their files (the
+    // routers' names and types, and which audio routers are fed from inside:
+    // outs, or feed inside: ins). Once per reading of the library.
+    static const std::vector<ofxOceanodeTimelineAudioModel>& libraryMacros() {
+        static std::weak_ptr<macroCategory> read;
+        static std::vector<ofxOceanodeTimelineAudioModel> found;
+        const auto tree = ofxOceanodeShared::getMacroDirectoryStructure();
+        if(read.lock() == tree) return found;
+        read = tree;
+        found.clear();
+        std::function<void(const std::shared_ptr<macroCategory>&, const std::string&)> visit =
+            [&](const std::shared_ptr<macroCategory>& category, const std::string& where) {
+                if(category == nullptr) return;
+                for(const auto& child : category->categories)
+                    visit(child, where.empty() ? child->name : where + " / " + child->name);
+                for(const auto& [macroName, folder] : category->macros) {
+                    using Role = ofxOceanodeTimelineAudioModel::Role;
+                    bool pitch = false, gate = false, audioIn = false, audioOut = false;
+                    std::set<std::string> busRouters;
+                    ofDirectory dir(folder);
+                    dir.allowExt("json");
+                    dir.listDir();
+                    for(const auto& file : dir.getFiles()) {
+                        const std::string base = file.getBaseName();
+                        if(base.rfind("Router_", 0) != 0) continue;
+                        const auto lastUnderscore = base.rfind('_');
+                        if(lastUnderscore == std::string::npos || lastUnderscore <= 7) continue;
+                        const std::string type = base.substr(7, lastUnderscore - 7);
+                        if(type == "ScBus") { busRouters.insert(base); continue; }
+                        if(!numberRouterType(type)) continue;
+                        const ofJson json = ofLoadJson(file.getAbsolutePath());
+                        const std::string name = json.is_object() && json.contains("Name") && json["Name"].is_string()
+                                                     ? json["Name"].get<std::string>() : std::string();
+                        if(pitchName(name) && (type == "v_f" || type == "f")) pitch = true;
+                        if(gateName(name)) gate = true;
+                    }
+                    if(busRouters.empty()) continue;
+                    const ofJson connections = ofLoadJson(folder + "/connections.json");
+                    if(connections.is_object())
+                        for(const auto& [source, parameters] : connections.items()) {
+                            if(busRouters.count(source) > 0) audioIn = true;
+                            if(!parameters.is_object()) continue;
+                            for(const auto& [parameter, sinks] : parameters.items()) {
+                                if(!sinks.is_object()) continue;
+                                for(const auto& [sink, sinkParameters] : sinks.items())
+                                    if(busRouters.count(sink) > 0) audioOut = true;
+                            }
+                        }
+                    if(!audioOut) continue;
+                    ofxOceanodeTimelineAudioModel model;
+                    model.name = kMacroPrefix + folder;
+                    model.label = macroName;
+                    model.category = "Macros" + (where.empty() ? std::string() : " / " + where);
+                    if(pitch && gate) model.role = Role::Instrument;
+                    else if(audioIn && !gate) model.role = Role::Effect;
+                    else continue;
+                    found.push_back(model);
+                }
+            };
+        visit(tree, "");
+        return found;
+    }
+    // A macro's audio pin: its out (an audio router fed from inside), or its
+    // in (one that feeds inside); nullptr when none.
+    static ofxOceanodeAbstractParameter* macroAudioPin(ofxOceanodeNodeMacro& macro, bool out) {
+        auto inside = macro.getContainer();
+        if(inside == nullptr) return nullptr;
+        for(auto* node : inside->getAllModules()) {
+            auto* router = dynamic_cast<abstractRouter*>(&node->getNodeModel());
+            auto* value = router == nullptr ? nullptr : scMacroPins::routerValue(*router);
+            if(value == nullptr || !isAudioPort(*value)) continue;
+            if(out ? !value->hasInConnection() : value->getOutConnections().empty()) continue;
+            if(auto* pin = scMacroPins::pinNamed(macro, router->getNameParam().get())) return pin;
+        }
+        return nullptr;
+    }
+    // The pin of the first router inside `macro` whose name `named` takes.
+    // floats: only a float or float vector router (a pitch).
+    static ofxOceanodeAbstractParameter* macroPin(ofxOceanodeNodeMacro& macro, const std::function<bool(const std::string&)>& named,
+                                                  bool floats = false) {
+        auto inside = macro.getContainer();
+        if(inside == nullptr) return nullptr;
+        for(auto* node : inside->getAllModules())
+            if(auto* router = dynamic_cast<abstractRouter*>(&node->getNodeModel()))
+                if(named(router->getNameParam().get())) {
+                    auto* value = scMacroPins::routerValue(*router);
+                    if(floats && (value == nullptr || (value->valueType() != typeid(float).name() &&
+                                                       value->valueType() != typeid(std::vector<float>).name()))) continue;
+                    if(auto* pin = scMacroPins::pinNamed(macro, router->getNameParam().get())) return pin;
+                }
+        return nullptr;
+    }
+
+    // A channel from a library macro: the macro in the Song, named after the
+    // track, its notes through a Timeline Piano Roll cabled to its pitch,
+    // gate (and velocity) pins, its audio out into the track's strip.
+    ofxOceanodeNodeModel* createMacroChannel(ofxOceanodeContainer& canvas, const std::string& model, const std::string& name,
+                                             const ofColor& color, int channels, std::string& error) {
+        auto* song = songMacro(canvas, true);
+        auto inner = song == nullptr ? nullptr : song->getContainer();
+        if(inner == nullptr) { error = "The Song macro could not be made."; return nullptr; }
+        inner->beginCanvasEdit();
+        scMixerPro* mixer = songMixer(*inner, channels);
+        auto* trackNode = mixer == nullptr ? nullptr : createModel(*inner, model);
+        auto* track = trackNode == nullptr ? nullptr : dynamic_cast<ofxOceanodeNodeMacro*>(&trackNode->getNodeModel());
+        if(track == nullptr) {
+            if(trackNode != nullptr) trackNode->deleteSelf();
+            inner->endCanvasEdit();
+            error = mixer == nullptr ? "The Song's Mixer Pro could not be made." : "The macro could not be loaded.";
+            return nullptr;
+        }
+        if(track->getInspectorParameterGroup().contains("Local Name"))
+            track->getInspectorParameter<std::string>("Local Name").set(name);
+        auto* pitchPin = macroPin(*track, pitchName, true);
+        auto* gatePin = macroPin(*track, gateName);
+        auto* velocityPin = macroPin(*track, velocityName);
+        auto* outPin = macroAudioPin(*track, true);
+        auto* rollNode = inner->createNodeFromName("Timeline Piano Roll");
+        auto* roll = rollNode == nullptr ? nullptr : dynamic_cast<scPianoRollNode*>(&rollNode->getNodeModel());
+        auto fail = [&](const std::string& why) -> ofxOceanodeNodeModel* {
+            if(rollNode != nullptr) rollNode->deleteSelf();
+            trackNode->deleteSelf();
+            inner->endCanvasEdit();
+            error = why;
+            return nullptr;
+        };
+        if(roll == nullptr) return fail("The Timeline Piano Roll node could not be made.");
+        if(pitchPin == nullptr || gatePin == nullptr || outPin == nullptr)
+            return fail("\"" + name + "\" has no pitch and gate pins, or no audio out.");
+        if(inner->createConnection(*roll->pitchOutput(), *pitchPin) == nullptr ||
+           inner->createConnection(*roll->gateOutput(), *gatePin) == nullptr)
+            return fail("\"" + name + "\": its pitch or gate pin takes no notes from the piano roll.");
+        if(velocityPin != nullptr) inner->createConnection(*roll->velocityOutput(), *velocityPin);
+        // Its channel count, where it has one ("N Chan", "nCh"...) and nothing sets it.
+        if(auto* nChan = macroPin(*track, nChanName); nChan != nullptr && nChan->valueType() == typeid(int).name() && !nChan->hasInConnection())
+            nChan->cast<int>().getParameter().set(channels);
+        const int strip = mixer->claimStrip(name, color);
+        trackNode->getNodeGui().setPosition(glm::vec2(0.0f, 40.0f + 160.0f * std::max(0, strip)));
+        rollNode->getNodeGui().setPosition(trackNode->getNodeGui().getPosition() + glm::vec2(-320.0f, 0.0f));
+        if(auto* input = mixer->stripInput(strip)) inner->createConnection(*outPin, *input);
+        else ofLogWarning("scTimelineChannels") << name << ": not routed to the mixer (the mixer is full).";
+        inner->endCanvasEdit();
+        return roll;
+    }
+
+    // A router of that type in a macro's canvas, named: its pin on the macro
+    // (nullptr when it could not be made).
+    static ofxOceanodeAbstractParameter* makeRouter(ofxOceanodeContainer& graph, ofxOceanodeNodeMacro& macro,
+                                                    const std::string& type, const std::string& pinName, glm::vec2 at) {
+        auto* node = graph.createNodeFromName(type);
+        auto* router = node == nullptr ? nullptr : dynamic_cast<abstractRouter*>(&node->getNodeModel());
+        if(router == nullptr) {
+            if(node != nullptr) node->deleteSelf();
+            return nullptr;
+        }
+        node->getNodeGui().setPosition(at);
+        router->getNameParam().set(pinName);
+        return scMacroPins::pinNamed(macro, router->getNameParam().get());
+    }
+    // One "N Chan" for a track's whole graph: a pin cabled inside to the
+    // first node's (and to each effect's as they are added: insertEffect).
+    // Made only when that node has one.
+    static void nChanPin(ofxOceanodeContainer& graph, ofxOceanodeNodeMacro& track, ofxOceanodeNodeModel& first, int channels) {
+        auto* nChan = parameterNamed(first, "N Chan");
+        if(nChan == nullptr || nChan->valueType() != typeid(int).name()) return;
+        auto* pin = makeRouter(graph, track, "Router i", "N Chan", glm::vec2(-260.0f, 250.0f));
+        auto* count = pin == nullptr ? nullptr : dynamic_cast<::router<int>*>(scMacroPins::routerBehindPin(*pin));
+        if(count == nullptr) return;
+        count->getMin().set(1);
+        count->getMax().set(64);
+        count->getValue().set(channels);
+        graph.createConnection(*scMacroPins::routerValue(*count), *nChan);
+    }
+    // The Value of the "N Chan" router in a canvas (a channel's track
+    // macro); nullptr when none.
+    static ofxOceanodeAbstractParameter* nChanRouterIn(ofxOceanodeContainer& canvas) {
+        for(auto* node : canvas.getAllModules())
+            if(auto* router = dynamic_cast<abstractRouter*>(&node->getNodeModel()))
+                if(nChanName(router->getNameParam().get()) && dynamic_cast<::router<int>*>(router) != nullptr)
+                    return scMacroPins::routerValue(*router);
+        return nullptr;
+    }
+    // The macro a node's canvas is (a channel's track macro); nullptr at the top.
+    static ofxOceanodeNodeMacro* trackMacroOf(ofxOceanodeNodeModel& node) {
+        return scMacroPins::macroHolding(node.getHostContainer());
+    }
 
     static bool floatVector(ofxOceanodeAbstractParameter* parameter) {
         return parameter != nullptr && parameter->valueType() == typeid(std::vector<float>).name();
@@ -479,6 +838,7 @@ private:
         return (flags & ofxOceanodeParameterFlags_DisableInConnection) && !(flags & ofxOceanodeParameterFlags_DisableOutConnection);
     }
     static ofxOceanodeAbstractParameter* firstAudioInput(ofxOceanodeNodeModel& model) {
+        if(auto* macro = dynamic_cast<ofxOceanodeNodeMacro*>(&model)) return macroAudioPin(*macro, false);
         for(auto& entry : model.getParameterGroup()) {
             auto* parameter = dynamic_cast<ofxOceanodeAbstractParameter*>(entry.get());
             if(parameter != nullptr && isAudioPort(*parameter) && !isOutput(*parameter)) return parameter;
@@ -508,6 +868,9 @@ private:
         int strip = -1;
         std::vector<ofxOceanodeNodeModel*> chain;
         mixerOf(*first, strip, &chain);
+        // (Only this canvas's part: a chain may go on out of a track macro.)
+        chain.erase(std::remove_if(chain.begin(), chain.end(),
+                                   [&](ofxOceanodeNodeModel* model) { return model->getHostContainer() != &container; }), chain.end());
         float widest = 0.0f;
         for(auto* model : chain)
             if(auto* node = nodeOf(*model)) widest = std::max(widest, node->getNodeGui().getRectangle().width);
@@ -521,6 +884,11 @@ private:
             const float width = node->getNodeGui().getRectangle().width;
             at.x += (width > 0.0f ? width : widest) + gap;
         }
+        // In a track macro: its audio router stays right of the chain.
+        for(auto* node : container.getAllModules())
+            if(auto* router = dynamic_cast<abstractRouter*>(&node->getNodeModel()))
+                if(firstAudioPortOf(*router) && node->getNodeGui().getPosition().x < at.x)
+                    node->getNodeGui().setPosition(glm::vec2(at.x, node->getNodeGui().getPosition().y));
         // The mixer and the output stay right of every chain.
         for(auto* node : container.getAllModules()) {
             if(dynamic_cast<scMixerPro*>(&node->getNodeModel()) == nullptr) continue;
@@ -533,7 +901,12 @@ private:
             break;
         }
     }
+    static bool firstAudioPortOf(ofxOceanodeNodeModel& model) {
+        auto* value = scMacroPins::routerValue(model);
+        return value != nullptr && isAudioPort(*value);
+    }
     static ofxOceanodeAbstractParameter* firstAudioOutput(ofxOceanodeNodeModel& model) {
+        if(auto* macro = dynamic_cast<ofxOceanodeNodeMacro*>(&model)) return macroAudioPin(*macro, true);
         for(auto& entry : model.getParameterGroup()) {
             auto* parameter = dynamic_cast<ofxOceanodeAbstractParameter*>(entry.get());
             if(parameter != nullptr && isAudioPort(*parameter) && isOutput(*parameter)) return parameter;

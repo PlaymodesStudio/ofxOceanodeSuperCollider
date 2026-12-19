@@ -82,7 +82,7 @@ inline std::vector<ofxOceanodeTimelinePianoNote> notesFromJson(const ofJson& jso
 #define SC_ARP_FIELDS(X) X(pulseLen) X(pulseHits) X(pulseRotate) X(stepChance) X(swing) X(order) X(octaves) \
     X(restart) X(cycle) X(polyphony) X(interval) X(noteChance) X(strum) X(octaveChance) X(octaveRange) X(gate) \
     X(gateRandom) X(velocity) X(velocityRandom) X(accentLen) X(accentHits) X(accentRotate) X(accentStrength) \
-    X(humanize) X(bass) X(bassEvery) X(bassOctave) X(bassVelocity) X(seed)
+    X(humanize) X(bass) X(bassEvery) X(bassOctave) X(bassVelocity) X(seed) X(reroll)
 inline State load(const ofxOceanodeTimelineLane& lane) {
     State st;
     if(!lane.pianoToolState.is_object() || !lane.pianoToolState.contains(kKey)) return st;
@@ -471,6 +471,37 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
     control("bassVelocity", [&]() {percent("Velocity", "##arpBassVelocity", s.bassVelocity, "The bass notes' velocity"); });
     ImGui::EndDisabled();
 
+    ImGui::SeparatorText("Each loop");
+    {
+        // Which random choices are rolled again in every repeat of the clip
+        // (a loop pass, a repeat of its content) instead of playing the same
+        // take each time. The roll shows the take as written; while it plays,
+        // the repeat under the playhead is outlined where it differs.
+        struct Box { const char* label; int bit; bool active; const char* help; };
+        const auto automated = [&](const char* field) { return ofxOceanodeTimelinePianoToolCurve(lane, curveKey(field)) != nullptr; };
+        const Box boxes[] = {
+            {"Order", arpbox::REROLL_ORDER, s.order == arpbox::ROLL_RANDOM, "Random order: a new order every loop (Order: Random)"},
+            {"Octave jump", arpbox::REROLL_OCTAVE, s.octaveChance > 0.0f || automated("octaveChance"), "Which notes jump octaves up, new every loop"},
+            {"Velocity", arpbox::REROLL_VELOCITY, s.velocityRandom > 0.0f || automated("velocityRandom"), "Vel random: new velocities every loop"},
+            {"Length", arpbox::REROLL_LENGTH, s.gateRandom > 0.0f || automated("gateRandom"), "Len random: new lengths every loop"},
+            {"Humanize", arpbox::REROLL_HUMANIZE, s.humanize > 0.0f || automated("humanize"), "Humanize: new timing every loop"},
+        };
+        const float column = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
+        int shown = 0;
+        for(const auto& box : boxes) {
+            if(shown++ % 2 == 1) ImGui::SameLine(column + ImGui::GetStyle().ItemSpacing.x);
+            ImGui::BeginDisabled(!box.active);
+            bool on = (s.reroll & box.bit) != 0;
+            if(ImGui::Checkbox((std::string(box.label) + "##arpReroll").c_str(), &on)) {
+                s.reroll = on ? (s.reroll | box.bit) : (s.reroll & ~box.bit);
+                changed = true;
+            }
+            ImGui::EndDisabled();
+            if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                ImGui::SetTooltip("%s.\nOff: every loop plays the same take (the one the roll shows).%s", box.help,
+                                  box.active ? "" : "\n(Nothing to roll: that control is off.)");
+        }
+    }
     ImGui::Separator();
     {
         const float button = ImGui::CalcTextSize("New").x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x;
@@ -496,6 +527,46 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
     }
 }
 
+// Whether the lane's arpeggio rolls some choices again in each repeat (asked
+// as playback is laid out: the flags only, read in place)
+inline bool rerolls(const ofxOceanodeTimelineLane& lane) {
+    if(!lane.pianoToolState.is_object()) return false;
+    const auto found = lane.pianoToolState.find(kKey);
+    if(found == lane.pianoToolState.end() || !found->is_object()) return false;
+    const auto& j = *found;
+    if(!j.value("on", false) || j.value("editing", false)) return false;
+    const auto settings = j.find("settings");
+    return settings != j.end() && settings->is_object() && settings->value("reroll", 0) != 0;
+}
+// One repeat's arpeggio: the written one with the ticked choices drawn again
+// (salt: the repeat and pass). Notes edited by hand play as written.
+// (Remembered per thread: the roll's preview asks for the repeat under the
+// playhead every frame. A changed setting writes the notes again, so their
+// hash keys it; the ticked boxes are read in place.)
+inline bool repeatNotes(const ofxOceanodeTimelineLane& lane, uint64_t salt, std::vector<ofxOceanodeTimelinePianoNote>& out) {
+    if(!rerolls(lane)) return false;
+    const auto& j = lane.pianoToolState[kKey];
+    const int boxes = j["settings"].value("reroll", 0);
+    const uint64_t written = hashNotes(lane.pianoNotes);
+    struct Entry { const ofxOceanodeTimelineLane* lane; uint64_t salt, written; int boxes; bool rolled; std::vector<ofxOceanodeTimelinePianoNote> notes; };
+    thread_local std::vector<Entry> known;
+    for(const auto& entry : known)
+        if(entry.lane == &lane && entry.salt == salt && entry.written == written && entry.boxes == boxes) {
+            if(entry.rolled) out = entry.notes;
+            return entry.rolled;
+        }
+    State st = load(lane);
+    Entry entry{&lane, salt, written, boxes, written == st.rendered, {}};
+    if(entry.rolled) {
+        st.settings.rerollSalt = salt;
+        entry.notes = generate(st, lane);
+        out = entry.notes;
+    }
+    if(known.size() >= 16) known.erase(known.begin());
+    known.push_back(std::move(entry));
+    return known.back().rolled;
+}
+
 // Once, when the addon registers its nodes
 inline void registerTool() {
     ofxOceanodeTimelinePianoTool tool;
@@ -504,6 +575,10 @@ inline void registerTool() {
     tool.description = "The roll's notes become the arpeggio of its chords, changed live by the controls.";
     tool.draw = [](ofxOceanodeTimelinePianoToolContext& context) { draw(context); };
     tool.refresh = [](ofxOceanodeTimelinePianoToolContext& context) { refresh(context); };
+    tool.rerolls = [](const ofxOceanodeTimelineLane& lane) { return rerolls(lane); };
+    tool.repeatNotes = [](const ofxOceanodeTimelineLane& lane, uint64_t salt, std::vector<ofxOceanodeTimelinePianoNote>& out) {
+        return repeatNotes(lane, salt, out);
+    };
     ofxOceanodeTimelineRegisterPianoTool(std::move(tool));
 }
 

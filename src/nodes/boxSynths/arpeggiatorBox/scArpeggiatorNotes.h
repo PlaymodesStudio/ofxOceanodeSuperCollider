@@ -28,6 +28,9 @@ struct RollNote {
     float vel = 0.8f;
 };
 
+// The random choices the piano roll's Arp can roll again in every repeat
+enum RollReroll : int { REROLL_ORDER = 1, REROLL_OCTAVE = 2, REROLL_VELOCITY = 4, REROLL_LENGTH = 8, REROLL_HUMANIZE = 16 };
+
 enum RollOrder : int { ROLL_UP = 0, ROLL_DOWN, ROLL_UPDOWN, ROLL_DOWNUP, ROLL_RANDOM, ROLL_PLAYED };
 
 struct RollSettings {
@@ -57,6 +60,10 @@ struct RollSettings {
     int bassEvery = 4, bassOctave = -1;
     float bassVelocity = 0.75f;
     int seed = 1;
+    // Rolled again each repeat: these streams (RollReroll bits) take rerollSalt
+    // (0: every repeat plays the same draws)
+    int reroll = 0;
+    uint64_t rerollSalt = 0;
     // the piano roll
     bool mono = false;
     int low = 0, high = 127;            // notes outside are left out
@@ -187,6 +194,16 @@ inline std::vector<RollNote> arpeggiate(const std::vector<RollNote>& chords, con
     }
     e.seed = (uint64_t)(uint32_t)s.seed + 1;
     e.fresh = H(e.seed, 0xF2E5);
+    if(s.reroll != 0 && s.rerollSalt != 0) {
+        auto salt = [&](int bit, uint64_t stream) {
+            if(s.reroll & bit) e.streamSalt[stream - S_PATTERN] = H(s.rerollSalt, stream, 0x5A17);
+        };
+        salt(REROLL_ORDER, S_PATTERN);
+        salt(REROLL_OCTAVE, S_DEV);
+        salt(REROLL_VELOCITY, S_VEL);
+        salt(REROLL_HUMANIZE, S_POS);
+        if(s.reroll & REROLL_LENGTH) e.durRndSalt = H(s.rerollSalt, 0xD0D0);
+    }
     e.linkedSource = [&](double step) {
         const auto* seg = segmentAt(step);
         return seg ? seg->pool : std::vector<float>{60.0f};
