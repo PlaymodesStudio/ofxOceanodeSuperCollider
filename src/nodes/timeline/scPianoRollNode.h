@@ -2,7 +2,7 @@
 //  scPianoRollNode.h
 //  ofxOceanodeSuperCollider
 //
-//  Piano Roll: where a timeline channel's notes enter the patch
+//  Timeline Piano Roll: where a timeline channel's notes enter the patch
 //  (ofxOceanodeTimeline's docs/daw-channels-plan.md). The channel's piano
 //  roll plays this node (it is the timeline instrument) and the node's Pitch,
 //  Gate and Velocity are cabled to the synth's. Its parameters are ordinary
@@ -16,6 +16,12 @@
 //  directly. On the frame the note is reached the timeline also sets these
 //  outputs; the cables carry that on inside the same backend suppression, so
 //  the synth does not send it a second time.
+//
+//  An output takes timestamped events only while something behind its cables
+//  does (checked every frame: cables change). A synth input that can't (a
+//  voice SynthDef's own Gate) then gets its values on the frame, as if bound
+//  directly: were the output to take them anyway, the timeline would suppress
+//  that frame write too, and the synth would never hear the gate.
 //
 //  It asks the synth behind its Gate for its voices and whether it takes a
 //  velocity, so the piano roll treats it as that synth. Header only.
@@ -31,7 +37,9 @@
 
 class scPianoRollNode : public ofxOceanodeNodeModel {
 public:
-    scPianoRollNode() : ofxOceanodeNodeModel("Piano Roll") {
+    // (Not "Piano Roll": ofxSantiNodes has a node of that name, and the
+    // registry keeps the first model of a name.)
+    scPianoRollNode() : ofxOceanodeNodeModel("Timeline Piano Roll") {
         description = "Where a timeline channel's notes enter the patch: cable Pitch, Gate and Velocity to a synth's. "
                       "Timestamped notes pass through to the synth exactly as if the timeline played it directly.";
         color = ofColor(120, 200, 235);
@@ -42,11 +50,28 @@ public:
         pitchParameter = addOutputParameter(pitch.set("Pitch", {60.0f}, {0.0f}, {127.0f}));
         gateParameter = addOutputParameter(gate.set("Gate", {0.0f}, {0.0f}, {1.0f}));
         velocityParameter = addOutputParameter(velocity.set("Velocity", {0.8f}, {0.0f}, {1.0f}));
-        for(auto* parameter : {static_cast<ofxOceanodeAbstractParameter*>(pitchParameter.get()),
-                               static_cast<ofxOceanodeAbstractParameter*>(gateParameter.get()),
-                               static_cast<ofxOceanodeAbstractParameter*>(velocityParameter.get())})
-            ofxOceanodeScheduling::registerParameterTarget(parameter, this,
-                [parameter](const ofxOceanodeScheduledParameterEvent& event) { return forward(*parameter, event); });
+        followTargets();
+    }
+
+    void update(ofEventArgs&) override { followTargets(); }
+
+    // Each output takes timestamped events while something behind its cables
+    // does (see the top). Public for the tests, which run no update loop.
+    void followTargets() {
+        ofxOceanodeAbstractParameter* outputs[3] = {pitchParameter.get(), gateParameter.get(), velocityParameter.get()};
+        for(int i = 0; i < 3; ++i) {
+            auto* output = outputs[i];
+            if(output == nullptr) continue;
+            bool wanted = false;
+            for(auto* cable : output->getOutConnections())
+                if(ofxOceanodeScheduling::hasParameterTarget(&cable->getSinkParameter())) { wanted = true; break; }
+            if(wanted == registered[i]) continue;
+            registered[i] = wanted;
+            if(wanted)
+                ofxOceanodeScheduling::registerParameterTarget(output, this,
+                    [output](const ofxOceanodeScheduledParameterEvent& event) { return forward(*output, event); });
+            else ofxOceanodeScheduling::unregisterParameterTarget(output);
+        }
     }
 
 #ifdef OFXOCEANODE_HAS_TIMELINE_INSTRUMENT
@@ -87,6 +112,7 @@ private:
     }
 
     ofParameter<std::vector<float>> pitch, gate, velocity;
+    bool registered[3] = {false, false, false};
     std::shared_ptr<ofxOceanodeParameter<std::vector<float>>> pitchParameter, gateParameter, velocityParameter;
 };
 

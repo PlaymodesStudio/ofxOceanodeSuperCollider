@@ -23,10 +23,12 @@
 
 #if OFXOCEANODESC_HAS_TIMELINE
 
-#include "ofxOceanodeTimeline.h"
+#include "ofxOceanodeTimelineModel.h"   // (the data and the tool hooks: no manager)
 #include "imgui.h"
 #include "../nodes/boxSynths/arpeggiatorBox/scArpeggiatorNotes.h"
 #include <random>
+#include <cstring>
+#include <functional>
 
 namespace scPianoRollArpeggiator {
 
@@ -38,8 +40,9 @@ struct State {
     int rate = 0;                                           // 0: the lane's grid
     bool on = false;
     bool editing = false;                                   // the roll shows the chords
-    std::vector<ofxOceanodeTimelinePianoNote> chords;       // what is arpeggiated
+    std::vector<ofxOceanodeTimelinePianoNote> chords;       // (files before: the chords; now the lane's pianoSourceNotes)
     uint64_t rendered = 0;                                  // the notes it wrote last (hash)
+    uint64_t inputs = 0;                                    // what they were written from (hash)
     int outside = 0;                                        // (not kept) notes left out of the roll's range
 };
 
@@ -89,6 +92,7 @@ inline State load(const ofxOceanodeTimelineLane& lane) {
     st.editing = j.value("editing", false);
     st.rate = j.value("rate", 0);
     st.rendered = j.value("rendered", uint64_t(0));
+    st.inputs = j.value("inputs", uint64_t(0));
     if(j.contains("chords")) st.chords = notesFromJson(j["chords"]);
     if(j.contains("settings") && j["settings"].is_object()) {
         const auto& in = j["settings"];
@@ -107,7 +111,7 @@ inline void store(ofxOceanodeTimelineLane& lane, const State& st) {
 #undef SC_ARP_WRITE
     if(!lane.pianoToolState.is_object()) lane.pianoToolState = ofJson::object();
     lane.pianoToolState[kKey] = {{"on", st.on}, {"editing", st.editing}, {"rate", st.rate}, {"rendered", st.rendered},
-                                 {"chords", notesToJson(st.chords)}, {"settings", settings}};
+                                 {"inputs", st.inputs}, {"settings", settings}};
 }
 inline void forget(ofxOceanodeTimelineLane& lane) {
     if(lane.pianoToolState.is_object()) lane.pianoToolState.erase(kKey);
@@ -121,18 +125,67 @@ inline const std::vector<Rate>& rates() {
     return r;
 }
 
+// The controls a clip can automate (a curve over the roll, read per step:
+// see arpbox::arpeggiate). Their curves are the lane's pianoToolCurves "arp.<field>".
+struct Automatable {
+    const char* field;
+    const char* label;
+    float low, high;
+    float arpbox::RollSettings::* real = nullptr;
+    int arpbox::RollSettings::* whole = nullptr;
+};
+inline const std::vector<Automatable>& automatable() {
+    using S = arpbox::RollSettings;
+    static const std::vector<Automatable> list = {
+        {"gate", "Length", 0.05f, 8.0f, &S::gate}, {"gateRandom", "Len random", 0.0f, 4.0f, &S::gateRandom},
+        {"velocity", "Velocity", 0.0f, 1.0f, &S::velocity}, {"velocityRandom", "Vel random", 0.0f, 1.0f, &S::velocityRandom},
+        {"noteChance", "Note chance", 0.0f, 1.0f, &S::noteChance}, {"polyphony", "Polyphony", 1.0f, 8.0f, nullptr, &S::polyphony},
+        {"interval", "Interval", 1.0f, 8.0f, nullptr, &S::interval}, {"strum", "Strum", 0.0f, 1.0f, &S::strum},
+        {"octaveChance", "Octave jump", 0.0f, 1.0f, &S::octaveChance}, {"octaveRange", "Jump range", 1.0f, 4.0f, nullptr, &S::octaveRange},
+        {"accentStrength", "Accent", -1.0f, 1.0f, &S::accentStrength}, {"humanize", "Humanize", 0.0f, 0.5f, &S::humanize},
+        {"bassVelocity", "Bass velocity", 0.0f, 1.0f, &S::bassVelocity}};
+    return list;
+}
+inline std::string curveKey(const char* field) { return std::string("arp.") + field; }
+inline const Automatable* automatableField(const char* field) {
+    for(const auto& a : automatable()) if(std::strcmp(a.field, field) == 0) return &a;
+    return nullptr;
+}
+inline float settingValue(const arpbox::RollSettings& s, const Automatable& a) {
+    return a.real != nullptr ? s.*(a.real) : static_cast<float>(s.*(a.whole));
+}
+inline void setSetting(arpbox::RollSettings& s, const Automatable& a, float value) {
+    if(a.real != nullptr) s.*(a.real) = value;
+    else s.*(a.whole) = static_cast<int>(std::lround(value));
+}
+inline void forgetCurves(ofxOceanodeTimelineLane& lane) {
+    for(const auto& a : automatable()) ofxOceanodeTimelineRemovePianoToolCurve(lane, curveKey(a.field));
+}
+
 // The chords' arpeggio, as the lane's notes
 inline std::vector<ofxOceanodeTimelinePianoNote> generate(const State& st, const ofxOceanodeTimelineLane& lane, int* outside = nullptr) {
     std::vector<arpbox::RollNote> chords;
-    for(const auto& note : st.chords) chords.push_back({note.startBeat, note.durationBeats, note.pitch, note.velocity});
+    for(const auto& note : lane.pianoSourceNotes) chords.push_back({note.startBeat, note.durationBeats, note.pitch, note.velocity});
     arpbox::RollSettings s = st.settings;
     const double chosen = rates()[std::clamp(st.rate, 0, (int)rates().size() - 1)].beats;
     s.stepBeats = chosen > 0.0 ? chosen : (lane.beatsPerStep > 0.0 ? lane.beatsPerStep : 0.25);
     s.mono = lane.pianoMonophonic;
-    s.low = lane.pianoLowPitch;
-    s.high = lane.pianoHighPitch;
+    // Every note it makes (octaves up, the bass down): the roll widens to
+    // show them (render), none is left out for being outside its range.
+    s.low = 0;
+    s.high = 127;
+    // The clip's curves, per step.
+    std::vector<std::pair<const Automatable*, const ofxOceanodeTimelineLane*>> curves;
+    for(const auto& a : automatable())
+        if(const auto* curve = ofxOceanodeTimelinePianoToolCurve(lane, curveKey(a.field)); curve != nullptr && !curve->curvePoints.empty())
+            curves.emplace_back(&a, curve);
+    std::function<void(double, arpbox::RollSettings&)> at;
+    if(!curves.empty())
+        at = [&curves](double beat, arpbox::RollSettings& here) {
+            for(const auto& [a, curve] : curves) setSetting(here, *a, ofxOceanodeTimelinePianoToolCurveAt(*curve, beat));
+        };
     std::vector<ofxOceanodeTimelinePianoNote> out;
-    for(const auto& n : arpbox::arpeggiate(chords, s, outside)) {
+    for(const auto& n : arpbox::arpeggiate(chords, s, outside, at)) {
         ofxOceanodeTimelinePianoNote note;
         note.startBeat = n.start;
         note.durationBeats = n.dur;
@@ -142,15 +195,71 @@ inline std::vector<ofxOceanodeTimelinePianoNote> generate(const State& st, const
     }
     return out;
 }
+// What the arpeggio is written from: the chords, the settings, the curves and
+// the lane's grid, mono and range (a change to any: written again).
+// (The settings are left out: they change only from the tab, which writes the
+// notes again itself. This runs every frame the roll draws: no JSON in it.)
+inline uint64_t hashInputs(const State&, const ofxOceanodeTimelineLane& lane) {
+    uint64_t h = hashNotes(lane.pianoSourceNotes);
+    auto mix = [&h](uint64_t v) { h ^= v + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2); };
+    mix(static_cast<uint64_t>(std::llround(lane.beatsPerStep * 96000.0)));
+    mix(lane.pianoMonophonic ? 1 : 0);
+    for(const auto& curve : lane.pianoToolCurves) {
+        mix(std::hash<std::string>{}(curve.id + curve.curveInterpolation));
+        for(const auto& point : curve.curvePoints) {
+            mix(static_cast<uint64_t>(std::llround(point.beat * 96000.0)));
+            mix(static_cast<uint64_t>(std::llround(point.value * 100000.0)));
+        }
+        for(const auto& tension : curve.curveTensions)
+            mix(static_cast<uint64_t>(std::llround(tension.inflection * 10000.0)) * 7 + static_cast<uint64_t>(std::llround(tension.steepness * 10000.0)));
+    }
+    return h;
+}
 // The lane's notes become the arpeggio
 inline void render(State& st, ofxOceanodeTimelineLane& lane) {
     lane.pianoNotes = generate(st, lane, &st.outside);
+    // The roll's range takes in every note written (it never shrinks here).
+    for(const auto& note : lane.pianoNotes) {
+        lane.pianoLowPitch = std::min(lane.pianoLowPitch, note.pitch);
+        lane.pianoHighPitch = std::max(lane.pianoHighPitch, note.pitch);
+    }
     st.rendered = hashNotes(lane.pianoNotes);
+    st.inputs = hashInputs(st, lane);
+}
+// A file from before kept the chords in the tool's state: now the lane's.
+inline void adoptChords(ofxOceanodeTimelineLane& lane, State& st) {
+    if(!st.on || st.chords.empty()) return;
+    if(lane.pianoSourceNotes.empty()) lane.pianoSourceNotes = st.chords;
+    st.chords.clear();
+    store(lane, st);
+}
+// Each time the roll draws the lane: written again when what it comes from
+// changed (a curve dragged, the chords moved with the clip...), never over
+// notes edited by hand nor while the chords are being edited.
+inline void refresh(ofxOceanodeTimelinePianoToolContext& context) {
+    auto& lane = context.lane;
+    if(!lane.pianoToolState.is_object()) return;
+    const auto found = lane.pianoToolState.find(kKey);
+    if(found == lane.pianoToolState.end() || !found->is_object()) return;
+    const auto& j = *found;
+    // (The flags only, read in place; the whole state only to write again.)
+    if(!j.value("on", false) || j.value("editing", false)) return;
+    if(j.contains("chords")) {   // a file from before: once
+        State st = load(lane);
+        adoptChords(lane, st);
+    }
+    if(hashNotes(lane.pianoNotes) != j.value("rendered", uint64_t(0))) return;
+    State none;
+    if(hashInputs(none, lane) == j.value("inputs", uint64_t(0))) return;
+    State st = load(lane);
+    render(st, lane);
+    store(lane, st);
 }
 
 inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
     auto& lane = context.lane;
     State st = load(lane);
+    adoptChords(lane, st);
     auto& s = st.settings;
     const float half = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
 
@@ -161,7 +270,7 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
         ImGui::PopTextWrapPos();
         ImGui::BeginDisabled(lane.pianoNotes.empty());
         if(ImGui::Button("Arpeggiate this roll", ImVec2(-FLT_MIN, 0.0f))) {
-            st.chords = lane.pianoNotes;
+            lane.pianoSourceNotes = lane.pianoNotes;
             st.on = true;
             render(st, lane);
             store(lane, st);
@@ -177,7 +286,7 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
         ImGui::TextColored(ImVec4(0.95f, 0.8f, 0.4f, 1.0f), "Editing the chords: the roll shows them. Done arpeggiates them again.");
         ImGui::PopTextWrapPos();
         if(ImGui::Button("Done editing chords", ImVec2(-FLT_MIN, 0.0f))) {
-            st.chords = lane.pianoNotes;
+            lane.pianoSourceNotes = lane.pianoNotes;
             st.editing = false;
             render(st, lane);
             store(lane, st);
@@ -185,7 +294,7 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
         return;
     }
     if(ImGui::Button("Edit chords", ImVec2(half, 0.0f))) {
-        lane.pianoNotes = st.chords;
+        lane.pianoNotes = lane.pianoSourceNotes;
         st.editing = true;
         store(lane, st);
         return;
@@ -193,11 +302,18 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("The roll shows the chords to change them; Done arpeggiates them again");
     ImGui::SameLine();
     const float third = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
-    if(ImGui::Button("Bake", ImVec2(third, 0.0f))) { forget(lane); return; }
+    if(ImGui::Button("Bake", ImVec2(third, 0.0f))) {
+        lane.pianoSourceNotes.clear();
+        forgetCurves(lane);
+        forget(lane);
+        return;
+    }
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Keeps the notes as they are and lets go of the chords: the arpeggio becomes ordinary notes");
     ImGui::SameLine();
     if(ImGui::Button("Off", ImVec2(-FLT_MIN, 0.0f))) {
-        lane.pianoNotes = st.chords;
+        lane.pianoNotes = lane.pianoSourceNotes;
+        lane.pianoSourceNotes.clear();
+        forgetCurves(lane);
         forget(lane);
         return;
     }
@@ -209,7 +325,7 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
                            "Notes changed by hand: a control change writes the arpeggio over them (Bake keeps them).");
         ImGui::PopTextWrapPos();
     } else {
-        ImGui::TextDisabled("%d notes from %d chord notes", (int)lane.pianoNotes.size(), (int)st.chords.size());
+        ImGui::TextDisabled("%d notes from %d chord notes", (int)lane.pianoNotes.size(), (int)lane.pianoSourceNotes.size());
     }
 
     bool changed = false;
@@ -262,6 +378,32 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
         len = std::clamp(len, 1, 32); hits = std::clamp(hits, 0, len); rotate = std::clamp(rotate, 0, 31);
     };
 
+    // An automatable control: right-click to give it a curve in this clip;
+    // while it has one, the curve sets it (the button shows the curve).
+    auto control = [&](const char* field, const std::function<void()>& widget) {
+        const auto* a = automatableField(field);
+        const std::string key = curveKey(field);
+        const auto* curve = ofxOceanodeTimelinePianoToolCurve(lane, key);
+        if(a != nullptr && curve != nullptr) {
+            row(a->label);
+            if(ImGui::Button((std::string("~ follows its curve##") + field).c_str(), ImVec2(-FLT_MIN, 0.0f))) context.showCurve = key;
+            tip("This clip's curve sets it, step by step: click to edit the curve over the roll's PROB strip.\nRight-click: remove the curve.");
+        } else widget();
+        if(a != nullptr && ImGui::BeginPopupContextItem((std::string("##automate") + field).c_str())) {
+            if(curve == nullptr && ImGui::MenuItem("Automate in this clip")) {
+                ofxOceanodeTimelineEnsurePianoToolCurve(lane, key, a->label, a->low, a->high, settingValue(s, *a), context.contentBeats);
+                context.showCurve = key;
+                changed = true;
+            }
+            if(curve != nullptr && ImGui::MenuItem("Edit its curve")) context.showCurve = key;
+            if(curve != nullptr && ImGui::MenuItem("Remove its curve")) {
+                ofxOceanodeTimelineRemovePianoToolCurve(lane, key);
+                changed = true;
+            }
+            ImGui::EndPopup();
+        }
+    };
+
     ImGui::SeparatorText("Rhythm");
     row("Rate");
     st.rate = std::clamp(st.rate, 0, (int)rates().size() - 1);
@@ -290,23 +432,23 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
     tip("Each chord starts the pattern again. Off: it runs on over the chord changes.");
 
     ImGui::SeparatorText("Voices");
-    sliderI("Polyphony", "##arpPoly", s.polyphony, 1, 8, "%d", "Notes per step");
-    ImGui::BeginDisabled(s.polyphony <= 1);
-    sliderI("Interval", "##arpInterval", s.interval, 1, 8, "%d", "How many chord notes apart a step's notes are");
-    steps("Strum", "##arpStrum", s.strum, 0.0f, 1.0f, "A step's notes start this far apart", "Off");
+    control("polyphony", [&]() {sliderI("Polyphony", "##arpPoly", s.polyphony, 1, 8, "%d", "Notes per step"); });
+    ImGui::BeginDisabled(s.polyphony <= 1 && ofxOceanodeTimelinePianoToolCurve(lane, curveKey("polyphony")) == nullptr);
+    control("interval", [&]() {sliderI("Interval", "##arpInterval", s.interval, 1, 8, "%d", "How many chord notes apart a step's notes are"); });
+    control("strum", [&]() {steps("Strum", "##arpStrum", s.strum, 0.0f, 1.0f, "A step's notes start this far apart", "Off"); });
     ImGui::EndDisabled();
-    percent("Note chance", "##arpNoteChance", s.noteChance, "The chance each note of a step plays");
-    percent("Octave jump", "##arpOctaveChance", s.octaveChance, "The chance a note plays octaves up", "Off");
-    ImGui::BeginDisabled(s.octaveChance <= 0.0f);
-    sliderI("Jump range", "##arpOctaveRange", s.octaveRange, 1, 4, "up to %d oct", "How many octaves up it may go");
+    control("noteChance", [&]() {percent("Note chance", "##arpNoteChance", s.noteChance, "The chance each note of a step plays"); });
+    control("octaveChance", [&]() {percent("Octave jump", "##arpOctaveChance", s.octaveChance, "The chance a note plays octaves up", "Off"); });
+    ImGui::BeginDisabled(s.octaveChance <= 0.0f && ofxOceanodeTimelinePianoToolCurve(lane, curveKey("octaveChance")) == nullptr);
+    control("octaveRange", [&]() {sliderI("Jump range", "##arpOctaveRange", s.octaveRange, 1, 4, "up to %d oct", "How many octaves up it may go"); });
     ImGui::EndDisabled();
 
     ImGui::SeparatorText("Notes");
-    steps("Length", "##arpGate", s.gate, 0.05f, 8.0f, "How long each note is (1: up to the next step)");
-    steps("Len random", "##arpGateRandom", s.gateRandom, 0.0f, 4.0f, "Each step's notes are up to this much longer", "Off");
-    percent("Velocity", "##arpVelocity", s.velocity, "Every note's velocity");
-    percent("Vel random", "##arpVelocityRandom", s.velocityRandom, "Each note is up to this much louder", "Off");
-    {
+    control("gate", [&]() {steps("Length", "##arpGate", s.gate, 0.05f, 8.0f, "How long each note is (1: up to the next step)"); });
+    control("gateRandom", [&]() {steps("Len random", "##arpGateRandom", s.gateRandom, 0.0f, 4.0f, "Each step's notes are up to this much longer", "Off"); });
+    control("velocity", [&]() {percent("Velocity", "##arpVelocity", s.velocity, "Every note's velocity"); });
+    control("velocityRandom", [&]() {percent("Vel random", "##arpVelocityRandom", s.velocityRandom, "Each note is up to this much louder", "Off"); });
+    control("accentStrength", [&]() {
         float value = s.accentStrength * 100.0f;
         row("Accent");
         if(ImGui::SliderFloat("##arpAccent", &value, -100.0f, 100.0f, std::abs(value) < 0.5f ? "Off" : "%+.0f%%")) {
@@ -314,11 +456,11 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
             changed = true;
         }
         tip("Velocity added to the accented steps");
-    }
-    ImGui::BeginDisabled(std::abs(s.accentStrength) < 0.005f);
+    });
+    ImGui::BeginDisabled(std::abs(s.accentStrength) < 0.005f && ofxOceanodeTimelinePianoToolCurve(lane, curveKey("accentStrength")) == nullptr);
     euclid("Accents", "arpAccents", s.accentLen, s.accentHits, s.accentRotate, "Accented steps, spread evenly over the length (counted in played steps)");
     ImGui::EndDisabled();
-    steps("Humanize", "##arpHumanize", s.humanize, 0.0f, 0.5f, "Each note starts up to this late", "Off");
+    control("humanize", [&]() {steps("Humanize", "##arpHumanize", s.humanize, 0.0f, 0.5f, "Each note starts up to this late", "Off"); });
 
     ImGui::SeparatorText("Bass");
     row("");
@@ -326,7 +468,7 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
     ImGui::BeginDisabled(!s.bass);
     sliderI("Every", "##arpBassEvery", s.bassEvery, 1, 32, "%d steps", "Which steps get a bass note");
     sliderI("Octave", "##arpBassOctave", s.bassOctave, -4, 0, "%d", "Octaves under the chord's lowest note");
-    percent("Velocity", "##arpBassVelocity", s.bassVelocity, "The bass notes' velocity");
+    control("bassVelocity", [&]() {percent("Velocity", "##arpBassVelocity", s.bassVelocity, "The bass notes' velocity"); });
     ImGui::EndDisabled();
 
     ImGui::Separator();
@@ -346,8 +488,8 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
         }
     }
 
-    // The lane's own settings count too (its grid as the rate, Mono, its range)
-    if(!changed && !handEdited) changed = hashNotes(generate(st, lane)) != st.rendered;
+    // (The lane's grid, Mono and range, and the curves: refresh writes it
+    // again when they change.)
     if(changed) {
         render(st, lane);
         store(lane, st);
@@ -361,6 +503,7 @@ inline void registerTool() {
     tool.tab = "Arp";
     tool.description = "The roll's notes become the arpeggio of its chords, changed live by the controls.";
     tool.draw = [](ofxOceanodeTimelinePianoToolContext& context) { draw(context); };
+    tool.refresh = [](ofxOceanodeTimelinePianoToolContext& context) { refresh(context); };
     ofxOceanodeTimelineRegisterPianoTool(std::move(tool));
 }
 

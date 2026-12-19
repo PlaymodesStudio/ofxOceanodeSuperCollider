@@ -167,21 +167,28 @@ public:
         // note inputs (timestamps pass through it). Kits, and note inputs that
         // are not float vectors, are played directly as before.
         ofxOceanodeNodeModel* played = &instrument;
+        ofxOceanodeNode* playedNode = nullptr;
         ofxOceanodeTimelineInstrument notes;
         if(instrument.getTimelineInstrument(notes) && !notes.kit && floatVector(notes.pitch) && floatVector(notes.gate) &&
            (notes.velocity == nullptr || floatVector(notes.velocity))) {
-            if(auto* rollNode = inner->createNodeFromName("Piano Roll"))
-                if(auto* roll = dynamic_cast<scPianoRollNode*>(&rollNode->getNodeModel())) {
+            if(auto* rollNode = inner->createNodeFromName("Timeline Piano Roll")) {
+                auto* roll = dynamic_cast<scPianoRollNode*>(&rollNode->getNodeModel());
+                // Another model under that name: not ours, not left behind.
+                if(roll == nullptr) rollNode->deleteSelf();
+                else {
                     inner->createConnection(*roll->pitchOutput(), *notes.pitch);
                     inner->createConnection(*roll->gateOutput(), *notes.gate);
                     if(notes.velocity != nullptr) inner->createConnection(*roll->velocityOutput(), *notes.velocity);
                     played = roll;
-                    rollNode->getNodeGui().setPosition(glm::vec2(-260.0f, 40.0f + 160.0f * std::max(0, mixer->stripCount() - 1)));
+                    playedNode = rollNode;
                 }
+            }
         }
 
         const int strip = mixer->claimStrip(name, color);
         node->getNodeGui().setPosition(glm::vec2(0.0f, 40.0f + 160.0f * std::max(0, strip)));
+        // Its notes' node on its left, on the same row.
+        if(playedNode != nullptr) playedNode->getNodeGui().setPosition(node->getNodeGui().getPosition() + glm::vec2(-320.0f, 0.0f));
         auto* input = mixer->stripInput(strip);
         auto* output = firstAudioOutput(instrument);
         if(input != nullptr && output != nullptr) inner->createConnection(*output, *input);
@@ -293,6 +300,42 @@ public:
         place(*container, after, *node);
         container->endCanvasEdit();
         return effect;
+    }
+
+    bool moveEffect(ofxOceanodeNodeModel& effect, ofxOceanodeNodeModel& after, std::string& error) override {
+        auto* container = effect.getHostContainer();
+        auto* in = firstAudioInput(effect);
+        auto* out = firstAudioOutput(effect);
+        auto* afterOut = firstAudioOutput(after);
+        if(container == nullptr || after.getHostContainer() != container || in == nullptr || out == nullptr ||
+           afterOut == nullptr || !in->hasInConnection()) {
+            error = "\"" + effect.getParameterGroup().getName() + "\" can't move there.";
+            return false;
+        }
+        // Already right after it: nothing to do.
+        if(&in->getInConnection()->getSourceParameter() == afterOut) return true;
+        const auto& nodes = container->getParameterGroupNodesMap();
+        const auto found = nodes.find(effect.getParameterGroup().getEscapedName());
+        if(found == nodes.end() || found->second == nullptr) { error = "Its node is gone."; return false; }
+        container->beginCanvasEdit();
+        // Out of its place: what fed it feeds what it fed.
+        auto* source = &in->getInConnection()->getSourceParameter();
+        std::vector<ofxOceanodeAbstractParameter*> sinks;
+        std::vector<ofxOceanodeAbstractConnection*> outgoing;
+        for(const auto& cable : container->getAllConnections())
+            if(&cable->getSourceParameter() == out) { sinks.push_back(&cable->getSinkParameter()); outgoing.push_back(cable.get()); }
+        for(auto* cable : outgoing) cable->deleteSelf();
+        in->getInConnection()->deleteSelf();
+        for(auto* sink : sinks) container->createConnection(*source, *sink);
+        // In after `after`: it feeds the effect, the effect what `after` fed.
+        ofxOceanodeAbstractParameter* next = nullptr;
+        for(const auto& cable : container->getAllConnections())
+            if(&cable->getSourceParameter() == afterOut) { next = &cable->getSinkParameter(); cable->deleteSelf(); break; }
+        container->createConnection(*afterOut, *in);
+        if(next != nullptr) container->createConnection(*out, *next);
+        place(*container, after, *found->second);
+        container->endCanvasEdit();
+        return true;
     }
 
     bool removeEffect(ofxOceanodeNodeModel& effect, std::string& error) override {

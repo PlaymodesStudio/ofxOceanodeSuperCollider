@@ -16,6 +16,7 @@
 //
 
 #pragma once
+#include <functional>
 
 #include "scArpeggiatorBoxEngine.h"
 
@@ -95,25 +96,38 @@ inline std::vector<RollSegment> rollSegments(const std::vector<RollNote>& chords
 }
 
 // (outside: how many notes fell outside low..high and were left out)
-inline std::vector<RollNote> arpeggiate(const std::vector<RollNote>& chords, const RollSettings& s, int* outside = nullptr) {
+// at (optional): the settings at a beat (a piano roll's curves), asked once
+// per pulse. Only what each pulse's notes read follows it: length, velocity,
+// chances, polyphony and interval, strum, octave jumps, accent, humanize and
+// the bass velocity. The rhythm (rate, pulses, step chance, swing) is s's.
+inline std::vector<RollNote> arpeggiate(const std::vector<RollNote>& chords, const RollSettings& s, int* outside = nullptr,
+                                        const std::function<void(double beat, RollSettings&)>& at = {}) {
     std::vector<RollNote> out;
     if(outside) *outside = 0;
     if(chords.empty()) return out;
     const double stepBeats = std::max(1.0 / 64.0, s.stepBeats);
     double from = chords.front().start, to = from;
     for(const auto& n : chords) { from = std::min(from, n.start); to = std::max(to, n.start + n.dur); }
-    const auto segments = rollSegments(chords, from, stepBeats, s.order != ROLL_PLAYED);
+    auto segments = rollSegments(chords, from, stepBeats, s.order != ROLL_PLAYED);
     if(segments.empty()) return out;
+    // Octaves: the chord, then the same notes 12 semitones up, again for each
+    // octave more (a sorted pool stays sorted: each octave is above the last).
+    const int octaves = std::clamp(s.octaves, 1, 8);
+    for(auto& seg : segments) {
+        const auto base = seg.pool;
+        for(int octave = 1; octave < octaves; ++octave)
+            for(float pitch : base) seg.pool.push_back(pitch + 12.0f * octave);
+    }
     const double steps = (to - from) / stepBeats;
     auto segmentAt = [&](double step) -> const RollSegment* {
         for(const auto& seg : segments) if(step >= seg.start - 1e-6 && step < seg.end - 1e-6) return &seg;
         return nullptr;
     };
-    // How many steps a segment's pattern takes to come round
-    const int octaves = std::clamp(s.octaves, 1, 8);
+    // How many steps a segment's pattern takes to come round (its pool holds
+    // every octave already)
     const bool bounce = s.order == ROLL_UPDOWN || s.order == ROLL_DOWNUP;
     auto traversal = [&](const RollSegment& seg) {
-        const int n = std::max(1, (int)seg.pool.size() * octaves);
+        const int n = std::max(1, (int)seg.pool.size());
         return std::clamp(bounce ? 2 * (n - 1) : n, 1, MAX_SEQ);
     };
 
@@ -192,6 +206,20 @@ inline std::vector<RollNote> arpeggiate(const std::vector<RollNote>& chords, con
         const auto* seg = segmentAt(pl.beat);
         if(!seg) continue;              // a gap between chords
         p.modulo = std::min(traversal(*seg), e.S());
+        if(at) {
+            RollSettings here = s;
+            at(from + pl.beat * stepBeats, here);
+            p.durBase = std::clamp(here.gate, 0.01f, 16.0f); p.durRndm = std::max(0.0f, here.gateRandom);
+            p.velBase = std::clamp(here.velocity, 0.0f, 1.0f); p.velRndm = std::max(0.0f, here.velocityRandom);
+            p.noteChance = std::clamp(here.noteChance, 0.0f, 1.0f);
+            p.polyphony = std::clamp(here.polyphony, 1, MAX_POLY);
+            p.polyInterval = std::max(1, here.interval);
+            p.strum = std::max(0.0f, here.strum);
+            p.octaveDev = std::clamp(here.octaveChance, 0.0f, 1.0f); p.octaveDevRng = std::max(1, here.octaveRange);
+            p.accStrength = here.accentStrength;
+            p.positionRndm = std::max(0.0f, here.humanize);
+            p.bassVel = std::clamp(here.bassVelocity, 0.0f, 1.0f);
+        }
         for(const auto& n : e.notesFor(pl)) {
             const int pitch = (int)std::lround(n.pitch);
             const double start = from + (pl.beat + n.offset) * stepBeats;
