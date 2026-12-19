@@ -389,7 +389,11 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
             if(ImGui::Button((std::string("~ follows its curve##") + field).c_str(), ImVec2(-FLT_MIN, 0.0f))) context.showCurve = key;
             tip("This clip's curve sets it, step by step: click to edit the curve over the roll's PROB strip.\nRight-click: remove the curve.");
         } else widget();
-        if(a != nullptr && ImGui::BeginPopupContextItem((std::string("##automate") + field).c_str())) {
+        // (Opened by hand: a greyed-out control takes the right-click too.)
+        const std::string menuId = std::string("##automate") + field;
+        if(a != nullptr && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled) && ImGui::IsMouseReleased(ImGuiMouseButton_Right))
+            ImGui::OpenPopup(menuId.c_str());
+        if(a != nullptr && ImGui::BeginPopup(menuId.c_str())) {
             if(curve == nullptr && ImGui::MenuItem("Automate in this clip")) {
                 ofxOceanodeTimelineEnsurePianoToolCurve(lane, key, a->label, a->low, a->high, settingValue(s, *a), context.contentBeats);
                 context.showCurve = key;
@@ -404,6 +408,21 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
         }
     };
 
+    // A control the whole pattern is laid out from (once per clip): its
+    // right-click says so, rather than nothing happening.
+    auto fixed = [&](const char* id) {
+        const std::string menuId = std::string("##fixed") + id;
+        if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled) && ImGui::IsMouseReleased(ImGuiMouseButton_Right))
+            ImGui::OpenPopup(menuId.c_str());
+        if(ImGui::BeginPopup(menuId.c_str())) {
+            ImGui::MenuItem("Automate in this clip", nullptr, false, false);
+            ImGui::TextDisabled("It lays out the whole pattern, so it can't change step by step.\n"
+                                "Length, velocity, chances, polyphony, strum, accent, humanize\n"
+                                "and bass velocity can: right-click those.");
+            ImGui::EndPopup();
+        }
+    };
+
     ImGui::SeparatorText("Rhythm");
     row("Rate");
     st.rate = std::clamp(st.rate, 0, (int)rates().size() - 1);
@@ -413,9 +432,13 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
         ImGui::EndCombo();
     }
     tip("A step's length. Steps count from the first chord's start.");
+    fixed("rate");
     euclid("Pulses", "arpPulses", s.pulseLen, s.pulseHits, s.pulseRotate, "Steps that play, spread evenly over the length (all of them: every step)");
+    fixed("pulses");
     percent("Step chance", "##arpStepChance", s.stepChance, "The chance each step plays");
+    fixed("stepChance");
     steps("Swing", "##arpSwing", s.swing, 0.0f, 1.0f, "Every other step starts this late", "Off");
+    fixed("swing");
 
     ImGui::SeparatorText("Pattern");
     row("Order");
@@ -425,8 +448,11 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
         ImGui::EndCombo();
     }
     tip("The order the chord's notes play in. As played: the order they start in the roll.");
+    fixed("order");
     sliderI("Octaves", "##arpOctaves", s.octaves, 1, 6, "%d", "The chord, then again this many octaves up");
+    fixed("octaves");
     sliderI("Cycle", "##arpCycle", s.cycle, 0, 64, s.cycle <= 0 ? "Off" : "%d steps", "The pattern (and its accents) start again after this many steps");
+    fixed("cycle");
     row("");
     if(ImGui::Checkbox("Restart with each chord", &s.restart)) changed = true;
     tip("Each chord starts the pattern again. Off: it runs on over the chord changes.");
@@ -467,7 +493,9 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
     if(ImGui::Checkbox("Add the chord's lowest note", &s.bass)) changed = true;
     ImGui::BeginDisabled(!s.bass);
     sliderI("Every", "##arpBassEvery", s.bassEvery, 1, 32, "%d steps", "Which steps get a bass note");
+    fixed("bassEvery");
     sliderI("Octave", "##arpBassOctave", s.bassOctave, -4, 0, "%d", "Octaves under the chord's lowest note");
+    fixed("bassOctave");
     control("bassVelocity", [&]() {percent("Velocity", "##arpBassVelocity", s.bassVelocity, "The bass notes' velocity"); });
     ImGui::EndDisabled();
 
