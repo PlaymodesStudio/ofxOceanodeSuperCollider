@@ -638,6 +638,63 @@ int scMixerPro::stripOfInput(ofxOceanodeAbstractParameter& input) const {
     return -1;
 }
 
+ofJson scMixerPro::stripState(int index) {
+    if(index < 0 || index >= (int)tracks.size()) return ofJson();
+    return saveStrip(*tracks[index]);
+}
+
+bool scMixerPro::setStripState(int index, const ofJson& state) {
+    if(index < 0 || index >= (int)tracks.size() || !state.is_object()) return false;
+    loadStrip(*tracks[index], state);
+    syncTrackInputNames();
+    syncFaderNames();
+    updateMutes();
+    return true;
+}
+
+bool scMixerPro::removeStrip(int index) {
+    if(index < 0 || index >= (int)tracks.size()) return false;
+    if(pendingTrackCount > 0) {
+        const int count = pendingTrackCount;
+        pendingTrackCount = -1;
+        setTrackCount(count);
+    }
+    if(tracks.size() == 1) {
+        if(auto* in = stripInput(0)) if(auto* cable = in->getInConnection()) cable->deleteSelf();
+        setStripLook(0, "Track 1", kTrackPalette[0]);
+        return true;
+    }
+    std::vector<int> order;
+    for(int t = 0; t < (int)tracks.size(); t++) if(t != index) order.push_back(t);
+    reorderTracks(order);
+    return true;
+}
+
+bool scMixerPro::insertStrip(int index, const ofJson& state) {
+    if(pendingTrackCount > 0) {
+        const int count = pendingTrackCount;
+        pendingTrackCount = -1;
+        setTrackCount(count);
+    }
+    const int count = (int)tracks.size();
+    if(count >= MAX_TRACKS || index < 0 || index > count) return false;
+    // A new last strip with these settings, then moved into its place.
+    setTrackCount(count + 1);
+    if(state.is_object()) loadStrip(*tracks[count], state);
+    if(index < count) {
+        std::vector<int> order;
+        for(int t = 0; t < index; t++) order.push_back(t);
+        order.push_back(count);
+        for(int t = index; t < count; t++) order.push_back(t);
+        reorderTracks(order);
+    } else {
+        syncTrackInputNames();
+        syncFaderNames();
+        updateMutes();
+    }
+    return true;
+}
+
 float scMixerPro::stripLevel(int index) {
     metersWantedUntil = ofGetElapsedTimef() + 0.5f;
     if(index < 0 || index >= (int)tracks.size()) return 0.0f;

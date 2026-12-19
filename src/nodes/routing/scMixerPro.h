@@ -129,6 +129,19 @@ public:
     // window shows them: a meter elsewhere (a timeline track) asks each frame.
     float stripLevel(int index);
     int stripCount() const { return (int)tracks.size(); }
+    // Track strip `index`'s settings, as a preset keeps them (name, colour,
+    // fader, pan, mute, EQ, sends...); null out of range.
+    ofJson stripState(int index);
+    // Track strip `index` takes these settings (from stripState).
+    bool setStripState(int index, const ofJson& state);
+    // Track strip `index` taken out, as the window's Delete does: the strips
+    // after it move up one, each with its source, settings and published
+    // controls. The only strip is reset instead (unpatched, its default look).
+    // False out of range.
+    bool removeStrip(int index);
+    // A new track strip at `index` with `state` (from stripState): the strips
+    // from there move down one, with their sources. False when full.
+    bool insertStrip(int index, const ofJson& state);
 private:
     float metersWantedUntil = 0.0f;   // stripLevel's demand (ofGetElapsedTimef)
 public:

@@ -574,6 +574,167 @@ public:
         return true;
     }
 
+    // ── Strips, and whole channels (Delete / Duplicate track, and undo) ──
+    int channelStrip(ofxOceanodeNodeModel& source) override {
+        int strip = -1;
+        return mixerOf(source, strip) != nullptr ? strip : -1;
+    }
+    int stripCount(ofxOceanodeNodeModel& mixer) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro == nullptr ? 0 : pro->stripCount();
+    }
+    bool stripState(ofxOceanodeNodeModel& mixer, int index, ofJson& state) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        if(pro == nullptr) return false;
+        state = pro->stripState(index);
+        return !state.is_null();
+    }
+    bool setStripState(ofxOceanodeNodeModel& mixer, int index, const ofJson& state) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro != nullptr && pro->setStripState(index, state);
+    }
+    bool removeStrip(ofxOceanodeNodeModel& mixer, int index) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro != nullptr && pro->removeStrip(index);
+    }
+    bool insertStrip(ofxOceanodeNodeModel& mixer, int index, const ofJson& state) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro != nullptr && pro->insertStrip(index, state);
+    }
+
+    // The nodes beside the mixer that make a channel: its track macro (or,
+    // for a graph still loose in the Song, its synth and effects), and the
+    // notes' nodes feeding them (a Timeline Piano Roll). In the mixer's canvas.
+    static std::vector<ofxOceanodeNode*> channelNodes(ofxOceanodeNodeModel& source, scMixerPro& mixer) {
+        auto* host = mixer.getHostContainer();
+        std::vector<ofxOceanodeNode*> nodes;
+        if(host == nullptr) return nodes;
+        const auto& byName = host->getParameterGroupNodesMap();
+        auto add = [&](ofxOceanodeNodeModel* model) {
+            if(model == nullptr || model->getHostContainer() != host) return;
+            const auto found = byName.find(model->getParameterGroup().getEscapedName());
+            if(found != byName.end() && found->second != nullptr &&
+               std::find(nodes.begin(), nodes.end(), found->second) == nodes.end()) nodes.push_back(found->second);
+        };
+        std::vector<ofxOceanodeNodeModel*> graph;
+        if(auto* track = trackMacroOf(source); track != nullptr && track->getContainer().get() != host) {
+            // (A macro inside the track macro: climb to the one in the mixer's canvas.)
+            ofxOceanodeNodeModel* top = track;
+            while(top != nullptr && top->getHostContainer() != host) top = trackMacroOf(*top);
+            graph.push_back(top);
+        } else {
+            int strip = -1;
+            mixerOf(source, strip, &graph);
+        }
+        for(auto* model : graph) add(model);
+        // What feeds them notes: a Piano Roll node cabled to them.
+        for(const auto& cable : host->getAllConnections()) {
+            auto* from = cable->getSourceParameter().getNodeModel();
+            auto* to = cable->getSinkParameter().getNodeModel();
+            if(dynamic_cast<scPianoRollNode*>(from) != nullptr && std::find(graph.begin(), graph.end(), to) != graph.end()) add(from);
+        }
+        return nodes;
+    }
+
+    bool removeChannel(ofxOceanodeNodeModel& source, std::string& error) override {
+        int strip = -1;
+        auto* mixer = mixerOf(source, strip);
+        if(mixer == nullptr) { error = "Its sound reaches no mixer: delete its nodes on the canvas."; return false; }
+        auto nodes = channelNodes(source, *mixer);
+        auto* host = mixer->getHostContainer();
+        if(nodes.empty() || host == nullptr) { error = "Nothing of its graph to delete."; return false; }
+        host->beginCanvasEdit();
+        for(auto* node : nodes) node->deleteSelf();
+        host->endCanvasEdit();
+        return true;
+    }
+
+    ofxOceanodeNodeModel* duplicateChannel(ofxOceanodeNodeModel& source, const std::string& name, const ofColor& color,
+                                           std::vector<std::pair<ofxOceanodeNodeModel*, ofxOceanodeNodeModel*>>& copies,
+                                           std::string& error) override {
+        int strip = -1;
+        auto* mixer = mixerOf(source, strip);
+        auto* host = mixer == nullptr ? nullptr : mixer->getHostContainer();
+        if(host == nullptr) { error = "Its sound reaches no mixer: copy its nodes on the canvas."; return nullptr; }
+        const auto nodes = channelNodes(source, *mixer);
+        if(nodes.empty()) { error = "Nothing of its graph to copy."; return nullptr; }
+        // Copied and pasted with the cables between them, below everything.
+        float bottom = 0.0f;
+        for(auto* node : host->getAllModules()) {
+            bottom = std::max(bottom, node->getNodeGui().getPosition().y);
+            node->getNodeGui().setSelected(false);
+        }
+        float left = nodes.front()->getNodeGui().getPosition().x;
+        for(auto* node : nodes) {
+            node->getNodeGui().setSelected(true);
+            left = std::min(left, node->getNodeGui().getPosition().x);
+        }
+        const auto before = host->getAllModules();
+        host->beginCanvasEdit();
+        const bool pasted = host->copySelectedModulesWithConnections() &&
+                            host->pasteModulesAndConnectionsInPosition(glm::vec2(left, bottom + 160.0f), false);
+        std::vector<ofxOceanodeNode*> made;
+        for(auto* node : host->getAllModules())
+            if(std::find(before.begin(), before.end(), node) == before.end()) made.push_back(node);
+        for(auto* node : host->getAllModules()) node->getNodeGui().setSelected(false);
+        if(!pasted || made.size() != nodes.size()) {
+            for(auto* node : made) node->deleteSelf();
+            host->endCanvasEdit();
+            error = "Its graph could not be copied.";
+            return nullptr;
+        }
+        // Old -> copy: by type, in the order of their numbers (as pasting numbers them).
+        auto byType = [](std::vector<ofxOceanodeNode*> list) {
+            std::sort(list.begin(), list.end(), [](ofxOceanodeNode* a, ofxOceanodeNode* b) {
+                auto& x = a->getNodeModel(); auto& y = b->getNodeModel();
+                return x.nodeName() == y.nodeName() ? x.getNumIdentifier() < y.getNumIdentifier() : x.nodeName() < y.nodeName();
+            });
+            return list;
+        };
+        const auto olds = byType(nodes), news = byType(made);
+        copies.clear();
+        for(size_t i = 0; i < olds.size(); i++) copies.emplace_back(&olds[i]->getNodeModel(), &news[i]->getNodeModel());
+        // The copy's sound source: the synth's copy (in the copied macro, by
+        // its name there; else the copy of the loose synth).
+        ofxOceanodeNodeModel* fresh = nullptr;
+        ofxOceanodeAbstractParameter* out = nullptr;
+        for(auto& [old, copy] : copies) {
+            if(old == &source) { fresh = copy; }
+            auto* oldMacro = dynamic_cast<ofxOceanodeNodeMacro*>(old);
+            auto* newMacro = dynamic_cast<ofxOceanodeNodeMacro*>(copy);
+            if(oldMacro != nullptr && newMacro != nullptr) {
+                if(newMacro->getInspectorParameterGroup().contains("Local Name"))
+                    newMacro->getInspectorParameter<std::string>("Local Name").set(name);
+                if(source.getHostContainer() == oldMacro->getContainer().get() && newMacro->getContainer() != nullptr) {
+                    const auto& inside = newMacro->getContainer()->getParameterGroupNodesMap();
+                    const auto found = inside.find(source.getParameterGroup().getEscapedName());
+                    if(found != inside.end() && found->second != nullptr) fresh = &found->second->getNodeModel();
+                }
+                out = macroAudioPin(*newMacro, true);
+            }
+        }
+        // A loose graph: the copy of its last node plays into the strip.
+        if(out == nullptr) {
+            std::vector<ofxOceanodeNodeModel*> chain;
+            int ignored = -1;
+            mixerOf(source, ignored, &chain);
+            for(auto& [old, copy] : copies) if(!chain.empty() && old == chain.back()) out = firstAudioOutput(*copy);
+        }
+        const ofJson state = mixer->stripState(strip);
+        const int newStrip = mixer->claimStrip(name, color);
+        if(newStrip >= 0 && state.is_object()) {
+            auto look = state;
+            look["name"] = name;
+            look["color"] = {color.r, color.g, color.b};
+            mixer->setStripState(newStrip, look);
+        }
+        if(auto* input = mixer->stripInput(newStrip); input != nullptr && out != nullptr) host->createConnection(*out, *input);
+        else ofLogWarning("scTimelineChannels") << name << ": the copy is not routed to the mixer (no audio out, or the mixer is full).";
+        host->endCanvasEdit();
+        if(fresh == nullptr) error = "Its graph was copied, but its synth wasn't found in the copy.";
+        return fresh;
+    }
+
     // The mixer strip `source`'s audio reaches, following its first audio
     // output through any effects in a line; nullptr when it reaches none.
     // chain (optional): the nodes passed on the way, `source` first.
