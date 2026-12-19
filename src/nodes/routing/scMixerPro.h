@@ -129,6 +129,12 @@ public:
     // window shows them: a meter elsewhere (a timeline track) asks each frame.
     float stripLevel(int index);
     int stripCount() const { return (int)tracks.size(); }
+    // The name of the track strip whose source writes `bus` (a render's stem
+    // takes it: the timeline's track name); empty when none.
+    std::string stripNameForBus(int bus) const {
+        for(const auto& t : tracks) if(t->srcBus == bus && bus >= 0) return t->name;
+        return std::string();
+    }
 private:
     struct Track;
     Track* stripByKind(int kind, int index);   // 0 a track, 1 a bus, 2 a return

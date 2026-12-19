@@ -23,6 +23,8 @@
 #include "ofxOceanodeTime.h"
 #include "ofxOceanodeColors.h"
 #include "ofxOceanodeShared.h"
+#include "ofxOceanodeNodeMacro.h"
+#include "nodes/routing/scMixerPro.h"
 #include "ofxOceanodeAppConfig.h"
 #if __has_include("ofxOceanodeTimelineRender.h")
 #include "ofxOceanodeTimelineRender.h"
@@ -80,6 +82,55 @@ ofxOceanodeSuperColliderController::ofxOceanodeSuperColliderController() : ofxOc
         if(ImGui::IsItemHovered())
             ImGui::SetTooltip("Render the SuperCollider master, and stems if wanted, to WAV,\n"
                               "offline, between this timeline's In and Out (its loop range)");
+        // The DAW's bounce: the master and a stem per track of the Song's
+        // mixer (named after the tracks), set up in the same window.
+        if(!running && ImGui::MenuItem("Bounce song and stems...")){
+            TimelineRenderSettings settings = timelineRender;
+            settings.timelineName = range.timelineName;
+            if(range.hasRange){
+                settings.inBeat = range.inBeat;
+                settings.outBeat = range.outBeat;
+            }
+            settings.beatsPerBar = std::max(0.25, range.beatsPerBar);
+            settings.bpm = std::max(1.0f, range.bpm);
+            settings.onGlobalClock = range.onGlobalClock;
+            std::string name = range.timelineName.empty() ? std::string("Song") : range.timelineName;
+            for(char& c : name) if(!std::isalnum((unsigned char)c) && c != '-' && c != '_') c = '_';
+            const std::string folder = settings.path.empty() ? ofToDataPath("Supercollider/Renders", true)
+                                                             : ofFilePath::getEnclosingDirectory(settings.path, false);
+            settings.path = ofFilePath::join(folder, name + ".wav");
+            settings.withMaster = true;
+            // Every Song's Mixer Pro: its "(all)" source, on the servers that play it.
+            std::vector<std::string> songMixers;
+            std::function<void(ofxOceanodeContainer&, bool)> visit = [&](ofxOceanodeContainer& canvas, bool inSong) {
+                for(auto* node : canvas.getAllModules()) {
+                    auto& model = node->getNodeModel();
+                    if(inSong && dynamic_cast<scMixerPro*>(&model) != nullptr) {
+                        std::string mixer = model.getParameterGroup().getName();
+                        ofStringReplace(mixer, "*", "");
+                        songMixers.push_back(ofTrim(mixer));
+                    }
+                    if(auto* macro = dynamic_cast<ofxOceanodeNodeMacro*>(&model); macro != nullptr && macro->getContainer() != nullptr) {
+                        const bool song = macro->getInspectorParameterGroup().contains("Local Name") &&
+                                          macro->getInspectorParameter<std::string>("Local Name").get() == "Song";
+                        visit(*macro->getContainer(), inSong || song);
+                    }
+                }
+            };
+            if(auto* root = ofxOceanodeShared::getRootContainer()) visit(*root, false);
+            settings.stemSources.assign(outputServers.size(), "None");
+            for(size_t i = 0; i < outputServers.size(); i++){
+                for(const auto& label : getNRTSourceNames((int)i))
+                    for(const auto& mixer : songMixers)
+                        if(label.rfind(mixer, 0) == 0 && label.size() >= 6 && label.compare(label.size() - 6, 6, " (all)") == 0)
+                            settings.stemSources[i] = label;
+            }
+            if(songMixers.empty()) ofLogNotice("Render") << "Bounce: no Song mixer (make a track with + Track > Instrument): the master only.";
+            openTimelineRender(settings);
+        }
+        if(ImGui::IsItemHovered())
+            ImGui::SetTooltip("The master and one stem per track of the Song's Mixer Pro, named after the tracks,\n"
+                              "offline, over this timeline's loop range, or the whole song when it has none");
     };
 #endif
 }

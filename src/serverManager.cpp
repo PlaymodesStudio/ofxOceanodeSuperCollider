@@ -15,6 +15,7 @@
 #include "scNode.h"
 #include "scStart.h"
 #include "nodes/routing/scOutput.h"
+#include "nodes/routing/scMixerPro.h"
 #include "nodes/boxSynths/shared/scGlobalPitch.h"
 #include "ofxOceanodeShared.h"
 #include "ofxOceanodeContainer.h"

@@ -189,6 +189,11 @@ std::vector<serverManager::NRTStem> serverManager::getNRTStems() const{
         scNode* origin = originOf(link.source);
         std::string name = origin != nullptr ? origin->getParameterGroup().getName()
                                              : link.source->getParameterGroup().getName();
+        // Into a Mixer Pro strip: the strip's name (a timeline channel's track name).
+        if(auto* mixer = dynamic_cast<const scMixerPro*>(link.destination)) {
+            const std::string strip = mixer->stripNameForBus(link.bus);
+            if(!strip.empty()) name = strip;
+        }
         ofStringReplace(name, "*", "");
         ofStringReplace(name, " ", "_");
         ofStringReplace(name, "/", "_");
