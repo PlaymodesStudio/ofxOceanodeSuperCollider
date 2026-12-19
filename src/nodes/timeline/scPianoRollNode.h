@@ -37,7 +37,10 @@
 //  timestamped, a little ahead (in update, and as each chord arrives): one
 //  note per step of "Arp Rate" at the transport's tempo, in "Arp Pattern"
 //  order over "Arp Octaves", open for "Arp Gate" of the step, on the synth's
-//  first voice. The grid starts where a chord starts after silence. Its
+//  first voice. The grid starts where a chord starts after silence; it
+//  stops with the transport. It needs a synth input that takes timestamped
+//  events (not a voice SynthDef's own Gate, which plays on the frame: there
+//  the chord plays as written). Its
 //  parameters are ordinary ones: automatable, and a macro control through a
 //  macro pin cabled to them (docs/daw-channels-plan.md).
 //
@@ -79,7 +82,11 @@ public:
 
     void update(ofEventArgs&) override {
         followTargets();
-        if(arp.get()) scheduleArp(ofxOceanodeScheduling::steadyNowUs() + kArpLookaheadUs);
+        if(!arp.get()) return;
+        // The transport stopped with a chord held (and no correction came):
+        // the arp stops, its voice closed.
+        if(running && !getTransportState().isPlaying) { stopArp(true); return; }
+        scheduleArp(ofxOceanodeScheduling::steadyNowUs() + kArpLookaheadUs);
     }
 
     // Each output takes timestamped events while something behind its cables
