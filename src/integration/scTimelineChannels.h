@@ -885,6 +885,11 @@ private:
         static const std::set<std::string> names = {"gate", "gates", "gatein"};
         return names.count(plainName(name)) > 0;
     }
+    // A drone's loudness (a macro with no gate: its level is played as one).
+    static bool levelName(const std::string& name) {
+        static const std::set<std::string> names = {"level", "levels", "amp", "amps", "amplitude", "gain", "volume", "vol"};
+        return names.count(plainName(name)) > 0;
+    }
     static bool velocityName(const std::string& name) {
         static const std::set<std::string> names = {"velocity", "velocities", "vel", "velocityin"};
         return names.count(plainName(name)) > 0;
@@ -912,7 +917,7 @@ private:
                     visit(child, where.empty() ? child->name : where + " / " + child->name);
                 for(const auto& [macroName, folder] : category->macros) {
                     using Role = ofxOceanodeTimelineAudioModel::Role;
-                    bool pitch = false, gate = false, audioIn = false, audioOut = false;
+                    bool pitch = false, gate = false, level = false, audioIn = false, audioOut = false;
                     std::set<std::string> busRouters;
                     ofDirectory dir(folder);
                     dir.allowExt("json");
@@ -930,6 +935,7 @@ private:
                                                      ? json["Name"].get<std::string>() : std::string();
                         if(pitchName(name) && (type == "v_f" || type == "f")) pitch = true;
                         if(gateName(name)) gate = true;
+                        if(levelName(name) && (type == "v_f" || type == "f")) level = true;
                     }
                     if(busRouters.empty()) continue;
                     const ofJson connections = ofLoadJson(folder + "/connections.json");
@@ -948,7 +954,9 @@ private:
                     model.name = kMacroPrefix + folder;
                     model.label = macroName;
                     model.category = "Macros" + (where.empty() ? std::string() : " / " + where);
-                    if(pitch && gate) model.role = Role::Instrument;
+                    // A drone (pitch and a level, no gate: SUPERSAW_BASS) plays
+                    // too, its level opened by the notes (one at a time).
+                    if(pitch && (gate || level)) model.role = Role::Instrument;
                     else if(audioIn && !gate) model.role = Role::Effect;
                     else continue;
                     found.push_back(model);
@@ -1010,6 +1018,8 @@ private:
             track->getInspectorParameter<std::string>("Local Name").set(name);
         auto* pitchPin = macroPin(*track, pitchName, true);
         auto* gatePin = macroPin(*track, gateName);
+        // No gate: a drone, its level played as the gate.
+        if(gatePin == nullptr) gatePin = macroPin(*track, levelName, true);
         auto* velocityPin = macroPin(*track, velocityName);
         auto* outPin = macroAudioPin(*track, true);
         auto* rollNode = inner->createNodeFromName("Timeline Piano Roll");
