@@ -129,6 +129,10 @@ public:
     // window shows them: a meter elsewhere (a timeline track) asks each frame.
     float stripLevel(int index);
     int stripCount() const { return (int)tracks.size(); }
+private:
+    struct Track;
+    Track* stripByKind(int kind, int index);   // 0 a track, 1 a bus, 2 a return
+public:
     // Track strip `index`'s settings, as a preset keeps them (name, colour,
     // fader, pan, mute, EQ, sends...); null out of range.
     ofJson stripState(int index);
@@ -142,6 +146,32 @@ public:
     // A new track strip at `index` with `state` (from stripState): the strips
     // from there move down one, with their sources. False when full.
     bool insertStrip(int index, const ofJson& state);
+    // Submasters (buses, "group" tracks) and aux returns ("return" tracks),
+    // by index. kind: 0 a track strip, 1 a bus, 2 a return.
+    int busCount() const { return (int)buses.size(); }
+    int returnCount() const { return (int)returns.size(); }
+    // A new one at the end, named and coloured; a return comes with its
+    // reverb on and fully wet (a shared reverb). Its index, -1 when full.
+    int addBusStrip(const std::string& name, const ofColor& color);
+    int addReturnStrip(const std::string& name, const ofColor& color);
+    // The last one taken out (undo), or put back with its settings (redo).
+    bool removeLastStrip(int kind);
+    bool appendStrip(int kind, const ofJson& state);
+    ofJson stripStateOf(int kind, int index);
+    // Where track strip `index` goes: 0 the master, k bus k (1-based).
+    int stripOutput(int index) const;
+    bool setStripOutput(int index, int output);
+    // A strip's controls by name, as the timeline's pads show them: "Level",
+    // "Pan", "Mute", "Solo", "Send N" (to return N, 1-based), "Reverb",
+    // "Reverb Mix", "Decay", "Size", "Predelay". The master's (kind 3) "Level".
+    // The parameter (made a node parameter, hidden, while the timeline binds
+    // it) for automation: timelineControl.
+    ofParameter<float>* stripFloatControl(int kind, int index, const std::string& control);
+    ofParameter<bool>* stripBoolControl(int kind, int index, const std::string& control);
+    std::shared_ptr<ofxOceanodeAbstractParameter> timelineControl(int kind, int index, const std::string& control);
+    bool setStripLookOf(int kind, int index, const std::string& name, const ofColor& color);
+    // The level of a bus, return or the master (kind 3), as stripLevel.
+    float stripLevelOf(int kind, int index);
 private:
     float metersWantedUntil = 0.0f;   // stripLevel's demand (ofGetElapsedTimef)
 public:

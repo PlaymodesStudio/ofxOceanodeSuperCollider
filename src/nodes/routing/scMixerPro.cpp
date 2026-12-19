@@ -695,6 +695,130 @@ bool scMixerPro::insertStrip(int index, const ofJson& state) {
     return true;
 }
 
+int scMixerPro::addBusStrip(const std::string& name, const ofColor& color) {
+    if((int)buses.size() >= MAX_BUSES) return -1;
+    setBusCount((int)buses.size() + 1);
+    const int index = (int)buses.size() - 1;
+    setStripLookOf(1, index, name, color);
+    return index;
+}
+
+int scMixerPro::addReturnStrip(const std::string& name, const ofColor& color) {
+    if((int)returns.size() >= MAX_RETURNS) return -1;
+    setReturnCount((int)returns.size() + 1);
+    const int index = (int)returns.size() - 1;
+    Track& r = *returns[index];
+    r.rvb.set(true);
+    r.rvbMix.set(1.0f);
+    setStripLookOf(2, index, name, color);
+    return index;
+}
+
+bool scMixerPro::removeLastStrip(int kind) {
+    if(kind == 1 && !buses.empty()) { setBusCount((int)buses.size() - 1); return true; }
+    if(kind == 2 && !returns.empty()) { setReturnCount((int)returns.size() - 1); return true; }
+    return false;
+}
+
+bool scMixerPro::appendStrip(int kind, const ofJson& state) {
+    std::vector<std::unique_ptr<Track>>* list = kind == 1 ? &buses : kind == 2 ? &returns : nullptr;
+    if(list == nullptr || (int)list->size() >= (kind == 1 ? MAX_BUSES : MAX_RETURNS)) return false;
+    if(kind == 1) setBusCount((int)buses.size() + 1);
+    else setReturnCount((int)returns.size() + 1);
+    if(state.is_object()) loadStrip(*list->back(), state);
+    syncFaderNames();
+    return true;
+}
+
+ofJson scMixerPro::stripStateOf(int kind, int index) {
+    std::vector<std::unique_ptr<Track>>* list = kind == 0 ? &tracks : kind == 1 ? &buses : kind == 2 ? &returns : nullptr;
+    if(list == nullptr || index < 0 || index >= (int)list->size()) return ofJson();
+    return saveStrip(*(*list)[index]);
+}
+
+int scMixerPro::stripOutput(int index) const {
+    if(index < 0 || index >= (int)tracks.size()) return 0;
+    return tracks[index]->output.get();
+}
+
+bool scMixerPro::setStripOutput(int index, int output) {
+    if(index < 0 || index >= (int)tracks.size() || output < 0 || output > (int)buses.size()) return false;
+    if(tracks[index]->output.get() != output) tracks[index]->output.set(output);
+    return true;
+}
+
+scMixerPro::Track* scMixerPro::stripByKind(int kind, int index) {
+    auto* list = kind == 0 ? &tracks : kind == 1 ? &buses : kind == 2 ? &returns : nullptr;
+    return list != nullptr && index >= 0 && index < (int)list->size() ? (*list)[index].get() : nullptr;
+}
+
+ofParameter<float>* scMixerPro::stripFloatControl(int kind, int index, const std::string& control) {
+    if(kind == 3) return nullptr;
+    Track* t = stripByKind(kind, index);
+    if(t == nullptr) return nullptr;
+    if(control == "Level") return &t->level;
+    if(control == "Pan") return &t->balance;
+    if(control == "Reverb Mix") return &t->rvbMix;
+    if(control == "Decay") return &t->rvbDecay;
+    if(control == "Size") return &t->rvbSize;
+    if(control == "Predelay") return &t->rvbPredelay;
+    if(control.rfind("Send ", 0) == 0 && !t->isReturn) {
+        const int k = ofToInt(control.substr(5)) - 1;
+        if(k >= 0 && k < MAX_RETURNS) return &t->sendLevel[k];
+    }
+    return nullptr;
+}
+
+ofParameter<bool>* scMixerPro::stripBoolControl(int kind, int index, const std::string& control) {
+    if(kind == 3) return nullptr;
+    Track* t = stripByKind(kind, index);
+    if(t == nullptr) return nullptr;
+    if(control == "Mute") return &t->mute;
+    if(control == "Solo") return &t->solo;
+    if(control == "Reverb") return &t->rvb;
+    return nullptr;
+}
+
+std::shared_ptr<ofxOceanodeAbstractParameter> scMixerPro::timelineControl(int kind, int index, const std::string& control) {
+    if(kind == 3) {
+        // The master's level is a node parameter already.
+        if(control != "Level") return nullptr;
+        for(auto& entry : getParameterGroup())
+            if(entry->getEscapedName() == masterLevel.getEscapedName())
+                return std::dynamic_pointer_cast<ofxOceanodeAbstractParameter>(entry);
+        return nullptr;
+    }
+    ofAbstractParameter* parameter = stripFloatControl(kind, index, control);
+    if(parameter == nullptr) parameter = stripBoolControl(kind, index, control);
+    if(parameter == nullptr) return nullptr;
+    Track* t = stripByKind(kind, index);
+    const std::string key = parameter == &t->level ? t->levelKey : parameter->getEscapedName();
+    return timelineHandle(key);
+}
+
+bool scMixerPro::setStripLookOf(int kind, int index, const std::string& name, const ofColor& color) {
+    if(kind == 0) return setStripLook(index, name, color);
+    Track* t = kind == 1 || kind == 2 ? stripByKind(kind, index) : nullptr;
+    if(t == nullptr) return false;
+    t->name = name;
+    t->color = color;
+    syncFaderNames();
+    return true;
+}
+
+float scMixerPro::stripLevelOf(int kind, int index) {
+    metersWantedUntil = ofGetElapsedTimef() + 0.5f;
+    float level = 0.0f;
+    if(kind == 3) {
+        for(const auto& entry : serverStates) for(float v : entry.second.master.vu) level = std::max(level, v);
+        return level;
+    }
+    Track* t = stripByKind(kind, index);
+    if(t == nullptr) return 0.0f;
+    for(float v : t->vu) level = std::max(level, v);
+    return level;
+}
+
 float scMixerPro::stripLevel(int index) {
     metersWantedUntil = ofGetElapsedTimef() + 0.5f;
     if(index < 0 || index >= (int)tracks.size()) return 0.0f;

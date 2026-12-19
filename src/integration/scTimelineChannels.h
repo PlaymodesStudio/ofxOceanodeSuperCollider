@@ -602,6 +602,103 @@ public:
         return pro != nullptr && pro->insertStrip(index, state);
     }
 
+    // ── The mixer's structure (returns, groups, the master) ──
+    ofxOceanodeNodeModel* songMixer(ofxOceanodeContainer& canvas, bool make, int channels) override {
+        auto* song = songMacro(canvas, make);
+        auto inner = song == nullptr ? nullptr : song->getContainer();
+        if(inner == nullptr) return nullptr;
+        if(!make) {
+            for(auto* node : inner->getAllModules())
+                if(auto* mixer = dynamic_cast<scMixerPro*>(&node->getNodeModel())) return mixer;
+            return nullptr;
+        }
+        inner->beginCanvasEdit();
+        auto* mixer = songMixer(*inner, std::max(1, channels));
+        inner->endCanvasEdit();
+        return mixer;
+    }
+    int addMixerStrip(ofxOceanodeNodeModel& mixer, int kind, const std::string& name, const ofColor& color) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        if(pro == nullptr) return -1;
+        return kind == 1 ? pro->addBusStrip(name, color) : kind == 2 ? pro->addReturnStrip(name, color) : -1;
+    }
+    int mixerStripCount(ofxOceanodeNodeModel& mixer, int kind) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        if(pro == nullptr) return 0;
+        return kind == 0 ? pro->stripCount() : kind == 1 ? pro->busCount() : kind == 2 ? pro->returnCount() : 1;
+    }
+    bool removeLastMixerStrip(ofxOceanodeNodeModel& mixer, int kind) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro != nullptr && pro->removeLastStrip(kind);
+    }
+    bool appendMixerStrip(ofxOceanodeNodeModel& mixer, int kind, const ofJson& state) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro != nullptr && pro->appendStrip(kind, state);
+    }
+    bool mixerStripState(ofxOceanodeNodeModel& mixer, int kind, int index, ofJson& state) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        if(pro == nullptr) return false;
+        state = pro->stripStateOf(kind, index);
+        return !state.is_null();
+    }
+    int stripOutput(ofxOceanodeNodeModel& mixer, int strip) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro == nullptr ? 0 : pro->stripOutput(strip);
+    }
+    bool setStripOutput(ofxOceanodeNodeModel& mixer, int strip, int output) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro != nullptr && pro->setStripOutput(strip, output);
+    }
+    bool stripControl(ofxOceanodeNodeModel& mixer, int kind, int index, const std::string& control, StripControl& out) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        if(pro == nullptr) return false;
+        if(kind == 3) {
+            if(control != "Level" || !pro->getParameterGroup().contains("Master Level")) return false;
+            auto& level = pro->getParameter<std::vector<float>>("Master Level");
+            out.value = level.get().empty() ? 1.0f : level.get().front();
+            out.minimum = 0.0f; out.maximum = 2.0f; out.reset = 1.0f;
+            return true;
+        }
+        if(auto* f = pro->stripFloatControl(kind, index, control)) {
+            out.value = f->get(); out.minimum = f->getMin(); out.maximum = f->getMax();
+            out.reset = control == "Level" ? 1.0f : control == "Pan" ? 0.0f : f->getMin();
+            return true;
+        }
+        if(auto* b = pro->stripBoolControl(kind, index, control)) {
+            out.value = b->get() ? 1.0f : 0.0f; out.toggle = true;
+            return true;
+        }
+        return false;
+    }
+    bool setStripControl(ofxOceanodeNodeModel& mixer, int kind, int index, const std::string& control, float value) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        if(pro == nullptr) return false;
+        if(kind == 3) {
+            if(control != "Level" || !pro->getParameterGroup().contains("Master Level")) return false;
+            auto& level = pro->getParameter<std::vector<float>>("Master Level");
+            auto values = level.get();
+            if(values.empty()) values.push_back(value);
+            for(auto& v : values) v = value;
+            level.set(values);
+            return true;
+        }
+        if(auto* f = pro->stripFloatControl(kind, index, control)) { f->set(ofClamp(value, f->getMin(), f->getMax())); return true; }
+        if(auto* b = pro->stripBoolControl(kind, index, control)) { b->set(value >= 0.5f); return true; }
+        return false;
+    }
+    ofxOceanodeAbstractParameter* stripControlParameter(ofxOceanodeNodeModel& mixer, int kind, int index, const std::string& control) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro == nullptr ? nullptr : pro->timelineControl(kind, index, control).get();
+    }
+    bool setMixerStripLook(ofxOceanodeNodeModel& mixer, int kind, int index, const std::string& name, const ofColor& color) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro != nullptr && pro->setStripLookOf(kind, index, name, color);
+    }
+    float mixerStripLevel(ofxOceanodeNodeModel& mixer, int kind, int index) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro == nullptr ? -1.0f : pro->stripLevelOf(kind, index);
+    }
+
     // The nodes beside the mixer that make a channel: its track macro (or,
     // for a graph still loose in the Song, its synth and effects), and the
     // notes' nodes feeding them (a Timeline Piano Roll). In the mixer's canvas.
