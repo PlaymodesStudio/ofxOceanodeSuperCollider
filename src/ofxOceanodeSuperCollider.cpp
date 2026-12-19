@@ -15,6 +15,7 @@
 #include "nodes/synthdefs/scOldSynthdef.h"
 #include "scNode.h"
 #include "integration/MacroMixerSCBus.h"
+#include "integration/scTimelineChannels.h"   // timeline channel tracks (timeline builds only)
 #include "ofxOceanodeSuperColliderController.h"
 #include "ofxSCServer.h"
 #include "serverManager.h"
@@ -74,8 +75,14 @@ void refreshSynthdefModels(ofxOceanode &o){
 						}else if(scSynthdefVoices::isVoiceDef(desc)){
 							// played as voices: one synth per note, any vector size
 							o.refreshModelNamed<scSynthdefVoices>(nodeName, category, desc);
+#if OFXOCEANODESC_HAS_TIMELINE
+							scTimelineChannels::get().noteSynthdef(nodeName, desc);
+#endif
 						}else{
 							o.refreshModelNamed<scSynthdef>(nodeName, category, desc);
+#if OFXOCEANODESC_HAS_TIMELINE
+							scTimelineChannels::get().noteSynthdef(nodeName, desc);
+#endif
 						}
 					}
                     synthdefFolders[desc.name] = dir.getAbsolutePath();
@@ -200,6 +207,10 @@ void registerCollection(ofxOceanode &o){
 	registerModels(o);
 	registerType(o);
 	registerScope(o);
+#if OFXOCEANODESC_HAS_TIMELINE
+	// "+ Track > Instrument" on the timeline builds its channels here.
+	scTimelineChannels::install();
+#endif
 }
 
 namespace {

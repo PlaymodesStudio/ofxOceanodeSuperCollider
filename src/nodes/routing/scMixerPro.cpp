@@ -599,6 +599,64 @@ void scMixerPro::removeLastTrack() {
 // Input parameter objects are renamed in place. Oceanode connections point to
 // those objects, not to their names, so an already-wired track remains wired.
 // A temporary pass also makes swaps ("Kick" <-> "Snare") collision-free.
+int scMixerPro::claimStrip(const std::string& name, const ofColor& color) {
+    // A Num Inputs change still waiting for update() first: applied later, it
+    // could remove the strip claimed here.
+    if(pendingTrackCount > 0) {
+        const int count = pendingTrackCount;
+        pendingTrackCount = -1;
+        setTrackCount(count);
+    }
+    int index = -1;
+    const int count = std::min((int)tracks.size(), (int)inputs.size());
+    for(int i = 0; i < count && index < 0; i++)
+        if(inputs[i].get().getNodeRef() == nullptr) index = i;
+    if(index < 0) {
+        if((int)tracks.size() >= MAX_TRACKS) return -1;
+        // At once, as a preset sets the count (not through Num Inputs' listener,
+        // which waits for the next update).
+        setTrackCount((int)tracks.size() + 1);
+        index = (int)tracks.size() - 1;
+    }
+    setStripLook(index, name, color);
+    return index;
+}
+
+ofxOceanodeAbstractParameter* scMixerPro::stripInput(int index) {
+    if(index < 0 || index >= (int)inputs.size() || index >= (int)tracks.size()) return nullptr;
+    auto& group = getParameterGroup();
+    const std::string name = inputs[index].getName();
+    if(!group.contains(name)) return nullptr;
+    return dynamic_cast<ofxOceanodeAbstractParameter*>(&group.get(name));
+}
+
+int scMixerPro::stripOfInput(ofxOceanodeAbstractParameter& input) const {
+    if(input.getNodeModel() != this) return -1;
+    const int count = std::min((int)tracks.size(), (int)inputs.size());
+    for(int i = 0; i < count; i++)
+        if(inputs[i].getName() == input.getName()) return i;
+    return -1;
+}
+
+float scMixerPro::stripLevel(int index) {
+    metersWantedUntil = ofGetElapsedTimef() + 0.5f;
+    if(index < 0 || index >= (int)tracks.size()) return 0.0f;
+    float level = 0.0f;
+    for(float v : tracks[index]->vu) level = std::max(level, v);
+    return level;
+}
+
+bool scMixerPro::setStripLook(int index, const std::string& name, const ofColor& color) {
+    if(index < 0 || index >= (int)tracks.size()) return false;
+    auto& tr = *tracks[index];
+    tr.name = name.empty() ? "Track " + ofToString(index + 1) : name;
+    tr.color = color;
+    // Outside any GUI traversal (see the header): renamed now, not at update().
+    syncTrackInputNames();
+    syncFaderNames();
+    return true;
+}
+
 void scMixerPro::syncTrackInputNames() {
     const int count = std::min((int)tracks.size(), (int)inputs.size());
     for(int i = 0; i < count; i++)
@@ -2538,7 +2596,8 @@ void scMixerPro::update(ofEventArgs&) {
         pendingFaderUpdate = false;
         updateFaders();
     }
-    const bool visible = windowVisible;
+    // (A meter outside the window, through stripLevel, counts as looking.)
+    const bool visible = windowVisible || ofGetElapsedTimef() < metersWantedUntil;
     windowVisible = false;   // set again by draw() while the window is shown
     // Meters are only read while someone looks at them, or while a VU is
     // published as a node output

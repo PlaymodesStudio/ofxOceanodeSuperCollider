@@ -22,6 +22,7 @@
 #include "../nodes/routing/scChannelRouterMatrix.h"
 #if OFXOCEANODESC_HAS_TIMELINE
 #include "../nodes/timeline/timelineWaveTrack.h"
+#include "../nodes/timeline/scPianoRollNode.h"
 #endif
 #include "../nodes/buffers/scBufferBrowser.h"
 #include "../nodes/buffers/scFreesoundBrowser.h"
@@ -50,6 +51,7 @@ void registerUtilNodes(ofxOceanode &o){
 	o.registerModel<scChannelRouterMatrix>("SuperCollider/Routing");
 #if OFXOCEANODESC_HAS_TIMELINE
 	o.registerModel<timelineWaveTrack>("SuperCollider/Timeline", controller->getServers());
+	o.registerModel<scPianoRollNode>("SuperCollider/Timeline");
 #endif
 	o.registerModel<scCodeNode>("SuperCollider/SynthDefs", controller->getServers());
 	o.registerModel<scMultiTrackRecorder>("SuperCollider/Recording", ofxOceanodeNodeRegistrationFlags::Sink, controller->getServers());

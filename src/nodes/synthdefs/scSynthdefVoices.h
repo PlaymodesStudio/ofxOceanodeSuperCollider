@@ -20,9 +20,10 @@
 //     the vector is shorter: the vectors need not be N Chan long.
 //   - Pan (0..1 across the N Chan speakers) and Width (how many speakers the
 //     note spreads over) are read for the lane when its note starts, and stay
-//     with that note. "Panner PanX" (inspector) chooses the panner: off is
-//     PanAz, a ring where 1 is the first speaker again; on is PanX, a line
-//     where 1 is the last speaker. "No Panner" (inspector) puts each note,
+//     with that note. "Panner PanX" (inspector) chooses the panner: on (the
+//     default) is PanX, a line where 1 is the last speaker, so Pan's default
+//     0.5 is the centre; off is PanAz, a ring where 1 is the first speaker
+//     again. "No Panner" (inspector) puts each note,
 //     unpanned, on the output channel of its lane (lane modulo N Chan), for
 //     whatever panner is patched after the node.
 //   - Voices (inspector) is the most notes sounding at once; past it the
@@ -101,9 +102,10 @@ public:
     void setup() override {
         scSynthdef::setup();
         addInspectorParameter(voiceMode.set("Voice Mode", false));
-        pan.set("Pan", {0.0f}, {0.0f}, {1.0f});
+        // Centred by default: PanX's line puts 0.5 between the speakers.
+        pan.set("Pan", {0.5f}, {0.0f}, {1.0f});
         width.set("Width", {2.0f}, {1.0f}, {(float)MAX_NODE_CHANNELS});
-        panX.set("Panner PanX", false);
+        panX.set("Panner PanX", true);
         maxVoices.set("Voices", 16, 1, kMaxVoices);
         noPanner.set("No Panner", false);
 

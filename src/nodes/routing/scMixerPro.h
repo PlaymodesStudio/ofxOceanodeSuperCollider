@@ -109,7 +109,28 @@ public:
     std::string getTimelineValueScale(ofxOceanodeAbstractParameter& parameter) const override;
     std::string getWindowTitle() override { return (canvasID == "Canvas" ? "" : canvasID + "/") + "SC Mixer Pro " + ofToString(getNumIdentifier()); }
     ofParameter<bool>* getWindowToggle() override { return &showWindow; }
+
+    // ---- Track strips for other code (the timeline's channel tracks) ----
+    // Called from the root update, outside any GUI traversal. Nothing here
+    // changes the existing paths: the window and Num Inputs work as before.
+    // The first track strip with nothing patched to its input, else a new
+    // one at the end; it takes this name and colour. Its index, -1 when the
+    // mixer is full.
+    int claimStrip(const std::string& name, const ofColor& color);
+    // Track strip `index`'s audio input, for a cable; nullptr out of range.
+    ofxOceanodeAbstractParameter* stripInput(int index);
+    // The track strip whose audio input is `input`; -1 when none is.
+    int stripOfInput(ofxOceanodeAbstractParameter& input) const;
+    // Track strip `index` takes this name and colour (its input and fader
+    // are renamed, as when the window renames it). False out of range.
+    bool setStripLook(int index, const std::string& name, const ofColor& color);
+    // Track strip `index`'s level now (its loudest channel, 0..2; 0 out of
+    // range). Asking keeps the meters read for half a second, as while the
+    // window shows them: a meter elsewhere (a timeline track) asks each frame.
+    float stripLevel(int index);
+    int stripCount() const { return (int)tracks.size(); }
 private:
+    float metersWantedUntil = 0.0f;   // stripLevel's demand (ofGetElapsedTimef)
 public:
     static constexpr int MAX_CHANNELS = 16;
     static constexpr int MAX_TRACKS   = 64;

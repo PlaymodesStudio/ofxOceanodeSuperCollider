@@ -44,6 +44,10 @@ public:
         trackSelectorParameter = addParameterDropdown(trackSelector, "Wave Track", 0, trackOptions);
         addParameter(volume.set("Volume", 1.0f, 0.0f, 4.0f));
         addParameter(playbackRate.set("Playback Rate", 1.0f, 0.1f, 4.0f));
+        // A channel wave track's own node (the timeline's "+ Track > Wave
+        // track" with an audio-graph provider): bound to that track by its key,
+        // which no reordering changes. Empty: the Wave Track list decides.
+        addInspectorParameter(boundTrack.set("Channel Track", ""));
         if(getHostContainer() != nullptr && getHostContainer()->getAutomationExtension())
             getHostContainer()->getTimelineManager().addWaveAudioProvider(this);
     }
@@ -191,6 +195,10 @@ public:
         }
     }
 
+    // Plays this one Wave track only (its timeline's time source id, "|", its id).
+    void bindChannelTrack(const std::string& trackKey) { boundTrack.set(trackKey); }
+    bool playsTrack(const std::string& trackKey) const { return selectedTrack(trackKey); }
+
     // "Show source in canvas" on a Wave clip: this node, when it plays that track.
     ofxOceanodeAbstractParameter* waveTrackCanvasParameter(const std::string& trackId) override {
         return selectedTrack(trackId) ? trackSelectorParameter.get() : nullptr;
@@ -268,6 +276,7 @@ private:
 
     std::vector<serverManager*> servers;
     ofParameter<int> trackSelector;
+    ofParameter<std::string> boundTrack;
     ofParameter<float> volume;
     ofParameter<float> playbackRate;
     std::shared_ptr<ofxOceanodeParameter<int>> trackSelectorParameter;
@@ -303,7 +312,13 @@ private:
     }
 
     bool selectedTrack(const std::string& trackKey) const {
-        if(trackSelector.get() == 0) return true;
+        if(!boundTrack.get().empty()) return trackKey == boundTrack.get();
+        if(trackSelector.get() == 0) {
+            // Mix: every Wave track but a channel's, which its own node plays.
+            for(const auto& wave : waveTracks())
+                if(wave.key == trackKey) return !wave.track->isChannelTrack();
+            return true;
+        }
         int option = 1;
         for(const auto& wave : waveTracks())
             if(option++ == trackSelector.get()) return wave.key == trackKey;
