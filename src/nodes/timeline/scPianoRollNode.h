@@ -31,6 +31,16 @@
 //  It asks the synth behind its Gate for its voices and whether it takes a
 //  velocity, so the piano roll treats it as that synth. Header only.
 //
+//  Arp (on: "Arp"): the notes held become an arpeggio, computed as it plays.
+//  The timeline's timestamped gates and pitches are kept as the chords they
+//  make (not passed on), and the node schedules the arpeggio's steps itself,
+//  timestamped, a little ahead (in update, and as each chord arrives): one
+//  note per step of "Arp Rate" at the transport's tempo, in "Arp Pattern"
+//  order over "Arp Octaves", open for "Arp Gate" of the step, on the synth's
+//  first voice. The grid starts where a chord starts after silence. Its
+//  parameters are ordinary ones: automatable, and a macro control through a
+//  macro pin cabled to them (docs/daw-channels-plan.md).
+//
 
 #ifndef scPianoRollNode_h
 #define scPianoRollNode_h
@@ -39,6 +49,8 @@
 #include "ofxOceanodeScheduling.h"
 #include "ofxOceanodeConnection.h"
 #include "scMacroPins.h"
+#include <cmath>
+#include <map>
 #include <set>
 
 class scPianoRollNode : public ofxOceanodeNodeModel {
@@ -56,10 +68,19 @@ public:
         pitchParameter = addOutputParameter(pitch.set("Pitch", {60.0f}, {0.0f}, {127.0f}));
         gateParameter = addOutputParameter(gate.set("Gate", {0.0f}, {0.0f}, {1.0f}));
         velocityParameter = addOutputParameter(velocity.set("Velocity", {0.8f}, {0.0f}, {1.0f}));
+        addParameter(arp.set("Arp", false));
+        addParameterDropdown(arpRate, "Arp Rate", 3, {"1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"});
+        addParameterDropdown(arpPattern, "Arp Pattern", 0, {"Up", "Down", "Up Down", "Played", "Random"});
+        addParameter(arpOctaves.set("Arp Octaves", 1, 1, 4));
+        addParameter(arpGate.set("Arp Gate", 0.5f, 0.05f, 0.95f));
+        arpListener = arp.newListener([this](bool&) { stopArp(); });
         followTargets();
     }
 
-    void update(ofEventArgs&) override { followTargets(); }
+    void update(ofEventArgs&) override {
+        followTargets();
+        if(arp.get()) scheduleArp(ofxOceanodeScheduling::steadyNowUs() + kArpLookaheadUs);
+    }
 
     // Each output takes timestamped events while something behind its cables
     // does (see the top). Public for the tests, which run no update loop.
@@ -75,7 +96,11 @@ public:
             registered[i] = wanted;
             if(wanted)
                 ofxOceanodeScheduling::registerParameterTarget(output, this,
-                    [output](const ofxOceanodeScheduledParameterEvent& event) { return forward(*output, event); });
+                    [this, output, i](const ofxOceanodeScheduledParameterEvent& event) {
+                        // With the arp on, the notes become chords it plays itself.
+                        if(arp.get()) return takeForArp(i, event);
+                        return forward(*output, event);
+                    });
             else ofxOceanodeScheduling::unregisterParameterTarget(output);
         }
     }
@@ -136,6 +161,154 @@ private:
 
     ofParameter<std::vector<float>> pitch, gate, velocity;
     bool registered[3] = {false, false, false};
+
+    // ---- The arp ----
+public:
+    ofParameter<bool> arp;
+    ofParameter<int> arpRate, arpPattern, arpOctaves;
+    ofParameter<float> arpGate;
+    // Steps scheduled up to now plus this (and as each chord arrives): less
+    // than the timeline sends its notes ahead (50 ms at least), so a chord's
+    // end is known before a step after it is sent.
+    static constexpr uint64_t kArpLookaheadUs = 40000;
+    // (Public for the tests, which run no update loop.)
+    void scheduleArp(uint64_t horizonUs) {
+        if(chords.empty()) return;
+        const double stepUs = stepDurationUs();
+        if(stepUs <= 0.0) return;
+        for(int guard = 0; guard < 4096 && nextStepUs <= horizonUs; ++guard) {
+            const auto held = chordAt(nextStepUs);
+            if(held.empty()) {
+                // Silence: the grid starts again with the next chord known.
+                const auto next = chords.upper_bound(nextStepUs);
+                auto later = next;
+                while(later != chords.end() && later->second.empty()) ++later;
+                if(later == chords.end()) { running = false; break; }
+                nextStepUs = later->first;
+                step = 0;
+                continue;
+            }
+            running = true;
+            const auto note = noteFor(held, step);
+            const uint64_t at = nextStepUs;
+            const uint64_t off = at + static_cast<uint64_t>(stepUs * ofClamp(arpGate.get(), 0.05f, 0.95f));
+            const size_t voices = std::max<size_t>(1, lastGateSize);
+            std::vector<float> pitches(voices, note.first), gates(voices, 0.0f);
+            gates[0] = note.second;
+            send(*pitchParameter, pitches, at);
+            send(*gateParameter, gates, at);
+            gates[0] = 0.0f;
+            send(*gateParameter, gates, off);
+            ++step;
+            nextStepUs = at + static_cast<uint64_t>(stepUs);
+        }
+        // What lies well behind is forgotten (the chord held now stays).
+        while(chords.size() > 1 && std::next(chords.begin())->first + 2000000 < nextStepUs) chords.erase(chords.begin());
+    }
+private:
+    // Chords by due time: the notes held from then (pitch, velocity), in the
+    // timeline's voice order. Pitches and velocities wait for their gate.
+    std::map<uint64_t, std::vector<std::pair<float, float>>> chords;
+    std::vector<float> pendingPitch, pendingVelocity;
+    size_t lastGateSize = 1;
+    uint64_t nextStepUs = 0, generation = 0;
+    int64_t step = 0;
+    bool running = false;
+    ofEventListener arpListener;
+
+    double stepDurationUs() const {
+        static const double beats[] = {1.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 0.125};
+        const int rate = ofClamp(arpRate.get(), 0, 5);
+        const float bpm = std::max(1.0f, getTransportState().bpm);
+        return beats[rate] * 60.0e6 / bpm;
+    }
+    static std::vector<float> parse(const std::string& text) {
+        std::vector<float> values;
+        for(const auto& token : ofSplitString(text, ",", true, true)) values.push_back(ofToFloat(token));
+        return values;
+    }
+    std::vector<std::pair<float, float>> chordAt(uint64_t time) const {
+        auto it = chords.upper_bound(time);
+        if(it == chords.begin()) return {};
+        return std::prev(it)->second;
+    }
+    // The note of step `n`: its pitch and its gate (the velocity).
+    std::pair<float, float> noteFor(const std::vector<std::pair<float, float>>& held, int64_t n) const {
+        std::vector<std::pair<float, float>> pool;
+        const int octaves = std::max(1, arpOctaves.get());
+        auto ordered = held;
+        const int pattern = arpPattern.get();
+        if(pattern != 3) std::sort(ordered.begin(), ordered.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        for(int o = 0; o < octaves; ++o)
+            for(const auto& note : ordered) pool.push_back({note.first + 12.0f * o, note.second});
+        const int64_t count = static_cast<int64_t>(pool.size());
+        if(count == 0) return {60.0f, 0.0f};
+        int64_t index = n % count;
+        if(pattern == 1) index = count - 1 - index;
+        else if(pattern == 2 && count > 1) {
+            const int64_t cycle = 2 * count - 2;
+            const int64_t at = n % cycle;
+            index = at < count ? at : cycle - at;
+        } else if(pattern == 4) {
+            uint64_t h = static_cast<uint64_t>(n) * 0x9E3779B97F4A7C15ull + 0x632BE59BD9B4E019ull;
+            h ^= h >> 31;
+            index = static_cast<int64_t>(h % static_cast<uint64_t>(count));
+        }
+        return pool[static_cast<size_t>(index)];
+    }
+    // A timestamped event the timeline sent this node's output `which` (0
+    // pitch, 1 gate, 2 velocity), kept as a chord. Taken: nothing else plays it.
+    bool takeForArp(int which, const ofxOceanodeScheduledParameterEvent& event) {
+        if(scMacroPins::sinksThrough(*gateParameter).empty()) return false;
+        generation = event.generation;
+        const auto values = parse(event.value);
+        if(which == 0) { pendingPitch = values; return true; }
+        if(which == 2) { pendingVelocity = values; return true; }
+        if(event.isCorrection) {
+            // A stop, seek or edit: what was ahead is void; silence now.
+            stopArp(true);
+            return true;
+        }
+        lastGateSize = std::max<size_t>(1, values.size());
+        std::vector<std::pair<float, float>> held;
+        for(size_t v = 0; v < values.size(); ++v) {
+            if(values[v] <= 0.0f) continue;
+            const float p = v < pendingPitch.size() ? pendingPitch[v] : 60.0f;
+            const float g = velocityParameter != nullptr && !velocityParameter->getOutConnections().empty()
+                ? 1.0f : values[v];
+            held.push_back({p, g});
+        }
+        const bool wasSilent = !running && chordAt(event.dueSteadyTimeUs).empty();
+        chords[event.dueSteadyTimeUs] = held;
+        if(!held.empty() && (wasSilent || nextStepUs < event.dueSteadyTimeUs) && !running) {
+            nextStepUs = event.dueSteadyTimeUs;
+            step = 0;
+        }
+        scheduleArp(ofxOceanodeScheduling::steadyNowUs() + kArpLookaheadUs);
+        return true;
+    }
+    void send(ofxOceanodeAbstractParameter& output, const std::vector<float>& values, uint64_t at, bool correction = false) {
+        ofxOceanodeScheduledParameterEvent event;
+        std::string text;
+        for(size_t i = 0; i < values.size(); ++i) text += (i ? ", " : "") + ofToString(values[i]);
+        event.value = text;
+        event.dueSteadyTimeUs = at;
+        event.generation = generation;
+        event.isCorrection = correction;
+        forward(output, event);
+    }
+    // The arp stops: nothing more is scheduled, and its voice closes (at once
+    // when `now`, as a correction after whatever was queued).
+    void stopArp(bool now = false) {
+        chords.clear();
+        pendingPitch.clear();
+        pendingVelocity.clear();
+        running = false;
+        step = 0;
+        if(now && gateParameter != nullptr)
+            send(*gateParameter, std::vector<float>(std::max<size_t>(1, lastGateSize), 0.0f), ofxOceanodeScheduling::steadyNowUs(), true);
+    }
+public:
     std::shared_ptr<ofxOceanodeParameter<std::vector<float>>> pitchParameter, gateParameter, velocityParameter;
 };
 

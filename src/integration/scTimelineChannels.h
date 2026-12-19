@@ -1031,6 +1031,15 @@ private:
            inner->createConnection(*roll->gateOutput(), *gatePin) == nullptr)
             return fail("\"" + name + "\": its pitch or gate pin takes no notes from the piano roll.");
         if(velocityPin != nullptr) inner->createConnection(*roll->velocityOutput(), *velocityPin);
+        // Its controls of the notes' node (the arp's, saved as pins named
+        // after them): cabled out to the new one again.
+        for(auto& entry : track->getParameterGroup()) {
+            auto* pin = dynamic_cast<ofxOceanodeAbstractParameter*>(entry.get());
+            if(pin == nullptr || pin->hasOutConnections()) continue;
+            auto* target = parameterNamed(*roll, pin->getName());
+            if(target == nullptr || target->valueType() != pin->valueType() || isOutput(*target) || target->hasInConnection()) continue;
+            inner->createConnection(*pin, *target);
+        }
         // Its channel count, where it has one ("N Chan", "nCh"...) and nothing sets it.
         if(auto* nChan = macroPin(*track, nChanName); nChan != nullptr && nChan->valueType() == typeid(int).name() && !nChan->hasInConnection())
             nChan->cast<int>().getParameter().set(channels);
