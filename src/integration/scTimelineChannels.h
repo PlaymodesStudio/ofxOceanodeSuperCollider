@@ -144,25 +144,7 @@ public:
             return nullptr;
         }
         auto& instrument = node->getNodeModel();
-        // A voice SynthDef plays notes as voices, with its own envelope when
-        // it has none (before anything reads its parameters: this makes them).
-        auto& inspector = instrument.getInspectorParameterGroup();
-        if(inspector.contains("Voice Mode")) {
-            // As wide as the project (a voice plays the 1-channel build and is
-            // panned across N Chan, so no other build is needed), then voices,
-            // then centred: Pan 0 is the first speaker, and only PanX (a line,
-            // not PanAz's ring) puts 0.5 between two.
-            auto& group = instrument.getParameterGroup();
-            if(group.contains("N Chan")) instrument.getParameter<int>("N Chan").set(channels);
-            instrument.getInspectorParameter<bool>("Voice Mode").set(true);
-            if(inspector.contains("Panner PanX")) instrument.getInspectorParameter<bool>("Panner PanX").set(true);
-            if(group.contains("Pan")) {
-                auto* pan = parameterNamed(instrument, "Pan");
-                if(pan != nullptr && pan->valueType() == typeid(std::vector<float>).name())
-                    pan->cast<std::vector<float>>().getParameter().set(std::vector<float>(1, 0.5f));
-            }
-        }
-        audibleLevel(instrument);
+        prepareInstrument(instrument, channels);
         // The notes go in through a Piano Roll node cabled to the synth's
         // note inputs (timestamps pass through it). Kits, and note inputs that
         // are not float vectors, are played directly as before.
@@ -265,6 +247,92 @@ public:
         if(input != nullptr && output != nullptr) inner->createConnection(*output, *input);
         inner->endCanvasEdit();
         return wave;
+    }
+
+    ofxOceanodeNodeModel* replaceNode(ofxOceanodeNodeModel& old, const std::string& model, int channels,
+            const std::function<void(ofxOceanodeAbstractParameter&, ofxOceanodeAbstractParameter&)>& moved,
+            std::string& error) override {
+        auto* container = old.getHostContainer();
+        if(container == nullptr) { error = "Its node has no canvas."; return nullptr; }
+        const auto& nodes = container->getParameterGroupNodesMap();
+        const auto found = nodes.find(old.getParameterGroup().getEscapedName());
+        if(found == nodes.end() || found->second == nullptr) { error = "Its node is gone."; return nullptr; }
+        ofxOceanodeNode* oldNode = found->second;
+        // A synth (it takes notes) or an effect (an audio input to pass on).
+        ofxOceanodeTimelineInstrument oldNotes;
+        const bool synth = old.getTimelineInstrument(oldNotes) && oldNotes.gate != nullptr;
+        container->beginCanvasEdit();
+        auto* node = container->createNodeFromName(model);
+        if(node == nullptr) {
+            container->endCanvasEdit();
+            error = "No node is called \"" + model + "\".";
+            return nullptr;
+        }
+        auto& fresh = node->getNodeModel();
+        if(synth) prepareInstrument(fresh, channels);
+        else if(fresh.getParameterGroup().contains("N Chan") && old.getParameterGroup().contains("N Chan"))
+            fresh.getParameter<int>("N Chan").set(old.getParameter<int>("N Chan").get());
+        ofxOceanodeTimelineInstrument newNotes;
+        fresh.getTimelineInstrument(newNotes);
+        // Where an old parameter goes: its role (a synth's notes, the first
+        // audio input and output), else the parameter of the same name.
+        auto counterpart = [&](ofxOceanodeAbstractParameter& p) -> ofxOceanodeAbstractParameter* {
+            if(&p == oldNotes.pitch) return newNotes.pitch;
+            if(&p == oldNotes.gate) return newNotes.gate;
+            if(&p == oldNotes.velocity) return newNotes.velocity;
+            if(&p == firstAudioInput(old)) return firstAudioInput(fresh);
+            if(&p == firstAudioOutput(old)) return firstAudioOutput(fresh);
+            auto* named = parameterNamed(fresh, p.getName());
+            return named != nullptr && named->valueType() == p.valueType() ? named : nullptr;
+        };
+        // Its values, where the names match (not its ports, nor what a cable sets).
+        for(auto& entry : old.getParameterGroup()) {
+            auto* p = dynamic_cast<ofxOceanodeAbstractParameter*>(entry.get());
+            if(p == nullptr || isAudioPort(*p) || isOutput(*p) || p->hasInConnection()) continue;
+            if(p == oldNotes.pitch || p == oldNotes.gate || p == oldNotes.velocity) continue;
+            auto* q = parameterNamed(fresh, p->getName());
+            if(q == nullptr || q->valueType() != p->valueType() || isOutput(*q)) continue;
+            const std::string type = p->valueType();
+            if(type == typeid(float).name()) q->cast<float>().getParameter().set(p->cast<float>().getParameter().get());
+            else if(type == typeid(int).name()) q->cast<int>().getParameter().set(p->cast<int>().getParameter().get());
+            else if(type == typeid(bool).name()) q->cast<bool>().getParameter().set(p->cast<bool>().getParameter().get());
+            else if(type == typeid(std::vector<float>).name())
+                q->cast<std::vector<float>>().getParameter().set(p->cast<std::vector<float>>().getParameter().get());
+            else if(type == typeid(std::vector<int>).name())
+                q->cast<std::vector<int>>().getParameter().set(p->cast<std::vector<int>>().getParameter().get());
+            else continue;
+        }
+        // Its cables, to the new node's counterparts.
+        struct Cable { ofxOceanodeAbstractConnection* cable; ofxOceanodeAbstractParameter* source; ofxOceanodeAbstractParameter* sink; };
+        std::vector<Cable> cables;
+        for(const auto& cable : container->getAllConnections()) {
+            auto& source = cable->getSourceParameter();
+            auto& sink = cable->getSinkParameter();
+            if(source.getNodeModel() == &old || sink.getNodeModel() == &old) cables.push_back({cable.get(), &source, &sink});
+        }
+        // Every parameter carried over, for the timeline (before the old one goes).
+        std::set<ofxOceanodeAbstractParameter*> told;
+        for(auto& entry : old.getParameterGroup())
+            if(auto* p = dynamic_cast<ofxOceanodeAbstractParameter*>(entry.get()))
+                if(auto* q = counterpart(*p)) { moved(*p, *q); told.insert(p); }
+        for(auto& c : cables) c.cable->deleteSelf();
+        for(auto& c : cables) {
+            const bool fromOld = c.source->getNodeModel() == &old;
+            auto* source = fromOld ? counterpart(*c.source) : c.source;
+            auto* sink = fromOld ? c.sink : counterpart(*c.sink);
+            if(source != nullptr && sink != nullptr) container->createConnection(*source, *sink);
+        }
+        // A Timeline Piano Roll before a synth that takes velocity now and
+        // didn't: cabled too.
+        if(synth && oldNotes.velocity == nullptr && newNotes.velocity != nullptr && oldNotes.gate != nullptr)
+            for(auto& c : cables)
+                if(c.sink == oldNotes.gate)
+                    if(auto* roll = dynamic_cast<scPianoRollNode*>(c.source->getNodeModel()))
+                        container->createConnection(*roll->velocityOutput(), *newNotes.velocity);
+        node->getNodeGui().setPosition(oldNode->getNodeGui().getPosition());
+        oldNode->deleteSelf();
+        container->endCanvasEdit();
+        return &fresh;
     }
 
     ofxOceanodeNodeModel* insertEffect(ofxOceanodeNodeModel& after, const std::string& model, std::string& error) override {
@@ -472,6 +540,30 @@ private:
         }
         return nullptr;
     }
+    // A new instrument as a channel plays it: a voice SynthDef as voices,
+    // `channels` wide and centred; a level at 0 raised (audibleLevel).
+    static void prepareInstrument(ofxOceanodeNodeModel& instrument, int channels) {
+        // A voice SynthDef plays notes as voices, with its own envelope when
+        // it has none (before anything reads its parameters: this makes them).
+        auto& inspector = instrument.getInspectorParameterGroup();
+        if(inspector.contains("Voice Mode")) {
+            // As wide as the project (a voice plays the 1-channel build and is
+            // panned across N Chan, so no other build is needed), then voices,
+            // then centred: Pan 0 is the first speaker, and only PanX (a line,
+            // not PanAz's ring) puts 0.5 between two.
+            auto& group = instrument.getParameterGroup();
+            if(group.contains("N Chan")) instrument.getParameter<int>("N Chan").set(channels);
+            instrument.getInspectorParameter<bool>("Voice Mode").set(true);
+            if(inspector.contains("Panner PanX")) instrument.getInspectorParameter<bool>("Panner PanX").set(true);
+            if(group.contains("Pan")) {
+                auto* pan = parameterNamed(instrument, "Pan");
+                if(pan != nullptr && pan->valueType() == typeid(std::vector<float>).name())
+                    pan->cast<std::vector<float>>().getParameter().set(std::vector<float>(1, 0.5f));
+            }
+        }
+        audibleLevel(instrument);
+    }
+
     // Many SynthDefs start with their output level at 0 (Analog's Levels),
     // safe on a canvas but silent on a new track: a level at 0 starts at
     // 0.5 (the mixer strip's fader sets the loudness from there). A level
