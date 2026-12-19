@@ -226,7 +226,7 @@ public:
         graph->endCanvasEdit();
 
         const int strip = mixer->claimStrip(name, color);
-        trackNode->getNodeGui().setPosition(glm::vec2(0.0f, 40.0f + 160.0f * std::max(0, strip)));
+        trackNode->getNodeGui().setPosition(glm::vec2(0.0f, freeRowY(*inner, {trackNode, playedNode})));
         // Its notes' node on its left, on the same row.
         if(playedNode != nullptr) playedNode->getNodeGui().setPosition(trackNode->getNodeGui().getPosition() + glm::vec2(-320.0f, 0.0f));
         auto* input = mixer->stripInput(strip);
@@ -363,7 +363,7 @@ public:
             if(auto* value = scMacroPins::valueBehindPin(*outPin)) graph->createConnection(*output, *value);
         graph->endCanvasEdit();
         const int strip = mixer->claimStrip(name, color);
-        trackNode->getNodeGui().setPosition(glm::vec2(0.0f, 40.0f + 160.0f * std::max(0, strip)));
+        trackNode->getNodeGui().setPosition(glm::vec2(0.0f, freeRowY(*inner, {trackNode})));
         auto* input = mixer->stripInput(strip);
         if(input != nullptr && outPin != nullptr) inner->createConnection(*outPin, *input);
         inner->endCanvasEdit();
@@ -756,11 +756,8 @@ public:
         const auto nodes = channelNodes(source, *mixer);
         if(nodes.empty()) { error = "Nothing of its graph to copy."; return nullptr; }
         // Copied and pasted with the cables between them, below everything.
-        float bottom = 0.0f;
-        for(auto* node : host->getAllModules()) {
-            bottom = std::max(bottom, node->getNodeGui().getPosition().y);
-            node->getNodeGui().setSelected(false);
-        }
+        const float bottom = freeRowY(*host) - 160.0f;   // (pasted at bottom + 160: below everything)
+        for(auto* node : host->getAllModules()) node->getNodeGui().setSelected(false);
         float left = nodes.front()->getNodeGui().getPosition().x;
         for(auto* node : nodes) {
             node->getNodeGui().setSelected(true);
@@ -1044,12 +1041,32 @@ private:
         if(auto* nChan = macroPin(*track, nChanName); nChan != nullptr && nChan->valueType() == typeid(int).name() && !nChan->hasInConnection())
             nChan->cast<int>().getParameter().set(channels);
         const int strip = mixer->claimStrip(name, color);
-        trackNode->getNodeGui().setPosition(glm::vec2(0.0f, 40.0f + 160.0f * std::max(0, strip)));
+        trackNode->getNodeGui().setPosition(glm::vec2(0.0f, freeRowY(*inner, {trackNode, rollNode})));
         rollNode->getNodeGui().setPosition(trackNode->getNodeGui().getPosition() + glm::vec2(-320.0f, 0.0f));
         if(auto* input = mixer->stripInput(strip)) inner->createConnection(*outPin, *input);
         else ofLogWarning("scTimelineChannels") << name << ": not routed to the mixer (the mixer is full).";
         inner->endCanvasEdit();
         return roll;
+    }
+
+    // Where a new track's nodes go in the Song: below every node already in
+    // the tracks' columns (left of the mixer), by their drawn height (or an
+    // estimate for one not drawn yet), so nothing lands on anything.
+    static float freeRowY(ofxOceanodeContainer& song, const std::vector<ofxOceanodeNode*>& skip = {}) {
+        float bottom = 0.0f;
+        bool any = false;
+        for(auto* node : song.getAllModules()) {
+            if(std::find(skip.begin(), skip.end(), node) != skip.end()) continue;
+            if(dynamic_cast<scMixerPro*>(&node->getNodeModel()) != nullptr) continue;
+            auto& gui = node->getNodeGui();
+            const glm::vec2 at = gui.getPosition();
+            if(at.x >= 480.0f) continue;   // the mixer's and the output's column
+            float height = gui.getRectangle().getHeight();
+            if(height < 1.0f) height = 40.0f + 22.0f * static_cast<float>(node->getParameters().size());
+            bottom = std::max(bottom, at.y + height);
+            any = true;
+        }
+        return any ? bottom + 40.0f : 40.0f;
     }
 
     // A router of that type in a macro's canvas, named: its pin on the macro
