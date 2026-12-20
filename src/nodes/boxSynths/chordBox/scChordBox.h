@@ -43,6 +43,7 @@
 #include "scChordBoxEngine.h"
 #include "../shared/scChordLink.h"
 #include "../shared/scSnapshots.h"
+#include "../shared/scHarmonyBake.h"
 #include "../../../ui/scDropdowns.h"
 #include "ofxSCSynth.h"
 #include "ofxSCGroup.h"
@@ -1212,6 +1213,34 @@ private:
         }
     }
 
+#if OFXOCEANODESC_HAS_TIMELINE
+    std::string bakeMessage; // what the last "To Harmony track" wrote
+    // The progression's chords, each with its length, from step 1: one lap
+    // (Ascending, Descending), else the beats the view shows.
+    void bakeToHarmony(){
+        const bool lap = engine.progressionOrder == chordbox::ORDER_ASC || engine.progressionOrder == chordbox::ORDER_DESC;
+        const double span = lap ? engine.lapBeats() : (double)viewBeats;
+        std::vector<harmonybake::Item> items;
+        double beat = engine.originBeat;
+        while(beat < engine.originBeat + span - 1e-6 && items.size() < 128){
+            const auto ev = engine.eventAt(beat + 1e-9); // (a copy: the cache may grow)
+            std::vector<int> pcs;
+            float lowest = 1e9f;
+            for(const auto& out : ev.outs) for(float n : out){ pcs.push_back(harmonybox::pc((int)std::lround(n))); lowest = std::min(lowest, n); }
+            const double end = std::min(ev.start + ev.dur, engine.originBeat + span);
+            const double length = std::max(1e-3, end - beat);
+            if(!pcs.empty()){
+                std::sort(pcs.begin(), pcs.end());
+                pcs.erase(std::unique(pcs.begin(), pcs.end()), pcs.end());
+                items.push_back({harmonybox::fromPcs(pcs, harmonybox::pc((int)std::lround(lowest))), length});
+            } else if(!items.empty()) items.back().beats += length; // (a rest: the chord before holds)
+            beat = std::max(end, beat + 1e-3);
+        }
+        harmonybox::Key key;
+        key.tonic = engine.globalKey;
+        harmonybake::write(*this, items, key, bakeMessage, false);
+    }
+#endif
     void drawHeader(){
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted("CHORDBOX");
@@ -1246,6 +1275,18 @@ private:
         ImGui::SameLine(0, 16);
         if(ImGui::Button("Reset")) doReset();
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("Step 1 starts now (on the next tick); the variations start again");
+#if OFXOCEANODESC_HAS_TIMELINE
+        ImGui::SameLine(0, 16);
+        const bool canBake = timed();
+        if(!canBake) ImGui::BeginDisabled();
+        if(ImGui::Button("To Harmony track")) bakeToHarmony();
+        if(!canBake) ImGui::EndDisabled();
+        if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", !canBake
+            ? "Needs a timed order (Ascending, Descending, Random, Markov): Index has no lengths"
+            : bakeMessage.empty()
+            ? "Writes the progression (one lap; Random and Markov: the beats in View) with its lengths\ninto the Harmony track of this canvas's timeline, from the bar the playhead is in (one undo step there)."
+            : bakeMessage.c_str());
+#endif
         ImGui::SameLine(0, 16);
         ImGui::SetNextItemWidth(100);
         ImGui::SliderInt("##cbView", &viewBeats, 4, 64, "View %d beats");

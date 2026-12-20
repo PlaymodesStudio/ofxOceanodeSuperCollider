@@ -62,6 +62,7 @@
 #include "ofxOceanodeAIAssistant.h"
 #include "scHarmonyBoxEngine.h"
 #include "../shared/scSnapshots.h"
+#include "../shared/scHarmonyBake.h"
 #include "../../../ui/scDropdowns.h"
 #include "imgui.h"
 #include <algorithm>
@@ -941,12 +942,27 @@ Key: <note> <mode>
         if(!open) showWindow = false;
     }
 
+    std::string bakeMessage; // what the last "To Harmony track" wrote
     void drawHeader(){
         using namespace harmonybox;
         if(ImGui::Button("Generate")) generateNow(true);
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("New chords for every unlocked card.\nSeed 0: fresh each time; Seed > 0: the next seed number.");
         ImGui::SameLine();
         ai.drawButton(ImVec2(34, 0));
+#if OFXOCEANODESC_HAS_TIMELINE
+        ImGui::SameLine();
+        if(ImGui::Button("To Harmony track")) {
+            std::vector<harmonybake::Item> items;
+            for(int i = 0; i < engine.size(); i++) items.push_back({engine.slots[i].chord, 0.0});
+            harmonybox::Key key;
+            key.tonic = engine.s.key;
+            key.mode = engine.s.mode;
+            harmonybake::write(*this, items, key, bakeMessage);
+        }
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s", bakeMessage.empty()
+            ? "Writes these chords, one a bar, into the Harmony track of this canvas's timeline,\nfrom the bar the playhead is in (one undo step there)."
+            : bakeMessage.c_str());
+#endif
         ImGui::SameLine();
         combo("Style", styleP, styleNames(), 120);
         ImGui::SameLine();
