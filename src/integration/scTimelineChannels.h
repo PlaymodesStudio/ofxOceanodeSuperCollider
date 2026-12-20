@@ -622,6 +622,9 @@ public:
         if(pro == nullptr) return -1;
         return kind == 1 ? pro->addBusStrip(name, color) : kind == 2 ? pro->addReturnStrip(name, color) : -1;
     }
+    void setStripDisplayOrder(ofxOceanodeNodeModel& mixer, const std::vector<int>& order) override {
+        if(auto* pro = dynamic_cast<scMixerPro*>(&mixer)) pro->setDisplayOrder(order);
+    }
     int mixerStripCount(ofxOceanodeNodeModel& mixer, int kind) override {
         auto* pro = dynamic_cast<scMixerPro*>(&mixer);
         if(pro == nullptr) return 0;

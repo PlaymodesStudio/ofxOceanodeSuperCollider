@@ -101,13 +101,20 @@ void scMixerPro::drawWindow() {
     const float stripAvail = std::max(1.0f, ImGui::GetContentRegionAvail().y - ImGui::GetStyle().ScrollbarSize);
     stripCompact = stripAvail < trackStripMinHeight(stripW, false);
     const float stripH = std::max(stripAvail, trackStripMinHeight(stripW, stripCompact));
-    for(size_t t = 0; t < tracks.size(); t++) {
+    // In the display order (the timeline's track order), then the rest.
+    std::vector<size_t> shown;
+    std::vector<bool> placed(tracks.size(), false);
+    for(int t : displayOrder)
+        if(t >= 0 && t < (int)tracks.size() && !placed[t]) { shown.push_back((size_t)t); placed[t] = true; }
+    for(size_t t = 0; t < tracks.size(); t++) if(!placed[t]) shown.push_back(t);
+    for(size_t k = 0; k < shown.size(); k++) {
+        const size_t t = shown[k];
         ImGui::PushID((int)t);
         // Strips scrolled out of view only take their space
         if(ImGui::IsRectVisible(ImVec2(stripW, stripH))) drawTrackStrip(*tracks[t], stripW, stripH);
         else ImGui::Dummy(ImVec2(stripW, stripH));
         ImGui::PopID();
-        if(t + 1 < tracks.size()) ImGui::SameLine(0, 5.0f * zoom);
+        if(k + 1 < shown.size()) ImGui::SameLine(0, 5.0f * zoom);
     }
     // Buses, after a gap
     for(size_t k = 0; k < buses.size(); k++) {

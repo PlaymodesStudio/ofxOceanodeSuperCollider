@@ -129,6 +129,13 @@ public:
     // window shows them: a meter elsewhere (a timeline track) asks each frame.
     float stripLevel(int index);
     int stripCount() const { return (int)tracks.size(); }
+    // The order the window shows the track strips in (the timeline's track
+    // order); strips not listed follow. Only the view: no strip moves (their
+    // inputs and cables stay), so canvas undo is untouched. Not saved.
+    void setDisplayOrder(const std::vector<int>& order) { displayOrder = order; }
+private:
+    std::vector<int> displayOrder;
+public:
     // The name of the track strip whose source writes `bus` (a render's stem
     // takes it: the timeline's track name); empty when none.
     std::string stripNameForBus(int bus) const {
