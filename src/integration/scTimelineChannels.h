@@ -289,11 +289,31 @@ public:
     bool routeToMixer(ofxOceanodeNodeModel& source, const std::string& name, const ofColor& color, int channels,
                       std::string& error) override {
         auto* canvas = source.getHostContainer();
-        auto* out = firstAudioOutput(source);
-        if(canvas == nullptr || out == nullptr) {
+        if(canvas == nullptr || firstAudioOutput(source) == nullptr) {
             error = "\"" + source.getParameterGroup().getName() + "\" has no audio output.";
             return false;
         }
+        // The end of what it plays through by hand (synth -> effects): each
+        // node whose first audio input takes the only cable from the one
+        // before. That end goes to the mixer.
+        ofxOceanodeNodeModel* end = &source;
+        for(int guard = 0; guard < 64; ++guard) {
+            auto* out = firstAudioOutput(*end);
+            std::vector<ofxOceanodeAbstractConnection*> cables;
+            for(const auto& cable : canvas->getAllConnections()) if(&cable->getSourceParameter() == out) cables.push_back(cable.get());
+            if(cables.size() != 1) break;
+            auto* next = cables.front()->getSinkParameter().getNodeModel();
+            if(next == nullptr || next->getHostContainer() != canvas || next->nodeName() == "SC Output" ||
+               &cables.front()->getSinkParameter() != firstAudioInput(*next) || firstAudioOutput(*next) == nullptr) break;
+            end = next;
+        }
+        auto* out = firstAudioOutput(*end);
+        auto nodeOf = [&](ofxOceanodeNodeModel* model) -> ofxOceanodeNode* {
+            for(auto* node : canvas->getAllModules()) if(&node->getNodeModel() == model) return node;
+            return nullptr;
+        };
+        bool hadMixer = false;
+        for(auto* node : canvas->getAllModules()) if(dynamic_cast<scMixerPro*>(&node->getNodeModel()) != nullptr) hadMixer = true;
         canvas->beginCanvasEdit();
         scMixerPro* mixer = songMixer(*canvas, std::max(1, channels));
         const int strip = mixer == nullptr ? -1 : mixer->claimStrip(name, color);
@@ -303,6 +323,19 @@ public:
             error = mixer == nullptr ? "A Mixer Pro could not be made here." : "The Mixer Pro has no free strip.";
             return false;
         }
+        // A new mixer (and its output) beside the end of the chain, not at a
+        // fixed place over what is there.
+        if(!hadMixer)
+            if(auto* endNode = nodeOf(end); endNode != nullptr)
+                if(auto* mixerNode = nodeOf(mixer)) {
+                    const glm::vec2 at = endNode->getNodeGui().getPosition() + glm::vec2(340.0f, 0.0f);
+                    const glm::vec2 shift = at - mixerNode->getNodeGui().getPosition();
+                    mixerNode->getNodeGui().setPosition(at);
+                    if(auto* mixerOut = parameterNamed(*mixer, "Out S1"))
+                        for(auto* cable : mixerOut->getOutConnections())
+                            if(auto* outputNode = nodeOf(cable->getSinkParameter().getNodeModel()))
+                                outputNode->getNodeGui().setPosition(outputNode->getNodeGui().getPosition() + shift);
+                }
         // Straight into an output node: the mixer's output plays it now.
         std::vector<ofxOceanodeAbstractConnection*> direct;
         for(const auto& cable : canvas->getAllConnections())
@@ -963,7 +996,7 @@ private:
     // A channel preset: a track graph saved as a macro with its strip's
     // settings beside it (timeline_channel.json, written by the timeline's
     // Save track graph). The new strip takes its sound (level, pan, EQ,
-    // dynamics, effects), not where it goes nor its look.
+    // dynamics, effects), not where it goes, its channel adapter nor its look.
     static void applyChannelPreset(scMixerPro& mixer, int strip, const std::string& macroFolder) {
         const std::string file = ofFilePath::join(macroFolder, "timeline_channel.json");
         if(strip < 0 || !ofFile::doesFileExist(file)) return;
@@ -972,7 +1005,8 @@ private:
         ofJson state = mixer.stripState(strip);
         if(!state.is_object()) return;
         for(const auto& [key, value] : preset["strip"].items())
-            if(key != "name" && key != "color" && key != "output" && key != "sidechain" && key != "mute" && key != "solo" && key != "server")
+            if(key != "name" && key != "color" && key != "output" && key != "sidechain" && key != "mute" && key != "solo" && key != "server" &&
+               key != "adapt")   // (the channel adapter depends on the widths there)
                 state[key] = value;
         mixer.setStripState(strip, state);
     }
