@@ -27,6 +27,8 @@
 #include "ofxOceanodeContainer.h"
 #include "ofxOceanodeNodeRegistry.h"
 #include "ofxOceanodeNodeMacro.h"
+#include "Timeline/ofxOceanodeTimelineHarmony.h"
+#include "../nodes/boxSynths/harmonyBox/scHarmonyBoxEngine.h"
 #include "../scNode.h"
 #include "../nodes/routing/scMixerPro.h"
 #include "../nodes/synthdefs/scSynthdef.h"
@@ -46,7 +48,25 @@ public:
         static scTimelineChannels channels;
         return channels;
     }
-    static void install() { ofxOceanodeTimelineAudioGraph::setProvider(&get()); }
+    static void install() {
+        ofxOceanodeTimelineAudioGraph::setProvider(&get());
+        // The timeline's Harmony track generates with HarmonyBox's engine.
+        ofxOceanodeTimelineHarmonyTheory::generator() = [](const ofxOceanodeTimelineHarmonyTheory::GenerateRequest& request) {
+            harmonybox::Engine engine;
+            engine.s.style = std::clamp(request.style, 0, harmonybox::NUM_STYLES - 1);
+            engine.s.key = harmonybox::pc(request.key);
+            engine.s.mode = std::clamp(request.mode, 0, harmonybox::NUM_MODES - 1);
+            engine.s.numChords = std::clamp(request.count, 1, harmonybox::MAX_CHORDS);
+            engine.s.color = request.color;
+            engine.s.extensions = request.extensions;
+            engine.s.tension = request.tension;
+            engine.generate(request.seed);
+            std::vector<harmonybox::Chord> chords;
+            for(const auto& slot : engine.slots) chords.push_back(slot.chord);
+            if(static_cast<int>(chords.size()) > engine.s.numChords) chords.resize(engine.s.numChords);
+            return chords;
+        };
+    }
 
     // A SynthDef node was (re)registered under `nodeName`: what it is, from
     // its description. Not offered (an LFO, a router...): forgotten.
