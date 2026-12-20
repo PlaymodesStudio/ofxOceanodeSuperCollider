@@ -629,6 +629,18 @@ private:
         voiceParametersShown = on;
         if(on){
             for(auto* p : ownParameters) addParameter(*p);
+            // An envelope SynthDef's Gate is the node's own: a timeline note
+            // schedules it with its Pitch (as a SynthDef's own gate is), or the
+            // scheduler sends Pitch ahead and Gate on the frame, one note split
+            // in two paths.
+            if(envelopeVoices && gateControl){
+                auto* gateParameter = &getOceanodeParameter(envGate);
+                scScheduling::registerParameterTarget(gateParameter, this,
+                    [this](uint64_t dueSteadyTimeUs, const std::string& value) -> bool {
+                        ofxSCServer::ScopedTimetag timetag(ofxSCServer::timetagForSteadyTimeUs(dueSteadyTimeUs));
+                        return sendScheduledValue(gateControl->name, value);
+                    });
+            }
             addParameter(pan);
             addParameter(width);
             addInspectorParameter(panX);
@@ -645,6 +657,8 @@ private:
             order.insert(order.end(), last.begin(), last.end());
             getParameterGroup().reorder(order);
         }else{
+            if(envelopeVoices && getParameterGroup().contains(envGate.getName()))
+                scScheduling::unregisterParameterTarget(&getOceanodeParameter(envGate));
             for(auto* p : ownParameters) removeParameter(p->getName());
             removeParameter(pan.getName());
             removeParameter(width.getName());
