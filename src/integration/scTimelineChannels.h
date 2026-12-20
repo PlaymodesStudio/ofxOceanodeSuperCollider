@@ -91,7 +91,7 @@ public:
         for(const auto& param : desc.params) {
             const auto units = param.second.find("units");
             const std::string unit = units == param.second.end() ? std::string() : units->second;
-            const std::string name = ofToLower(param.first);
+            const std::string name = lowerAscii(param.first);
             if(unit == "input") audioIn = true;
             if(unit == "voice") voice = true;
             if(name == "gate") gate = true;
@@ -156,7 +156,7 @@ public:
         for(const auto& entry : synthdefs)
             if(registered.count(entry.first) != 0) defs.push_back(entry.second);
         std::sort(defs.begin(), defs.end(), [](const auto& a, const auto& b) {
-            return a.category != b.category ? a.category < b.category : ofToLower(a.label) < ofToLower(b.label);
+            return a.category != b.category ? a.category < b.category : lowerAscii(a.label) < lowerAscii(b.label);
         });
         models.insert(models.end(), defs.begin(), defs.end());
         // Macros from the library that play notes (a pitch and a gate pin and
@@ -995,6 +995,12 @@ private:
     // Listed as "macro:<its folder>"; made as the canvas makes them.
     static constexpr const char* kMacroPrefix = "macro:";
     static bool isLibraryMacro(const std::string& model) { return model.rfind(kMacroPrefix, 0) == 0; }
+    // Lower case, ASCII only (ofToLower builds a std::locale on every call:
+    // too slow inside a sort's comparisons or a check made every frame).
+    static std::string lowerAscii(std::string text) {
+        for(char& ch : text) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        return text;
+    }
     // A channel preset: a track graph saved as a macro with its strip's
     // settings beside it (timeline_channel.json, written by the timeline's
     // Save track graph). The new strip takes its sound (level, pan, EQ,
@@ -1393,7 +1399,7 @@ private:
         for(auto& entry : model.getParameterGroup()) {
             auto* parameter = dynamic_cast<ofxOceanodeAbstractParameter*>(entry.get());
             if(parameter == nullptr || isOutput(*parameter)) continue;
-            const std::string name = ofToLower(parameter->getName());
+            const std::string name = lowerAscii(parameter->getName());
             if(name != "levels" && name != "level" && name != "amp") continue;
             if(parameter->valueType() == typeid(float).name()) {
                 auto& level = parameter->cast<float>().getParameter();
