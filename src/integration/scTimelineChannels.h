@@ -286,6 +286,35 @@ public:
         return synth;
     }
 
+    bool routeToMixer(ofxOceanodeNodeModel& source, const std::string& name, const ofColor& color, int channels,
+                      std::string& error) override {
+        auto* canvas = source.getHostContainer();
+        auto* out = firstAudioOutput(source);
+        if(canvas == nullptr || out == nullptr) {
+            error = "\"" + source.getParameterGroup().getName() + "\" has no audio output.";
+            return false;
+        }
+        canvas->beginCanvasEdit();
+        scMixerPro* mixer = songMixer(*canvas, std::max(1, channels));
+        const int strip = mixer == nullptr ? -1 : mixer->claimStrip(name, color);
+        auto* input = strip < 0 ? nullptr : mixer->stripInput(strip);
+        if(input == nullptr) {
+            canvas->endCanvasEdit();
+            error = mixer == nullptr ? "A Mixer Pro could not be made here." : "The Mixer Pro has no free strip.";
+            return false;
+        }
+        // Straight into an output node: the mixer's output plays it now.
+        std::vector<ofxOceanodeAbstractConnection*> direct;
+        for(const auto& cable : canvas->getAllConnections())
+            if(&cable->getSourceParameter() == out)
+                if(auto* sink = cable->getSinkParameter().getNodeModel(); sink != nullptr && sink->nodeName() == "SC Output")
+                    direct.push_back(cable.get());
+        for(auto* cable : direct) cable->deleteSelf();
+        canvas->createConnection(*out, *input);
+        canvas->endCanvasEdit();
+        return true;
+    }
+
     bool setChannelStrip(ofxOceanodeNodeModel& source, const std::string& name, const ofColor& color) override {
         int strip = -1;
         auto* mixer = mixerOf(source, strip);
@@ -931,6 +960,22 @@ private:
     // Listed as "macro:<its folder>"; made as the canvas makes them.
     static constexpr const char* kMacroPrefix = "macro:";
     static bool isLibraryMacro(const std::string& model) { return model.rfind(kMacroPrefix, 0) == 0; }
+    // A channel preset: a track graph saved as a macro with its strip's
+    // settings beside it (timeline_channel.json, written by the timeline's
+    // Save track graph). The new strip takes its sound (level, pan, EQ,
+    // dynamics, effects), not where it goes nor its look.
+    static void applyChannelPreset(scMixerPro& mixer, int strip, const std::string& macroFolder) {
+        const std::string file = ofFilePath::join(macroFolder, "timeline_channel.json");
+        if(strip < 0 || !ofFile::doesFileExist(file)) return;
+        const ofJson preset = ofLoadJson(file);
+        if(!preset.is_object() || !preset.contains("strip") || !preset["strip"].is_object()) return;
+        ofJson state = mixer.stripState(strip);
+        if(!state.is_object()) return;
+        for(const auto& [key, value] : preset["strip"].items())
+            if(key != "name" && key != "color" && key != "output" && key != "sidechain" && key != "mute" && key != "solo" && key != "server")
+                state[key] = value;
+        mixer.setStripState(strip, state);
+    }
     static ofxOceanodeNode* createModel(ofxOceanodeContainer& container, const std::string& model) {
         if(!isLibraryMacro(model)) return container.createNodeFromName(model);
         const std::string path = model.substr(std::strlen(kMacroPrefix));
@@ -1121,6 +1166,7 @@ private:
         if(auto* nChan = macroPin(*track, nChanName); nChan != nullptr && nChan->valueType() == typeid(int).name() && !nChan->hasInConnection())
             nChan->cast<int>().getParameter().set(channels);
         const int strip = mixer->claimStrip(name, color);
+        applyChannelPreset(*mixer, strip, model.substr(std::strlen(kMacroPrefix)));
         trackNode->getNodeGui().setPosition(glm::vec2(0.0f, freeRowY(*inner, {trackNode, rollNode})));
         rollNode->getNodeGui().setPosition(trackNode->getNodeGui().getPosition() + glm::vec2(-320.0f, 0.0f));
         if(auto* input = mixer->stripInput(strip)) inner->createConnection(*outPin, *input);
