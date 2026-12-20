@@ -506,6 +506,13 @@ void scMixerPro::drawTrackStrip(Track& tr, float w, float h) {
     const ImU32 edge = tr.isReturn ? IM_COL32(80, 170, 165, 230) : (tr.isBus ? IM_COL32(125, 105, 200, 230) : IM_COL32(70, 70, 78, 220));
     dl->AddRectFilled(start, end, bg, 4.0f * zoom);
     dl->AddRect(start, end, selectedEqTrack == eqId(tr) ? IM_COL32(110, 190, 255, 220) : edge, 4.0f * zoom);
+    // The timeline's selected track: a bright outline. A click on a track
+    // strip is noted for the timeline (it selects that strip's track).
+    if(!tr.isBus && tr.index == highlightedStrip)
+        dl->AddRect(ImVec2(start.x + 1.0f, start.y + 1.0f), ImVec2(end.x - 1.0f, end.y - 1.0f), IM_COL32(255, 220, 120, 235), 4.0f * zoom, 0, 2.0f * zoom);
+    if(!tr.isBus && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && ImGui::IsMouseHoveringRect(start, end) &&
+       ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+        clickedStrip = tr.index;
 
     // Name on the track colour (right-click: colour / delete). Tracks have a
     // grip on the left: drag it onto another strip to move the track there.

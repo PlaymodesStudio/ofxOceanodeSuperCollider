@@ -264,6 +264,28 @@ public:
         return mixer->setStripLook(strip, name, color);
     }
 
+    // A straight line from `source` to its strip: no node of the chain sends
+    // its audio anywhere else too (a split), nor takes audio from elsewhere
+    // on another input (a merge).
+    bool channelPathPlain(ofxOceanodeNodeModel& source) override {
+        std::vector<ofxOceanodeNodeModel*> chain;
+        int strip = -1;
+        if(mixerOf(source, strip, &chain) == nullptr) return true;
+        for(size_t i = 0; i < chain.size(); ++i) {
+            auto& node = *chain[i];
+            if(auto* out = firstAudioOutput(node); out != nullptr && scMacroPins::sinksThrough(*out).size() > 1) return false;
+            if(i == 0) continue;
+            // A second audio input fed (the first is the chain's).
+            bool first = true;
+            for(auto& entry : node.getParameterGroup()) {
+                auto* p = dynamic_cast<ofxOceanodeAbstractParameter*>(entry.get());
+                if(p == nullptr || !isAudioPort(*p) || isOutput(*p)) continue;
+                if(first) { first = false; continue; }
+                if(p->hasInConnection()) return false;
+            }
+        }
+        return true;
+    }
     std::vector<ofxOceanodeNodeModel*> channelChain(ofxOceanodeNodeModel& source) override {
         std::vector<ofxOceanodeNodeModel*> chain;
         int strip = -1;
@@ -621,6 +643,13 @@ public:
         auto* pro = dynamic_cast<scMixerPro*>(&mixer);
         if(pro == nullptr) return -1;
         return kind == 1 ? pro->addBusStrip(name, color) : kind == 2 ? pro->addReturnStrip(name, color) : -1;
+    }
+    void setHighlightedStrip(ofxOceanodeNodeModel& mixer, int index) override {
+        if(auto* pro = dynamic_cast<scMixerPro*>(&mixer)) pro->setHighlightedStrip(index);
+    }
+    int takeClickedStrip(ofxOceanodeNodeModel& mixer) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro == nullptr ? -1 : pro->takeClickedStrip();
     }
     void setStripDisplayOrder(ofxOceanodeNodeModel& mixer, const std::vector<int>& order) override {
         if(auto* pro = dynamic_cast<scMixerPro*>(&mixer)) pro->setDisplayOrder(order);

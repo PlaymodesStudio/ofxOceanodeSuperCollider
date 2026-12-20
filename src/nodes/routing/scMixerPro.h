@@ -100,6 +100,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 class scMixerPro : public scNode {
@@ -133,8 +134,13 @@ public:
     // order); strips not listed follow. Only the view: no strip moves (their
     // inputs and cables stay), so canvas undo is untouched. Not saved.
     void setDisplayOrder(const std::vector<int>& order) { displayOrder = order; }
+    // The timeline's selected track's strip, outlined (-1: none); and the
+    // track strip last clicked in the window, taken once (-1: none since).
+    void setHighlightedStrip(int index) { highlightedStrip = index; }
+    int takeClickedStrip() { return std::exchange(clickedStrip, -1); }
 private:
     std::vector<int> displayOrder;
+    int highlightedStrip = -1, clickedStrip = -1;
 public:
     // The name of the track strip whose source writes `bus` (a render's stem
     // takes it: the timeline's track name); empty when none.
