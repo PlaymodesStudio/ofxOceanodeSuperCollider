@@ -263,6 +263,7 @@ inline uint64_t hashHarmony(const ofxOceanodeTimelinePianoToolContext* context) 
         mix(static_cast<uint64_t>(std::llround(chord.length * 96000.0)));
         mix(static_cast<uint64_t>(chord.root * 31 + chord.bass + 7));
         for(int v : chord.intervals) mix(static_cast<uint64_t>(v + 101));
+        if(chord.scale) mix(0x5ca1eULL);   // (a scale's stack is not its steps)
     }
     // (Where the clip sits: the same chords fall elsewhere when it moves.)
     if(context->toTimeline) mix(static_cast<uint64_t>(std::llround(context->toTimeline(0.0) * 96000.0)));
