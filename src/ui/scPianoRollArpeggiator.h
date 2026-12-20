@@ -236,6 +236,9 @@ inline std::vector<ofxOceanodeTimelinePianoNote> harmonyChordsFor(const ofxOcean
     std::vector<ofxOceanodeTimelinePianoNote> out;
     if(context.harmony == nullptr || !context.toTimeline) return out;
     namespace theory = ofxOceanodeTimelineHarmonyTheory;
+    // Timeline beats per beat of the notes (a stretched clip): what is found
+    // on the timeline goes back into the notes' beats.
+    const double perBeat = std::max(1e-6, context.toTimeline(1.0) - context.toTimeline(0.0));
     for(const auto& marker : lane.pianoSourceNotes) {
         const double from = context.toTimeline(marker.startBeat), to = context.toTimeline(marker.startBeat + marker.durationBeats);
         for(const auto& chord : context.harmony->chords) {
@@ -244,8 +247,8 @@ inline std::vector<ofxOceanodeTimelinePianoNote> harmonyChordsFor(const ofxOcean
             const auto c = theory::toChord(chord);
             for(int p : c.pcs()) {
                 ofxOceanodeTimelinePianoNote note;
-                note.startBeat = marker.startBeat + (a - from);
-                note.durationBeats = b - a;
+                note.startBeat = marker.startBeat + (a - from) / perBeat;
+                note.durationBeats = (b - a) / perBeat;
                 note.pitch = marker.pitch + harmonybox::pc(p - marker.pitch);
                 note.velocity = marker.velocity;
                 out.push_back(note);
@@ -266,7 +269,10 @@ inline uint64_t hashHarmony(const ofxOceanodeTimelinePianoToolContext* context) 
         if(chord.scale) mix(0x5ca1eULL);   // (a scale's stack is not its steps)
     }
     // (Where the clip sits: the same chords fall elsewhere when it moves.)
-    if(context->toTimeline) mix(static_cast<uint64_t>(std::llround(context->toTimeline(0.0) * 96000.0)));
+    if(context->toTimeline) {
+        mix(static_cast<uint64_t>(std::llround(context->toTimeline(0.0) * 96000.0)));
+        mix(static_cast<uint64_t>(std::llround(context->toTimeline(1.0) * 96000.0)));   // (its stretch)
+    }
     return h;
 }
 
@@ -386,7 +392,8 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
     }
     // Chords from the timeline's Harmony track: the drawn chords only say
     // where (and in which register) it plays.
-    if(context.harmony != nullptr && !context.harmony->chords.empty()) {
+    // (Shown while it is on even with no chords left, so it can be turned off.)
+    if(st.fromHarmony || (context.harmony != nullptr && !context.harmony->chords.empty())) {
         bool fromHarmony = st.fromHarmony;
         if(ImGui::Checkbox("Chords from the Harmony track", &fromHarmony)) {
             st.fromHarmony = fromHarmony;
@@ -395,7 +402,10 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
         }
         if(ImGui::IsItemHovered())
             ImGui::SetTooltip("Each note drawn (Edit chords) marks where it plays and from which note up:\n"
-                              "the chord sounding there on the Harmony track, in the octave from it.\nChange a chord and the arpeggio follows.");
+                              "the chord sounding there on the Harmony track, in the octave from it.\nChange a chord and the arpeggio follows.\n"
+                              "Another octave: Edit chords, drag those notes up or down, Done editing chords.");
+        if(st.fromHarmony && lane.pianoNotes.empty())
+            ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.3f, 1.0f), "No chords on the Harmony track under these notes: nothing to play.");
     }
 
     bool changed = false;
