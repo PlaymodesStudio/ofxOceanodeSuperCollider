@@ -28,6 +28,8 @@
 #include "ofxOceanodeNodeRegistry.h"
 #include "ofxOceanodeNodeMacro.h"
 #include "Timeline/ofxOceanodeTimelineHarmony.h"
+#include "timelineHarmony.h"
+#include "../nodes/boxSynths/shared/scChordLink.h"
 #include "../nodes/boxSynths/harmonyBox/scHarmonyBoxEngine.h"
 #include "../scNode.h"
 #include "../nodes/routing/scMixerPro.h"
@@ -50,6 +52,19 @@ public:
     }
     static void install() {
         ofxOceanodeTimelineAudioGraph::setProvider(&get());
+        // A Timeline Harmony node's Chord output is a chord link: an
+        // ArpeggiatorBox reading it gets the chords at any beat, on the beat.
+        timelineHarmony::lifecycle() = [](timelineHarmony& node, bool made) {
+            auto* key = &node.notesOutput();
+            if(!made) { chordlink::registry().erase(key); return; }
+            chordlink::Provider provider;
+            provider.timed = []() { return true; };
+            provider.notesAt = [&node](double beat) { return node.notesAt(beat); };
+            provider.rootAt = [&node](double beat) { return node.rootAt(beat); };
+            provider.chordStartAt = [&node](double beat) { return node.chordStartAt(beat); };
+            provider.revision = [&node]() { return node.revision(); };
+            chordlink::registry()[key] = provider;
+        };
         // The timeline's Harmony track generates with HarmonyBox's engine.
         ofxOceanodeTimelineHarmonyTheory::generator() = [](const ofxOceanodeTimelineHarmonyTheory::GenerateRequest& request) {
             harmonybox::Engine engine;

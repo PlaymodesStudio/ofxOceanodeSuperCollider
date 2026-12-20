@@ -24,6 +24,7 @@
 #if OFXOCEANODESC_HAS_TIMELINE
 
 #include "ofxOceanodeTimelineModel.h"   // (the data and the tool hooks: no manager)
+#include "ofxOceanodeTimelineHarmony.h"   // (the harmony track's chords, read as data)
 #include "imgui.h"
 #include "../nodes/boxSynths/arpeggiatorBox/scArpeggiatorNotes.h"
 #include <random>
@@ -44,6 +45,11 @@ struct State {
     uint64_t rendered = 0;                                  // the notes it wrote last (hash)
     uint64_t inputs = 0;                                    // what they were written from (hash)
     int outside = 0;                                        // (not kept) notes left out of the roll's range
+    // Chords from the timeline's Harmony track: the lane's chord notes only
+    // set the register (each, the chord sounding there in the octave from
+    // it); harmonyChords are those chords, as last derived.
+    bool fromHarmony = false;
+    std::vector<ofxOceanodeTimelinePianoNote> harmonyChords;
 };
 
 inline uint64_t hashNotes(const std::vector<ofxOceanodeTimelinePianoNote>& notes) {
@@ -93,6 +99,8 @@ inline State load(const ofxOceanodeTimelineLane& lane) {
     st.rate = j.value("rate", 0);
     st.rendered = j.value("rendered", uint64_t(0));
     st.inputs = j.value("inputs", uint64_t(0));
+    st.fromHarmony = j.value("fromHarmony", false);
+    if(j.contains("harmonyChords")) st.harmonyChords = notesFromJson(j["harmonyChords"]);
     if(j.contains("chords")) st.chords = notesFromJson(j["chords"]);
     if(j.contains("settings") && j["settings"].is_object()) {
         const auto& in = j["settings"];
@@ -112,6 +120,13 @@ inline void store(ofxOceanodeTimelineLane& lane, const State& st) {
     if(!lane.pianoToolState.is_object()) lane.pianoToolState = ofJson::object();
     lane.pianoToolState[kKey] = {{"on", st.on}, {"editing", st.editing}, {"rate", st.rate}, {"rendered", st.rendered},
                                  {"inputs", st.inputs}, {"settings", settings}};
+    if(st.fromHarmony) {
+        lane.pianoToolState[kKey]["fromHarmony"] = true;
+        ofJson chords = ofJson::array();
+        for(const auto& note : st.harmonyChords)
+            chords.push_back({{"startBeat", note.startBeat}, {"durationBeats", note.durationBeats}, {"pitch", note.pitch}, {"velocity", note.velocity}});
+        lane.pianoToolState[kKey]["harmonyChords"] = chords;
+    }
 }
 inline void forget(ofxOceanodeTimelineLane& lane) {
     if(lane.pianoToolState.is_object()) lane.pianoToolState.erase(kKey);
@@ -165,7 +180,8 @@ inline void forgetCurves(ofxOceanodeTimelineLane& lane) {
 // The chords' arpeggio, as the lane's notes
 inline std::vector<ofxOceanodeTimelinePianoNote> generate(const State& st, const ofxOceanodeTimelineLane& lane, int* outside = nullptr) {
     std::vector<arpbox::RollNote> chords;
-    for(const auto& note : lane.pianoSourceNotes) chords.push_back({note.startBeat, note.durationBeats, note.pitch, note.velocity});
+    for(const auto& note : st.fromHarmony ? st.harmonyChords : lane.pianoSourceNotes)
+        chords.push_back({note.startBeat, note.durationBeats, note.pitch, note.velocity});
     arpbox::RollSettings s = st.settings;
     const double chosen = rates()[std::clamp(st.rate, 0, (int)rates().size() - 1)].beats;
     s.stepBeats = chosen > 0.0 ? chosen : (lane.beatsPerStep > 0.0 ? lane.beatsPerStep : 0.25);
@@ -215,8 +231,50 @@ inline uint64_t hashInputs(const State&, const ofxOceanodeTimelineLane& lane) {
     }
     return h;
 }
+// Chords from the Harmony track: under each chord note of the lane (a
+// register marker), the chords sounding over its time, each in the octave
+// from it (its lowest the marker's pitch or the next chord tone above).
+inline std::vector<ofxOceanodeTimelinePianoNote> harmonyChordsFor(const ofxOceanodeTimelineLane& lane,
+                                                                  const ofxOceanodeTimelinePianoToolContext& context) {
+    std::vector<ofxOceanodeTimelinePianoNote> out;
+    if(context.harmony == nullptr || !context.toTimeline) return out;
+    namespace theory = ofxOceanodeTimelineHarmonyTheory;
+    for(const auto& marker : lane.pianoSourceNotes) {
+        const double from = context.toTimeline(marker.startBeat), to = context.toTimeline(marker.startBeat + marker.durationBeats);
+        for(const auto& chord : context.harmony->chords) {
+            const double a = std::max(from, chord.beat), b = std::min(to, chord.beat + chord.length);
+            if(b <= a + 1e-6) continue;
+            const auto c = theory::toChord(chord);
+            for(int p : c.pcs()) {
+                ofxOceanodeTimelinePianoNote note;
+                note.startBeat = marker.startBeat + (a - from);
+                note.durationBeats = b - a;
+                note.pitch = marker.pitch + harmonybox::pc(p - marker.pitch);
+                note.velocity = marker.velocity;
+                out.push_back(note);
+            }
+        }
+    }
+    return out;
+}
+inline uint64_t hashHarmony(const ofxOceanodeTimelinePianoToolContext* context) {
+    if(context == nullptr || context->harmony == nullptr) return 0;
+    uint64_t h = 1469598103934665603ULL;
+    auto mix = [&h](uint64_t v) { h ^= v + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2); };
+    for(const auto& chord : context->harmony->chords) {
+        mix(static_cast<uint64_t>(std::llround(chord.beat * 96000.0)));
+        mix(static_cast<uint64_t>(std::llround(chord.length * 96000.0)));
+        mix(static_cast<uint64_t>(chord.root * 31 + chord.bass + 7));
+        for(int v : chord.intervals) mix(static_cast<uint64_t>(v + 101));
+    }
+    // (Where the clip sits: the same chords fall elsewhere when it moves.)
+    if(context->toTimeline) mix(static_cast<uint64_t>(std::llround(context->toTimeline(0.0) * 96000.0)));
+    return h;
+}
+
 // The lane's notes become the arpeggio
-inline void render(State& st, ofxOceanodeTimelineLane& lane) {
+inline void render(State& st, ofxOceanodeTimelineLane& lane, const ofxOceanodeTimelinePianoToolContext* context = nullptr) {
+    if(st.fromHarmony && context != nullptr) st.harmonyChords = harmonyChordsFor(lane, *context);
     lane.pianoNotes = generate(st, lane, &st.outside);
     // The roll's range takes in every note written (it never shrinks here).
     for(const auto& note : lane.pianoNotes) {
@@ -224,7 +282,7 @@ inline void render(State& st, ofxOceanodeTimelineLane& lane) {
         lane.pianoHighPitch = std::max(lane.pianoHighPitch, note.pitch);
     }
     st.rendered = hashNotes(lane.pianoNotes);
-    st.inputs = hashInputs(st, lane);
+    st.inputs = hashInputs(st, lane) ^ (st.fromHarmony ? hashHarmony(context) : 0);
 }
 // A file from before kept the chords in the tool's state: now the lane's.
 inline void adoptChords(ofxOceanodeTimelineLane& lane, State& st) {
@@ -250,9 +308,10 @@ inline void refresh(ofxOceanodeTimelinePianoToolContext& context) {
     }
     if(hashNotes(lane.pianoNotes) != j.value("rendered", uint64_t(0))) return;
     State none;
-    if(hashInputs(none, lane) == j.value("inputs", uint64_t(0))) return;
+    const uint64_t harmony = j.value("fromHarmony", false) ? hashHarmony(&context) : 0;
+    if((hashInputs(none, lane) ^ harmony) == j.value("inputs", uint64_t(0))) return;
     State st = load(lane);
-    render(st, lane);
+    render(st, lane, &context);
     store(lane, st);
 }
 
@@ -272,7 +331,7 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
         if(ImGui::Button("Arpeggiate this roll", ImVec2(-FLT_MIN, 0.0f))) {
             lane.pianoSourceNotes = lane.pianoNotes;
             st.on = true;
-            render(st, lane);
+            render(st, lane, &context);
             store(lane, st);
         }
         ImGui::EndDisabled();
@@ -288,7 +347,7 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
         if(ImGui::Button("Done editing chords", ImVec2(-FLT_MIN, 0.0f))) {
             lane.pianoSourceNotes = lane.pianoNotes;
             st.editing = false;
-            render(st, lane);
+            render(st, lane, &context);
             store(lane, st);
         }
         return;
@@ -326,6 +385,19 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
         ImGui::PopTextWrapPos();
     } else {
         ImGui::TextDisabled("%d notes from %d chord notes", (int)lane.pianoNotes.size(), (int)lane.pianoSourceNotes.size());
+    }
+    // Chords from the timeline's Harmony track: the drawn chords only say
+    // where (and in which register) it plays.
+    if(context.harmony != nullptr && !context.harmony->chords.empty()) {
+        bool fromHarmony = st.fromHarmony;
+        if(ImGui::Checkbox("Chords from the Harmony track", &fromHarmony)) {
+            st.fromHarmony = fromHarmony;
+            render(st, lane, &context);
+            store(lane, st);
+        }
+        if(ImGui::IsItemHovered())
+            ImGui::SetTooltip("Each note drawn (Edit chords) marks where it plays and from which note up:\n"
+                              "the chord sounding there on the Harmony track, in the octave from it.\nChange a chord and the arpeggio follows.");
     }
 
     bool changed = false;
@@ -550,7 +622,7 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
     // (The lane's grid, Mono and range, and the curves: refresh writes it
     // again when they change.)
     if(changed) {
-        render(st, lane);
+        render(st, lane, &context);
         store(lane, st);
     }
 }
