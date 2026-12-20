@@ -122,10 +122,7 @@ inline void store(ofxOceanodeTimelineLane& lane, const State& st) {
                                  {"inputs", st.inputs}, {"settings", settings}};
     if(st.fromHarmony) {
         lane.pianoToolState[kKey]["fromHarmony"] = true;
-        ofJson chords = ofJson::array();
-        for(const auto& note : st.harmonyChords)
-            chords.push_back({{"startBeat", note.startBeat}, {"durationBeats", note.durationBeats}, {"pitch", note.pitch}, {"velocity", note.velocity}});
-        lane.pianoToolState[kKey]["harmonyChords"] = chords;
+        lane.pianoToolState[kKey]["harmonyChords"] = notesToJson(st.harmonyChords);   // (as load reads them)
     }
 }
 inline void forget(ofxOceanodeTimelineLane& lane) {
