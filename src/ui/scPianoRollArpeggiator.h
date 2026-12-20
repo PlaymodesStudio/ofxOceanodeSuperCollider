@@ -319,6 +319,21 @@ inline void refresh(ofxOceanodeTimelinePianoToolContext& context) {
     store(lane, st);
 }
 
+// Whether refresh would write now: its checks, without writing.
+inline bool stale(ofxOceanodeTimelinePianoToolContext& context) {
+    auto& lane = context.lane;
+    if(!lane.pianoToolState.is_object()) return false;
+    const auto found = lane.pianoToolState.find(kKey);
+    if(found == lane.pianoToolState.end() || !found->is_object()) return false;
+    const auto& j = *found;
+    if(!j.value("on", false) || j.value("editing", false)) return false;
+    if(j.contains("chords")) return true;
+    if(hashNotes(lane.pianoNotes) != j.value("rendered", uint64_t(0))) return false;
+    State none;
+    const uint64_t harmony = j.value("fromHarmony", false) ? hashHarmony(&context) : 0;
+    return (hashInputs(none, lane) ^ harmony) != j.value("inputs", uint64_t(0));
+}
+
 inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
     auto& lane = context.lane;
     State st = load(lane);
@@ -683,6 +698,7 @@ inline void registerTool() {
     tool.description = "The roll's notes become the arpeggio of its chords, changed live by the controls.";
     tool.draw = [](ofxOceanodeTimelinePianoToolContext& context) { draw(context); };
     tool.refresh = [](ofxOceanodeTimelinePianoToolContext& context) { refresh(context); };
+    tool.stale = [](ofxOceanodeTimelinePianoToolContext& context) { return stale(context); };
     tool.rerolls = [](const ofxOceanodeTimelineLane& lane) { return rerolls(lane); };
     tool.repeatNotes = [](const ofxOceanodeTimelineLane& lane, uint64_t salt, std::vector<ofxOceanodeTimelinePianoNote>& out) {
         return repeatNotes(lane, salt, out);
