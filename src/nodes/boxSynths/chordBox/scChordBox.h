@@ -1226,14 +1226,18 @@ private:
             const auto ev = engine.eventAt(beat + 1e-9); // (a copy: the cache may grow)
             std::vector<int> pcs;
             float lowest = 1e9f;
-            for(const auto& out : ev.outs) for(float n : out){ pcs.push_back(harmonybox::pc((int)std::lround(n))); lowest = std::min(lowest, n); }
+            // (only the outputs that play the chord: not Scale, Root, Key or Sum)
+            for(size_t o = 0; o < ev.outs.size(); o++){
+                if(o < engine.outputs.size() && engine.outputs[o].sourceMode != chordbox::SOURCE_CHORD) continue;
+                for(float n : ev.outs[o]){ pcs.push_back(harmonybox::pc((int)std::lround(n))); lowest = std::min(lowest, n); }
+            }
             const double end = std::min(ev.start + ev.dur, engine.originBeat + span);
             const double length = std::max(1e-3, end - beat);
             if(!pcs.empty()){
                 std::sort(pcs.begin(), pcs.end());
                 pcs.erase(std::unique(pcs.begin(), pcs.end()), pcs.end());
                 items.push_back({harmonybox::fromPcs(pcs, harmonybox::pc((int)std::lround(lowest))), length});
-            } else if(!items.empty()) items.back().beats += length; // (a rest: the chord before holds)
+            } else if(!items.empty()) items.back().beats += length; // (a rest, or no chord output: the chord before holds)
             beat = std::max(end, beat + 1e-3);
         }
         harmonybox::Key key;

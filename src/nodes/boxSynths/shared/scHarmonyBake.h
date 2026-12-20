@@ -4,8 +4,8 @@
 //
 //  HarmonyBox / ChordBox -> the Harmony track: writes a box's chords into
 //  the Harmony track of the first timeline of the box's canvas, from the bar
-//  the playhead is in. One undo step in that timeline. The track's Follow
-//  lanes re-voice on their own (the root update's reharmonize pass).
+//  the playhead is in. One undo step in that timeline, with the re-voicing
+//  of its Follow lanes (as the harmony row's own edits).
 //
 
 #pragma once
@@ -49,7 +49,7 @@ inline int write(ofxOceanodeNodeModel& node, const std::vector<Item>& items, con
     if(!manager.timelinePlayheadBeat(refs.front(), beat)) beat = 0.0;
     const double start = std::floor(std::max(0.0, beat) / bar + 1e-9) * bar;
 
-    manager.beginTimelineEdit(*sequence);
+    manager.beginTimelineEdit(*sequence); // (closed and recorded by the editor, with the click)
     auto& h = sequence->harmony;
     h.shown = true;
     const auto there = theory::keyAt(h, start);
@@ -61,7 +61,7 @@ inline int write(ofxOceanodeNodeModel& node, const std::vector<Item>& items, con
         theory::putChord(h, theory::fromChord(item.chord, at, length));
         at += length;
     }
-    manager.endTimelineEdit(*sequence);
+    manager.reharmonize(*sequence); // Follow lanes re-voice in the same undo step
     message = std::to_string(items.size()) + " chords at bar " + std::to_string(static_cast<int>(std::llround(start / bar)) + 1) +
               " of " + manager.timelineName(refs.front());
     return static_cast<int>(items.size());
