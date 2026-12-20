@@ -188,6 +188,7 @@ public:
         // none open would clear the canvas history.
         inner->beginCanvasEdit();
         scMixerPro* mixer = songMixer(*inner, channels);
+        channels = mixerWidth(mixer, channels);   // (as wide as the mixer there: a wider synth would lose channels into its strip)
         auto* trackNode = mixer == nullptr ? nullptr : inner->createNodeFromName("Macro");
         auto* track = trackNode == nullptr ? nullptr : dynamic_cast<ofxOceanodeNodeMacro*>(&trackNode->getNodeModel());
         auto graph = track == nullptr ? nullptr : track->getContainer();
@@ -452,6 +453,7 @@ public:
         // Its graph in a macro of its own, as an instrument channel's.
         inner->beginCanvasEdit();
         scMixerPro* mixer = songMixer(*inner, std::max(1, channels));
+        channels = mixerWidth(mixer, channels);   // (as wide as the mixer there: a wider synth would lose channels into its strip)
         auto* trackNode = mixer == nullptr ? nullptr : inner->createNodeFromName("Macro");
         auto* track = trackNode == nullptr ? nullptr : dynamic_cast<ofxOceanodeNodeMacro*>(&trackNode->getNodeModel());
         auto graph = track == nullptr ? nullptr : track->getContainer();
@@ -1153,6 +1155,7 @@ private:
         if(inner == nullptr) { error = "The Song macro could not be made."; return nullptr; }
         inner->beginCanvasEdit();
         scMixerPro* mixer = songMixer(*inner, channels);
+        channels = mixerWidth(mixer, channels);   // (as wide as the mixer there: a wider synth would lose channels into its strip)
         auto* trackNode = mixer == nullptr ? nullptr : createModel(*inner, model);
         auto* track = trackNode == nullptr ? nullptr : dynamic_cast<ofxOceanodeNodeMacro*>(&trackNode->getNodeModel());
         if(track == nullptr) {
@@ -1437,6 +1440,11 @@ private:
     // The Song's Mixer Pro, with an Output after it; both made the first time,
     // the mixer `channels` wide. An existing one keeps its width (its strips
     // adapt a source of another width).
+    // An existing mixer's width (its N Chan), else `fallback`.
+    static int mixerWidth(scMixerPro* mixer, int fallback) {
+        if(mixer == nullptr || !mixer->getParameterGroup().contains("N Chan")) return std::max(1, fallback);
+        return std::max(1, mixer->getParameter<int>("N Chan").get());
+    }
     static scMixerPro* songMixer(ofxOceanodeContainer& song, int channels) {
         for(auto* node : song.getAllModules())
             if(auto* mixer = dynamic_cast<scMixerPro*>(&node->getNodeModel())) return mixer;
