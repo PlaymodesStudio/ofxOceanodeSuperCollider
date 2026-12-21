@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ChorusPro / PhaserPro: build (n = 2), stability, levels, width, notch movement; demo renders
+"""ChorusPro (Classic + Hyper) / PhaserPro: build (n = 2), stability, levels, width, notch movement; demo renders
 with SyncPro through each effect.  python3 tools/hardsync/fx_test.py"""
 import sys, pathlib
 import numpy as np
@@ -35,7 +35,8 @@ def main():
         return y
     # chorus: width from a mono (duplicated) source, level vs dry
     dry = run(cho, 'ChorusPro2', dict(mix=[0, 0]))
-    for kw in [dict(), dict(voices=[1, 1]), dict(voices=[4, 4], depth=[6, 6], rate=[3, 3]), dict(spread=[0, 0])]:
+    for kw in [dict(), dict(voices=[1, 1]), dict(voices=[4, 4], depth=[6, 6], rate=[3, 3]), dict(spread=[0, 0]),
+               dict(mode=1), dict(mode=1, voices=[6, 6], mix=[1, 1]), dict(mode=1, voices=[6, 6], rate=[8, 8], depth=[10, 10])]:
         y = run(cho, 'ChorusPro2', kw)
         sm, cr = width(y[:, SR:]); print('ChorusPro %-45s side/mid %.2f corr %.2f  rms %+.1f dB re dry  peak %.2f' %
               (kw or 'defaults', sm, cr, C.db(C.rms(y[0, SR:]) / C.rms(dry[0, SR:])), np.abs(y).max()))
