@@ -114,7 +114,8 @@ bool ofxOceanodeSuperColliderController::sumFloatWavs(const std::vector<std::str
 }
 
 bool ofxOceanodeSuperColliderController::trimFloatWav(const std::string& input, const std::string& output,
-                                                      double startSeconds, double seconds, double& peak){
+                                                      double startSeconds, double seconds, double& peak,
+                                                      double foldSeconds){
     peak = 0.0;
     std::ifstream in(input, std::ios::binary);
     floatWavLayout layout;
@@ -177,7 +178,61 @@ bool ofxOceanodeSuperColliderController::trimFloatWav(const std::string& input, 
         done += count;
     }
     out.flush();
-    return out.good();
+    if(!out.good()) return false;
+    out.close();
+
+    // The fold: what follows the copy in the input is added onto it from its
+    // start, wrapping when the tail is longer than the copy. Frames counted
+    // from the same rounded `first` and `frames`, so the master and its stems
+    // fold alike, and the seam is sample-exact: the copy's last frame is
+    // followed in the input by the frame that lands on its first.
+    const std::uint64_t foldFrames = (std::uint64_t)std::llround(std::max(0.0, foldSeconds) * (double)layout.sampleRate);
+    const std::uint64_t tailFirst = first + frames;
+    const std::uint64_t tailFrames = tailFirst >= layout.frames ? 0 : std::min(foldFrames, layout.frames - tailFirst);
+    if(tailFrames == 0) return true;
+    std::fstream io(output, std::ios::in | std::ios::out | std::ios::binary);
+    if(!io.is_open()){
+        ofLogWarning("ofxOceanodeSuperColliderController") << "WAV fold: cannot reopen " << output;
+        return false;
+    }
+    // The header written above is 4+4+4 + 8+18 + 8+4 + 8 bytes
+    const std::streamoff outData = 58;
+    std::vector<float> mixed(blockFrames * channels);
+    in.clear();
+    in.seekg(layout.dataStart + (std::streamoff)(tailFirst * channels * 4ull), std::ios::beg);
+    done = 0;
+    while(done < tailFrames){
+        const std::uint64_t at = done % frames;              // where it lands in the copy
+        const std::size_t count = (std::size_t)std::min<std::uint64_t>(
+            std::min<std::uint64_t>(blockFrames, tailFrames - done), frames - at);
+        const std::streamsize bytes = (std::streamsize)(count * channels * sizeof(float));
+        if(!in.read(reinterpret_cast<char*>(block.data()), bytes)){
+            ofLogWarning("ofxOceanodeSuperColliderController") << "WAV fold: read failed in " << input;
+            return false;
+        }
+        const std::streamoff where = outData + (std::streamoff)(at * channels * 4ull);
+        io.seekg(where, std::ios::beg);
+        if(!io.read(reinterpret_cast<char*>(mixed.data()), bytes)){
+            ofLogWarning("ofxOceanodeSuperColliderController") << "WAV fold: read failed in " << output;
+            return false;
+        }
+        for(std::size_t i = 0; i < count * channels; i++) mixed[i] += block[i];
+        io.seekp(where, std::ios::beg);
+        io.write(reinterpret_cast<const char*>(mixed.data()), bytes);
+        if(!io.good()) return false;
+        done += count;
+    }
+    // The peak of the folded file: the sum can pass the copy's
+    io.flush();
+    io.seekg(outData, std::ios::beg);
+    peak = 0.0;
+    for(std::uint64_t left = frames; left > 0;){
+        const std::size_t count = (std::size_t)std::min<std::uint64_t>(blockFrames, left);
+        if(!io.read(reinterpret_cast<char*>(mixed.data()), (std::streamsize)(count * channels * sizeof(float)))) return false;
+        for(std::size_t i = 0; i < count * channels; i++) peak = std::max(peak, (double)std::abs(mixed[i]));
+        left -= count;
+    }
+    return true;
 }
 
 bool ofxOceanodeSuperColliderController::removeDCOffsetInPlace(const std::string& wavPath,

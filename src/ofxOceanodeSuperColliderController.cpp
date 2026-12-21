@@ -21,6 +21,7 @@
 #include <fstream>
 #include <limits>
 #include "ofxOceanodeTime.h"
+#include "ofxOceanodeScheduling.h"
 #include "ofxOceanodeColors.h"
 #include "ofxOceanodeShared.h"
 #include "ofxOceanodeNodeMacro.h"

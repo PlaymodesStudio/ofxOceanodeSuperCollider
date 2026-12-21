@@ -390,6 +390,13 @@ bool ofxOceanodeSuperColliderController::beginNRTRecording(int serverIndex, int 
     // never happens in the take. So the state is written once the patch has
     // evaluated its first frame from the start (see update()), stamped at
     // time zero so it supersedes anything captured there before it.
+    //
+    // That in turn takes the edge away from what opens on beat 0: the first
+    // frame sets a gate high, the burst writes it high at time zero too, so
+    // the synth is built with it open and the frame's own note-on is no
+    // change. A capture whose transport was stopped while arming (no gate
+    // held live: the timeline shuts its gates when stopped) sets
+    // nrtStateBeforeFirstFrame and gets the state written below instead.
     nrtStateResendPending = true;
     nrtStateResendAfterFrame = ofGetFrameNum();
 
@@ -398,7 +405,16 @@ bool ofxOceanodeSuperColliderController::beginNRTRecording(int serverIndex, int 
         // The transport's time zero lands nrtClockLead into the score.
         const double lead = std::max(0.0, nrtClockLead);
         server->setNRTTimeProvider([lead](){
-            return ofxOceanodeTime::getInstance()->getGlobalTimeState().time + lead;
+            double time = ofxOceanodeTime::getInstance()->getGlobalTimeState().time + lead;
+#ifdef OFXOCEANODE_HAS_SCHEDULING_BACKDATE
+            // A timeline value set on this frame that changed inside it (a
+            // swung or off-grid note): stamped where it changed, not on the
+            // frame (up to a frame late). Only with a lead: back-dated to
+            // score time 0, a beat-0 note would reach its synth inside the
+            // first block and be lost (the floor below keeps it at the lead).
+            if(lead > 0.0) time -= ofxOceanodeScheduling::frameBackdateSeconds();
+#endif
+            return time;
         });
         // Nothing the transport sends lands before its zero: a start anchor
         // back-dated past it (seen in a real render: 2 ms before) would reach
@@ -411,6 +427,10 @@ bool ofxOceanodeSuperColliderController::beginNRTRecording(int serverIndex, int 
     ofDirectory::createDirectory(ofFilePath::getEnclosingDirectory(absoluteOutputPath), true, false);
     ofxOceanodeTime::getInstance()->setFrameMode(true);
     ofxOceanodeTime::getInstance()->resetTransportToStart();
+    // Before any frame, and before the transport plays: the first frame's
+    // changes (beat 0's note-ons) then land a frame later as changes from
+    // this state.
+    if(nrtStateBeforeFirstFrame) writeNRTStateAtZero();
     ofxOceanodeTime::getInstance()->setIsPlaying(true);
     nrtCaptureActive = true;
     nrtArmState = NRTArmState::Disarmed;
@@ -491,6 +511,7 @@ void ofxOceanodeSuperColliderController::completeNRTCapture(bool cancelled, doub
     nrtCaptureActive = false;
     nrtManualStop = false;
     nrtClockLead = 0.0;   // one capture's: the next one sets its own
+    nrtStateBeforeFirstFrame = false;
     nrtCaptureOutputPath.clear();
 
     if(cancelled){

@@ -218,8 +218,12 @@ private:
     // Copies `seconds` of a 32-bit float WAV from `startSeconds` on into a
     // new one, streamed (frames rounded at the file's own rate); past the
     // input's end counts as silence. peak: the copy's highest absolute sample.
+    // foldSeconds > 0: the input's next foldSeconds (past the copy's end) are
+    // added onto the copy from its start, wrapping, so a loop's tail rings
+    // into its own beginning and the file loops seamlessly.
     static bool trimFloatWav(const std::string& input, const std::string& output,
-                             double startSeconds, double seconds, double& peak);
+                             double startSeconds, double seconds, double& peak,
+                             double foldSeconds = 0.0);
 
     // Render Audio... in the timeline's actions menu. The master, offline,
     // between the shown timeline's In and Out (its loop range) plus a tail.
@@ -264,6 +268,12 @@ private:
         // and withMaster is off.
         std::vector<std::string> stemSources;
         bool withMaster = true;
+        // A file that loops: exactly In..Out long, the tail (the patch
+        // ringing out past Out) added back onto its start. Implies Stop at
+        // Out, and the capture starts at In, without a pre-roll, where the
+        // timeline can seek: what rang into In from before it would be in
+        // the loop twice.
+        bool loopable = false;
     };
     void openTimelineRender(const TimelineRenderSettings& settings);
     bool isTimelineRendering() const { return timelineRenderState != TimelineRenderState::Idle; }
@@ -323,8 +333,15 @@ private:
     double nrtClockLead = 0.0;
     double nrtStartLeadSeconds() const;
     // The time-zero state resend waits for the first frame evaluated from
-    // the transport's start (see beginNRTRecording / update).
+    // the transport's start (see beginNRTRecording / update)...
     bool nrtStateResendPending = false;
+    // ...unless the capture set this before beginNRTRecording: then the state
+    // is written there, before any frame (Render Audio, which stops the
+    // transport while arming, so no gate is held open live). Written after
+    // the first frame, a gate opening on beat 0 is already open at time
+    // zero, before its synth's first block, and the frame's own note-on is
+    // no change: every beat-0 note was lost (2026-12-21).
+    bool nrtStateBeforeFirstFrame = false;
     uint64_t nrtStateResendAfterFrame = 0;
     void writeNRTStateAtZero();
     bool nrtRecordStems = false;
@@ -405,6 +422,9 @@ private:
     void setTimelineRenderStereoMix(bool forRender);
     // When each stage began (ms), for the report.
     uint64_t timelineRenderArmedAt = 0, timelineRenderCaptureAt = 0, timelineRenderScsynthAt = 0;
+    // The frame the render began arming on, with the transport stopped: the
+    // timeline shuts its gates on a stopped frame, so the capture waits for one.
+    uint64_t timelineRenderArmFrame = 0;
     // The recorder's choices, put back when the render ends.
     std::vector<std::string> timelineRenderSavedSourceLabels;
     bool timelineRenderSavedRecordStems = false, timelineRenderSavedServerMasters = false,

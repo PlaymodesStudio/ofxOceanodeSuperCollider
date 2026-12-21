@@ -59,6 +59,16 @@ void ofxOceanodeSuperColliderController::startTimelineRender(){
     joinFinishedNRTThread();
 
     timelineRenderRun = s;
+    if(timelineRenderRun.loopable){
+        // The tail is the loop ringing into its own start: no new notes in it
+        timelineRenderRun.stopAtOut = true;
+#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
+        // Whatever rang into In from before it would be in the loop twice,
+        // once from before In and once folded from the tail.
+        timelineRenderRun.fromStart = false;
+        timelineRenderRun.prerollBars = 0.0f;
+#endif
+    }
     timelineRenderRun.channels = std::max(1, std::min(s.channels, maxNRTChannels()));
     // Folding needs more than two channels to fold
     timelineRenderRun.stereoDownmix = s.stereoDownmix && timelineRenderRun.channels > 2;
@@ -86,6 +96,25 @@ void ofxOceanodeSuperColliderController::startTimelineRender(){
 
     // Before arming: the timelines schedule ahead, across a loop's wrap too.
     host.suspendLoops(true);
+    // The capture starts at the transport's start, beat 0 at time 0, or a
+    // pre-roll before In, that beat at time 0.
+    timelineRenderStartBeat = 0.0;
+#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
+    if(!timelineRenderRun.fromStart && host.seekGlobalBeat)
+        timelineRenderStartBeat = std::max(0.0, timelineRenderRun.inBeat -
+            std::max(0.0f, timelineRenderRun.prerollBars) * std::max(0.25, timelineRenderRun.beatsPerBar));
+#endif
+    // Stopped while arming, the timeline shuts its gates (and nothing new
+    // opens one), so the state the capture writes at time zero has them
+    // closed and what opens on beat 0 is an edge (see beginNRTRecording).
+    // Parked where the capture starts, its curves hold their values there:
+    // that state is the start's, not wherever the playhead was paused.
+    ofxOceanodeTime::getInstance()->setIsPlaying(false);
+    ofxOceanodeTime::getInstance()->resetTransportToStart();
+#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
+    if(timelineRenderStartBeat > 0.0) host.seekGlobalBeat(timelineRenderStartBeat);
+#endif
+    timelineRenderArmFrame = ofGetFrameNum();
     timelineRenderArmedAt = ofGetElapsedTimeMillis();
     timelineRenderState = TimelineRenderState::Arming;
     timelineRenderMessage.clear();
@@ -101,19 +130,14 @@ void ofxOceanodeSuperColliderController::updateTimelineRender(){
 #if SC_HAS_TIMELINE_RENDER
     if(timelineRenderState == TimelineRenderState::Arming){
         if(isNRTSettling()) return;
+        // At least one whole frame stopped (see startTimelineRender)
+        if(ofGetFrameNum() < timelineRenderArmFrame + 2) return;
         if(!isNRTArmed()){
             finishTimelineRender(false, "The patch changed while the render was being prepared");
             return;
         }
-        // The capture starts at the transport's start, beat 0 at time 0, or
-        // a pre-roll before In, that beat at time 0.
+        // timelineRenderStartBeat: set by startTimelineRender
         auto& renderHost = ofxOceanodeTimelineRender::host();
-        timelineRenderStartBeat = 0.0;
-#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
-        if(!timelineRenderRun.fromStart && renderHost.seekGlobalBeat)
-            timelineRenderStartBeat = std::max(0.0, timelineRenderRun.inBeat -
-                std::max(0.0f, timelineRenderRun.prerollBars) * std::max(0.25, timelineRenderRun.beatsPerBar));
-#endif
         timelineRenderPrevTime = 0.0;
         timelineRenderPrevBeat = timelineRenderStartBeat;
         timelineRenderInTime = timelineRenderRun.inBeat <= timelineRenderStartBeat + 1e-9 ? 0.0 : -1.0;
@@ -126,9 +150,11 @@ void ofxOceanodeSuperColliderController::updateTimelineRender(){
         // The cut below starts that much later.
         timelineRenderLead = nrtStartLeadSeconds();
         nrtClockLead = timelineRenderLead;
+        nrtStateBeforeFirstFrame = true;
         if(!beginNRTRecording(0, timelineRenderRun.stereoDownmix ? 2 : timelineRenderRun.channels,
                               timelineRenderTempPath, true)){
             nrtClockLead = 0.0;
+            nrtStateBeforeFirstFrame = false;
             disarmNRTRecording();
             finishTimelineRender(false, nrtStatus.empty() ? "Could not start the capture" : nrtStatus);
             return;
@@ -202,7 +228,11 @@ void ofxOceanodeSuperColliderController::completeTimelineRender(){
     // In and Out are transport times; the transport began timelineRenderLead
     // into the file.
     const double start = std::max(0.0, timelineRenderInTime) + timelineRenderLead;
-    const double length = timelineRenderOutTime + timelineRenderRun.tailSeconds - std::max(0.0, timelineRenderInTime);
+    // Loopable: In..Out exactly, the tail added onto the start (trimFloatWav)
+    const bool loop = timelineRenderRun.loopable;
+    const double fold = loop ? (double)timelineRenderRun.tailSeconds : 0.0;
+    const double length = timelineRenderOutTime + (loop ? 0.0 : (double)timelineRenderRun.tailSeconds)
+                          - std::max(0.0, timelineRenderInTime);
     if(timelineRenderInTime < 0.0 || length <= 0.0){
         finishTimelineRender(false, "Could not cut the render to In..Out; the whole render is in " +
                              (master ? timelineRenderTempPath : ofFilePath::getEnclosingDirectory(timelineRenderTempPath, false)));
@@ -229,7 +259,7 @@ void ofxOceanodeSuperColliderController::completeTimelineRender(){
                   ofFilePath::getFileName(timelineRenderTempPath) + "; its score, .osc, is kept there too)"
                 : "scsynth stopped before the end on a server: see " + which + " beside the file (the scores, "
                   ".osc, are kept there too)";
-        }else if(!trimFloatWav(timelineRenderTempPath, timelineRenderRun.path, start, length, peak)){
+        }else if(!trimFloatWav(timelineRenderTempPath, timelineRenderRun.path, start, length, peak, fold)){
             masterError = "Could not cut the master to In..Out; the whole render is in " + timelineRenderTempPath;
         }else{
             std::remove(timelineRenderTempPath.c_str());
@@ -254,7 +284,7 @@ void ofxOceanodeSuperColliderController::completeTimelineRender(){
         const std::string target = rendered.compare(0, tempBase.size(), tempBase) == 0
             ? finalBase + rendered.substr(tempBase.size()) : rendered;
         double thisPeak = 0.0;
-        if(target == rendered || !complete(rendered) || !trimFloatWav(rendered, target, start, length, thisPeak)){
+        if(target == rendered || !complete(rendered) || !trimFloatWav(rendered, target, start, length, thisPeak, fold)){
             failedStems.push_back(ofFilePath::getFileName(rendered));
             continue;
         }
@@ -277,7 +307,7 @@ void ofxOceanodeSuperColliderController::completeTimelineRender(){
     }
     timelineRenderShowPath = master ? timelineRenderRun.path : firstStem;
 
-    std::string message = "Rendered " + clockText(length);
+    std::string message = "Rendered " + clockText(length) + (loop ? " as a loop (the tail folded onto its start)" : "");
     if(master) message += " to " + timelineRenderRun.path;
     if(stemsDone > 0){
         message += std::string(master ? " and " : " as ") + ofToString(stemsDone) + (stemsDone == 1 ? " stem" : " stems") +
@@ -411,7 +441,7 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
             s.outBeat = std::max(0.0, ((double)outBar - 1.0) * bpb);
         if(ImGui::IsItemHovered())
             ImGui::SetTooltip("Filled from the timeline's loop range. The tail runs past Out\n"
-                              "for releases and reverbs (see Stop at Out).");
+                              "for releases and reverbs (see Stop at Out, and Loopable).");
         ImGui::InputFloat("Tail (s)", &s.tailSeconds, 0.5f, 2.0f, "%.1f");
         s.tailSeconds = std::max(0.0f, std::min(120.0f, s.tailSeconds));
         ImGui::SameLine();
@@ -466,22 +496,44 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
                 if(ofToLower(ofFilePath::getFileExt(s.path)) != "wav") s.path += ".wav";
             }
         }
-        ImGui::Checkbox("Stop at Out", &s.stopAtOut);
+        ImGui::Checkbox("Loopable", &s.loopable);
         if(ImGui::IsItemHovered())
+            ImGui::SetTooltip("A file that loops seamlessly: exactly In to Out long, with the tail\n"
+                              "(what rings on past Out) added back onto its start, as it would\n"
+                              "ring into the next time round. Stops at Out%s.",
+#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
+                              ", and the capture starts at In\n(no pre-roll), so nothing from before In rings into the loop"
+#else
+                              ""
+#endif
+                              );
+        ImGui::SameLine();
+        ImGui::BeginDisabled(s.loopable);
+        bool stopAtOut = s.stopAtOut || s.loopable;
+        if(ImGui::Checkbox("Stop at Out", &stopAtOut)) s.stopAtOut = stopAtOut;
+        ImGui::EndDisabled();
+        if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("On: the transport stops at Out and the tail is only releases and\n"
-                              "reverbs ringing out. Off: the project plays on through the tail.");
+                              "reverbs ringing out. Off: the project plays on through the tail.%s",
+                              s.loopable ? "\nAlways on for a loopable file." : "");
         ImGui::SameLine();
         ImGui::Checkbox("Remove DC", &s.removeDC);
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("A 3.5 Hz DC blocker over the render (LeakDC-style)");
 
 #ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
-        ImGui::Checkbox("From the start of the project", &s.fromStart);
+        ImGui::BeginDisabled(s.loopable);
+        bool fromStart = s.fromStart && !s.loopable;
+        if(ImGui::Checkbox("From the start of the project", &fromStart)) s.fromStart = fromStart;
+        ImGui::EndDisabled();
         if(ImGui::IsItemHovered())
             ImGui::SetTooltip("On: the project plays from bar 1, so everything reaches In as it would\n"
                               "playing; a late In takes as long to get to. Off: it plays from a pre-roll\n"
                               "before In, much quicker, but what was set or started before the pre-roll\n"
                               "(a held note, a free LFO's phase, a long reverb) is not in the render.");
-        if(!s.fromStart){
+        if(s.loopable){
+            ImGui::SameLine();
+            ImGui::TextDisabled("(Loopable: from In)");
+        }else if(!s.fromStart){
             ImGui::SameLine();
             ImGui::SetNextItemWidth(em * 7.0f);
             ImGui::InputFloat("Pre-roll (bars)", &s.prerollBars, 1.0f, 4.0f, "%.1f");
