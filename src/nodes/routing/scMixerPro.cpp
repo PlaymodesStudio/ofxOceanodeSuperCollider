@@ -626,6 +626,8 @@ int scMixerPro::claimStrip(const std::string& name, const ofColor& color) {
         setTrackCount((int)tracks.size() + 1);
         index = (int)tracks.size() - 1;
     }
+    // (A strip an FX track left: an ordinary strip again, at unity.)
+    applyFxRole(*tracks[index], 0);
     setStripLook(index, name, color);
     return index;
 }
@@ -835,6 +837,75 @@ bool scMixerPro::setMuteGlide(int kind, int index, float milliseconds) {
     t->muteGlideMs = milliseconds;
     if(t->synth) t->synth->set("mglide", milliseconds * 0.001f);
     return true;
+}
+
+bool scMixerPro::ensureFxOutputs(int count) {
+    count = ofClamp(count, 0, MAX_FX_SENDS);
+    if(count <= fxOutputs) return true;
+    while(fxOutputs < count) {
+        scNode::addOutput("FX " + ofToString(fxOutputs + 1));
+        ++fxOutputs;
+    }
+    reorderNodeParameters();
+    refreshGraph();
+    return true;
+}
+
+ofxOceanodeAbstractParameter* scMixerPro::fxOutput(int slot) {
+    if(slot < 0 || slot >= fxOutputs) return nullptr;
+    const std::string name = "FX " + ofToString(slot + 1);
+    for(auto& entry : getParameterGroup())
+        if(entry->getName() == name)
+            if(auto* parameter = dynamic_cast<ofxOceanodeAbstractParameter*>(entry.get())) return parameter;
+    return nullptr;
+}
+
+bool scMixerPro::setFxRoutes(int slot, const std::vector<std::pair<int, int>>& strips) {
+    if(slot < 0 || slot >= MAX_FX_SENDS) return false;
+    std::set<Track*> wanted;
+    for(const auto& [kind, index] : strips)
+        if(kind >= 0 && kind <= 2)
+            if(Track* t = stripByKind(kind, index); t != nullptr && t->fxRole == 0) wanted.insert(t);
+    for(Track* tr : allStrips()) {
+        const int next = wanted.count(tr) > 0 ? slot : (tr->fxRoute == slot ? -1 : tr->fxRoute);
+        if(next == tr->fxRoute) continue;
+        tr->fxRoute = next;
+        if(tr->synth) {
+            tr->synth->set("out", trackOutBus(*tr));
+            sendMasterLevel(*tr);
+        }
+    }
+    return true;
+}
+
+void scMixerPro::applyFxRole(Track& t, int role) {
+    role = ofClamp(role, 0, 2);
+    if(t.fxRole == role) return;
+    const int was = t.fxRole;
+    t.fxRole = role;
+    // (An FX strip never feeds an FX output: that would loop.)
+    if(role != 0 && t.fxRoute >= 0) {
+        t.fxRoute = -1;
+        if(t.synth) { t.synth->set("out", trackOutBus(t)); sendMasterLevel(t); }
+    }
+    // An effect's strip rests closed until the timeline opens it.
+    if(role == 2) t.muteGate.set(1.0f);
+    else if(was == 2) t.muteGate.set(0.0f);
+    // Leaving the FX track: no longer +3 dB (scTimelineChannels::freshFxStrip).
+    if(role == 0) t.level.set(1.0f);
+    updateMutes();
+}
+
+bool scMixerPro::setFxRole(int kind, int index, int role) {
+    Track* t = kind == 0 ? stripByKind(kind, index) : nullptr;
+    if(t == nullptr) return false;
+    applyFxRole(*t, role);
+    return true;
+}
+
+int scMixerPro::fxRoleOf(int kind, int index) {
+    Track* t = kind == 0 || kind == 1 ? stripByKind(kind, index) : nullptr;
+    return t == nullptr ? 0 : t->fxRole;
 }
 
 bool scMixerPro::setStripLookOf(int kind, int index, const std::string& name, const ofColor& color) {
@@ -1447,7 +1518,21 @@ bool scMixerPro::routedToBus(const Track& tr) const {
     return b && b->synth && b->mixBus && b->liveServer == tr.liveServer;
 }
 
+int scMixerPro::fxBusFor(ofxSCServer* server, int slot) {
+    if(server == nullptr || slot < 0 || slot >= fxOutputs) return -1;
+    auto state = serverStates.find(server);
+    if(state == serverStates.end()) return -1;
+    auto bus = state->second.outputBuses.find(fxPortIndex(slot));
+    return bus != state->second.outputBuses.end() ? bus->second : -1;
+}
+
+bool scMixerPro::routedToFx(Track& tr) {
+    return tr.fxRoute >= 0 && tr.fxRole == 0 && fxBusFor(tr.liveServer, tr.fxRoute) >= 0;
+}
+
 int scMixerPro::trackOutBus(Track& tr) {
+    // An FX track's target: into its FX output (the FX strips go on to the master).
+    if(routedToFx(tr)) return fxBusFor(tr.liveServer, tr.fxRoute);
     if(routedToBus(tr)) return busFor(tr)->mixBus->index;
     return masterInput(tr.liveServer);
 }
@@ -1748,6 +1833,7 @@ bool scMixerPro::anySolo() const {
 bool scMixerPro::isSilenced(const Track& tr) const {
     if(tr.mute.get()) return true;
     if(tr.isReturn) return false;   // solo-safe: a soloed track keeps its reverb
+    if(tr.fxRole != 0) return false;   // an FX track's strips too: they carry the soloed track
     if(!anySolo() || tr.solo.get()) return false;
     if(!tr.isBus) {
         Track* b = busFor(tr);
@@ -2469,7 +2555,7 @@ void scMixerPro::sendLevel(Track& tr) {
 
 void scMixerPro::sendMasterLevel(Track& tr) {
     if(!tr.synth) return;
-    if(routedToBus(tr)) {   // the bus applies the master level
+    if(routedToBus(tr) || routedToFx(tr)) {   // the bus (or the FX strips) applies the master level
         tr.synth->setMultiple("masterLevel", 1.0f, currentChannels);
         return;
     }
@@ -2697,6 +2783,16 @@ int scMixerPro::getLastSynthID(ofxSCServer* server) {
 
 void scMixerPro::setOutputBus(ofxSCServer* server, int index, int bus) {
     serverStates[server].outputBuses[index] = bus;
+    if(index >= (int)servers.size()) {
+        // An FX output: the strips routed to it write there now.
+        const int slot = index - (int)servers.size();
+        for(Track* tr : allStrips())
+            if(tr->fxRoute == slot && tr->liveServer == server && tr->synth) {
+                tr->synth->set("out", trackOutBus(*tr));
+                sendMasterLevel(*tr);
+            }
+        return;
+    }
     if(index != serverIndexOf(server)) return;
     for(Track* tr : allStrips()) if(tr->liveServer == server && tr->synth) tr->synth->set("out", trackOutBus(*tr));
     if(MasterRuntime& m = serverStates[server].master; m.out) m.out->set("out", bus);

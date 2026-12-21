@@ -8,6 +8,7 @@
 #include "ofxOceanodeDeterministicRandom.h"
 #include "ofxOceanodeShared.h"
 #include "imgui_internal.h"
+#include "../../timing/scSchedulingCompat.h"
 
 #include <chrono>
 #include <cmath>
@@ -89,6 +90,7 @@ scBeatRepeatPro::scBeatRepeatPro(std::vector<serverManager*> servers)
 {}
 
 scBeatRepeatPro::~scBeatRepeatPro() {
+    scScheduling::unregisterOwner(this);
     nodeListeners.unsubscribeAll();
     feedbackListeners.clear();
     for(auto& entry : synths) {
@@ -174,25 +176,28 @@ void scBeatRepeatPro::setup() {
         recreateSynths();
     }));
 
+    // (A value the timeline already sent stamped is not sent again: registerScheduledControls.)
     auto resendFloat = [this](ofParameter<float>& parameter) {
-        nodeListeners.push(parameter.newListener([this](float&) { sendAllParams(); }));
+        nodeListeners.push(parameter.newListener([this](float&) { if(!scScheduling::isBackendSendSuppressed()) sendAllParams(); }));
     };
     auto resendBool = [this](ofParameter<bool>& parameter) {
-        nodeListeners.push(parameter.newListener([this](bool&) { sendAllParams(); }));
+        nodeListeners.push(parameter.newListener([this](bool&) { if(!scScheduling::isBackendSendSuppressed()) sendAllParams(); }));
     };
     auto resendInt = [this](ofParameter<int>& parameter) {
-        nodeListeners.push(parameter.newListener([this](int&) { sendAllParams(); }));
+        nodeListeners.push(parameter.newListener([this](int&) { if(!scScheduling::isBackendSendSuppressed()) sendAllParams(); }));
     };
 
     nodeListeners.push(go.newListener([this](bool& value) {
-        if(suppressParamSend) return;
+        if(suppressParamSend || scScheduling::isBackendSendSuppressed()) return;
         // A Go change that did not come from the Auto scheduler hands the
         // repeat back to the performer: Auto no longer releases it.
         autoOwnsGo = false;
         autoReleasePending = false;
         sendGo();
     }));
-    nodeListeners.push(snapshotSelect.newListener([this](int& value) { selectSnapshotParam(value); }));
+    nodeListeners.push(snapshotSelect.newListener([this](int& value) {
+        if(!scScheduling::isBackendSendSuppressed()) selectSnapshotParam(value);
+    }));
     nodeListeners.push(autoEnabled.newListener([this](bool& value) {
         if(!value) stopAutoTrigger();
     }));
@@ -203,13 +208,15 @@ void scBeatRepeatPro::setup() {
     for(auto* parameter : {&numPitchSteps, &filterType, &numCutoffSteps, &autoResetMode}) resendInt(*parameter);
 
     nodeListeners.push(reset.newListener([this](int& value) {
-        if(value <= 0) return;
+        if(value <= 0 || scScheduling::isBackendSendSuppressed()) return;
         ++resetCounter;
         for(auto& entry : synths)
             if(entry.second) entry.second->set(
                 "reset", std::vector<float>(numChannels.get(), (float)resetCounter));
         resetParameterPending = true;
     }));
+
+    registerScheduledControls();
 
     // The shared bank is independent of an Oceanode project or preset. Older
     // presets are still imported later when no shared bank exists yet.
@@ -902,6 +909,54 @@ int scBeatRepeatPro::autoPickSlot(int64_t step, uint64_t pass) const {
         if(target < 0.0f) return slot;
     }
     return last;
+}
+
+// The timeline (an FX track's block, any automation of these) hands Go,
+// Reset, Repeat, Mix and Level over ahead of their instant: each is sent
+// alone inside the instant's timetag (a repeat captures from the grid; a
+// Mix changing on the same edge must not resend Go). The parameter itself is
+// set when the playhead gets there, unsent. (Snapshot recalls a whole sound,
+// Go included: it stays on the frame.)
+void scBeatRepeatPro::registerScheduledControls() {
+    auto handleOf = [this](const std::string& name) -> ofxOceanodeAbstractParameter* {
+        for(auto& entry : getParameterGroup())
+            if(entry->getName() == name) return dynamic_cast<ofxOceanodeAbstractParameter*>(entry.get());
+        return nullptr;
+    };
+    auto add = [&](const std::string& name, std::function<void(const std::string&)> apply) {
+        auto* handle = handleOf(name);
+        if(handle == nullptr) return;
+        scScheduling::registerParameterTarget(handle, this, [this, apply](uint64_t dueSteadyTimeUs, const std::string& text) -> bool {
+            if(synths.empty()) return false;
+            ofxSCServer::ScopedTimetag tag(ofxSCServer::timetagForSteadyTimeUs(dueSteadyTimeUs));
+            ofxOceanodeScheduling::ScopedScheduledSend early;   // (cables wait for the frame)
+            apply(text);
+            return true;
+        });
+    };
+    auto number = [](const std::string& text) {
+        const auto tokens = ofSplitString(text, ",", true, true);
+        return tokens.empty() ? 0.0f : (tokens.front() == "true" ? 1.0f : ofToFloat(tokens.front()));
+    };
+    auto sendOne = [this](const char* control, float value) {
+        for(auto& entry : synths)
+            if(entry.second) entry.second->set(control, std::vector<float>(numChannels.get(), value));
+    };
+    add(go.getName(), [=](const std::string& text) {
+        // Go as it will be then (pads and the snapshot lane OR into it).
+        const bool before = go.get();
+        go.setWithoutEventNotifications(number(text) >= 0.5f);
+        sendOne("go", goValue());
+        go.setWithoutEventNotifications(before);
+    });
+    add(reset.getName(), [=](const std::string& text) {
+        if(number(text) < 0.5f) return;
+        ++resetCounter;
+        sendOne("reset", (float)resetCounter);
+    });
+    add(repeatDivision.getName(), [=](const std::string& text) { sendOne("division", number(text)); });
+    add(mix.getName(), [=](const std::string& text) { sendOne("mix", number(text)); });
+    add(level.getName(), [=](const std::string& text) { sendOne("levels", number(text)); });
 }
 
 void scBeatRepeatPro::scheduleAutoFire(uint64_t steadyTimeUs, int slot, int64_t step) {

@@ -65,6 +65,12 @@ public:
     void presetRecallAfterSettingParameters(ofJson& json) override;
 
 private:
+    // Go, Reset, Repeat, Mix and Level take timestamped values from
+    // the timeline (ofxOceanodeScheduling): a repeat starts on the grid.
+    void registerScheduledControls();
+public:
+
+private:
     std::vector<serverManager*> allServers;
     std::map<ofxSCServer*, ofxSCSynth*> synths;
     std::map<ofxSCServer*, ofEventListener> feedbackListeners;

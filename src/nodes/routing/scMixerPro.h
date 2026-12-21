@@ -201,6 +201,33 @@ public:
     bool setMuteGlide(int kind, int index, float milliseconds);
     // The level of a bus, return or the master (kind 3), as stripLevel.
     float stripLevelOf(int kind, int index);
+    // ---- The timeline's FX tracks (ofxOceanodeTimelineFxTracks.inl) ----
+    // A track carries what the strips it targets play through effects of
+    // its own: those strips write into output "FX k" instead of the master
+    // (or their bus); FX k feeds an SC FeedbackNode (one block later, so
+    // the effects can come back into this mixer) that feeds a dry strip
+    // and one strip per effect. The timeline crossfades between them with
+    // their mute gates (muteGateParameter), on the grid.
+    static constexpr int MAX_FX_SENDS = 4;
+    // Outputs "FX 1".."FX n", after the server outputs: made on demand (no
+    // fewer again while the node lives), their count saved with the mixer so
+    // their cables come back on load.
+    int fxOutputCount() const { return fxOutputs; }
+    bool ensureFxOutputs(int count);
+    // FX slot `slot`'s (0-based) output port; nullptr when it has none.
+    ofxOceanodeAbstractParameter* fxOutput(int slot);
+    // The strips (kind 0 a track, 1 a bus, 2 a return) that write into FX slot `slot`
+    // instead of where they go: exactly these, the others it had go back.
+    // Transient (the timeline sets them from its rule; never saved). A
+    // routed strip gets master level 1 (the FX strips apply it), like a
+    // track into a bus.
+    bool setFxRoutes(int slot, const std::vector<std::pair<int, int>>& strips);
+    // A strip's part in an FX track: 0 none, 1 its dry strip, 2 an effect's
+    // strip, which rests closed (mute gate 1) until the timeline opens it.
+    // Both are solo-safe (a soloed track keeps them), and are never routed.
+    // Saved with the strip.
+    bool setFxRole(int kind, int index, int role);
+    int fxRoleOf(int kind, int index);
 private:
     float metersWantedUntil = 0.0f;   // stripLevel's demand (ofGetElapsedTimef)
 public:
@@ -343,6 +370,10 @@ private:
         ofParameter<float> muteGate;
         float muteGlideMs = 10.0f;
         std::shared_ptr<ofxOceanodeAbstractParameter> muteGateHandle;
+        // FX tracks (see setFxRoutes / setFxRole): the FX slot this strip
+        // writes into instead (-1: none; transient), and its role.
+        int fxRoute = -1;
+        int fxRole = 0;
         ofEventListeners listeners;
 
         // Runtime, on liveServer only
@@ -511,6 +542,12 @@ private:
         for(auto& b : buses) f(b.get());
         for(auto& r : returns) f(r.get());
     }
+    // FX tracks: the outputs made, and where slot k's is among the outputs
+    int fxOutputs = 0;
+    int fxPortIndex(int slot) const { return (int)servers.size() + slot; }
+    int fxBusFor(ofxSCServer* server, int slot);   // -1: none (yet)
+    bool routedToFx(Track& tr);                    // writes into an FX output now
+    void applyFxRole(Track& t, int role);
     Track* busFor(const Track& tr) const;    // the live-able bus a track goes to
     bool routedToBus(const Track& tr) const; // ... and that bus is running
     int  trackOutBus(Track& tr);

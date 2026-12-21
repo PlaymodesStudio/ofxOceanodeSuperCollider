@@ -829,6 +829,128 @@ public:
         auto* pro = dynamic_cast<scMixerPro*>(&mixer);
         return pro != nullptr && pro->setMuteGlide(kind, index, milliseconds);
     }
+    // ── FX tracks (the timeline's ofxOceanodeTimelineFxTracks.inl) ──
+    // FX output -> SC FeedbackNode* (InFeedback: one block, so it can play
+    // back into the mixer that feeds it) -> the dry strip, and each effect
+    // -> a strip of its own.
+    static constexpr const char* kFxReturnModel = "SC FeedbackNode*";
+    ofxOceanodeNodeModel* createFxReturn(ofxOceanodeNodeModel& mixerModel, int slot, const std::string& name,
+                                         const ofColor& color, int channels, std::string& error) override {
+        auto* mixer = dynamic_cast<scMixerPro*>(&mixerModel);
+        auto* container = mixerModel.getHostContainer();
+        if(mixer == nullptr || container == nullptr) { error = "No Mixer Pro to take the FX track."; return nullptr; }
+        if(slot < 0 || slot >= scMixerPro::MAX_FX_SENDS) {
+            error = "The mixer's FX outputs are all taken (" + ofToString(scMixerPro::MAX_FX_SENDS) + " FX tracks at most).";
+            return nullptr;
+        }
+        container->beginCanvasEdit();
+        mixer->ensureFxOutputs(slot + 1);
+        auto* fxOut = mixer->fxOutput(slot);
+        auto* node = container->createNodeFromName(kFxReturnModel);
+        auto* bridge = node == nullptr ? nullptr : &node->getNodeModel();
+        auto* in = bridge == nullptr ? nullptr : firstAudioInput(*bridge);
+        auto* out = bridge == nullptr ? nullptr : firstAudioOutput(*bridge);
+        const int strip = fxOut == nullptr || in == nullptr || out == nullptr ? -1 : mixer->claimStrip(name, color);
+        auto* stripIn = strip < 0 ? nullptr : mixer->stripInput(strip);
+        if(stripIn == nullptr) {
+            if(node != nullptr) node->deleteSelf();
+            container->endCanvasEdit();
+            error = node == nullptr ? std::string("No \"") + kFxReturnModel + "\" node (its SynthDef, Utilities/Feedback, is not installed)."
+                  : fxOut == nullptr ? "The mixer has no FX output." : "The Mixer Pro has no free strip.";
+            return nullptr;
+        }
+        if(auto* nChan = parameterNamed(*bridge, "N Chan"); nChan != nullptr && nChan->valueType() == typeid(int).name())
+            nChan->cast<int>().getParameter().set(std::max(1, mixerWidth(mixer, channels)));
+        container->createConnection(*fxOut, *in);
+        container->createConnection(*out, *stripIn);
+        freshFxStrip(*mixer, strip, name, color);
+        mixer->setFxRole(0, strip, 1);
+        if(auto* mixerNode = nodeIn(*container, *mixer))
+            node->getNodeGui().setPosition(glm::vec2(mixerNode->getNodeGui().getPosition().x - 760.0f, freeRowY(*container)));
+        container->endCanvasEdit();
+        return bridge;
+    }
+    ofxOceanodeNodeModel* addFxEffect(ofxOceanodeNodeModel& bridge, const std::string& model, const std::string& name,
+                                      const ofColor& color, std::string& error) override {
+        int dry = -1;
+        auto* mixer = mixerOf(bridge, dry);
+        auto* container = bridge.getHostContainer();
+        auto* out = firstAudioOutput(bridge);
+        if(mixer == nullptr || container == nullptr || out == nullptr || mixer->getHostContainer() != container) {
+            error = "The FX return no longer plays into its mixer.";
+            return nullptr;
+        }
+        container->beginCanvasEdit();
+        auto* node = createModel(*container, model);
+        auto* effect = node == nullptr ? nullptr : &node->getNodeModel();
+        auto* in = effect == nullptr ? nullptr : firstAudioInput(*effect);
+        auto* effectOut = effect == nullptr ? nullptr : firstAudioOutput(*effect);
+        const int strip = in == nullptr || effectOut == nullptr ? -1 : mixer->claimStrip(name, color);
+        auto* stripIn = strip < 0 ? nullptr : mixer->stripInput(strip);
+        if(stripIn == nullptr) {
+            if(node != nullptr) node->deleteSelf();
+            container->endCanvasEdit();
+            error = node == nullptr ? "No node is called \"" + model + "\"."
+                  : in == nullptr || effectOut == nullptr ? "\"" + model + "\" has no audio input and output." : "The Mixer Pro has no free strip.";
+            return nullptr;
+        }
+        auto& group = effect->getParameterGroup();
+        if(group.contains("N Chan") && bridge.getParameterGroup().contains("N Chan"))
+            effect->getParameter<int>("N Chan").set(bridge.getParameter<int>("N Chan").get());
+        container->createConnection(*out, *in);
+        container->createConnection(*effectOut, *stripIn);
+        freshFxStrip(*mixer, strip, name, color);
+        mixer->setFxRole(0, strip, 2);
+        // Under the return, one row per effect.
+        if(auto* bridgeNode = nodeIn(*container, bridge))
+            node->getNodeGui().setPosition(glm::vec2(bridgeNode->getNodeGui().getPosition().x + 380.0f,
+                                                     std::max(bridgeNode->getNodeGui().getPosition().y, freeRowY(*container))));
+        container->endCanvasEdit();
+        return effect;
+    }
+    bool removeFxEffect(ofxOceanodeNodeModel& first, std::string& error) override {
+        int strip = -1;
+        std::vector<ofxOceanodeNodeModel*> chain;
+        auto* mixer = mixerOf(first, strip, &chain);
+        auto* container = first.getHostContainer();
+        if(container == nullptr) { error = "Its node is gone."; return false; }
+        std::vector<ofxOceanodeNode*> nodes;
+        for(auto* model : chain)
+            if(model->getHostContainer() == container)
+                if(auto* node = nodeIn(*container, *model)) nodes.push_back(node);
+        if(nodes.empty()) { error = "Its node is gone."; return false; }
+        container->beginCanvasEdit();
+        for(auto* node : nodes) node->deleteSelf();
+        if(mixer != nullptr && strip >= 0) mixer->setFxRole(0, strip, 0);
+        container->endCanvasEdit();
+        return true;
+    }
+    bool setFxRoutes(ofxOceanodeNodeModel& mixer, int slot, const std::vector<std::pair<int, int>>& strips) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro != nullptr && pro->setFxRoutes(slot, strips);
+    }
+    bool setFxStripRole(ofxOceanodeNodeModel& mixer, int kind, int index, int role) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro != nullptr && pro->setFxRole(kind, index, role);
+    }
+    // A strip claimed for an FX track (perhaps one left unpatched, with its
+    // old settings): unity, centred, nothing on, no sends.
+    // A stereo strip's centred balance is -3 dB (equal-power law): the sound
+    // already went through its own strip, so these take +3 dB back and the
+    // dry path is the level it was (tools/fx_track/routing_test.py).
+    static void freshFxStrip(scMixerPro& mixer, int strip, const std::string& name, const ofColor& color) {
+        ofJson state;
+        state["name"] = name;
+        state["color"] = {color.r, color.g, color.b};
+        state["level"] = mixerWidth(&mixer, 2) == 2 ? std::sqrt(2.0f) : 1.0f;
+        state["balance"] = 0.0f;
+        mixer.setStripState(strip, state);
+    }
+    static ofxOceanodeNode* nodeIn(ofxOceanodeContainer& container, ofxOceanodeNodeModel& model) {
+        const auto& nodes = container.getParameterGroupNodesMap();
+        const auto found = nodes.find(model.getParameterGroup().getEscapedName());
+        return found == nodes.end() ? nullptr : found->second;
+    }
     bool setMixerStripLook(ofxOceanodeNodeModel& mixer, int kind, int index, const std::string& name, const ofColor& color) override {
         auto* pro = dynamic_cast<scMixerPro*>(&mixer);
         return pro != nullptr && pro->setStripLookOf(kind, index, name, color);

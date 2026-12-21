@@ -24,6 +24,7 @@ ofJson scMixerPro::saveStrip(Track& tr) {
     for(int b = 0; b < scEQEditor::NUM_BANDS; b++)
         t["bands"].push_back({tr.eqFreq[b].get(), tr.eqGain[b].get(), tr.eqShape[b].get()});
     if(!tr.isBus) t["output"] = tr.output.get();
+    if(tr.fxRole != 0) t["fxRole"] = tr.fxRole;   // an FX track's strip (setFxRole)
     t["comp"] = {
         {"on", tr.comp.get()}, {"threshold", tr.compThreshold.get()}, {"ratio", tr.compRatio.get()},
         {"knee", tr.compKnee.get()}, {"attack", tr.compAttack.get()}, {"release", tr.compRelease.get()},
@@ -85,6 +86,7 @@ ofJson scMixerPro::mixerState() {
                      {"character", mMaxCharacter.get()}, {"isp", mMaxIsp.get()}};
     master["lim"] = {{"on", mLim.get()}, {"ceiling", mLimCeiling.get()}};
     state["master"] = master;
+    if(fxOutputs > 0) state["fxOutputs"] = fxOutputs;   // the FX tracks' outputs (their cables)
     return state;
 }
 
@@ -93,6 +95,8 @@ void scMixerPro::presetSave(ofJson& json) {
 }
 
 void scMixerPro::loadStrip(Track& tr, const ofJson& j) {
+    // Its FX track part first: leaving one resets the level, which the state then sets.
+    applyFxRole(tr, stripVal<int>(j, "fxRole", 0));
     tr.name = stripVal<std::string>(j, "name", tr.name);
     if(j.contains("color") && j["color"].is_array() && j["color"].size() == 3)
         tr.color = ofColor(stripInt(j["color"][0], tr.color.r), stripInt(j["color"][1], tr.color.g), stripInt(j["color"][2], tr.color.b));
@@ -201,6 +205,8 @@ void scMixerPro::loadBeforeConnections(ofJson& json) {
         const int channels = ofClamp(stripVal<int>(state, "numChannels", currentChannels), 1, MAX_CHANNELS);
         if(numChannels.get() != channels) numChannels.set(channels);
         setTrackCount(stripVal<int>(state, "numTracks", (int)tracks.size()));
+        // The FX tracks' outputs, before their cables come back.
+        ensureFxOutputs(stripVal<int>(state, "fxOutputs", 0));
 
         // Returns and buses first: the tracks' sends and outputs refer to them
         setReturnCount(stripVal<int>(state, "numReturns", 0));
