@@ -897,6 +897,12 @@ public:
         auto& group = effect->getParameterGroup();
         if(group.contains("N Chan") && bridge.getParameterGroup().contains("N Chan"))
             effect->getParameter<int>("N Chan").set(bridge.getParameter<int>("N Chan").get());
+        // BeatRepeat Pro's Limiter looks 10 ms ahead: on, everything it plays
+        // (its repeats too) is 10 ms late against the dry it crossfades with
+        // (tools/fx_track/beatrepeat_sync_test.py). The mixer's master guards the level.
+        if(model == "SC BeatRepeat Pro")
+            if(auto* limiter = parameterNamed(*effect, "Limiter"); limiter != nullptr && limiter->valueType() == typeid(bool).name())
+                limiter->cast<bool>().getParameter().set(false);
         container->createConnection(*out, *in);
         container->createConnection(*effectOut, *stripIn);
         freshFxStrip(*mixer, strip, name, color);
