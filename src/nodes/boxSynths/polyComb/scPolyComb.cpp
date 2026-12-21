@@ -229,6 +229,7 @@ void scPolyComb::setup() {
         m.indexRandom.set(pre + "Index Random", 0.0f, 0.0f, 16.0f); reg(m.indexRandom, toPitchComb);
         m.indexSeed.set(pre + "Seed", 0, 0, 9999); reg(m.indexSeed, toPitchComb);
         m.indexSeedOnGate.set(pre+"New Seed On Gate",false);reg(m.indexSeedOnGate,[](){});
+        m.followInput.set(pre+"Follow Input",false);reg(m.followInput,[this,toPitchComb](){updateFollowNotes();toPitchComb();});
         m.scaleSelection.set(pre+"Scale",0,0,1024);
         reg(m.scaleSelection,[this,mp](){selectMapScale(*mp);});
         dropdowns.set(m.shape.getEscapedName(), {"Ramp", "Mirror", "Sine"});
@@ -517,10 +518,15 @@ void scPolyComb::setup() {
     listeners.push(gate.newListener([this, toGate](std::vector<float>& v) {
         if(scScheduling::isBackendSendSuppressed()) return;
         randomizeMapSeedsOnGate(v);
+        // A following map's scale changes with the held notes: its pitches go
+        // out before the gate (inside the same timetag when scheduled)
+        if(updateFollowNotes() && anyMapFollows())
+            forStates([this](ofxSCServer*, ServerState& st){ sendPitch(st, true); });
         toGate();
     }));
     listeners.push(pitch.newListener([this](std::vector<float>&) {
         if(scScheduling::isBackendSendSuppressed()) return;
+        updateFollowNotes();
         forStates([this](ofxSCServer*, ServerState& st){ sendPitch(st, true); });
     }));
     listeners.push(master.newListener([toAmp](float&) { toAmp(); }));
@@ -1761,7 +1767,18 @@ pcmap::Map scPolyComb::mapOf(const MapParams& m) const {
     r.indexQuantize = m.indexQuantize.get();
     r.indexRandom = m.indexRandom.get();
     r.seed = m.indexSeed.get();
+    if(m.followInput.get()) pcmap::follow(r, followNotes);
     return r;
+}
+
+// The held notes (open gates' pitches), kept while none is held so a release
+// stays in the last key.
+bool scPolyComb::updateFollowNotes() {
+    const int n = nIn();
+    auto held = pcmap::heldNotes(expand(pitch.get(), n, 60.0f), expand(gate.get(), n), n);
+    if(held.empty() || held == followNotes) return false;
+    followNotes = std::move(held);
+    return true;
 }
 
 // A map's pitch per voice with the played Pitch around 60 (61: +1, one value
@@ -1770,8 +1787,13 @@ pcmap::Map scPolyComb::mapOf(const MapParams& m) const {
 std::vector<float> scPolyComb::mapPitches(const MapParams& m) const {
     // A map expands one played root into voices. Incoming chord positions must
     // not add a second, unrelated per-voice pitch shape after indexation.
-    return pcmap::playedPitches(mapOf(m),nIn(),first(pitch.get(),60.0f),pitchShiftMode.get()==1,
-                               scramble.get() ? scrambleOrder : std::vector<int>{});
+    const auto map=mapOf(m);
+    const auto order=scramble.get() ? scrambleOrder : std::vector<int>{};
+    // Following the input: the scale is the held notes', the played root moves
+    // the map by whole octaves onto the lowest one (never out of that key)
+    if(m.followInput.get() && !followNotes.empty() && map.mode!=pcmap::ModeHarmonic)
+        return pcmap::playedPitches(map,nIn(),pcmap::followRoot(map,followNotes),false,order);
+    return pcmap::playedPitches(map,nIn(),first(pitch.get(),60.0f),pitchShiftMode.get()==1,order);
 }
 
 // Shared map means the same voice order and note choices, with only the
@@ -2821,6 +2843,16 @@ void scPolyComb::drawMapColumn(MapParams& edits,const char* id,float w,bool comb
     }
     restoring=previousRestoring;
     if(previousMode!=m.mode.get()&&!restoring)forStates([this](ofxSCServer*,ServerState& st){sendPitch(st);sendIns(st,IComb);});
+    ui.toggle(m.followInput,"Follow input");
+    if(ImGui::IsItemHovered())
+        ImGui::SetTooltip("The scale and root come from the notes played now: their pitch classes, rooted on the lowest,\n"
+                          "kept through the release. The played notes move the map by whole octaves only, so it stays\n"
+                          "in their key. Semitones snaps to them; Harmonic series is not affected.");
+    if(m.followInput.get()){
+        std::string held;
+        for(float note:followNotes) held+=scPitchMapView::noteName(note)+" ";
+        ImGui::TextDisabled("%s",held.empty()?"(no notes yet)":held.c_str());
+    }
     const int mode=m.mode.get();
     const bool user=mode==pcmap::ModeTable,tones=mode==pcmap::ModeTones,harmonic=mode==pcmap::ModeHarmonic;
     if(harmonic){

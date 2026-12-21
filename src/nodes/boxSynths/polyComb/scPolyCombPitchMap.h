@@ -216,4 +216,48 @@ inline std::vector<float> playedPitches(const Map& map, int n, float root, bool 
     return notes;
 }
 
+// ── Follow input ────────────────────────────────────────────────────────────
+// A map that follows its input builds its scale from the notes held now: the
+// pitch classes of the held notes, rooted on the lowest one's. The node keeps
+// the last held set through the release, so the tails stay in that key.
+
+// The notes held now: the pitches whose gate is open, sorted, each once.
+inline std::vector<float> heldNotes(const std::vector<float>& pitches, const std::vector<float>& gates, int n) {
+    std::vector<float> out;
+    for(int i = 0; i < n; i++){
+        const float g = gates.empty() ? 0.0f : gates[std::min((size_t)i, gates.size() - 1)];
+        if(g <= 0.0f || pitches.empty()) continue;
+        const float p = std::round(pitches[std::min((size_t)i, pitches.size() - 1)]);
+        if(std::find(out.begin(), out.end(), p) == out.end()) out.push_back(p);
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+// The map with the held notes' scale: root = the lowest note's pitch class,
+// tones and table = the pitch classes above it (0..11, ascending). Semitones
+// mode snaps to them (it has no scale of its own); Harmonic keeps its series.
+inline void follow(Map& m, const std::vector<float>& notes) {
+    if(notes.empty() || m.mode == ModeHarmonic) return;
+    const float root = floorMod(notes.front(), 12.0f);
+    std::vector<float> rel;
+    for(float note : notes){
+        const float pc = floorMod(note - root, 12.0f);
+        if(std::find(rel.begin(), rel.end(), pc) == rel.end()) rel.push_back(pc);
+    }
+    std::sort(rel.begin(), rel.end());
+    m.root = root;
+    m.tones = rel;
+    m.table = rel;
+    if(m.mode == ModeOff) m.mode = ModeTones;
+}
+
+// The played root for a following map: its first degree lands on the lowest
+// held note. Whole octaves only (60 and the root share the pitch class grid),
+// so moving the map never leaves the followed key.
+inline float followRoot(const Map& m, const std::vector<float>& notes) {
+    if(notes.empty()) return 60.0f;
+    return 60.0f + 12.0f * std::round((notes.front() - 60.0f - m.root) / 12.0f);
+}
+
 } // namespace pcmap

@@ -260,6 +260,7 @@ private:
     struct MapParams {
         ofParameter<int> scaleSelection, shape, mode, quantize, indexSymmetry, indexSeed, indexCycleShift, version;
         ofParameter<bool> indexInvert, indexSeedOnGate;
+        ofParameter<bool> followInput;    // the scale and root come from the held notes (pcmap::follow)
         ofParameter<float> indexSkew, indexRoundness, indexPW, indexPow;
         ofParameter<float> degreeOffset, octaveJump, indexComb, indexQuantize, indexRandom, indexWaves;
         ofParameter<float> first, interval, transpose, bend, offset, root, harmonicBase, span;
@@ -278,6 +279,10 @@ private:
     std::vector<float> combMapPitches() const;
     std::vector<float> previousMapGate;
     void randomizeMapSeedsOnGate(const std::vector<float>& values);
+    // Follow input: the notes last held (sorted), kept through the release.
+    std::vector<float> followNotes;
+    bool updateFollowNotes();   // true when the held set changed
+    bool anyMapFollows() const { return internalPitch() && (oscMap.followInput.get() || combMap.followInput.get()); }
     void updatePitchIndexLimits();
     pcmap::Map mapOf(const MapParams& m) const;
     std::vector<float> oscillatorPitches() const;
