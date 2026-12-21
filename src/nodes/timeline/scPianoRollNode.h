@@ -56,6 +56,24 @@ public:
         pitchParameter = addOutputParameter(pitch.set("Pitch", {60.0f}, {0.0f}, {127.0f}));
         gateParameter = addOutputParameter(gate.set("Gate", {0.0f}, {0.0f}, {1.0f}));
         velocityParameter = addOutputParameter(velocity.set("Velocity", {0.8f}, {0.0f}, {1.0f}));
+        addParameter(transpose.set("Transpose", 0, -24, 24));
+        // The roll's notes moved later by Step Offset steps of Step Duration,
+        // wrapping around inside each clip (the timeline reads it through
+        // getTimelineInstrument: playOffsetBeats).
+        addParameter(stepOffset.set("Step Offset", 0, -64, 64));
+        addParameterDropdown(stepDuration, "Step Duration", 4, {"1/1", "1/2", "1/4", "1/8", "1/16", "1/32"});
+        // Transpose, on the frame path: this listener comes before any cable's
+        // (cables are made after setup), and it changes the value being
+        // notified in place, so the cables carry the transposed pitch. The
+        // timestamped path transposes in forward().
+        pitchListener = pitch.newListener([this](std::vector<float>& values) {
+            raw = values;
+            for(auto& v : values) v = transposed(v);
+        }, OF_EVENT_ORDER_BEFORE_APP);
+        // A new transpose moves the notes already playing.
+        transposeListener = transpose.newListener([this](int&) {
+            if(!raw.empty()) pitch.set(raw);
+        });
         followTargets();
     }
 
@@ -75,7 +93,12 @@ public:
             registered[i] = wanted;
             if(wanted)
                 ofxOceanodeScheduling::registerParameterTarget(output, this,
-                    [output](const ofxOceanodeScheduledParameterEvent& event) { return forward(*output, event); });
+                    [this, output, i](const ofxOceanodeScheduledParameterEvent& event) {
+                        if(i != 0 || transpose.get() == 0) return forward(*output, event);
+                        auto moved = event;
+                        moved.value = transposedText(event.value);
+                        return forward(*output, moved);
+                    });
             else ofxOceanodeScheduling::unregisterParameterTarget(output);
         }
     }
@@ -91,6 +114,9 @@ public:
         // Velocity only when the synth takes one (else its gate is the velocity).
         out.velocity = known && behind.velocity != nullptr ? velocityParameter.get() : nullptr;
         out.voices = known ? behind.voices : 0;
+#ifdef OFXOCEANODE_HAS_TIMELINE_PLAY_OFFSET
+        out.playOffsetBeats = stepOffset.get() * stepBeats();
+#endif
         if(!known) {
             // No synth behind it (a macro from the library, whose Gate pin goes
             // on to anything): as many voices as that pin takes values, and
@@ -123,6 +149,18 @@ public:
     ofxOceanodeAbstractParameter* velocityOutput() { return velocityParameter.get(); }
 
 private:
+    // One step, in beats (a quarter note): 1/1 = 4 ... 1/32 = 0.125.
+    double stepBeats() const { return 4.0 / std::pow(2.0, ofClamp(stepDuration.get(), 0, 5)); }
+    float transposed(float note) const { return ofClamp(note + static_cast<float>(transpose.get()), 0.0f, 127.0f); }
+    // A timestamped pitch event's text (comma separated values), transposed.
+    std::string transposedText(const std::string& text) const {
+        // (The timeline's own codec: ofxOceanodeTimelineScheduler's withLiveVoices.)
+        std::string out;
+        for(const auto& token : ofSplitString(text, ",", true, true))
+            out += (out.empty() ? "" : ", ") + ofToString(transposed(ofToFloat(token)), 6);
+        return out;
+    }
+
     // A timestamped event for an output: to every parameter it is cabled to
     // (through macro pins and routers).
     // True when any of them scheduled it (false: the timeline sets the value
@@ -135,6 +173,9 @@ private:
     }
 
     ofParameter<std::vector<float>> pitch, gate, velocity;
+    ofParameter<int> transpose, stepOffset, stepDuration;
+    std::vector<float> raw; // the last pitch as the roll sent it, untransposed
+    ofEventListener pitchListener, transposeListener;
     bool registered[3] = {false, false, false};
     std::shared_ptr<ofxOceanodeParameter<std::vector<float>>> pitchParameter, gateParameter, velocityParameter;
 };
