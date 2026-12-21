@@ -58,6 +58,13 @@ void scMixerPro::registerTrackActions(Track& tr) {
 }
 
 void scMixerPro::unregisterTrackActions(Track& tr) {
+    // A Mute track's gate goes with its strip (the timeline finds the strips
+    // again and asks for theirs).
+    if(tr.muteGateHandle) {
+        scScheduling::unregisterParameterTarget(tr.muteGateHandle.get());
+        removeParameter(tr.muteGateHandle->getName());
+        tr.muteGateHandle.reset();
+    }
     std::vector<std::string> keys = {
         tr.levelKey, tr.balance.getEscapedName(), tr.mute.getEscapedName(),
         tr.solo.getEscapedName(), tr.eq.getEscapedName(), tr.dc.getEscapedName(),

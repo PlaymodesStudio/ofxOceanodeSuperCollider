@@ -821,6 +821,14 @@ public:
         auto* pro = dynamic_cast<scMixerPro*>(&mixer);
         return pro == nullptr ? nullptr : pro->timelineControl(kind, index, control).get();
     }
+    ofxOceanodeAbstractParameter* stripMuteGate(ofxOceanodeNodeModel& mixer, int kind, int index) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro == nullptr ? nullptr : pro->muteGateParameter(kind, index).get();
+    }
+    bool setStripMuteGlide(ofxOceanodeNodeModel& mixer, int kind, int index, float milliseconds) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro != nullptr && pro->setMuteGlide(kind, index, milliseconds);
+    }
     bool setMixerStripLook(ofxOceanodeNodeModel& mixer, int kind, int index, const std::string& name, const ofColor& color) override {
         auto* pro = dynamic_cast<scMixerPro*>(&mixer);
         return pro != nullptr && pro->setStripLookOf(kind, index, name, color);

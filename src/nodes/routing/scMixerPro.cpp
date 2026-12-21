@@ -18,6 +18,7 @@
 #include "imgui_internal.h"
 #include "ofxOceanodeConnection.h"
 #include "ofxSuperCollider.h"
+#include "../../timing/scSchedulingCompat.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -81,6 +82,7 @@ scMixerPro::scMixerPro(std::vector<serverManager*> _servers)
 {}
 
 scMixerPro::~scMixerPro() {
+    scScheduling::unregisterOwner(this);
     nodeListeners.unsubscribeAll();
     for(Track* tr : allStrips()) {
         tr->listeners.unsubscribeAll();
@@ -519,6 +521,7 @@ void scMixerPro::initStrip(Track& t, const std::string& n) {
         t.sendLevel[k].set(sn, 0.0f, 0.0f, 1.0f);
         t.sendPre[k].set(sn + " Pre", false);
     }
+    t.muteGate.set("Mute Gate " + n, 0.0f, 0.0f, 1.0f);
     t.vu.assign(currentChannels, 0.0f);
     t.peak.assign(currentChannels, 0.0f);
     t.peakAge.assign(currentChannels, 0.0f);
@@ -531,6 +534,11 @@ void scMixerPro::initStrip(Track& t, const std::string& n) {
         if(tp->synth) tp->synth->set("balance", ofClamp(v, -1.0f, 1.0f));
     }));
     t.listeners.push(t.mute.newListener([this](bool&) { updateMutes(); }));
+    // (A value the timeline already sent timestamped is not sent again.)
+    t.listeners.push(t.muteGate.newListener([tp](float& v) {
+        if(scScheduling::isBackendSendSuppressed() || !tp->synth) return;
+        tp->synth->set("mgate", ofClamp(v, 0.0f, 1.0f));
+    }));
     t.listeners.push(t.solo.newListener([this](bool&) { updateMutes(); }));
     t.listeners.push(t.eq.newListener([this, tp](bool&) { updateInsert(*tp); }));
     t.listeners.push(t.dc.newListener([this, tp](bool&) { updateInsert(*tp); }));
@@ -794,6 +802,39 @@ std::shared_ptr<ofxOceanodeAbstractParameter> scMixerPro::timelineControl(int ki
     Track* t = stripByKind(kind, index);
     const std::string key = parameter == &t->level ? t->levelKey : parameter->getEscapedName();
     return timelineHandle(key);
+}
+
+std::shared_ptr<ofxOceanodeAbstractParameter> scMixerPro::muteGateParameter(int kind, int index) {
+    Track* t = kind == 3 ? nullptr : stripByKind(kind, index);
+    if(t == nullptr) return nullptr;
+    if(!t->muteGateHandle) {
+        t->muteGateHandle = addParameter(t->muteGate, ofxOceanodeParameterFlags_NoGuiWidget |
+                                         ofxOceanodeParameterFlags_DisableSavePreset | ofxOceanodeParameterFlags_DisableSaveProject |
+                                         ofxOceanodeParameterFlags_DisableInConnection | ofxOceanodeParameterFlags_DisableOutConnection);
+        // The timeline hands each gate edge over ahead of its instant: sent
+        // stamped, it lands on the grid like the Box notes. (The parameter
+        // itself is set on the frame the playhead gets there, unsent.)
+        Track* tp = t;
+        scScheduling::registerParameterTarget(t->muteGateHandle.get(), this,
+            [tp](uint64_t dueSteadyTimeUs, const std::string& value) -> bool {
+                if(!tp->synth) return false;
+                ofxSCServer::ScopedTimetag timetag(ofxSCServer::timetagForSteadyTimeUs(dueSteadyTimeUs));
+                tp->synth->set("mgate", ofClamp(ofToFloat(value), 0.0f, 1.0f));
+                return true;
+            });
+        reorderNodeParameters();
+    }
+    return t->muteGateHandle;
+}
+
+bool scMixerPro::setMuteGlide(int kind, int index, float milliseconds) {
+    Track* t = kind == 3 ? nullptr : stripByKind(kind, index);
+    if(t == nullptr) return false;
+    milliseconds = ofClamp(milliseconds, 0.0f, 500.0f);
+    if(std::abs(t->muteGlideMs - milliseconds) < 1e-4f) return true;
+    t->muteGlideMs = milliseconds;
+    if(t->synth) t->synth->set("mglide", milliseconds * 0.001f);
+    return true;
 }
 
 bool scMixerPro::setStripLookOf(int kind, int index, const std::string& name, const ofColor& color) {
@@ -2471,6 +2512,8 @@ void scMixerPro::sendAll(Track& tr) {
     sendMasterLevel(tr);
     tr.sentMute = isSilenced(tr) ? 1.0f : 0.0f;
     tr.synth->set("mute", tr.sentMute);
+    tr.synth->set("mgate", ofClamp(tr.muteGate.get(), 0.0f, 1.0f));
+    tr.synth->set("mglide", std::max(0.0f, tr.muteGlideMs) * 0.001f);
     applyInputRouting(tr);
     sendEQ(tr);
     for(int k = 0; k < FX_COUNT; k++) sendFx(tr, k);

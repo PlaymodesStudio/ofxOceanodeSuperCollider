@@ -285,6 +285,9 @@ scMixerPro::MorphHint scMixerPro::morphHint(const ofxOceanodeAbstractParameter& 
     const std::string name = p.getName();
     if(name == numChannels.getName() || name == numTracks.getName()) return MorphHint::Structural;
     if(name == showFaders.getName() || name == showWindow.getName()) return MorphHint::Skip;
+    // A Mute track's gate is the timeline's, never a sound to blend
+    for(const auto* list : {&tracks, &buses, &returns})
+        for(const auto& tr : *list) if(tr->muteGateHandle && name == tr->muteGate.getName()) return MorphHint::Skip;
     // A published strip or master control is blended with the rest of the mix
     if(isStripControl(name)) return MorphHint::Skip;
     return MorphHint::Interpolate;

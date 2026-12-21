@@ -189,6 +189,16 @@ public:
     ofParameter<bool>* stripBoolControl(int kind, int index, const std::string& control);
     std::shared_ptr<ofxOceanodeAbstractParameter> timelineControl(int kind, int index, const std::string& control);
     bool setStripLookOf(int kind, int index, const std::string& name, const ofColor& color);
+    // The timeline's Mute tracks (ofxOceanodeTimelineMuteTracks.inl): a strip's
+    // mute gate, 0 open .. 1 silent, gliding linearly over its glide (ms) in
+    // the strip synth (\mgate, \mglide: after the fader, before the sends).
+    // Not Mute: solo, Mute Pauses Sources and the strip's M button ignore it,
+    // and so does every saved state (a preset never loads silenced). The
+    // gate's node parameter is made on demand, hidden and never saved, and
+    // takes timestamped values (ofxOceanodeScheduling) so a gap lands on
+    // the grid with the notes. It lives as long as its strip.
+    std::shared_ptr<ofxOceanodeAbstractParameter> muteGateParameter(int kind, int index);
+    bool setMuteGlide(int kind, int index, float milliseconds);
     // The level of a bus, return or the master (kind 3), as stripLevel.
     float stripLevelOf(int kind, int index);
 private:
@@ -329,6 +339,10 @@ private:
         ofParameter<bool>  rvb;
         ofParameter<float> rvbMix, rvbDecay, rvbSize, rvbPredelay, rvbPosition, rvbSpread;
         ofParameter<float> rvbLowpass, rvbHighDamp, rvbLowDamp, rvbModFreq, rvbSpin, rvbWander;
+        // Mute tracks' gate (see muteGateParameter): transient, never saved
+        ofParameter<float> muteGate;
+        float muteGlideMs = 10.0f;
+        std::shared_ptr<ofxOceanodeAbstractParameter> muteGateHandle;
         ofEventListeners listeners;
 
         // Runtime, on liveServer only

@@ -2,7 +2,9 @@
 //
 //   mixerProTrackN  -- one mixer channel. polyMixerTrackN (polymixer.scd)
 //                      plus sidechain: same balance law, level / masterLevel
-//                      per channel, mute, NaN protection and VU.
+//                      per channel, mute, NaN protection and VU. \mgate /
+//                      \mglide: the timeline Mute tracks' gliding gate (after
+//                      the fader, before the sends: an aux return rings on).
 //
 // Sidechain. Every track writes, after its numChannels VU channels on vuBus:
 //   vuBus+N     pre key: after balance, before fader and mute (ghost trigger)
@@ -84,7 +86,7 @@ channelCounts.do({|numChannels|
         var vuAttackTime, vuReleaseTime;
         var normPositions, rightFavor, leftFavor, balanceGains;
         var balanceSq, panPos, leftGain, rightGain;
-        var keyLevels, preKey, postKey, scBus, scEnv, duck, sendBus;
+        var keyLevels, preKey, postKey, scBus, scEnv, duck, sendBus, gateGain, gateRate;
 
         // --- INPUT ---
         inputSig = In.ar(in, numChannels);
@@ -112,9 +114,16 @@ channelCounts.do({|numChannels|
 
         sig = sig * balanceGains;
 
+        // --- MUTE GATE (the timeline's Mute tracks) ---
+        // \mgate 0 open .. 1 silent, sent timestamped on the grid; a linear
+        // glide of \mglide seconds each way (Slew: no delay, and a gap shorter
+        // than two glides turns back half way instead of clicking).
+        gateRate = \mglide.kr(0.01).max(0.0005).reciprocal;
+        gateGain = 1 - Slew.kr(\mgate.kr(0).clip(0, 1), gateRate, gateRate);
+
         // --- SIDECHAIN KEYS (this track as a source) ---
         // Both taps precede this track's own ducking to avoid key feedback.
-        faderGain = level.lag(0.05) * (1 - mute);
+        faderGain = level.lag(0.05) * (1 - mute) * gateGain;
         faderSig = sig * faderGain;
         keyLevels = Amplitude.kr(sig).asArray;
         preKey = keyLevels.reduce(\max);
@@ -150,7 +159,7 @@ channelCounts.do({|numChannels|
         // checks the top: Out.ar(-1, 2N) writes from bus 0, the hardware
         // outputs), so with no sends (sendBus -1) it adds silence to bus 0.
         sendBus = \sendBus.kr(-1);
-        Out.ar(sendBus.max(0), (cleaned ++ (sig * (1 - mute)).asArray) * (sendBus >= 0));
+        Out.ar(sendBus.max(0), (cleaned ++ (sig * ((1 - mute) * gateGain)).asArray) * (sendBus >= 0));
 
         // VU on the sanitized signal
         vuSig = LagUD.kr(Amplitude.kr(cleaned), vuAttackTime, vuReleaseTime);
