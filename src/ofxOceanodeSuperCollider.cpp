@@ -16,6 +16,7 @@
 #include "scNode.h"
 #include "integration/MacroMixerSCBus.h"
 #include "integration/scTimelineChannels.h"   // timeline channel tracks (timeline builds only)
+#include "integration/scTimelineAssistant.h"  // the timeline's composition assistant: notes, mixer, samples
 #include "ofxOceanodeSuperColliderController.h"
 #include "ofxSCServer.h"
 #include "serverManager.h"
@@ -210,6 +211,8 @@ void registerCollection(ofxOceanode &o){
 #if OFXOCEANODESC_HAS_TIMELINE
 	// "+ Track > Instrument" on the timeline builds its channels here.
 	scTimelineChannels::install();
+	// The composition assistant reads node notes, Mixer Pro and the sample libraries from here.
+	scTimelineAssistant::install();
 #endif
 }
 
