@@ -801,6 +801,79 @@ static void ReaktorColorComb_next(ReaktorColorComb* unit, int inNumSamples) {
     unit->s1 = s1; unit->s2 = s2;
 }
 
+// ReaktorComb2: the "Comb2" resonator of the Reaktor PolyComb ensembles (PolyComb 10, decoded
+// from the ensemble): per sample y = in + g * S(L(d)), d the line read one period of freq back
+// (4-point cubic), L a 2-pole low-pass at lpfreq Hz with Q 0.5 (Reaktor's Multi 2-Pole at
+// resonance 0), S a first-order low shelf of shelfdb dB below shelffreq Hz. No saturator: g is
+// the loop gain itself (the ensemble's Feed knob through its table, 0.8 -> 0.9945) and must
+// stay below 1 / max|S L|; it is clipped to +-0.9999. Output: y, the loop sum (the input plus
+// the ringing), which is what the ensemble takes as the wet signal.
+struct ReaktorComb2 : public Unit {
+    float* line;
+    int mask, writePos;
+    double s1, s2, sh;
+};
+static void ReaktorComb2_next(ReaktorComb2* unit, int inNumSamples);
+static void ReaktorComb2_Ctor(ReaktorComb2* unit) {
+    int len = 1;
+    while (len < (int)(SAMPLERATE * 0.26) + 8) len <<= 1;   // down to 4 Hz
+    unit->line = (float*)RTAlloc(unit->mWorld, len * sizeof(float));
+    unit->mask = unit->line ? len - 1 : 0;
+    if (unit->line) std::fill(unit->line, unit->line + len, 0.0f);
+    unit->writePos = 0;
+    unit->s1 = unit->s2 = unit->sh = 0.0;
+    SETCALC(ReaktorComb2_next);
+    OUT0(0) = 0.0f;
+}
+static void ReaktorComb2_Dtor(ReaktorComb2* unit) {
+    if (unit->line) RTFree(unit->mWorld, unit->line);
+}
+static void ReaktorComb2_next(ReaktorComb2* unit, int inNumSamples) {
+    const float* in = IN(0);
+    float* out = OUT(0);
+    if (!unit->line) { for (int i = 0; i < inNumSamples; ++i) out[i] = in[i]; return; }
+    auto at = [&](int index, int i) -> double { return INRATE(index) == calc_FullRate ? IN(index)[i] : IN0(index); };
+    float* b = unit->line;
+    const int m = unit->mask;
+    int w = unit->writePos;
+    double s1 = unit->s1, s2 = unit->s2, sh = unit->sh;
+    const double sr = SAMPLERATE, maxDelay = (double)(m - 4);
+    for (int i = 0; i < inNumSamples; ++i) {
+        const double fc = std::clamp(at(1, i), 1.0, sr * 0.45);
+        const double g = std::clamp(at(2, i), -0.9999, 0.9999);
+        const double fl = std::clamp(at(3, i), 10.0, sr * 0.49);
+        const double fs = std::clamp(at(4, i), 1.0, sr * 0.45);
+        const double shelf = std::pow(10.0, at(5, i) / 20.0) - 1.0;
+        const double delay = std::clamp(sr / fc, 2.0, maxDelay);
+        const double pos = w - delay;
+        const int n0 = (int)std::floor(pos);
+        const double t = pos - n0;
+        const double y0 = b[(n0 - 1) & m], y1 = b[n0 & m], y2 = b[(n0 + 1) & m], y3 = b[(n0 + 2) & m];
+        const double c1 = 0.5 * (y2 - y0), c2 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3, c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
+        const double d = ((c3 * t + c2) * t + c1) * t + y1;
+        // 2-pole low-pass, Q 0.5 (k = 2), zero-delay state-variable form
+        const double gg = std::tan(M_PI * fl / sr);
+        const double a1 = 1.0 / (1.0 + gg * (gg + 2.0)), a2 = gg * a1, a3 = gg * a2;
+        const double v3 = d - s2, v1 = a1 * s1 + a2 * v3, v2 = s2 + a2 * s1 + a3 * v3;
+        s1 = 2.0 * v1 - s1;
+        s2 = 2.0 * v2 - s2;
+        // first-order low shelf: v2 + (G - 1) * onepole(v2)
+        const double gs = std::tan(M_PI * fs / sr), G = gs / (1.0 + gs);
+        const double lpv = G * (v2 - sh), lp = sh + lpv;
+        sh = lp + lpv;
+        double y = in[i] + g * (v2 + shelf * lp);
+        if (!std::isfinite(y)) { y = 0.0; s1 = s2 = sh = 0.0; }
+        if (std::fabs(s1) < 1e-30) s1 = 0.0;
+        if (std::fabs(s2) < 1e-30) s2 = 0.0;
+        if (std::fabs(sh) < 1e-30) sh = 0.0;
+        b[w & m] = std::fabs(y) < 1e-30 ? 0.0f : (float)y;
+        w = (w + 1) & m;
+        out[i] = (float)y;
+    }
+    unit->writePos = w;
+    unit->s1 = s1; unit->s2 = s2; unit->sh = sh;
+}
+
 // ReaktorSVF4: Reaktor 6's Multi/LP 4-Pole exactly (mono::AudioFilt4Lowpass, decoded from
 // the Reaktor 6.5 binary for AnimaBox): two Chamberlin state-variable filters in series,
 // the second fed by the first's low-pass, one frequency coefficient f and damping q for
@@ -948,5 +1021,6 @@ PluginLoad(OceanodeAnalog) {
     DefineSimpleUnit(ReaktorMulti4);
     DefineSimpleUnit(ReaktorSVF4);
     DefineDtorUnit(ReaktorColorComb);
+    DefineDtorUnit(ReaktorComb2);
     DefineSimpleUnit(PhaserStages);
 }

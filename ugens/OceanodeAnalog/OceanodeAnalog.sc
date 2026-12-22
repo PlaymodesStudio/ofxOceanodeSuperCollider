@@ -47,6 +47,16 @@ ReaktorColorComb : UGen {
     checkInputs { ^this.checkValidInputs }
 }
 
+// ReaktorComb2: the Comb2 resonator of the Reaktor PolyComb ensembles: y = in + gain * shelf(LP2(delay(y))),
+// one period of freq in the loop, LP2 at lpfreq (Q 0.5), a first-order low shelf of shelfdb dB below
+// shelffreq. gain is the loop gain itself (below 1). Out: y, the loop sum.
+ReaktorComb2 : UGen {
+    *ar { arg in = 0.0, freq = 440.0, gain = 0.99, lpfreq = 10000.0, shelffreq = 130.0, shelfdb = 0.0, mul = 1.0, add = 0.0;
+        ^this.multiNew('audio', in, freq, gain, lpfreq, shelffreq, shelfdb).madd(mul, add)
+    }
+    checkInputs { ^this.checkValidInputs }
+}
+
 // ReaktorSVF4: Reaktor 6's Multi/LP 4-Pole exactly (two Chamberlin SVFs in series, Reaktor's
 // coefficient tables). freq Hz, res 0..1; out: 0 HP2 1 BP2 2 LP2 3 BP4 4 BL4 5 LP4
 ReaktorSVF4 : UGen {
