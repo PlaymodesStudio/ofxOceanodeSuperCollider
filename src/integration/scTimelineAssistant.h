@@ -154,6 +154,11 @@ public:
         auto* box = dynamic_cast<scAssistantControls*>(&node);
         return box != nullptr ? box->assistantPads() : 0;
     }
+    bool setStepPattern(ofxOceanodeNodeModel& node, const nlohmann::json& request, std::string& result, std::string& error,
+                        std::function<void()>& undo) override {
+        auto* box = dynamic_cast<scAssistantPattern*>(&node);
+        return box != nullptr && box->assistantSetPattern(request, result, error, undo);
+    }
     int kitPadLimit(ofxOceanodeNodeModel& node) override {
         auto* box = dynamic_cast<scAssistantControls*>(&node);
         return box != nullptr ? box->assistantPadLimit() : 0;

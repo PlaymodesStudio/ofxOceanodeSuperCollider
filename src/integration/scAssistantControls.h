@@ -15,6 +15,8 @@
 #pragma once
 
 #include "ofParameter.h"
+#include "ofJson.h"
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -47,4 +49,13 @@ class scAssistantDescribed {
 public:
     virtual ~scAssistantDescribed() = default;
     virtual std::string assistantDescription() = 0;
+};
+
+// A Box that plays a pattern of its own (a step sequencer): the assistant
+// sets it from a request of plain values (its set_step_pattern), and takes it
+// back with `undo`. `result` says what is there now; false with `error`.
+class scAssistantPattern {
+public:
+    virtual ~scAssistantPattern() = default;
+    virtual bool assistantSetPattern(const ofJson& request, std::string& result, std::string& error, std::function<void()>& undo) = 0;
 };

@@ -4063,3 +4063,4 @@ std::vector<ofxSCServer*> scRhythmBox::activeGraphServers() const {
 
 // The track card's tabs (same translation unit)
 #include "scRhythmBoxTabs.inl"
+#include "scRhythmBoxAssistant.inl"

@@ -32,6 +32,7 @@
 #include "../shared/scSnapshots.h"
 #include "../../../ui/scTimelineMenu.h"
 #include "../../../ui/scDropdowns.h"
+#include "../../../integration/scAssistantControls.h"
 #include <cctype>
 #include <array>
 #include <memory>
@@ -44,7 +45,7 @@
 #include <fstream>
 #include <cstring>
 
-class scRhythmBox : public scNode {
+class scRhythmBox : public scNode, public scAssistantDescribed, public scAssistantPattern {
 public:
     // its window (SC Mixer Pro's "Go to origin synth window" opens and focuses it)
     std::string getWindowTitle() override { return "Step Sequencer " + ofToString(getNumIdentifier()); }
@@ -257,6 +258,10 @@ public:
     struct SlotData {
         std::vector<TrackData> tracks; // size == numTracks at time of use
     };
+
+    // ── For the timeline's composition assistant (scRhythmBoxAssistant.inl) ───
+    std::string assistantDescription() override;
+    bool assistantSetPattern(const ofJson& request, std::string& result, std::string& error, std::function<void()>& undo) override;
 
     // ── Constructor / Destructor ──────────────────────────────────────────────
     scRhythmBox(vector<serverManager*> servers);
