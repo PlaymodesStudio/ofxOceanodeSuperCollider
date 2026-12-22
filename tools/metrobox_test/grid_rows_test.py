@@ -168,6 +168,16 @@ int main(int, char**) {
         edits.beginRequest(&model, sequence, {});
     }
 
+    // ---- A lane carried over whole: its mutations, its kept phrase and its id, as get_node prints a MetroBox's.
+    run({{"track", trackName}, {"clip", "1"}, {"kind", "metro"}, {"row", "1"}, {"settings", "change=0.3; ops=2:2062462208|7:3458247168|3:547264000; keepPhrase=4935; id=3"}});
+    {
+        const auto st = scDrumGridMetro::load(lane());
+        const auto found = st.rows.find(lane().drumRows[0].slot);
+        check(found != st.rows.end() && found->second.layer.ops.size() == 3 && found->second.layer.ops[1].type == 7 && found->second.layer.ops[1].seed == 3458247168u &&
+              found->second.layer.keepPhrase == 4935 && found->second.layer.id == 3, "The lane's mutations, kept phrase and id are taken");
+        edits.beginRequest(&model, sequence, {});
+    }
+
     // ---- Refusals; off for a row; off for all.
     run({{"track", trackName}, {"clip", "1"}, {"kind", "metro"}, {"row", ""}, {"settings", ""}}, true);
     check(has(run({{"track", trackName}, {"clip", "1"}, {"kind", "metro"}, {"row", "No Such Row"}, {"settings", ""}}), "No Such Row"), "An unknown row is reported");

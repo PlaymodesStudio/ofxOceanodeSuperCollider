@@ -38,3 +38,11 @@ public:
     // The matrix's target names, in order (empty: no matrix).
     virtual std::vector<std::string> assistantRouteTargets() { return {}; }
 };
+
+// A node that says in words what the assistant's get_node should know of it
+// beyond its parameters (a ChordBox: its progression as chord symbols).
+class scAssistantDescribed {
+public:
+    virtual ~scAssistantDescribed() = default;
+    virtual std::string assistantDescription() = 0;
+};

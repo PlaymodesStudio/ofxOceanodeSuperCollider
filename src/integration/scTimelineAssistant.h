@@ -91,25 +91,44 @@ public:
     // saves, summarized (scAssistantNode.h). Mixer Pro is get_node "mixer".
     std::string describeNode(ofxOceanodeNodeModel& node) override {
         if(dynamic_cast<scMixerPro*>(&node) != nullptr) return "";
+        if(auto* described = dynamic_cast<scAssistantDescribed*>(&node)) return described->assistantDescription();
         ofJson saved;
         node.presetSave(saved);
         // A MetroBox: its lanes, each with what differs from a new lane (the
         // names set_generator's "metro" takes: a lane carries over as it is).
         if(saved.contains("MetroBoxLayers") && saved["MetroBoxLayers"].is_array()) {
             const ofJson fresh = metrobox::layerToJson(metrobox::Layer());
-            std::string out = "  MetroBox lanes (times in ticks, 48 to a beat; each is what set_generator kind metro takes for a Drum Grid row):\n";
+            // Which lanes play: the node's Layers; its Seed is the rows' globalSeed.
+            int layers = 8, seed = 1;
+            auto numberOf = [&](const char* key, int fallback) {
+                if(!saved.contains(key)) return fallback;
+                const auto& v = saved[key];
+                if(v.is_number()) return static_cast<int>(v.get<double>());
+                if(v.is_string()) return std::atoi(v.get<std::string>().c_str());
+                return fallback;
+            };
+            layers = numberOf("Layers", 8);
+            seed = numberOf("Seed", 1);
+            std::string out = "  MetroBox: Layers " + std::to_string(layers) + " (only lanes 1.." + std::to_string(layers) + " play; channel n of its Gates output is lane n), Seed " +
+                              std::to_string(seed) + " (the rows' globalSeed).\n  Its lanes (times in ticks, 48 to a beat; each is what set_generator kind metro takes for a Drum Grid row):\n";
             int number = 0;
             for(const auto& lane : saved["MetroBoxLayers"]) {
                 ++number;
                 if(!lane.is_object()) continue;
                 ofJson differs = ofJson::object();
                 for(auto it = lane.begin(); it != lane.end(); ++it)
-                    if(it.key() != "advanced" && it.key() != "id" && it.key() != "ops" && it.key() != "keepPhrase" && (!fresh.contains(it.key()) || fresh[it.key()] != it.value()))
+                    if(it.key() != "advanced" && it.key() != "id" && it.key() != "ops" && (!fresh.contains(it.key()) || fresh[it.key()] != it.value()))
                         differs[it.key()] = it.value();
+                // Its mutations as text set_generator takes back ("ops=type:seed|type:seed").
+                std::string ops;
+                if(lane.contains("ops") && lane["ops"].is_array())
+                    for(const auto& op : lane["ops"])
+                        if(op.is_array() && op.size() >= 2) ops += (ops.empty() ? "" : "|") + std::to_string(op[0].get<int>()) + ":" + std::to_string(op[1].get<uint32_t>());
+                if(!ops.empty()) differs["ops"] = ops;
                 std::string text = differs.dump();
                 text.erase(std::remove(text.begin(), text.end(), '"'), text.end());
-                out += "    lane " + std::to_string(number) + (lane.value("mute", false) ? " (muted)" : "") + ": " + text +
-                       (lane.contains("ops") && lane["ops"].is_array() && !lane["ops"].empty() ? " (+ " + std::to_string(lane["ops"].size()) + " mutations, not carried over)" : "") + "\n";
+                out += "    lane " + std::to_string(number) + (number > layers ? " (not playing: beyond Layers)" : lane.value("mute", false) ? " (muted)" : "") + ": " + text +
+"\n";
             }
             return out;
         }

@@ -36,6 +36,7 @@ CASES = r'''
 #include "ofxOceanodeTimeline.h"
 #include "Assistant/ofxOceanodeTimelineAssistantConvert.h"
 #include "ui/scPianoRollEuclidean.h"
+#include "ui/scPianoRollArpeggiator.h"
 #include <fstream>
 #include <set>
 
@@ -204,8 +205,29 @@ int main(int, char**) {
     check(!scPianoRollEuclidean::present(lane()) && lane().pianoNotes.size() == kept && kept > 0 && has(text, "ordinary notes"), "Off: the notes stay, the generator is gone");
     check(has(run({{"track", "Stabs"}, {"clip", "1"}, {"kind", "off"}, {"settings", ""}}), "nothing changed"), "Off again: nothing to do");
 
+    // ---- The Arp through set_generator: the clip's notes are its chords, and become their arpeggio.
+    {
+        ofxOceanodeTimelineRegisterPianoTool([] { ofxOceanodeTimelinePianoTool tool; tool.name = scPianoRollArpeggiator::kKey;
+            tool.refresh = [](ofxOceanodeTimelinePianoToolContext& context) { scPianoRollArpeggiator::refresh(context); };
+            tool.stale = [](ofxOceanodeTimelinePianoToolContext& context) { return scPianoRollArpeggiator::stale(context); };
+            return tool; }());
+        auto& arpLane = sequence->findTrack("timeline_track_5")->clips[1].lanes.front();
+        for(auto& note : arpLane.pianoNotes) note.durationBeats = 2.0;   // (its stabs held, so there is something to arpeggiate)
+        const auto chords = arpLane.pianoNotes;
+        check(chords.size() >= 3, "The second clip holds chords");
+        edits.beginRequest(&model, sequence, {});
+        text = run({{"track", "Stabs"}, {"clip", "2"}, {"kind", "arp"}, {"row", ""}, {"settings", "rate=6; order=0; octaves=2; gate=0.5; velocity=0.7; bass=off; seed=4; nonsense=1; order=up"}});
+        const auto st = scPianoRollArpeggiator::load(arpLane);
+        check(st.on && st.rate == 6 && st.settings.octaves == 2 && std::abs(st.settings.gate - 0.5f) < 1e-6 && !st.settings.bass, "The Arp's settings are read");
+        check(arpLane.pianoSourceNotes.size() == chords.size() && arpLane.pianoNotes.size() > chords.size(), "The notes there are its chords; the lane is their arpeggio (" +
+              std::to_string(arpLane.pianoNotes.size()) + " notes from " + std::to_string(chords.size()) + ")");
+        check(has(text, "nonsense") && has(text, "order"), "A name that is none and a value of the wrong kind are reported: " + text);
+        run({{"track", "Stabs"}, {"clip", "2"}, {"kind", "off"}, {"row", ""}, {"settings", ""}});
+        check(!arpLane.pianoToolState.is_object() || !arpLane.pianoToolState.contains("Arpeggiator"), "Off: the arpeggio stays as notes");
+    }
+
     if(failures > 0) { std::cerr << failures << " failure(s)\n"; return 1; }
-    std::cout << "Euclid tab passed: set_generator in one undo step, harmony and named scales, accents, following a changed chord, hand edits kept, seed 0 chances and per-repeat draws (other rotations, other numbers of notes), refusals, off.\n";
+    std::cout << "Euclid tab passed: set_generator in one undo step, harmony and named scales, accents, following a changed chord, hand edits kept, seed 0 chances and per-repeat draws (other rotations, other numbers of notes), refusals, off; the Arp through set_generator.\n";
     return 0;
 }
 '''

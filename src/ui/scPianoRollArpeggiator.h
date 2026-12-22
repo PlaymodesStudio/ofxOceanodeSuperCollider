@@ -304,6 +304,48 @@ inline void refresh(ofxOceanodeTimelinePianoToolContext& context) {
     const auto found = lane.pianoToolState.find(kKey);
     if(found == lane.pianoToolState.end() || !found->is_object()) return;
     const auto& j = *found;
+    // Settings written from outside (the composition assistant: {"on": true,
+    // "pending": true, "settings": {...}}): the notes there are the chords,
+    // and the arpeggio is written now. Values of another type than the
+    // setting's, and names that are none, are left out (listed in "unknown").
+    if(j.value("pending", false)) {
+        ofJson clean = ofJson::object();
+        std::vector<std::string> unknown;
+        State defaults;
+        ofJson known = ofJson::object();
+        {
+            const auto& s = defaults.settings;
+#define SC_ARP_KNOWN(f) known[#f] = s.f;
+            SC_ARP_FIELDS(SC_ARP_KNOWN)
+#undef SC_ARP_KNOWN
+        }
+        if(j.contains("settings") && j["settings"].is_object())
+            for(auto it = j["settings"].begin(); it != j["settings"].end(); ++it) {
+                if(it.key() == "rate" || it.key() == "fromHarmony") continue;
+                if(!known.contains(it.key())) { unknown.push_back(it.key()); continue; }
+                const auto& like = known[it.key()];
+                ofJson value = it.value();
+                if(value.is_boolean() && like.is_number()) value = value.get<bool>() ? 1 : 0;
+                if(value.is_number() && like.is_boolean()) value = value.get<double>() != 0.0;
+                if(value.is_number() && like.is_number_integer()) value = static_cast<long long>(std::llround(value.get<double>()));
+                if((like.is_boolean() && value.is_boolean()) || (like.is_number() && value.is_number())) clean[it.key()] = value;
+                else unknown.push_back(it.key());
+            }
+        ofJson outside = j.contains("settings") && j["settings"].is_object() ? j["settings"] : ofJson::object();
+        const bool wasOn = j.value("rendered", uint64_t(0)) != 0 && !lane.pianoSourceNotes.empty();
+        lane.pianoToolState[kKey]["settings"] = clean;
+        State st = load(lane);
+        st.on = true;
+        if(outside.contains("rate") && outside["rate"].is_number()) st.rate = std::clamp(static_cast<int>(std::llround(outside["rate"].get<double>())), 0, static_cast<int>(rates().size()) - 1);
+        if(outside.contains("fromHarmony")) st.fromHarmony = outside["fromHarmony"].is_boolean() ? outside["fromHarmony"].get<bool>()
+                                                             : outside["fromHarmony"].is_number() && outside["fromHarmony"].get<double>() != 0.0;
+        if(!wasOn) lane.pianoSourceNotes = lane.pianoNotes;   // (the notes drawn are its chords)
+        if(lane.pianoToolState.is_object()) lane.pianoToolState.erase("Euclidean");
+        render(st, lane, &context);
+        store(lane, st);
+        if(!unknown.empty()) lane.pianoToolState[kKey]["unknown"] = unknown;
+        return;
+    }
     // (The flags only, read in place; the whole state only to write again.)
     if(!j.value("on", false) || j.value("editing", false)) return;
     if(j.contains("chords")) {   // a file from before: once
@@ -326,6 +368,7 @@ inline bool stale(ofxOceanodeTimelinePianoToolContext& context) {
     const auto found = lane.pianoToolState.find(kKey);
     if(found == lane.pianoToolState.end() || !found->is_object()) return false;
     const auto& j = *found;
+    if(j.value("pending", false)) return true;
     if(!j.value("on", false) || j.value("editing", false)) return false;
     if(j.contains("chords")) return true;
     if(hashNotes(lane.pianoNotes) != j.value("rendered", uint64_t(0))) return false;

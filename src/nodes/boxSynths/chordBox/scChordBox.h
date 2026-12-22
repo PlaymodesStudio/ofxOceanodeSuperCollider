@@ -44,6 +44,7 @@
 #include "../shared/scChordLink.h"
 #include "../shared/scSnapshots.h"
 #include "../shared/scHarmonyBake.h"
+#include "../../../integration/scAssistantControls.h"
 #include "../../../ui/scDropdowns.h"
 #include "ofxSCSynth.h"
 #include "ofxSCGroup.h"
@@ -62,7 +63,7 @@
 #include <string>
 #include <vector>
 
-class scChordBox : public scNode {
+class scChordBox : public scNode, public scAssistantDescribed {
 public:
     // its window (SC Mixer Pro's "Go to origin synth window" opens and focuses it)
     std::string getWindowTitle() override { return (canvasID == "Canvas" ? "" : canvasID + "/") + "ChordBox " + ofToString(getNumIdentifier()); }
@@ -1217,7 +1218,7 @@ private:
     std::string bakeMessage; // what the last "To Harmony track" wrote
     // The progression's chords, each with its length, from step 1: one lap
     // (Ascending, Descending), else the beats the view shows.
-    void bakeToHarmony(){
+    std::vector<harmonybake::Item> harmonyItems(){
         const bool lap = engine.progressionOrder == chordbox::ORDER_ASC || engine.progressionOrder == chordbox::ORDER_DESC;
         const double span = lap ? engine.lapBeats() : (double)viewBeats;
         std::vector<harmonybake::Item> items;
@@ -1240,10 +1241,41 @@ private:
             } else if(!items.empty()) items.back().beats += length; // (a rest, or no chord output: the chord before holds)
             beat = std::max(end, beat + 1e-3);
         }
+        return items;
+    }
+    void bakeToHarmony(){
         harmonybox::Key key;
         key.tonic = engine.globalKey;
-        harmonybake::write(*this, items, key, bakeMessage, false);
+        harmonybake::write(*this, harmonyItems(), key, bakeMessage, false);
     }
+public:
+    // For the timeline's composition assistant (get_node): the progression as
+    // chord symbols with their lengths, as "To Harmony track" would write it.
+    std::string assistantDescription() override {
+        static const char* const orders[] = {"Index (its Index input picks the step: no lengths of its own)", "Ascending", "Descending", "Random", "Markov"};
+        std::string out = "  ChordBox progression: order " + std::string(orders[std::clamp((int)engine.progressionOrder, 0, 4)]) +
+                          ", key " + harmonybox::pcName(engine.globalKey, false) + ", scale " +
+                          (engine.useExternalScale ? std::string("from its Scale input") : engine.globalScaleName) + ".\n";
+        if(!timed()) return out + "  " + std::to_string(engine.progression.size()) + " steps, played by index: read which step plays when from what feeds Index.\n";
+        const bool lap = engine.progressionOrder == chordbox::ORDER_ASC || engine.progressionOrder == chordbox::ORDER_DESC;
+        double total = 0.0;
+        std::string chords;
+        for(const auto& item : harmonyItems()){
+            char beats[24];
+            std::snprintf(beats, sizeof(beats), "%g", item.beats);
+            chords += (chords.empty() ? "" : "; ") + harmonybox::pcName(item.chord.root, false) + item.chord.quality + " " + beats + " beats";
+            total += item.beats;
+        }
+        char span[24];
+        std::snprintf(span, sizeof(span), "%g", total);
+        return out + "  As it sounds (its outputs that play the chord), " + (lap ? "one lap" : "the stretch its window shows (a random order: one take)") + ", " + span +
+               " beats: " + (chords.empty() ? "nothing" : chords) + ".\n  These are what set_harmony writes on the Harmony track (its own \"To Harmony track\" button does the same).\n";
+    }
+private:
+#else
+public:
+    std::string assistantDescription() override { return ""; }
+private:
 #endif
     void drawHeader(){
         ImGui::AlignTextToFramePadding();

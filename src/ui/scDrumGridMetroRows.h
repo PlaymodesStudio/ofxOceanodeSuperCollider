@@ -43,6 +43,7 @@
 #include <map>
 #include <memory>
 #include <random>
+#include <sstream>
 
 namespace scDrumGridMetro {
 
@@ -176,6 +177,20 @@ inline void applySettings(metrobox::Layer& layer, const ofJson& settings, std::v
     for(auto it = settings.begin(); it != settings.end(); ++it) {
         if(!merged.contains(it.key())) { unknown.push_back(it.key()); continue; }
         ofJson value = it.value();
+        // A lane's mutations as text, "type:seed,type:seed" (as get_node prints a MetroBox's).
+        if(it.key() == "ops" && value.is_string()) {
+            ofJson ops = ofJson::array();
+            std::string text = value.get<std::string>();
+            for(auto& c : text) if(c == ',' || c == '|') c = ' ';
+            std::istringstream in(text);
+            for(std::string pair; in >> pair;) {
+                const auto colon = pair.find(':');
+                if(colon == std::string::npos) continue;
+                ops.push_back({std::atoi(pair.substr(0, colon).c_str()), static_cast<uint32_t>(std::strtoul(pair.substr(colon + 1).c_str(), nullptr, 10))});
+            }
+            merged["ops"] = ops;
+            continue;
+        }
         if(value.is_string() && !merged[it.key()].is_string()) {
             const auto text = value.get<std::string>();
             char* end = nullptr;
