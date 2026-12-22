@@ -88,8 +88,11 @@ public:
         return keys;
     }
     int assistantPads() override { return static_cast<int>(pads.size()); }
+    int assistantPadLimit() override { return MaxPads; }
     bool assistantLoadSample(int pad, const std::string& path, std::string& previous, std::string& error) override {
-        if(pad < 1 || pad > static_cast<int>(pads.size())) { error = "This kit has pads 1.." + std::to_string(pads.size()) + "."; return false; }
+        if(pad < 1 || pad > MaxPads) { error = "A SampleBox has up to " + std::to_string(MaxPads) + " pads."; return false; }
+        // A pad past the last: the pads up to it are added (as "+ Add pad" in its window).
+        while(static_cast<int>(pads.size()) < pad) if(addPad() == nullptr) { error = "The pad could not be added."; return false; }
         previous = pads[static_cast<size_t>(pad - 1)]->sample->path;
         loadSample(*pads[static_cast<size_t>(pad - 1)], path);
         return true;

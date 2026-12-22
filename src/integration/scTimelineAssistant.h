@@ -154,6 +154,10 @@ public:
         auto* box = dynamic_cast<scAssistantControls*>(&node);
         return box != nullptr ? box->assistantPads() : 0;
     }
+    int kitPadLimit(ofxOceanodeNodeModel& node) override {
+        auto* box = dynamic_cast<scAssistantControls*>(&node);
+        return box != nullptr ? box->assistantPadLimit() : 0;
+    }
     bool loadSample(ofxOceanodeNodeModel& node, int pad, const std::string& path, std::string& previous, std::string& error) override {
         auto* box = dynamic_cast<scAssistantControls*>(&node);
         if(box == nullptr) { error = "This node loads no samples."; return false; }

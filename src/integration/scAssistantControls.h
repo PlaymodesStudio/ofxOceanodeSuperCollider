@@ -28,6 +28,8 @@ public:
     virtual std::vector<std::string> assistantControlKeys(int pad) = 0;
     // A kit's pads (0: not a kit).
     virtual int assistantPads() { return 0; }
+    // How many it can have: loading a sample onto a pad past the last adds the pads up to it.
+    virtual int assistantPadLimit() { return assistantPads(); }
     // `path` onto pad (1..). `previous`: what it played, to put back. False with `error`.
     virtual bool assistantLoadSample(int /*pad*/, const std::string& /*path*/, std::string& /*previous*/, std::string& error) {
         error = "This node loads no samples.";
