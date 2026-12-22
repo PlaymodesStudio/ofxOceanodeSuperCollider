@@ -19,7 +19,7 @@ def slot(which,over,note=57,n=16):
     o,k=pcmap.pitches(c,note,n); c['_Osc_Pitches']=[float(v) for v in o]; c['Comb_Mode']=1; c['Comb_Pitch']=[float(v) for v in k]
     return dict(s,controls=c),o,k
 def render(which,over,dur=22,tag='ab'):
-    s,o,k=slot(which,over)
+    s,o,k=slot(which,over); tag=tag+'_%d'%os.getpid()      # one folder per process: parallel runs must not share bank.wav
     with contextlib.redirect_stdout(io.StringIO()): w=pcrender.render(s,57,80,16,dur,'pc/'+tag)
     return read(str(w))[0],o,k
 def main():
@@ -46,4 +46,8 @@ def statcmp(which,overs,n=2):
         print(o.replace('"','')[:100]); print('   diff p10',f(M[0]-R[0]),'| med',f(M[1]-R[1]),'| p90',f(M[2]-R[2]))
 if __name__=='__main__':
     if sys.argv[1]=='stat': statcmp(sys.argv[2],sys.argv[3:])
+    elif sys.argv[1]=='move':
+        import pcmove
+        for o in sys.argv[3:]:
+            tag='mv'+sys.argv[2]+os.environ.get('TAG',''); render(sys.argv[2],json.loads(o),dur=70,tag=tag); r=pcmove.report('pc/%s_%d/bank.wav'%(tag,os.getpid()),5,58,quiet=True); print(o[-110:],'|',' '.join('%s'%(np.round(v,1) if not isinstance(v,list) else v) for v in r.values()))
     else: main()

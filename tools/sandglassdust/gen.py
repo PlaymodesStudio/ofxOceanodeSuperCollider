@@ -101,7 +101,7 @@ class Canvas:
             mods.setdefault(typ,{})['%02d'%num]=[float(self.pos[key][0]),float(self.pos[key][1])]
             json.dump(params,open(os.path.join(self.path,key+'.json'),'w'),indent=4)
         W=lambda n,o: json.dump(o,open(os.path.join(self.path,n),'w'),indent=4)
-        W('modules.json',mods); W('connections.json',self.conn); W('comments.json',{"NumComments":0}); W('custom_guis.json',{"panels":[]})
+        W('modules.json',mods); W('connections.json',self.conn); W('comments.json',{"Comments":[{"Color":{"B":0.0,"G":0.0,"R":0.0},"Pos":{"X":float(x),"Y":float(y)},"Size":{"X":float(w),"Y":float(h)},"Text":t,"TextColor":{"B":1.0,"G":1.0,"R":1.0}} for (t,x,y,w,h) in self.comments],"NumComments":len(self.comments)} if getattr(self,'comments',None) else {"NumComments":0}); W('custom_guis.json',{"panels":[]})
         W('midi.json',{}); W('scope_config.json',{"parameters":[],"version":2})
         W('.oceanode-node-files.json',{"localMacros":sorted(self.macros),"nodes":sorted(k+'.json' for k in self.nodes),"protectedNodes":[],"version":1})
         for c in self.macros.values():
@@ -171,7 +171,8 @@ def analogbox_monark():
     return node,preset
 PCTPL=os.path.join(DATA,'Presets','TRANSCENDANCE','1--TRANSCENDANCE','SC_polycombBox_1.json')
 MASSFIT={'Comb_Damp':0.86,'Comb_Feedback':[0.955],'Osc_Amp':[1.0],'Sub_Level':0.1,'Comp_On':False,        # fitted to Reaktor renders (massgrid.py, massloop.py)
-         'Post_Filter_Model':1,'Pitch_External':True,'Comb_Map_On':False,'Comb_Mode':0,'Comb_Pitch':[-38.91],'Drone':True}  # every voice on the played note: comb 39 st below it
+         'Post_Filter_Model':1,'Pitch_External':True,'Comb_Map_On':False,'Comb_Map_Transpose':0.0,'Comb_Map_Fine_Tune':0.0,   # (the node adds the map's transpose to the interval)
+         'Comb_Mode':0,'Comb_Pitch':[-38.91],'Drone':True}  # every voice on the played note: comb 39 st below it
 def polycomb_node(slotfile,over,voices,pitch,published,channels=2):
     """A PolyCombBox carrying a converted Reaktor PolyComb state (tools/polycomb importer) with fitted overrides. Returns (node JSON, named preset JSON)."""
     slot=json.load(open(slotfile))['slots'][0]
@@ -190,10 +191,12 @@ HIRA=[0.0,2.0,3.0,7.0,8.0]
 # Interval 7 over a span of 16 degrees: the same 16 scale notes, shuffled over the voices, so each of the 4 speakers carries low and high ones (as Reaktor's outputs do)
 ABFIT={13:dict(Osc_Map_Mode=1,Osc_Map_Table=HIRA,Osc_Map_Transpose=-27.0,Osc_Map_Interval=7.0,Osc_Map_Span=16.0,Osc_Map_First=1.0,Osc_Map_Version=2,
                Comb_Map_Mode=1,Comb_Map_Table=HIRA,Comb_Map_Transpose=-20.0,Comb_Map_Interval=0.0,Comb_Map_First=1.0,Comb_Map_On=True,
-               Post_Filter_Model=1,Comb_Damp=0.78,Comb_Feedback=[0.77],Osc_Amp=[0.2],Pitch_External=False,Drone=True,Vib_Rate_Random=1.0),
+               Post_Filter_Model=1,Comb_Damp=0.45,Comb_Feedback=[0.77],Osc_Amp=[0.14],LFO1_Beats=[4.0],   # damp as the ensemble's own Damp knob; LFO1 twice as fast: the voices' levels then move as in Reaktor (pcmove.py)
+               Pitch_External=False,Drone=True,Vib_Rate_Random=1.0),
        14:dict(Osc_Map_Mode=1,Osc_Map_Table=HIRA,Osc_Map_Transpose=-3.0,Osc_Map_Interval=7.0,Osc_Map_Span=16.0,Osc_Map_First=1.0,Osc_Map_Version=2,
                Comb_Map_Mode=1,Comb_Map_Table=HIRA,Comb_Map_Transpose=-3.0,Comb_Map_Interval=7.0,Comb_Map_Span=16.0,Comb_Map_First=1.0,Comb_Map_On=True,
-               Post_Filter_Model=1,Comb_Damp=0.86,Comb_Feedback=[0.955],Osc_Amp=[0.18],FM_On=False,Pitch_External=False,Drone=True,Vib_Rate_Random=1.0)}
+               Post_Filter_Model=1,Comb_Damp=0.86,Comb_Feedback=[0.955],Osc_Amp=[0.18],FM_On=False,LFO1_Spread=0.7,   # wider phase spread: the voices swell independently, as in Reaktor
+               Pitch_External=False,Drone=True,Vib_Rate_Random=1.0)}
 ABCUT={13:(47.0,100.0),14:(39.9,80.0)}   # post cutoff = base + slope x Cut, fitted on Reaktor renders at Cut 0.17 (saved), 0.6 and 1.0 (pcab.py stat)
 def fn_curve(tr_tl,canvas,node,pname,fn,vmin,vmax,vtype=None):
     b=binding('%s::%s/%s'%(canvas,node,esc(pname)),vtype or VF,'%.6f'%float(fn(np.array([T0]))[0]))
@@ -221,10 +224,10 @@ def step_random(mc,num,pins_,division,lo,hi,nch,xy):
     for r,port in zip(pins_,('Beattransport','Bpm','Playing')): mc.cable(r,'Value',tp,port)
     mc.cable(tp,'Out',rv,'Trigger'); mc.cable(rv,'Out',cd,'In')
     return cd,rv
-def blackholes(mc,pins_,division,chance,nch,xy):
+def blackholes(mc,pins_,division,chance,nch,xy,roll_dy=-420.0):
     """The project's "blackholes" ensemble from simple synths: on every step a random roll decides whether the audio passes
     (probability = chance), the same for every channel. The roll is chance-1 .. chance, and the gate passes In2 while it is above 0."""
-    cd,rv=step_random(mc,1,pins_,division,chance-1.0,chance,nch,(xy[0],xy[1]-420.0))
+    cd,rv=step_random(mc,1,pins_,division,chance-1.0,chance,nch,(xy[0],xy[1]+roll_dy))
     lg=mc.add('SC LogicOps*',1,{"N_Chan":str(nch),"On":"1","Operation":10,"Threshold":0.0,"expanded":True},xy)
     mc.cable(cd,'Out',lg,'In1')
     return lg,rv
@@ -375,7 +378,15 @@ for tr in [TS[i-1] for i in ACTIVE]:
         song.nodes[mkey][2].update({'Bar_Beats':4.0,'Master':0.5074999928474426,'Beat_Transport':0.0,'BPM':BPM,'Playing':0.0,'Dropdown':'0'})
         for pin_src,pin_ in (('BPM','BPM'),('Beat Transport','Beat_Transport'),('Playing','Playing')): song.cable('Beat_Transport_1',pin_src,mkey,pin_)
         ttl=track(STRIPNAMES[idx],idx,channelSource='SC_LinearGain*_2',channelCanvas=canvas)
-        strip(idx,tr['vol'],BLOCKS,hp=112.0)
+        # In REAPER the ensemble only sounds while the track's notes are held (72-94.5 s and 120-132 s in the stem; the retrigger at 132 s
+        # fell inside a mute and never sounded): a Level curve gates the strip, with the stem's decay after a note ends (-16 dB, then about 4.7 dB/s).
+        held=[(72.0,94.5),(120.0,132.0)]
+        def ssgate(t):
+            t=np.asarray(t,float); g=np.zeros_like(t)
+            for a,b in held:
+                g=np.where((t>=a)&(t<b),1.0,g); rel=(t>=b)&(t<b+12.0); g=np.where(rel,np.maximum(g,10**((-16.0-4.67*(t-b))/20.0)),g)
+            return g
+        l,l0=level_curve(ttl,idx,ssgate,tr['vol']); lanes.append(l); strip(idx,l0,BLOCKS,hp=112.0)
     elif idx in (2,3,4,5):                        # plain stereo instrument: plugin L -> L, R -> R
         slot=[f['slot'] for f in tr['fx'] if 'VST3i' in f['name'] and not f['bypass']][0]
         mc.add('SC VST',1,vst_node(1,F[slot]),X(0)); mc.add('Router ScBus',1,router_out(),X(1)); mc.cable('SC_VST_1','Out','Router_ScBus_1','Value')
@@ -438,12 +449,14 @@ for tr in [TS[i-1] for i in ACTIVE]:
         mc.add('SC Timeline Wave Track',1,{"Mute_When_Stopped":"0","Playback_Rate":"1","Volume":"1","Wave_Track":"0","expanded":True,"Channel_Track":"root#tl_1|"+ttl['id']},X(0))
         tp=transport_pins(mc,mkey,-380.0)
         # blackholes as in this chain's saved state: a roll every 1/32 note, about half of them pass
-        lg,rv=blackholes(mc,tp,1,0.5,2,X(1))
+        lg,rv=blackholes(mc,tp,1,0.5,2,X(1),roll_dy=-860.0)
         # In place of the project's third Reaktor (LiveBuffer): a band-pass, resonance 0.65, whose cutoff
         # jumps to a new random pitch between 20 and 120 on every 8th note (transport pulses -> a held random value, at audio rate).
         mc.add('SC BandpassFilter*',1,{"N_Chan":"2","Cutp":[70.0],"Q":[0.65],"Amp":[1.0],"Levels":[1.0],"expanded":True},X(2))
-        cd2,rv2=step_random(mc,2,tp,5,20.0,120.0,2,(X(1)[0],-820.0))
+        cd2,rv2=step_random(mc,2,tp,5,20.0,120.0,2,(X(1)[0],-380.0))
         mc.cable(cd2,'Out','SC_BandpassFilter*_1','Cutp')
+        mc.comments=[('BLACKHOLES GATE: a roll every 1/32 note, about half pass',X(1)[0]-40.0,-900.0,1400.0,330.0),
+                     ('BAND-PASS CUTOFF: a new random pitch 20..120 every 8th note -> Cutp',X(1)[0]-40.0,-460.0,1400.0,330.0)]
         mc.add('SC CompressorPro*',1,{"N_Chan":"2","Threshold":-24.35,"Ratio":6.7,"Knee":4.71,"Attack":5.3,"Release":83.0,"Range":60.0,"Makeup":8.65,
             "Automakeup":0,"Link":1.0,"Rms":1.0,"Schpf":104.0,"Keysource":0,"Lookahead":0,"Mix":1.0,"Rmswindow":25.3,"Sclpf":490.0,"expanded":True},X(3))
         # MSMAX (the chain's last Reaktor) as the MSMax SynthDef, measured from the ensemble: +6 dB into a zero-latency limiter, half mixed with the dry signal, then a limiter
