@@ -32,6 +32,7 @@
 
 #include "ofxOceanodeTimelineModel.h"   // (the data and the tool hooks: no manager)
 #include "ofxOceanodeTimelineHarmony.h"
+#include "ofxOceanodeTimelinePianoToolSupport.h"
 #include "imgui.h"
 #include "../nodes/boxSynths/euclideanBox/scEuclideanNotes.h"
 #include <cctype>
@@ -200,50 +201,18 @@ inline void forget(ofxOceanodeTimelineLane& lane) {
     if(lane.pianoToolState.is_object()) lane.pianoToolState.erase(kKey);
     if(lane.pianoToolState.is_object() && lane.pianoToolState.empty()) lane.pianoToolState = ofJson();
 }
-// Another tool (the Arp) writes this lane's notes: two would undo each other.
-inline std::string otherToolOn(const ofxOceanodeTimelineLane& lane) {
-    if(!lane.pianoToolState.is_object()) return {};
-    for(const auto& [name, state] : lane.pianoToolState.items())
-        if(name != kKey && state.is_object() && state.value("on", false)) return name;
-    return {};
-}
-
-inline uint64_t hashNotes(const std::vector<ofxOceanodeTimelinePianoNote>& notes) {
-    uint64_t h = 1469598103934665603ULL;
-    auto mix = [&h](uint64_t v) { h ^= v; h *= 1099511628211ULL; };
-    for(const auto& n : notes) {
-        mix(static_cast<uint64_t>(std::llround(n.startBeat * 96000.0)));
-        mix(static_cast<uint64_t>(std::llround(n.durationBeats * 96000.0)));
-        mix(static_cast<uint64_t>(n.pitch));
-        mix(static_cast<uint64_t>(std::llround(n.velocity * 10000.0f)));
-        mix(static_cast<uint64_t>(std::llround(n.probability * 10000.0f)));
-    }
-    return h;
-}
+// What the piano roll's generators share (the timeline's): the notes' hash,
+// the harmony's, another tool on the lane.
+namespace support = ofxOceanodeTimelinePianoToolSupport;
+inline std::string otherToolOn(const ofxOceanodeTimelineLane& lane) { return support::otherToolOn(lane, kKey); }
+inline uint64_t hashNotes(const std::vector<ofxOceanodeTimelinePianoNote>& notes) { return support::hashNotes(notes); }
 inline bool readsHarmony(const eucroll::Roll& roll, const ofxOceanodeTimelineHarmony* harmony) {
-    return roll.scaleMode != eucroll::SCALE_NAMED && harmony != nullptr && (!harmony->chords.empty() || !harmony->keys.empty());
+    return roll.scaleMode != eucroll::SCALE_NAMED && support::hasHarmony(harmony);
 }
 inline uint64_t hashInputs(const State& st, const ofxOceanodeTimelinePianoToolContext& context) {
     uint64_t h = metrobox::hashOf(std::hash<std::string>{}(settingsToJson(st.roll).dump()), st.take,
                                   static_cast<uint64_t>(std::llround(context.contentBeats * 96000.0)));
-    if(!readsHarmony(st.roll, context.harmony)) return h;
-    auto mix = [&h](uint64_t v) { h = metrobox::hashOf(h, v); };
-    for(const auto& chord : context.harmony->chords) {
-        mix(static_cast<uint64_t>(std::llround(chord.beat * 96000.0)));
-        mix(static_cast<uint64_t>(std::llround(chord.length * 96000.0)));
-        mix(static_cast<uint64_t>(chord.root * 31 + chord.bass + 7));
-        for(int v : chord.intervals) mix(static_cast<uint64_t>(v + 101));
-        if(chord.scale) mix(0x5ca1eULL);
-    }
-    for(const auto& key : context.harmony->keys) {
-        mix(static_cast<uint64_t>(std::llround(key.beat * 96000.0)));
-        mix(static_cast<uint64_t>(key.tonic * 13 + key.mode + 3));
-    }
-    if(context.toTimeline) {   // (where the clip sits, and its stretch)
-        mix(static_cast<uint64_t>(std::llround(context.toTimeline(0.0) * 96000.0)));
-        mix(static_cast<uint64_t>(std::llround(context.toTimeline(1.0) * 96000.0)));
-    }
-    return h;
+    return readsHarmony(st.roll, context.harmony) ? metrobox::hashOf(h, support::hashHarmony(context)) : h;
 }
 
 // What sounds on the Harmony track under each stretch of the clip's content,

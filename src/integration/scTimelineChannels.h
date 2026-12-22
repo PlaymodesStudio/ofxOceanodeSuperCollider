@@ -216,45 +216,7 @@ public:
 
         ofxOceanodeNodeModel* played = &instrument;
         ofxOceanodeNode* playedNode = nullptr;
-        ofxOceanodeTimelineInstrument notes;
-        if(instrument.getTimelineInstrument(notes) && !notes.kit && floatVector(notes.pitch) && floatVector(notes.gate) &&
-           (notes.velocity == nullptr || floatVector(notes.velocity))) {
-            auto* rollNode = inner->createNodeFromName("Timeline Piano Roll");
-            auto* roll = rollNode == nullptr ? nullptr : dynamic_cast<scPianoRollNode*>(&rollNode->getNodeModel());
-            // Another model under that name: not ours, not left behind.
-            if(rollNode != nullptr && roll == nullptr) rollNode->deleteSelf();
-            if(roll != nullptr) {
-                // A pin each (Velocity too: a synth that takes it later, by
-                // Replace, finds it there), cabled inside to the synth.
-                int row = 0;
-                auto notePin = [&](const char* pinName, ofxOceanodeAbstractParameter* output, ofxOceanodeAbstractParameter* input) {
-                    auto* pin = makeRouter(*graph, *track, "Router v_f", pinName, glm::vec2(-260.0f, 40.0f + 70.0f * row++));
-                    if(pin == nullptr) return;
-                    // As wide as the synth's input (a Router v_f is 0..1: a pitch
-                    // would be clamped), and kept out of the macro's snapshots
-                    // (one must never recall a held gate).
-                    if(auto* r = dynamic_cast<::router<std::vector<float>>*>(scMacroPins::routerBehindPin(*pin))) {
-                        if(input != nullptr) {
-                            auto& range = input->cast<std::vector<float>>().getParameter();
-                            r->getMin().set(range.getMin());
-                            r->getMax().set(range.getMax());
-                        } else if(std::string(pinName) == "Pitch") {
-                            r->getMin().set({0.0f});
-                            r->getMax().set({127.0f});
-                        }
-                        r->getSnapshotExcludeParam().set(true);
-                    }
-                    if(input != nullptr)
-                        if(auto* value = scMacroPins::valueBehindPin(*pin)) graph->createConnection(*value, *input);
-                    inner->createConnection(*output, *pin);
-                };
-                notePin("Pitch", roll->pitchOutput(), notes.pitch);
-                notePin("Gate", roll->gateOutput(), notes.gate);
-                notePin("Velocity", roll->velocityOutput(), notes.velocity);
-                played = roll;
-                playedNode = rollNode;
-            }
-        }
+        if(auto* roll = notesNodeFor(*inner, *graph, *track, instrument, glm::vec2(-260.0f, 40.0f), playedNode)) played = roll;
         // The audio out of the macro.
         auto* outPin = makeRouter(*graph, *track, "Router ScBus", "Out", glm::vec2(420.0f, 40.0f));
         if(auto* output = firstAudioOutput(instrument); output != nullptr && outPin != nullptr)
@@ -270,6 +232,79 @@ public:
         else ofLogWarning("scTimelineChannels") << name << ": not routed to the mixer (no audio output, or the mixer is full).";
         inner->endCanvasEdit();
         return played;
+    }
+
+    // A Timeline Piano Roll beside a track macro, cabled to the instrument
+    // inside it through Pitch, Gate and Velocity pins (Velocity too when the
+    // synth takes none: one that takes it later, by Replace, finds it there).
+    // nullptr for what takes no such notes (a kit, inputs that are not lists).
+    // In canvas edits the caller has open in `inner` and `graph`.
+    scPianoRollNode* notesNodeFor(ofxOceanodeContainer& inner, ofxOceanodeContainer& graph, ofxOceanodeNodeMacro& track,
+                                  ofxOceanodeNodeModel& instrument, glm::vec2 pinsAt, ofxOceanodeNode*& rollNodeOut) {
+        rollNodeOut = nullptr;
+        ofxOceanodeTimelineInstrument notes;
+        if(!instrument.getTimelineInstrument(notes) || notes.kit || !floatVector(notes.pitch) || !floatVector(notes.gate) ||
+           (notes.velocity != nullptr && !floatVector(notes.velocity))) return nullptr;
+        auto* rollNode = inner.createNodeFromName("Timeline Piano Roll");
+        auto* roll = rollNode == nullptr ? nullptr : dynamic_cast<scPianoRollNode*>(&rollNode->getNodeModel());
+        // Another model under that name: not ours, not left behind.
+        if(rollNode != nullptr && roll == nullptr) rollNode->deleteSelf();
+        if(roll == nullptr) return nullptr;
+        int row = 0;
+        auto notePin = [&](const char* pinName, ofxOceanodeAbstractParameter* output, ofxOceanodeAbstractParameter* input) {
+            auto* pin = makeRouter(graph, track, "Router v_f", pinName, pinsAt + glm::vec2(0.0f, 70.0f * row++));
+            if(pin == nullptr) return;
+            // As wide as the synth's input (a Router v_f is 0..1: a pitch
+            // would be clamped), and kept out of the macro's snapshots
+            // (one must never recall a held gate).
+            if(auto* r = dynamic_cast<::router<std::vector<float>>*>(scMacroPins::routerBehindPin(*pin))) {
+                if(input != nullptr) {
+                    auto& range = input->cast<std::vector<float>>().getParameter();
+                    r->getMin().set(range.getMin());
+                    r->getMax().set(range.getMax());
+                } else if(std::string(pinName) == "Pitch") {
+                    r->getMin().set({0.0f});
+                    r->getMax().set({127.0f});
+                }
+                r->getSnapshotExcludeParam().set(true);
+            }
+            if(input != nullptr)
+                if(auto* value = scMacroPins::valueBehindPin(*pin)) graph.createConnection(*value, *input);
+            inner.createConnection(*output, *pin);
+        };
+        notePin("Pitch", roll->pitchOutput(), notes.pitch);
+        notePin("Gate", roll->gateOutput(), notes.gate);
+        notePin("Velocity", roll->velocityOutput(), notes.velocity);
+        rollNodeOut = rollNode;
+        return roll;
+    }
+
+    // An adopted instrument, wrapped into a track macro and played by the
+    // timeline directly: its notes through a Timeline Piano Roll beside the
+    // macro, as createChannel makes a new track's.
+    ofxOceanodeNodeModel* feedNotesThroughNode(ofxOceanodeNodeModel& instrument, std::string& error) override {
+        auto* track = trackMacroOf(instrument);
+        auto* graph = instrument.getHostContainer();
+        auto* inner = track == nullptr ? nullptr : track->getHostContainer();
+        if(track == nullptr || graph == nullptr || inner == nullptr) { error = "its instrument is not in a macro of its own."; return nullptr; }
+        ofxOceanodeTimelineInstrument notes;
+        if(!instrument.getTimelineInstrument(notes) || notes.kit) return nullptr;   // (a kit plays from the Drum Grid as it is)
+        for(auto* input : {notes.pitch, notes.gate, notes.velocity})
+            if(input != nullptr && input->hasInConnection()) { error = "its " + input->getName() + " input is already fed by a cable."; return nullptr; }
+        // Beside what is there: the pins left of the instrument, the roll left of the macro.
+        glm::vec2 at(0.0f, 0.0f), macroAt(0.0f, 0.0f);
+        ofxOceanodeNode* macroNode = nullptr;
+        for(auto* node : graph->getAllModules()) if(&node->getNodeModel() == &instrument) at = node->getNodeGui().getPosition();
+        for(auto* node : inner->getAllModules()) if(&node->getNodeModel() == track) { macroNode = node; macroAt = node->getNodeGui().getPosition(); }
+        inner->beginCanvasEdit();
+        graph->beginCanvasEdit();
+        ofxOceanodeNode* rollNode = nullptr;
+        auto* roll = notesNodeFor(*inner, *graph, *track, instrument, at + glm::vec2(-300.0f, 0.0f), rollNode);
+        graph->endCanvasEdit();
+        if(rollNode != nullptr) rollNode->getNodeGui().setPosition(macroAt + glm::vec2(-320.0f, 0.0f));
+        inner->endCanvasEdit();
+        if(roll == nullptr) { error = "a Timeline Piano Roll could not be made for it."; return nullptr; }
+        return roll;
     }
 
     ofxOceanodeNodeModel* soundSource(ofxOceanodeNodeModel& node) override {
