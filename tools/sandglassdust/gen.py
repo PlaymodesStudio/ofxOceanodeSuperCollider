@@ -191,12 +191,14 @@ HIRA=[0.0,2.0,3.0,7.0,8.0]
 # Interval 7 over a span of 16 degrees: the same 16 scale notes, shuffled over the voices, so each of the 4 speakers carries low and high ones (as Reaktor's outputs do)
 ABFIT={13:dict(Osc_Map_Mode=1,Osc_Map_Table=HIRA,Osc_Map_Transpose=-27.0,Osc_Map_Interval=7.0,Osc_Map_Span=16.0,Osc_Map_First=1.0,Osc_Map_Version=2,
                Comb_Map_Mode=1,Comb_Map_Table=HIRA,Comb_Map_Transpose=-20.0,Comb_Map_Interval=0.0,Comb_Map_First=1.0,Comb_Map_On=True,
-               Post_Filter_Model=1,Comb_Damp=0.45,Comb_Feedback=[0.77],Osc_Amp=[0.14],LFO1_Beats=[4.0],   # damp as the ensemble's own Damp knob; LFO1 twice as fast: the voices' levels then move as in Reaktor (pcmove.py)
-               Pitch_External=False,Drone=True,Vib_Rate_Random=1.0),
+               Post_Filter_Model=1,Comb_Damp=0.45,Comb_Feedback=[0.6],Comb_Mix=[0.55],Osc_Amp=[0.13],LFO1_Beats=[4.0],   # fitted over the whole song against Reaktor with its automation (pcsong.py, pccmpsong.py, pcbal.py): level, bands, saw/comb balance, motion
+               #    # damp as the ensemble's own Damp knob; LFO1 twice as fast: the voices' levels then move as in Reaktor (pcmove.py)
+               Pitch_External=False,Drone=True,Vib_Rate_Random=0.2),
        14:dict(Osc_Map_Mode=1,Osc_Map_Table=HIRA,Osc_Map_Transpose=-3.0,Osc_Map_Interval=7.0,Osc_Map_Span=16.0,Osc_Map_First=1.0,Osc_Map_Version=2,
                Comb_Map_Mode=1,Comb_Map_Table=HIRA,Comb_Map_Transpose=-3.0,Comb_Map_Interval=7.0,Comb_Map_Span=16.0,Comb_Map_First=1.0,Comb_Map_On=True,
-               Post_Filter_Model=1,Comb_Damp=0.86,Comb_Feedback=[0.955],Osc_Amp=[0.18],FM_On=False,LFO1_Spread=0.7,   # wider phase spread: the voices swell independently, as in Reaktor
-               Pitch_External=False,Drone=True,Vib_Rate_Random=1.0)}
+               Post_Filter_Model=1,Comb_Damp=0.86,Comb_Feedback=[0.955],Osc_Amp=[0.13],FM_On=False,LFO1_Spread=0.3,   # spread 0.3: the whole sound swells about 18 dB every 9 beats, as Reaktor's does over the song
+               #    # wider phase spread: the voices swell independently, as in Reaktor
+               Pitch_External=False,Drone=True,Vib_Rate_Random=0.2)}
 ABCUT={13:(47.0,100.0),14:(39.9,80.0)}   # post cutoff = base + slope x Cut, fitted on Reaktor renders at Cut 0.17 (saved), 0.6 and 1.0 (pcab.py stat)
 def fn_curve(tr_tl,canvas,node,pname,fn,vmin,vmax,vtype=None):
     b=binding('%s::%s/%s'%(canvas,node,esc(pname)),vtype or VF,'%.6f'%float(fn(np.array([T0]))[0]))
@@ -361,19 +363,22 @@ for tr in [TS[i-1] for i in ACTIVE]:
     elif idx==12:                                 # SpaceSystem: a local copy of the SPACE_SYSTEM_GUI macro (the Oceanode port), retuned to the stem's pitches
         lib=os.path.join(DATA,'Macros','AUDIO','SPACE_SYSTEM_GUI')
         mc.copy_from=lib
-        A=[49.0,52.0,56.0,61.0,64.0,68.0]; B=[61.0,64.0,68.0,73.0,75.0,80.0]; TR=-0.2    # C# hirajoshi, about 20 cents flat (measured in the stem)
+        # Resonator fundamentals read from the stem (peaks to the cent, harmonics sieved out): C# hirajoshi. One bank sits 19 cents flat
+        # (36.79 48.79 51.85 55.82 60.78 63.82), the other about 8 sharp with each resonator a little off (57.10 61.12 68.96 73.01 75.20 76.07).
+        A=[37.0,49.0,52.0,56.0,61.0,64.0]; B=[57.0,61.0,69.0,73.0,75.0,76.0]; TRS={'Macro_4':-0.19,'Macro_5':0.08}; DET={'Macro_4':0.03,'Macro_5':0.1}
         def snaps(j):       # the macro's own GUI snapshots are recalled on load: they must hold the same values
             for bank in j.get('banks',[]):
                 for sn in bank.get('snapshots',[]):
                     pv=sn.get('parameterValues',{})
                     for m,notes in (('Macro_4',A),('Macro_5',B)):
                         if m+'/Notes' in pv: pv[m+'/Notes']['value']=notes
-                        if m+'/Transpose' in pv: pv[m+'/Transpose']['value']=[TR]
+                        if m+'/Transpose' in pv: pv[m+'/Transpose']['value']=[TRS[m]]
+                        if m+'/Detune' in pv: pv[m+'/Detune']['value']=[DET[m]]
                     for m in ('Macro_1','Macro_2','Macro_3'):     # the three sources fire on the 16th-note grid, as the project's "Periodic" ensemble does
                         if m+'/Quantize_to_Clock' in pv: pv[m+'/Quantize_to_Clock']['value']=[1.0]
                         if m+'/Clock_Division' in pv: pv[m+'/Clock_Division']['value']=3.0
         src={'Quantize_to_Clock':1.0,'Clock_Division':'3'}
-        mc.edits={'Macro_4.json':{'Notes':A,'Transpose':TR},'Macro_5.json':{'Notes':B,'Transpose':TR},'Macro_1.json':src,'Macro_2.json':src,'Macro_3.json':src,
+        mc.edits={'Macro_4.json':{'Notes':A,'Transpose':TRS['Macro_4'],'Detune':DET['Macro_4']},'Macro_5.json':{'Notes':B,'Transpose':TRS['Macro_5'],'Detune':DET['Macro_5']},'Macro_1.json':src,'Macro_2.json':src,'Macro_3.json':src,
                   'custom_gui_snapshots.json':snaps}
         song.nodes[mkey][2].update({'Bar_Beats':4.0,'Master':0.5074999928474426,'Beat_Transport':0.0,'BPM':BPM,'Playing':0.0,'Dropdown':'0'})
         for pin_src,pin_ in (('BPM','BPM'),('Beat Transport','Beat_Transport'),('Playing','Playing')): song.cable('Beat_Transport_1',pin_src,mkey,pin_)
@@ -409,7 +414,8 @@ for tr in [TS[i-1] for i in ACTIVE]:
         # the ensemble's Global Pitch knobs in the node's units (read from REAPER's formatted values and the stems):
         # VibA 0..1 st on top of the saved amount, VibF 0.06..15.9 Hz (halved with a random rate, as the importer reads it),
         # fine +-1 st and bend +-12 st together on Transpose (oscillators) and Comb Transpose, Detune 0..1 on both.
-        FN={'Vib_Amount':(lambda t: np.minimum(2.0,base+vibA(t)),0.0,2.0),'Vib_Rate':(lambda t: (0.06+15.85*vibF(t))/2.0,0.0,20.0),
+        FN={'Vib_Amount':(lambda t: np.minimum(2.0,base+0.4*vibA(t)),0.0,2.0),'Vib_Rate':(lambda t: 0.06+15.85*vibF(t),0.0,20.0),   # measured on Reaktor's song render: about 40 cents swing at VibA 0.5, 9 Hz at VibF 0.56 (pcvib.py)
+            
             'Transpose':(lambda t: 24.0*(bend(t)-0.5)+2.0*(fine(t)-0.5),-48.0,48.0),'Comb_Transpose':(lambda t: 24.0*(bend(t)-0.5)+2.0*(fine(t)-0.5),-48.0,48.0),
             'Detune':(lambda t: np.clip(det(t),0.0,1.0),0.0,1.0),'Comb_Detune':(lambda t: np.clip(det(t),0.0,1.0),0.0,1.0),
             'Post_Cutoff':(lambda t,idx=idx: np.minimum(135.0,ABCUT[idx][0]+ABCUT[idx][1]*cut(t)),0.0,135.0)}

@@ -5,7 +5,7 @@ PolyComb/Modulation/MixerPro SynthDefs. No app, presets or DSP files are edited.
 This is a load/render check, not a Reaktor equivalence test.
 """
 import argparse,hashlib,json,math,pathlib,subprocess,sys
-PITCH=60.0;BPM=120.0
+PITCH=60.0;BPM=120.0;REC=[]
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tools/aliasingbox'))
 from render_test import message,bundle,read_wav
@@ -46,7 +46,7 @@ def render(slots,n=16,duration=12.0,output="/tmp/polycomb-bank-render",master=.8
     out=pathlib.Path(output);out.mkdir(exist_ok=True)
     pc=ROOT/'synthdefs/Defaults/PolyComb/CompiledSynthdefs/PolyComb';mod=ROOT/'synthdefs/Defaults/Modulation/CompiledSynthdefs/Modulation';fx=ROOT/'synthdefs/Defaults/MixerPro/CompiledSynthdefs/mixerpro'
     names=['PCSub','PCFilterSlopes','PCFilterR','PCCombR','PCRingR','PCPitch','PCFm','PCOscSaw','PCOscTri','PCOscPulse','PCOscSine','PCOscSSaw','PCOscWhite','PCOscDust','PCOscImp','PCFilter','PCComb','PCRing','PCAmp']
-    paths=[pc/f'{s}{n}.scsyndef' for s in names]+[pc/'PolyCombSpread2.scsyndef']+[mod/f'{s}{n}.scsyndef' for s in ('ModGate','ModEnv','ModEnvAr','ModLfo','ModLfoX','ModRoute')]+[fx/f'mixerPro{s}2.scsyndef' for s in ('Comp','Echo','Rvb')]
+    paths=[pc/f'{s}{n}.scsyndef' for s in names]+[pc/'PolyCombSpread2.scsyndef',pc/'PolyCombSpread4.scsyndef']+[mod/f'{s}{n}.scsyndef' for s in ('ModGate','ModEnv','ModEnvAr','ModLfo','ModLfoX','ModRoute')]+[fx/f'mixerPro{s}2.scsyndef' for s in ('Comp','Echo','Rvb')]
     score=bundle(0,[message('/d_recv',p.read_bytes())for p in paths]+[message('/g_new',1,0,0)])
     length=duration
     for i,s in enumerate(slots):
@@ -54,6 +54,7 @@ def render(slots,n=16,duration=12.0,output="/tmp/polycomb-bank-render",master=.8
         nextid=100
         def synth(name,**params):
             nonlocal nextid
+            REC.append((name,dict(params),nextid))
             id=nextid;nextid+=1;params0=sum(([k,float(v)]for k,v in params.items()if not isinstance(v,list)),[])
             msgs.append(message('/s_new',name,id,1,1,*params0))
             for k,v in params.items():
@@ -88,16 +89,22 @@ def render(slots,n=16,duration=12.0,output="/tmp/polycomb-bank-render",master=.8
             synth(f'PCSub{n}',out=728,gate=600,vel=1192,vis=3400,pitch=[PITCH],transpose=c['Sub_Transpose'],level=c['Sub_Level'],master=master,velsens=1,on=1,atk=c['Sub_Attack'],dec=c['Sub_Decay'],sus=c['Sub_Sustain'],rel=c['Sub_Release'],cA=c['Sub_Attack_Curve'],cD=c['Sub_Decay_Curve'],cR=c['Sub_Release_Curve'])
         echo=c['Echo_On'];rvb=c['Reverb_On']
         comp=c['Comp_On']
-        synth('PolyCombSpread2',**{'in':728},out=744 if comp else 760 if echo or rvb else 0,voices=n,mpan=mb(13),vis=3200,pan=[v/max(1,n-1)for v in range(n)])
+        synth('PolyCombSpread%d'%c.get('_Channels',2),**{'in':728},out=744 if comp else 760 if echo or rvb else 0,voices=n,mpan=mb(13),vis=3200,pan=[v/max(1,n-1)for v in range(n)] if c.get('_Channels',2)==2 else [v/n for v in range(n)])   # (4 speakers: the node's own pan list, read live)
         if comp:synth('mixerProComp2',**{'in':744},out=760 if echo or rvb else 0,grBus=3300,threshold=c['Comp_Threshold'],ratio=c['Comp_Ratio'],knee=c['Comp_Knee'],attack=c['Comp_Attack'],release=c['Comp_Release'],makeup=c['Comp_Makeup'],automakeup=c['Comp_Auto_Makeup'],rms=c['Comp_RMS'],schpf=c['Comp_SC_HPF'],mix=c['Comp_Mix'],on=1)
         if echo:synth('mixerProEcho2',**{'in':760},out=776 if rvb else 0,on=1,delay=c['Echo_Delay'],feed=c['Echo_Feed'],mix=c['Echo_Mix'],cutoff=c['Echo_Cutoff'],resonance=c['Echo_Resonance'])
         if rvb:synth('mixerProRvb2',**{'in':776 if echo else 760},out=0,on=1,mix=c['Reverb_Mix'],decay=c['Reverb_Decay'],size=c['Reverb_Size'],lowpass=c['Reverb_Lowpass'],modfreq=c['Reverb_Mod_Rate'])
         score+=bundle(i*length+.01,msgs)
+        if c.get('_Auto'):       # timed control changes: (seconds, def name, which one of that name, control, values)
+            ids={}
+            for name_,p_,id_ in REC[-(nextid-100):]: ids.setdefault(name_,[]).append(id_)
+            for t_,name_,k_,ctl_,vals_ in c['_Auto']:
+                vals_=(list(vals_)*n)[:n] if len(vals_)!=1 else list(vals_)
+                score+=bundle(i*length+.02+t_,[message('/n_setn',ids[name_][k_],ctl_,len(vals_),*map(float,vals_))])
         score+=bundle(i*length+length*.9,[message('/n_setn',gate,'gate',n,*([0.0]*n))])
         score+=bundle((i+1)*length-.01,[message('/g_freeAll',1)])
     score+=bundle(len(slots)*length+.1,[message('/c_set',0,0.0)])
     path=out/'bank.osc';path.write_bytes(score);wav=out/'bank.wav'
-    r=subprocess.run(['/Applications/SuperCollider.app/Contents/Resources/scsynth','-N',str(path),'_',str(wav),'44100','WAV','float','-U',str(ROOT/'ugens/OceanodeAnalog')+':/Applications/SuperCollider.app/Contents/Resources/plugins','-o','2','-i','0','-a','1024','-c','4096','-z','64','-D','0','-w','4096','-m','262144'],text=True,capture_output=True)
+    r=subprocess.run(['/Applications/SuperCollider.app/Contents/Resources/scsynth','-N',str(path),'_',str(wav),'44100','WAV','float','-U',str(ROOT/'ugens/OceanodeAnalog')+':/Applications/SuperCollider.app/Contents/Resources/plugins','-o',str(slots[0]['controls'].get('_Channels',2)),'-i','0','-a','1024','-c','4096','-z','64','-D','0','-w','4096','-m','262144'],text=True,capture_output=True)
     (out/'server.log').write_text(r.stdout+r.stderr)
     assert r.returncode==0 and 'FAILURE' not in r.stdout+r.stderr,r.stdout+r.stderr
     # Memory-map the float WAV: long attacks need a longer window, not a
