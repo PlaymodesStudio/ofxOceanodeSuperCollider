@@ -36,7 +36,7 @@ class Score:
         with open(osc,'wb') as f:
             for t,_,m in ev:
                 b=bundle(t,[m]); f.write(struct.pack('>i',len(b))+b)
-        cmd=[SC+'/Scsynth/bin/scsynth','-N',osc,'_',out,str(sr),'WAV','float','-o',str(nch),'-U',SC+'/Scsynth/bin/plugins:'+SC+'/Extensions/VSTPlugin/plugins','-a','4096','-m','262144']
+        cmd=[SC+'/Scsynth/bin/scsynth','-N',osc,'_',out,str(sr),'WAV','float','-o',str(nch),'-U',SC+'/Scsynth/bin/plugins:'+SC+'/Extensions/VSTPlugin/plugins:'+SC+'/Extensions/OceanodeAnalog','-a','4096','-m','262144']
         env=dict(os.environ); env['SC_SYNTHDEF_PATH']=HERE+'/nrt/emptydefs'
         r=subprocess.run(cmd,capture_output=True,text=True,timeout=3600,cwd=HERE+'/nrt',env=env)
         return r

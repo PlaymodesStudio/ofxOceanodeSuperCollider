@@ -309,6 +309,9 @@ void scPolyComb::setup() {
     for(const auto& c : controls) if(c.key.rfind("Comb_Vib_", 0)==0) pitchDefaults[c.key]=c.save();
     vec(combFeed, "Comb Feedback", 0.7f, -1.1f, 1.1f); reg(combFeed, toIns(IComb));
     combTone.set("Comb Tone", 1.0f, 0.0f, 1.0f); reg(combTone, toIns(IComb));
+    combDamp.set("Comb Damp", 0.0f, 0.0f, 0.99f); reg(combDamp, toIns(IComb));
+    // Older patches and snapshots have no damping.
+    for(const auto& c : controls) if(c.key == "Comb_Damp") pitchDefaults[c.key]=c.save();
     vec(combMix, "Comb Mix", 1, 0, 1);        reg(combMix, toIns(IComb));
     ringOn.set("Ring On", false);             reg(ringOn, toParts);
     ringPitchSource.set("Ring Pitch Source", 1, 0, 2); reg(ringPitchSource, toIns(IRing));
@@ -476,7 +479,7 @@ void scPolyComb::setup() {
         modulation.maxVoices = MAX_VOICES;
         modulation.unifiedLfoModels = true;
         modulation.setup(h, targets, true, true, true);
-        for(auto* p : {&ampA, &ampD, &ampS, &ampR, &ampCA, &ampCD, &ampCR, &velSens, &glide, &vibRate, &vibRand, &vibAmt, &tremRate, &tremRand, &tremDepth, &tremRound, &oscDustDensity, &fmFb, &combSatLevel, &keyTrack, &postKeyTrack, &combTone, &combGlide, &combVibRate, &combVibRand, &combVibAmt, &ringWidth, &ringRatio, &subA, &subD, &subS, &subR, &subCA, &subCD, &subCR}) modulation.addVoiceParam(*p);
+        for(auto* p : {&ampA, &ampD, &ampS, &ampR, &ampCA, &ampCD, &ampCR, &velSens, &glide, &vibRate, &vibRand, &vibAmt, &tremRate, &tremRand, &tremDepth, &tremRound, &oscDustDensity, &fmFb, &combSatLevel, &keyTrack, &postKeyTrack, &combTone, &combDamp, &combGlide, &combVibRate, &combVibRand, &combVibAmt, &ringWidth, &ringRatio, &subA, &subD, &subS, &subR, &subCA, &subCD, &subCR}) modulation.addVoiceParam(*p);
         for(int i=1;i<=NUM_LFOS;++i) dropdowns.set("LFO"+ofToString(i)+"_Model", {"Off", "Classic", "Noise", "Random"});
         modulation.lfoCount = 2;
         modulation.envCount = 1;
@@ -822,6 +825,7 @@ void scPolyComb::sendIns(ServerState& st, int i) {
             c.set("combvibamt", modulation.voiceValues(combVibAmt));
             vec("combfeed", combFeed.get());
             c.set("combtone", modulation.voiceValues(combTone));
+            c.set("combdamp", modulation.voiceValues(combDamp));
             vec("combmix", combMix.get());
             c.set("mcpitch", mod(st, 5)); c.set("mcfb", mod(st, 6)); c.set("mcmix", mod(st, 7));
             break;
@@ -2479,6 +2483,8 @@ void scPolyComb::drawResonatorTab(float w) {
     sliderVec(combFeed, "Feedback", cw, "%+.3f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Negative: odd harmonics only (hollow, an octave lower)");
     slider(combTone, "Tone", cw, "%.2f");
+    slider(combDamp, "Damp", cw, "%.2f");
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Low-pass inside the feedback loop: each turn loses more of the high partials.\n0: none (the comb as it always was).");
     sliderVec(combMix, "Mix", cw, "%.2f");
     {   // the comb's response at middle C (or its fixed note)
         ImDrawList* dl = ImGui::GetWindowDrawList();

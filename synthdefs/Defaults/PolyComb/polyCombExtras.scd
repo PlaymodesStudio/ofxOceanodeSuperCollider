@@ -99,6 +99,7 @@ File.mkdir(root); File.mkdir(dir);
 // feedback up to 1.2 (the loop's saturator at \satlevel dB holds it), mix inside
 // (dry / delayed, then the output saturator). \on: dry. It follows the note
 // before PCPitch's glide (\note + 2n) and glides on its own (\combglide s).
+// \combdamp 0..1: a one-pole low-pass in the loop (0: none, the comb as it was).
 (1..32).do { |n|
     var kv = { |name, def| NamedControl.kr(name, def ! n) };
     var modIn = { |name| In.kr(NamedControl.kr(name, 0), n) };
@@ -116,7 +117,8 @@ File.mkdir(root); File.mkdir(dir);
         var fb = (kv.(\combfeed, 0.7) + modIn.(\mcfb)).clip(-1.2, 1.2);
         var level = Lag.kr(kv.(\satlevel, 48), 0.03).clip(0, 48).dbamp;
         var mix = (kv.(\combmix, 1) + modIn.(\mcmix)).clip(0, 1);
-        var wet = Sanitize.ar(ReaktorComb.ar(sig, fc, fb, level, mix, 1));
+        var damp = Lag.kr(kv.(\combdamp, 0), 0.03).clip(0, 0.9999);
+        var wet = Sanitize.ar(ReaktorComb.ar(sig, fc, fb, level, mix, 1, damp));
         Out.ar(\out.kr(0), LinXFade2.ar(sig, wet, \on.kr(1, 0.03) * 2 - 1));
     }).oceanodeShare(true).writeDefFile(dir);
 };

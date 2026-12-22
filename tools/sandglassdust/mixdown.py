@@ -71,7 +71,10 @@ for f in sorted(glob.glob(HERE+'/ref2/sgd_*.wav')):
             for c in t['clips']:
                 for blk in c['lanes'][0]['multiGateRows'][0]:
                     a=int(round((c['startBeat']+blk['startBeat'])*SPB*SR)); b=int(round((c['startBeat']+blk['startBeat']+blk['durationBeats'])*SPB*SR)); mg[a:b]=0
-    report(strips[i-1]['name'],per[i]*ML,fold*mg[:,None])
+    NAMES={1:'ritme_3_molt',2:'KICK',3:'NOISE',4:'sinus A',5:'sinus B',6:'TERREMOTo',7:'CLICKS',8:'MONARK',9:'rhythm',10:'QuadFX',11:'Arpegi HIRAJOSHI',
+           12:'SpaceSystem HIRAJOSHI',13:'PolyComb A',14:'PolyComb B',15:'MASS',16:'Glass A',17:'Glass B',18:'ATONALS'}
+    pos=[k for k,s in enumerate(strips) if s['name']==NAMES[i]]
+    if pos: report(NAMES[i],per[pos[0]+1]*ML,fold*mg[:,None])
 # time-resolved master difference
 W=SR*12; k=n//W
 print('master level diff per 12 s (L):',np.round(db(np.sqrt((out[:k*W,0].reshape(k,W)**2).mean(1)))-db(np.sqrt((ref[:k*W,0].reshape(k,W)**2).mean(1))),1))

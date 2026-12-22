@@ -17,7 +17,7 @@ def dload(path): sc.add(0.0,'/d_recv',open(path,'rb').read())
 for f in ['Defaults/VST/vstStereo','Defaults/VSTMatrix/vstMatrix4_4s','Effect/Dynamics/CompressorPro/CompressorPro2','Routing/ChannelMapper/ChannelMapper2',
           'Routing/ChannelMapper/ChannelMapper4','Mixing/AudioMerge/AudioMerge2_3','Effect/Dynamics/LinearGain/LinearGain2']:
     dload(SC+'/Synthdefs/'+f+'.scsyndef')
-dload(HERE+'/nrt/defs/sgdPlay2.scsyndef'); dload(HERE+'/nrt/defs/sgdPlay4b.scsyndef')
+dload(SC+'/Synthdefs/Effect/Filter/BandpassFilter/BandpassFilter2.scsyndef'); dload(HERE+'/nrt/defs/sgdPlay2.scsyndef'); dload(HERE+'/nrt/defs/sgdPlay4b.scsyndef')
 os.makedirs(HERE+'/nrt/tmp',exist_ok=True)
 _n={'node':2000,'bus':200,'buf':0}
 def newnode(): _n['node']+=1; return _n['node']
@@ -59,6 +59,12 @@ def generic(mdir,key,ins,outbus):
         sc.add(0.0,'/s_new','ChannelMapper%d'%n,node,1,0,'in',ins['In'],'out',outbus); setn(node,'mapping',j['Mapping']); setn(node,'gaincomp',j['Gaincomp'])
     elif key.startswith('SC_LinearGain'):
         sc.add(0.0,'/s_new','LinearGain%d'%n,node,1,0,'in',ins['In'],'out',outbus); setn(node,'gain',[j['Gain']]*n)
+    elif key.startswith('SC_BandpassFilter'):
+        sc.add(0.0,'/s_new','BandpassFilter%d'%n,node,1,0,'in',ins['In'],'out',outbus); setn(node,'q',[j['Q'][0]]*n)
+        # its cutoff is cabled from Random Values, fired by a Phasor every (Div/Mult) beats: stepped here the same way
+        ph=json.load(open(mdir+'/Phasor_1.json')); rv=json.load(open(mdir+'/Random_Values_1.json')); step=float(ph['Div'])/float(ph['Mult'])
+        rng=np.random.default_rng(7)
+        for b in np.arange(0,T_END,step): sc.add(bt(b),'/n_setn',node,'cutp',n,*[float(rng.uniform(float(rv['Min']),float(rv['Max'])))]*n)
     elif key.startswith('SC_AudioMerge'):
         sc.add(0.0,'/s_new','AudioMerge%d_%s'%(n,j['nInputs']),node,1,0,'in1',ins['In1'],'in2',ins['In2'],'in3',ins['In3'],'out',outbus)
     else: raise Exception(key)
@@ -75,23 +81,27 @@ tracks_by_canvas={}
 for t in tl['tracks']:
     if t.get('channelCanvas'): tracks_by_canvas[t['channelCanvas']]=t
 macro_out={}
-nmac=len(smods['Macro'])
-for k in range(1,nmac+1):
+for k in sorted(int(x) for x in smods['Macro']):
     mdir=SONG+'/Macro_%d'%k; conn=json.load(open(mdir+'/connections.json')); mods=json.load(open(mdir+'/modules.json'))
     keys=[typ.replace(' ','_')+'_%d'%int(n) for typ,inst in mods.items() for n in inst]
     # chain order: follow from source to router
-    outbus={}; order=[]; pending=[x for x in keys if not x.startswith('Router')]
+    CONTROL=('Phasor','Random_Values')      # control-rate nodes: no synth, no audio
+    outbus={x:None for x in keys if x.startswith(CONTROL)}; order=[]; pending=[x for x in keys if not x.startswith(('Router',)+CONTROL)]
     while pending:
         for x in list(pending):
             inc=incoming(conn,x)
             if all(s in outbus for s,_ in inc.values()): 
                 order.append(x); pending.remove(x); outbus[x]=newbus(); break
         else: raise Exception('cycle '+mdir)
+    KNOWN=('SC_VST','SC_Timeline_Wave_Track','SC_CompressorPro','SC_ChannelMapper','SC_LinearGain','SC_AudioMerge','SC_BandpassFilter','SC_analogBox')
+    if any(not x.startswith(KNOWN) for x in order):       # a macro of native nodes this interpreter does not play: its strip stays silent
+        rin=incoming(conn,'Router_ScBus_1'); macro_out['Macro_%d'%k]=newbus(); continue
     canvas='Macro 1 / Macro %d'%k; t=tracks_by_canvas.get(canvas)
     active = (ONLY is None) or (k in ONLY)
     for x in order:
-        inc=incoming(conn,x); ins={dp:outbus[s] for dp,(s,sp) in inc.items()}
+        inc=incoming(conn,x); ins={dp:outbus[s] for dp,(s,sp) in inc.items() if outbus[s] is not None}
         if not active: continue
+        if x.startswith('SC_analogBox'): continue          # (native Box: not played by this interpreter, its strip stays silent)
         if x.startswith('SC_Timeline_Wave_Track'):
             for c in t['clips']:
                 if c['startBeat']>=T_END: continue

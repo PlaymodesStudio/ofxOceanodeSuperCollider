@@ -4,7 +4,7 @@ def rj(p):
     try: return json.load(open(p))
     except Exception as e: bad.append(('parse',p,str(e))); return {}
 for p in glob.glob(P+'/**/*.json',recursive=True)+glob.glob(P+'/**/.*.json',recursive=True): rj(p)
-SKIP={'modules','connections','comments','custom_guis','midi','scope_config','description','layout','transport','transportSync','timeline'}
+SKIP={'router_sort_order','custom_gui_snapshots','modules','connections','comments','custom_guis','midi','scope_config','description','layout','transport','transportSync','timeline'}
 def check(c):
     mods=rj(c+'/modules.json'); names=set()
     for typ,inst in mods.items():

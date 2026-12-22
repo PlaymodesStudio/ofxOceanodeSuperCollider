@@ -1144,15 +1144,20 @@ public:
         std::set<ofxOceanodeNodeModel*> seen;
         while(at != nullptr && seen.insert(at).second) {
             if(chain != nullptr) chain->push_back(at);
-            auto* output = firstAudioOutput(*at);
-            if(output == nullptr) return nullptr;
+            // Every audio output, in order: a node's first one may be a
+            // side output nothing is cabled to (a compressor's gain
+            // reduction), with the sound leaving by the next.
+            const auto outputs = audioOutputs(*at);
+            if(outputs.empty()) return nullptr;
             ofxOceanodeNodeModel* next = nullptr;
-            for(auto* sink : scMacroPins::sinksThrough(*output)) {
-                if(auto* mixer = dynamic_cast<scMixerPro*>(sink->getNodeModel())) {
-                    strip = mixer->stripOfInput(*sink);
-                    if(strip >= 0) return mixer;
+            for(auto* output : outputs) {
+                for(auto* sink : scMacroPins::sinksThrough(*output)) {
+                    if(auto* mixer = dynamic_cast<scMixerPro*>(sink->getNodeModel())) {
+                        strip = mixer->stripOfInput(*sink);
+                        if(strip >= 0) return mixer;
+                    }
+                    if(next == nullptr) next = sink->getNodeModel();
                 }
-                if(next == nullptr) next = sink->getNodeModel();
             }
             at = next;
         }
@@ -1528,6 +1533,18 @@ private:
     static bool firstAudioPortOf(ofxOceanodeNodeModel& model) {
         auto* value = scMacroPins::routerValue(model);
         return value != nullptr && isAudioPort(*value);
+    }
+    static std::vector<ofxOceanodeAbstractParameter*> audioOutputs(ofxOceanodeNodeModel& model) {
+        std::vector<ofxOceanodeAbstractParameter*> outputs;
+        if(auto* macro = dynamic_cast<ofxOceanodeNodeMacro*>(&model)) {
+            if(auto* pin = macroAudioPin(*macro, true)) outputs.push_back(pin);
+            return outputs;
+        }
+        for(auto& entry : model.getParameterGroup()) {
+            auto* parameter = dynamic_cast<ofxOceanodeAbstractParameter*>(entry.get());
+            if(parameter != nullptr && isAudioPort(*parameter) && isOutput(*parameter)) outputs.push_back(parameter);
+        }
+        return outputs;
     }
     static ofxOceanodeAbstractParameter* firstAudioOutput(ofxOceanodeNodeModel& model) {
         if(auto* macro = dynamic_cast<ofxOceanodeNodeMacro*>(&model)) return macroAudioPin(*macro, true);

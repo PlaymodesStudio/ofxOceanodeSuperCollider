@@ -611,10 +611,13 @@ void AnalogFilter_next(AnalogFilter* unit, int inNumSamples) {
 // x (1 - |x| / 4L) on x clipped at +-2L (full saturation at L). Out: the dry
 // input and the delayed signal crossfaded by mix, through the same saturator
 // at outLevel (the macro's output Saturator). Feedback may exceed 1: the
-// saturator holds the loop.
+// saturator holds the loop. damp (optional 7th input, 0..1): a one-pole low-pass
+// in the loop, lp = (1 - damp) y + damp lp, written to the line (0: none, the
+// loop as it was, sample for sample); each turn loses more of the high partials.
 struct ReaktorComb : public Unit {
     float* line;
     int mask, writePos;
+    double lp;
 };
 static void ReaktorComb_next(ReaktorComb* unit, int inNumSamples);
 static inline double rcSat(double x, double L) {
@@ -630,6 +633,7 @@ static void ReaktorComb_Ctor(ReaktorComb* unit) {
     unit->mask = unit->line ? len - 1 : 0;
     if (unit->line) std::fill(unit->line, unit->line + len, 0.0f);
     unit->writePos = 0;
+    unit->lp = 0.0;
     SETCALC(ReaktorComb_next);
     OUT0(0) = 0.0f;
 }
@@ -645,10 +649,13 @@ static void ReaktorComb_next(ReaktorComb* unit, int inNumSamples) {
     const int m = unit->mask;
     int w = unit->writePos;
     const double sr = SAMPLERATE, maxDelay = (double)(m - 4);
+    const bool hasDamp = unit->mNumInputs > 6;     // defs built before the input existed
+    double lp = unit->lp;
     for (int i = 0; i < inNumSamples; ++i) {
         const double x = in[i];
         const double fc = std::clamp(at(1, i), 1.0, sr * 0.45);
         const double fb = at(2, i), L = at(3, i), mix = std::clamp(at(4, i), 0.0, 1.0), outL = at(5, i);
+        const double a = hasDamp ? std::clamp(at(6, i), 0.0, 0.9999) : 0.0;
         const double delay = std::clamp(sr / fc, 2.0, maxDelay);
         const double pos = w - delay;
         const int k = (int)std::floor(pos);
@@ -658,10 +665,16 @@ static void ReaktorComb_next(ReaktorComb* unit, int inNumSamples) {
         const double d = ((c3 * t + c2) * t + c1) * t + y1;
         double y = x + fb * rcSat(d, L);
         if (!std::isfinite(y) || std::fabs(y) < 1e-30) y = 0.0;
+        if (a > 0.0) {
+            lp = (1.0 - a) * y + a * lp;
+            if (!std::isfinite(lp) || std::fabs(lp) < 1e-30) lp = 0.0;
+            y = lp;
+        } else lp = y;
         b[w & m] = (float)y;
         w = (w + 1) & m;
         out[i] = (float)rcSat((1.0 - mix) * x + mix * d, outL);
     }
+    unit->lp = lp;
     unit->writePos = w;
 }
 

@@ -379,6 +379,7 @@ private:
     ofParameter<std::vector<float>> combPitch, combTranspose, combDetune, combFeed, combMix, ringPitch, ringTranspose, ringDetune,
                                     ringMix, drive, shaperMix;
     ofParameter<float> combTone;
+    ofParameter<float> combDamp;                               // one-pole low-pass in the comb's loop (0: none)
     ofParameter<float> combGlide, combVibRate, combVibRand, combVibAmt;
     // parts switched on / off (the oscillators: by their level)
     ofParameter<bool> fmOn, filterOn, combOn, ringOn, postOn, shaperOn;

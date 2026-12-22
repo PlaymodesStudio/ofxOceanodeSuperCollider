@@ -19,9 +19,10 @@ AnalogFilter : UGen {
 // ReaktorComb: the original PolyComb's comb: one period of freq, feedback fb through a
 // parabolic saturator at level (full saturation there; fb may exceed 1), out: dry and
 // the delayed signal crossfaded by mix, through the same saturator at outLevel.
+// damp 0..1: one-pole low-pass in the loop (0: none).
 ReaktorComb : UGen {
-    *ar { arg in = 0.0, freq = 440.0, fb = 0.9, level = 1.0, mix = 1.0, outLevel = 1.0, mul = 1.0, add = 0.0;
-        ^this.multiNew('audio', in, freq, fb, level, mix, outLevel).madd(mul, add)
+    *ar { arg in = 0.0, freq = 440.0, fb = 0.9, level = 1.0, mix = 1.0, outLevel = 1.0, damp = 0.0, mul = 1.0, add = 0.0;
+        ^this.multiNew('audio', in, freq, fb, level, mix, outLevel, damp).madd(mul, add)
     }
     checkInputs { ^this.checkValidInputs }
 }

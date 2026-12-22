@@ -104,7 +104,17 @@ class Canvas:
         W('modules.json',mods); W('connections.json',self.conn); W('comments.json',{"NumComments":0}); W('custom_guis.json',{"panels":[]})
         W('midi.json',{}); W('scope_config.json',{"parameters":[],"version":2})
         W('.oceanode-node-files.json',{"localMacros":sorted(self.macros),"nodes":sorted(k+'.json' for k in self.nodes),"protectedNodes":[],"version":1})
-        for c in self.macros.values(): c.write(); json.dump({"Description":""},open(os.path.join(c.path,'description.json'),'w'))
+        for c in self.macros.values():
+            if getattr(c,'copy_from',None):      # a local copy of a library macro, taken whole, then edited
+                if os.path.exists(c.path): shutil.rmtree(c.path)
+                shutil.copytree(c.copy_from,c.path)
+                for rel,changes in getattr(c,'edits',{}).items():
+                    p=os.path.join(c.path,rel); j=json.load(open(p))
+                    if callable(changes): changes(j)
+                    else: j.update(changes)
+                    json.dump(j,open(p,'w'),indent=4)
+                continue
+            c.write(); json.dump({"Description":""},open(os.path.join(c.path,'description.json'),'w'))
 
 # ---------- nodes ----------
 def vst_node(num,fx,nchan=2,matrix=None,published=(),sync=True):
@@ -131,6 +141,93 @@ def vst_node(num,fx,nchan=2,matrix=None,published=(),sync=True):
             p[esc(name)]=[float(val)]; p[esc(name)+'_Name']=name
     p["vstNodes"]={"SC VST %d"%num:vn}
     return p
+def analogbox_monark():
+    """MONARK's note on an AnalogBox, fitted offline to the REAPER stem (abfit.py: two pulses an octave apart, ladder low-pass with a
+    decaying envelope, long release). Returns (node JSON, named preset JSON)."""
+    fit=json.load(open(os.path.join(HERE,'abfit.json')))['v']
+    o1,nz,cut,amt,d2,s2,r2,r1,res,drive,w1,w2=fit
+    tpl=json.load(open(os.path.join(REF203,'Macro_1','Macro_1','SC_analogBox_1.json')))
+    c=copy.deepcopy(tpl['analogBox'])
+    for k in list(c):
+        if k.endswith('_On') and k not in('Filter_On','F2_On','F3_On','F4_On'): c[k]=False
+    c.update({'Oscillators':2,'Filters':1,'Drone':False,'Extra_Voices':False,'Glide':0.0,'Drift':0.0,'Detune':[0.0],'Transpose':[0.0],'Vib_Amount':0.0,
+        'Osc1_Octave':0,'Osc1_Semi':0.0,'Osc1_Fine':0.0,'Osc1_Ratio':1.0,'Osc1_Round':1.0,'Osc1_Skew':0.0,'Osc1_Width':round(w1,3),'Osc1_Level':[round(o1,3)],'Osc1_FM':[0.0],'Osc1_FM_From':0,'Osc1_Sync':False,'Osc1_Noise':0.0,
+        'Osc2_Octave':-1,'Osc2_Semi':0.0,'Osc2_Fine':6.0,'Osc2_Ratio':1.0,'Osc2_Round':1.0,'Osc2_Skew':0.0,'Osc2_Width':round(w2,3),'Osc2_Level':[0.5],'Osc2_FM':[0.0],'Osc2_FM_From':0,'Osc2_Sync':False,'Osc2_Noise':0.0,
+        'Noise':[round(nz,3)],'Noise_Color':0.0,'Ring':[0.0],
+        'Filter_On':True,'Filter_Mode':3,'Filter_Type':0,'Cutoff':[round(cut,2)],'Resonance':[round(res,3)],'Key_Track':1.0,'Filter_Drive':round(drive,2),'Filter_Saturation':0.0,
+        'Filter_Feedback':0.0,'Filter_Level':1.0,'HPF':10.0,
+        'Env1_Attack':0.001,'Env1_Decay':0.5,'Env1_Sustain':1.0,'Env1_Release':round(r1,3),'Env1_Hold':0.0,'Env1_Delay':0.0,'Env1_Attack_Curve':-4.0,'Env1_Decay_Curve':-4.0,'Env1_Release_Curve':-4.0,'Env1_Vel':0.0,
+        'Env2_Attack':0.001,'Env2_Decay':round(d2,3),'Env2_Sustain':round(s2,3),'Env2_Release':round(r2,3),'Env2_Hold':0.0,'Env2_Delay':0.0,'Env2_Attack_Curve':-4.0,'Env2_Decay_Curve':-4.0,'Env2_Release_Curve':-4.0,'Env2_Vel':0.0,
+        'Vel_Sens':1.0,'Pan':[0.5],'Spread':0.0,'Spread_Center':0.0,'Morph':0.0})
+    matrix=[0.0]*len(tpl['analogBoxModMatrix'])
+    matrix[8*19+11]=1.0                  # Env1 -> Amp (the VCA)
+    matrix[9*19+7]=round(amt/140.0,4)    # Env2 -> Cutoff, a share of the 140-semitone span
+    node={'Channels':'2','Voices':'1','Master':'0.8','Gate':[0.0],'Pitch':[37.0],'Mute_When_Stopped':'0','On':'1','Show':'0','expanded':True,
+          'analogBox':c,'analogBoxModEnvs':2,'analogBoxModExts':0,'analogBoxModLfos':0,'analogBoxModMatrix':matrix,
+          'analogBoxModParams':tpl.get('analogBoxModParams',[]),'analogBoxModRandomShared':False,'analogBoxPublished':[],'analogBoxTimeline':[]}
+    for k in ('modulationCells','modulationLfoOutputs'):
+        if k in tpl: node[k]=tpl[k]
+    preset={'controls':c,'envs':2,'exts':0,'lfos':0,'matrix':matrix,'params':tpl.get('analogBoxModParams',[])}
+    return node,preset
+PCTPL=os.path.join(DATA,'Presets','TRANSCENDANCE','1--TRANSCENDANCE','SC_polycombBox_1.json')
+MASSFIT={'Comb_Damp':0.86,'Comb_Feedback':[0.955],'Osc_Amp':[1.0],'Sub_Level':0.1,'Comp_On':False,        # fitted to Reaktor renders (massgrid.py, massloop.py)
+         'Post_Filter_Model':1,'Pitch_External':True,'Comb_Map_On':False,'Comb_Mode':0,'Comb_Pitch':[-38.91],'Drone':True}  # every voice on the played note: comb 39 st below it
+def polycomb_node(slotfile,over,voices,pitch,published,channels=2):
+    """A PolyCombBox carrying a converted Reaktor PolyComb state (tools/polycomb importer) with fitted overrides. Returns (node JSON, named preset JSON)."""
+    slot=json.load(open(slotfile))['slots'][0]
+    c=copy.deepcopy(slot['controls']); c.update(over)      # the slot's own keys only: the node fills what a bank slot leaves out with its defaults
+    node={'Channels':str(channels),'Voices':str(voices),'Master':'0.8','Gate':[1.0],'Pitch':[float(pitch)],'Mute_When_Stopped':'1','On':'1','Show':'0','expanded':True,
+          'polyComb':c,'polyCombEnvs':slot['envs'],'polyCombExts':slot['exts'],'polyCombLfos':slot['lfos'],'polyCombMatrix':slot['matrix'],
+          'polyCombParams':slot.get('params',[]),'polyCombPublished':list(published),'polyCombTimeline':[]}
+    for k in published: node[k]=c[k][0] if isinstance(c[k],list) else c[k]
+    node['Comb_Pitch']=c['Comb_Pitch'][0]      # also a parameter of the node itself
+    preset={'controls':c,'envs':slot['envs'],'exts':slot['exts'],'lfos':slot['lfos'],'matrix':slot['matrix'],'params':slot.get('params',[])}
+    return node,preset
+HIRA=[0.0,2.0,3.0,7.0,8.0]
+# PolyComb A / B (pcab.py): Reaktor spreads the voices over the hirajoshi scale (measured on its renders and the stems); the converted
+# pitch maps did not, so the node's own maps are set to that. A: saws 27 st under the note upwards, every comb 20 st under the note.
+# B: saw and comb of each voice on the same degree, from 3 st under the note. Comb damping / feedback / levels fitted on band statistics.
+# Interval 7 over a span of 16 degrees: the same 16 scale notes, shuffled over the voices, so each of the 4 speakers carries low and high ones (as Reaktor's outputs do)
+ABFIT={13:dict(Osc_Map_Mode=1,Osc_Map_Table=HIRA,Osc_Map_Transpose=-27.0,Osc_Map_Interval=7.0,Osc_Map_Span=16.0,Osc_Map_First=1.0,Osc_Map_Version=2,
+               Comb_Map_Mode=1,Comb_Map_Table=HIRA,Comb_Map_Transpose=-20.0,Comb_Map_Interval=0.0,Comb_Map_First=1.0,Comb_Map_On=True,
+               Post_Filter_Model=1,Comb_Damp=0.78,Comb_Feedback=[0.77],Osc_Amp=[0.2],Pitch_External=False,Drone=True,Vib_Rate_Random=1.0),
+       14:dict(Osc_Map_Mode=1,Osc_Map_Table=HIRA,Osc_Map_Transpose=-3.0,Osc_Map_Interval=7.0,Osc_Map_Span=16.0,Osc_Map_First=1.0,Osc_Map_Version=2,
+               Comb_Map_Mode=1,Comb_Map_Table=HIRA,Comb_Map_Transpose=-3.0,Comb_Map_Interval=7.0,Comb_Map_Span=16.0,Comb_Map_First=1.0,Comb_Map_On=True,
+               Post_Filter_Model=1,Comb_Damp=0.86,Comb_Feedback=[0.955],Osc_Amp=[0.18],FM_On=False,Pitch_External=False,Drone=True,Vib_Rate_Random=1.0)}
+ABCUT={13:(47.0,100.0),14:(39.9,80.0)}   # post cutoff = base + slope x Cut, fitted on Reaktor renders at Cut 0.17 (saved), 0.6 and 1.0 (pcab.py stat)
+def fn_curve(tr_tl,canvas,node,pname,fn,vmin,vmax,vtype=None):
+    b=binding('%s::%s/%s'%(canvas,node,esc(pname)),vtype or VF,'%.6f'%float(fn(np.array([T0]))[0]))
+    tr_tl['bindings'].append(b)
+    return curve_lane(pname,b['id'],curve_points(fn,vmin,vmax),vmin,vmax)
+def note_steps(tr):
+    """the pitch of the note sounding at t (held through gaps): for drones that only need the pitch"""
+    ns=sorted((a,p) for a,b,p,v in tr['notes'] if b>T0 and a<T1); ts=np.array([a for a,p in ns]); ps=np.array([float(p) for a,p in ns])
+    return lambda t: ps[np.clip(np.searchsorted(ts,np.asarray(t,float),side='right')-1,0,len(ps)-1)]
+def pin(name,lo=0.0,hi=1.0,val=0.0): return {"Name":name,"expanded":True,"Min":lo,"Max":hi,"Value":val,"Exclude_From_Snapshots":"1"}
+def transport_pins(mc,mkey,y):
+    """Beat Transport / BPM / Playing pins on a track macro, fed from the Song's Beat Transport node. Returns the routers' keys."""
+    keys=[]
+    for k,(nm,hi,val) in enumerate((('Beat Transport',999999995904.0,0.0),('BPM',999.0,BPM),('Playing',1.0,0.0))):
+        keys.append(mc.add('Router v_f',k+1,pin(nm,0.0,hi,val),(-800.0,y+110.0*k)))
+        song.cable('Beat_Transport_1',nm,mkey,nm)
+    return keys
+def step_random(mc,num,pins_,division,lo,hi,nch,xy):
+    """Transport-locked pulses -> one random value held per step -> the same value on every channel. Returns the last node's key.
+    division: TransportPulse's list (1 = 1/32, 3 = 1/16, 5 = 1/8 of a whole note; a beat is 1/4)."""
+    x,y=xy
+    tp=mc.add('SC TransportPulse*',num,{"Barbeats":4.0,"Beattransport":0.0,"Bpm":BPM,"Division":division,"N_Chan":"1","On":"1","Playing":0.0,"expanded":True},(x,y))
+    rv=mc.add('SC RandomValues*',num,{"Bias":0.5,"Duplicate":0,"Iquantize":0,"Max":hi,"Min":lo,"N_Chan":"1","On":"1","Reseed":0,"Seed":0,"Trigger":0,"expanded":True},(x+460.0,y))
+    cd=mc.add('SC ChannelDuplicator*',num,{"Idx":[0]*nch,"N_Chan":str(nch),"On":"1","expanded":True},(x+920.0,y))
+    for r,port in zip(pins_,('Beattransport','Bpm','Playing')): mc.cable(r,'Value',tp,port)
+    mc.cable(tp,'Out',rv,'Trigger'); mc.cable(rv,'Out',cd,'In')
+    return cd,rv
+def blackholes(mc,pins_,division,chance,nch,xy):
+    """The project's "blackholes" ensemble from simple synths: on every step a random roll decides whether the audio passes
+    (probability = chance), the same for every channel. The roll is chance-1 .. chance, and the gate passes In2 while it is above 0."""
+    cd,rv=step_random(mc,1,pins_,division,chance-1.0,chance,nch,(xy[0],xy[1]-420.0))
+    lg=mc.add('SC LogicOps*',1,{"N_Chan":str(nch),"On":"1","Operation":10,"Threshold":0.0,"expanded":True},xy)
+    mc.cable(cd,'Out',lg,'In1')
+    return lg,rv
 def router_out(): return {"Name":"Out","expanded":True,"Exclude_From_Snapshots":"0"}
 def fxof(tr,slot): return [f for f in tr['fx'] if f['slot']==slot][0]
 I4=np.eye(4); Z4=np.zeros((4,4))
@@ -151,7 +248,7 @@ def wave_clips(tr,layout):
         i0=int(round((a-T0)*SR)); i1=int(round((b-T0)*SR))
         if k+1<len(items): i1=min(i1,int(round((max(items[k+1]['pos'],T0)-T0)*SR)))
         if i1<=i0: continue
-        seg=dry[i0:i1]; x=np.stack([seg[:,c] if c>=0 else np.zeros(len(seg)) for c in layout],1)
+        seg=dry[i0:i1]; x=np.stack([sum(seg[:,k] for k in c) if isinstance(c,tuple) else (seg[:,c] if c>=0 else np.zeros(len(seg))) for c in layout],1)
         fn='t%02d_%02d_%s.wav'%(tr['idx'],k+1,os.path.splitext(os.path.basename(it['file']))[0].replace(' ','_')[:24])
         wavwrite(os.path.join(OUT,'samples',fn),x)
         d=(i1-i0)/SR/SPB
@@ -167,7 +264,7 @@ def note_lane(tr,bp,bg,bv):
         if b<=T0 or a>=T1: continue
         a=max(a,T0); b=min(b,T1)
         ns.append({"durationBeats":(b-a)/SPB,"expression":{},"mutation":0.0,"mutationGroup":0,"pitch":int(p),"probability":1.0,"slide":False,
-                   "startBeat":beat(a),"velocity":(v+0.5)/127.0})
+                   "startBeat":beat(a),"velocity":min(1.0,(v+0.5)/127.0)})
     lo=min(n['pitch'] for n in ns); hi=max(n['pitch'] for n in ns)
     return lane('PianoRoll',tr['name'],bindingIds=[bp,bg,bv],pianoPitchBindingId=bp,pianoGateBindingId=bg,pianoVelocityBindingId=bv,
                 pianoNotes=ns,pianoLowPitch=max(0,lo-6),pianoHighPitch=min(127,hi+6),pianoSnapToGrid=False)
@@ -183,7 +280,11 @@ songkey,song=root.macro(1,'Song',(0.0,40.0),"0, 129, 255, 255")
 SONG='Macro 1'
 STRIPNAMES={1:'ritme_3_molt',2:'KICK',3:'NOISE',4:'sinus A',5:'sinus B',6:'TERREMOTo',7:'CLICKS',8:'MONARK',9:'rhythm',10:'QuadFX',
             11:'Arpegi HIRAJOSHI',12:'SpaceSystem HIRAJOSHI',13:'PolyComb A',14:'PolyComb B',15:'MASS',16:'Glass A',17:'Glass B',18:'ATONALS'}
-tracks=[]; strips={}; timeline_keys=[]; gainvec=[1.0]*18
+# REAPER tracks kept (6 TERREMOTo dropped at the user's request, 19 is empty); a strip's place in the mixer is its position here
+ACTIVE=[i for i in range(1,19) if i!=6]
+POS={idx:k+1 for k,idx in enumerate(ACTIVE)}
+tracks=[]; strips={}; timeline_keys=[]; gainvec=[1.0]*len(ACTIVE)
+song.add('Beat Transport',1,json.load(open(os.path.join(DATA,'Presets','GENERATIVE_MUSIC','196--SPACESYSTEM_GEIGER','Beat_Transport_1.json'))),(-1400.0,40.0))
 ROW=110.0
 def strip(idx,level,adapt=(0,0,0),balance=0.0,hp=None):
     r,g,b=COLORS[(idx-1)%len(COLORS)]
@@ -205,7 +306,7 @@ SERVER={1:1,2:0,3:0,4:0,5:0,6:0,7:0,8:0,9:1,10:1,11:1,12:1,13:2,14:2,15:0,16:1,1
 BLOCKS=(2,4,0)
 def level_curve(tr_tl,idx,fn,scale):
     """strip level automation = REAPER volume envelope x track volume x scale"""
-    key='Level_%d'%idx; timeline_keys.append(key)
+    key='Level_%d'%POS[idx]; timeline_keys.append(key)
     f=lambda t: fn(t)*scale
     # Mixer Pro names each fader after its strip plus a zero-width space (scMixerPro::syncFaderNames):
     # that, escaped, is the parameter the timeline finds. The key above only makes the hidden handle.
@@ -225,66 +326,154 @@ def note_track(tr,idx,canvas,node='SC_VST_1'):
         "filter":"","filterDecided":False,"stutter":"","stutterDecided":False,"expanded":False,"rowHeight":48.0,"voices":0})
     return t,[note_lane(tr,bp['id'],bg['id'],bv['id'])]
 
-for tr in TS[:18]:
+for tr in [TS[i-1] for i in ACTIVE]:
     idx=tr['idx']; mkey,mc=song.macro(idx,STRIPNAMES[idx],(-760.0,40.0+ROW*(idx-1)))
     canvas='%s / Macro %d'%(SONG,idx); F={f['slot']:f for f in tr['fx']}
     X=lambda i: (-320.0+460.0*i,40.0)
     lanes=[]; ttl=None
-    if idx in (2,3,4,5,7,8):                      # plain stereo instrument: plugin L -> L, R -> R
+    if idx==8:                                    # MONARK: an AnalogBox with the fitted sound, in place of the Reaktor ensemble
+        node,preset=analogbox_monark()
+        mc.add('SC analogBox',1,node,X(0)); mc.add('Router ScBus',1,router_out(),X(1)); mc.cable('SC_analogBox_1','Out','Router_ScBus_1','Value')
+        pdir=os.path.join(DATA,'nodeSnapshots','AnalogBox','Presets')
+        if os.path.isdir(pdir): json.dump(preset,open(os.path.join(pdir,'sandglassdust Monark.json'),'w'),indent=1)
+        ttl=track(STRIPNAMES[idx],idx,channelSource='SC_analogBox_1',channelCanvas=canvas)
+        bp=binding('%s::SC_analogBox_1/Pitch'%canvas,VF,'37'); bg=binding('%s::SC_analogBox_1/Gate'%canvas,VF,'0'); ttl['bindings']+=[bp,bg]
+        ttl['noteGroups'].append({"id":uid('notes'),"name":tr['name'],"pitch":bp['id'],"gate":bg['id'],"velocity":"","duration":"","durationDecided":False,
+            "filter":"","filterDecided":False,"stutter":"","stutterDecided":False,"expanded":False,"rowHeight":48.0,"voices":1})
+        nl=note_lane(tr,bp['id'],bg['id'],''); nl['bindingIds']=[bp['id'],bg['id']]; lanes=[nl]
+        # the fitted voice at Master 0.8 sat 7.4 dB under the stem (mono voice; the node's own spreading may move this a little)
+        strip(idx,tr['vol']*SQ2*10**(json.load(open(os.path.join(HERE,'abfit.json')))['gain']/20))
+    elif idx==7:                                  # CLICKS: the Click synth through a resonant 2-pole low-pass (fitted to the stem's click)
+        cf=json.load(open(os.path.join(HERE,'clickfit.json')))
+        mc.add('SC Click*',1,{"N_Chan":"2","Trigger":[0],"Levels":[round(cf['gain'],3),min(1.0,round(cf['gain']*1.041,3))],"expanded":True},X(0))
+        mc.add('SC RLPF*',1,{"N_Chan":"2","Cutp":[round(cf['cutp'],2)],"Q":[round(cf['q'],3)],"Mix":[1.0],"expanded":True},X(1))
+        mc.add('Router ScBus',1,router_out(),X(2)); mc.cable('SC_Click*_1','Out','SC_RLPF*_1','In'); mc.cable('SC_RLPF*_1','Out','Router_ScBus_1','Value')
+        ttl=track(STRIPNAMES[idx],idx,channelSource='SC_Click*_1',channelCanvas=canvas)
+        bt=binding('%s::SC_Click*_1/Trigger'%canvas,VI,'0'); ttl['bindings'].append(bt)
+        blocks=[{"startBeat":beat(max(a,T0)),"durationBeats":(min(b,T1)-max(a,T0))/SPB,"velocity":1.0} for a,b,p,v in tr['notes'] if b>T0 and a<T1]
+        lanes=[lane('MultiGate','clicks',bindingIds=[bt['id']],multiGateRows=[blocks],multiRowCount=1)]
+        lv=tr['vol']*SQ2
+        if lv>4.0: gainvec[POS[idx]-1]=2.0; lv/=2.0
+        strip(idx,lv)
+    elif idx==12:                                 # SpaceSystem: a local copy of the SPACE_SYSTEM_GUI macro (the Oceanode port), retuned to the stem's pitches
+        lib=os.path.join(DATA,'Macros','AUDIO','SPACE_SYSTEM_GUI')
+        mc.copy_from=lib
+        A=[49.0,52.0,56.0,61.0,64.0,68.0]; B=[61.0,64.0,68.0,73.0,75.0,80.0]; TR=-0.2    # C# hirajoshi, about 20 cents flat (measured in the stem)
+        def snaps(j):       # the macro's own GUI snapshots are recalled on load: they must hold the same values
+            for bank in j.get('banks',[]):
+                for sn in bank.get('snapshots',[]):
+                    pv=sn.get('parameterValues',{})
+                    for m,notes in (('Macro_4',A),('Macro_5',B)):
+                        if m+'/Notes' in pv: pv[m+'/Notes']['value']=notes
+                        if m+'/Transpose' in pv: pv[m+'/Transpose']['value']=[TR]
+                    for m in ('Macro_1','Macro_2','Macro_3'):     # the three sources fire on the 16th-note grid, as the project's "Periodic" ensemble does
+                        if m+'/Quantize_to_Clock' in pv: pv[m+'/Quantize_to_Clock']['value']=[1.0]
+                        if m+'/Clock_Division' in pv: pv[m+'/Clock_Division']['value']=3.0
+        src={'Quantize_to_Clock':1.0,'Clock_Division':'3'}
+        mc.edits={'Macro_4.json':{'Notes':A,'Transpose':TR},'Macro_5.json':{'Notes':B,'Transpose':TR},'Macro_1.json':src,'Macro_2.json':src,'Macro_3.json':src,
+                  'custom_gui_snapshots.json':snaps}
+        song.nodes[mkey][2].update({'Bar_Beats':4.0,'Master':0.5074999928474426,'Beat_Transport':0.0,'BPM':BPM,'Playing':0.0,'Dropdown':'0'})
+        for pin_src,pin_ in (('BPM','BPM'),('Beat Transport','Beat_Transport'),('Playing','Playing')): song.cable('Beat_Transport_1',pin_src,mkey,pin_)
+        ttl=track(STRIPNAMES[idx],idx,channelSource='SC_LinearGain*_2',channelCanvas=canvas)
+        strip(idx,tr['vol'],BLOCKS,hp=112.0)
+    elif idx in (2,3,4,5):                        # plain stereo instrument: plugin L -> L, R -> R
         slot=[f['slot'] for f in tr['fx'] if 'VST3i' in f['name'] and not f['bypass']][0]
         mc.add('SC VST',1,vst_node(1,F[slot]),X(0)); mc.add('Router ScBus',1,router_out(),X(1)); mc.cable('SC_VST_1','Out','Router_ScBus_1','Value')
         ttl,lanes=note_track(tr,idx,canvas)
         lv=tr['vol']*SQ2
-        if lv>4.0: gainvec[idx-1]=2.0; lv/=2.0
+        if lv>4.0: gainvec[POS[idx]-1]=2.0; lv/=2.0
         strip(idx,lv)
-    elif idx in (6,12):                           # quad instrument, four separate outputs
+    elif idx==6:                                  # quad instrument, four separate outputs
         mc.add('SC VST',1,vst_node(1,F[1],4,(I4,I4,Z4)),X(0)); mc.add('Router ScBus',1,router_out(),X(1)); mc.cable('SC_VST_1','Out','Router_ScBus_1','Value')
         ttl,lanes=note_track(tr,idx,canvas)
         if idx==6:
             l,l0=level_curve(ttl,idx,lambda t: envval(('6','Volume'),t),tr['vol']); lanes.append(l); strip(idx,l0,BLOCKS)
         else: strip(idx,tr['vol'],BLOCKS,hp=112.0)
-    elif idx in (13,14):                          # quad instrument -> quad effect, six automated plugin parameters
-        AUTO=[(338,'VibA','Global Pitch:VibA / Reaktor 6'),(81,'Cut','Comb_oscillator:POST-CUT:Cut / Reaktor 6'),(342,'Fine','Global Pitch:fine / Reaktor 6'),
-              (339,'VibF','Global Pitch:VibF / Reaktor 6'),(429,'Bend','Global Pitch:bend / Reaktor 6'),(433,'Detune','Global Pitch:Detune / Reaktor 6')]
-        pub=[(i,n,float(envval((str(idx),e),np.array([T0]))[0])) for i,n,e in AUTO]
-        mc.add('SC VST',1,vst_node(1,F[1],4,(I4,I4,Z4),published=pub),X(0))
-        I,O,T=pins.pinmats(F[2],False); mc.add('SC VST',2,vst_node(2,F[2],4,(I,O,T)),X(1))
-        mc.add('Router ScBus',1,router_out(),X(2)); mc.cable('SC_VST_1','Out','SC_VST_2','In'); mc.cable('SC_VST_2','Out','Router_ScBus_1','Value')
-        ttl,lanes=note_track(tr,idx,canvas)
-        for i,n,e in AUTO: lanes.append(param_curve(ttl,canvas,'SC_VST_1',n,(str(idx),e)))
+    elif idx in (13,14):                          # PolyComb A / B: PolyCombBox (4 speakers, as the quad ensemble) -> the quad effect (still Reaktor)
+        ev=lambda name: (lambda t,idx=idx,name=name: envval((str(idx),name),t))
+        vibA,vibF,fine,bend,det,cut=[ev(n) for n in ('Global Pitch:VibA / Reaktor 6','Global Pitch:VibF / Reaktor 6','Global Pitch:fine / Reaktor 6',
+            'Global Pitch:bend / Reaktor 6','Global Pitch:Detune / Reaktor 6','Comb_oscillator:POST-CUT:Cut / Reaktor 6')]
+        slotfile=os.path.join(HERE,'polycomb','polycomb%s_converted.json'%('A' if idx==13 else 'B'))
+        base=json.load(open(slotfile))['slots'][0]['controls']['Vib_Amount']     # the ensemble's own vibrato under the automated one
+        # the ensemble's Global Pitch knobs in the node's units (read from REAPER's formatted values and the stems):
+        # VibA 0..1 st on top of the saved amount, VibF 0.06..15.9 Hz (halved with a random rate, as the importer reads it),
+        # fine +-1 st and bend +-12 st together on Transpose (oscillators) and Comb Transpose, Detune 0..1 on both.
+        FN={'Vib_Amount':(lambda t: np.minimum(2.0,base+vibA(t)),0.0,2.0),'Vib_Rate':(lambda t: (0.06+15.85*vibF(t))/2.0,0.0,20.0),
+            'Transpose':(lambda t: 24.0*(bend(t)-0.5)+2.0*(fine(t)-0.5),-48.0,48.0),'Comb_Transpose':(lambda t: 24.0*(bend(t)-0.5)+2.0*(fine(t)-0.5),-48.0,48.0),
+            'Detune':(lambda t: np.clip(det(t),0.0,1.0),0.0,1.0),'Comb_Detune':(lambda t: np.clip(det(t),0.0,1.0),0.0,1.0),
+            'Post_Cutoff':(lambda t,idx=idx: np.minimum(135.0,ABCUT[idx][0]+ABCUT[idx][1]*cut(t)),0.0,135.0)}
+        over=dict(ABFIT[idx]); t0=np.array([T0])
+        for k,(f,lo,hi) in FN.items(): over[k]=float(f(t0)[0]) if k in('Vib_Amount','Vib_Rate') else [float(f(t0)[0])]
+        pf=note_steps(tr)
+        node,preset=polycomb_node(slotfile,over,16,pf(t0)[0],list(FN),channels=4)
+        mc.add('SC polycombBox',1,node,X(0))
+        I,O,T=pins.pinmats(F[2],False); mc.add('SC VST',1,vst_node(1,F[2],4,(I,O,T)),X(1))
+        mc.add('Router ScBus',1,router_out(),X(2)); mc.cable('SC_polycombBox_1','Out','SC_VST_1','In'); mc.cable('SC_VST_1','Out','Router_ScBus_1','Value')
+        pdir=os.path.join(DATA,'nodeSnapshots','PolyComb','Presets')
+        if os.path.isdir(pdir): json.dump(preset,open(os.path.join(pdir,'sandglassdust PolyComb %s.json'%('A' if idx==13 else 'B')),'w'),indent=1)
+        ttl=track(STRIPNAMES[idx],idx,channelSource='SC_polycombBox_1',channelCanvas=canvas)
+        lanes.append(fn_curve(ttl,canvas,'SC_polycombBox_1','Pitch',pf,48.0,84.0))
+        for k,(f,lo,hi) in FN.items(): lanes.append(fn_curve(ttl,canvas,'SC_polycombBox_1',k,f,lo,hi,'f' if k in('Vib_Amount','Vib_Rate') else None))   # those two are plain floats in the node
         l,l0=level_curve(ttl,idx,lambda t,idx=idx: envval((str(idx),'Volume'),t),tr['vol']); lanes.append(l); strip(idx,l0,BLOCKS)
-    elif idx==15:                                 # MASS: quad instrument, outputs 1-2 heard, ducked from the Song canvas
-        pub=[(81,'Cut',float(envval(('15','Comb_oscillator:POST-CUT:Cut / Reaktor 6'),np.array([T0]))[0]))]
-        mc.add('SC VST',1,vst_node(1,F[1],4,(I4,I4,Z4),published=pub),X(0)); mc.add('Router ScBus',1,router_out(),X(1)); mc.cable('SC_VST_1','Out','Router_ScBus_1','Value')
-        ttl,lanes=note_track(tr,idx,canvas)
-        lanes.append(param_curve(ttl,canvas,'SC_VST_1','Cut',('15','Comb_oscillator:POST-CUT:Cut / Reaktor 6')))
+    elif idx==15:                                 # MASS: a PolyCombBox with the converted and fitted Reaktor state, ducked from the Song canvas
+        cutenv=('15','Comb_oscillator:POST-CUT:Cut / Reaktor 6'); cutfn=lambda t: np.minimum(135.0,20.0+115.0*envval(cutenv,t))   # the ensemble's Cut knob 0..1 onto the post cutoff (fitted on band statistics, massstat.py)
+        over=dict(MASSFIT); over['Post_Cutoff']=[float(cutfn(np.array([T0]))[0])]
+        pf=note_steps(tr)
+        node,preset=polycomb_node(os.path.join(HERE,'polycomb','mass_converted_v2.json'),over,16,pf(np.array([T0]))[0],['Post_Cutoff'])
+        mc.add('SC polycombBox',1,node,X(0)); mc.add('Router ScBus',1,router_out(),X(1)); mc.cable('SC_polycombBox_1','Out','Router_ScBus_1','Value')
+        pdir=os.path.join(DATA,'nodeSnapshots','PolyComb','Presets')
+        if os.path.isdir(pdir): json.dump(preset,open(os.path.join(pdir,'sandglassdust MASS.json'),'w'),indent=1)
+        ttl=track(STRIPNAMES[idx],idx,channelSource='SC_polycombBox_1',channelCanvas=canvas)
+        lanes.append(fn_curve(ttl,canvas,'SC_polycombBox_1','Pitch',pf,48.0,84.0))
+        lanes.append(fn_curve(ttl,canvas,'SC_polycombBox_1','Post_Cutoff',cutfn,0.0,135.0))
         l,l0=level_curve(ttl,idx,lambda t: envval(('15','Volume'),t),tr['vol']*SQ2); lanes.append(l); strip(idx,l0)
-    elif idx==9:                                  # rhythm: TRK-01 -> blackholes -> LiveBuffer -> compressor -> MSMAX
-        O1=np.zeros((4,4)); O1[0,0]=1; O1[1,1]=1  # the drum machine's stereo pair on bus channels 1-2
-        mc.add('SC VST',1,vst_node(1,F[1],4,(I4,O1,Z4)),X(0))
-        mc.add('SC VST',2,vst_node(2,F[2],4,pins.pinmats(F[2],False)),X(1))
-        mc.add('SC VST',3,vst_node(3,F[3],4,pins.pinmats(F[3],False)),X(2))
+    elif idx==9:                                  # rhythm: one bar of TRK-01 sampled dry, looped -> blackholes -> band-pass (random steps) -> compressor -> MSMAX
+        bar=np.load(os.path.join(HERE,'nrt','trk.npy') if os.path.exists(os.path.join(HERE,'nrt','trk.npy')) else os.path.join(HERE,'data','trk01_dry_9bars.npy'))[int(3.0*SR):int(6.0*SR)]      # the second bar of the dry Reaktor render (starts on a bar line)
+        os.makedirs(os.path.join(OUT,'samples'),exist_ok=True)
+        wavwrite(os.path.join(OUT,'samples','trk01_bar.wav'),np.stack([bar[:,0],bar[:,0]],1))   # REAPER's pins fed the chain TRK-01's left output on both channels
+        ttl=track(STRIPNAMES[idx],idx,isWaveTrack=True,waveTrackHeight=48.0,channelSource='SC_Timeline_Wave_Track_1',channelCanvas=canvas)
+        ttl['clips']=[clip('TRK-01 bar',0.0,BEATS,[],waveFilePath=REL+'samples/trk01_bar.wav',waveFileDurationBeats=4.0,contentDurationBeats=4.0,waveGain=1.0,waveLoop=True,
+            contentOffsetBeats=0.0,waveCrossfadeCurve="Equal power",waveFadeInTension={"inflection":0.5,"steepness":2.0},waveFadeOutTension={"inflection":0.5,"steepness":2.0},
+            waveFadeInBeats=0.0,waveFadeOutBeats=0.0)]
+        mc.add('SC Timeline Wave Track',1,{"Mute_When_Stopped":"0","Playback_Rate":"1","Volume":"1","Wave_Track":"0","expanded":True,"Channel_Track":"root#tl_1|"+ttl['id']},X(0))
+        tp=transport_pins(mc,mkey,-380.0)
+        # blackholes as in this chain's saved state: a roll every 1/32 note, about half of them pass
+        lg,rv=blackholes(mc,tp,1,0.5,2,X(1))
+        # In place of the project's third Reaktor (LiveBuffer): a band-pass, resonance 0.65, whose cutoff
+        # jumps to a new random pitch between 20 and 120 on every 8th note (transport pulses -> a held random value, at audio rate).
+        mc.add('SC BandpassFilter*',1,{"N_Chan":"2","Cutp":[70.0],"Q":[0.65],"Amp":[1.0],"Levels":[1.0],"expanded":True},X(2))
+        cd2,rv2=step_random(mc,2,tp,5,20.0,120.0,2,(X(1)[0],-820.0))
+        mc.cable(cd2,'Out','SC_BandpassFilter*_1','Cutp')
         mc.add('SC CompressorPro*',1,{"N_Chan":"2","Threshold":-24.35,"Ratio":6.7,"Knee":4.71,"Attack":5.3,"Release":83.0,"Range":60.0,"Makeup":8.65,
             "Automakeup":0,"Link":1.0,"Rms":1.0,"Schpf":104.0,"Keysource":0,"Lookahead":0,"Mix":1.0,"Rmswindow":25.3,"Sclpf":490.0,"expanded":True},X(3))
-        mc.add('SC VST',4,vst_node(4,F[6],2),X(4)); mc.add('Router ScBus',1,router_out(),X(5))
-        mc.cable('SC_VST_1','Out','SC_VST_2','In'); mc.cable('SC_VST_2','Out','SC_VST_3','In'); mc.cable('SC_VST_3','Out','SC_CompressorPro*_1','In')
-        mc.cable('SC_CompressorPro*_1','Out','SC_VST_4','In'); mc.cable('SC_VST_4','Out','Router_ScBus_1','Value')
-        ttl,lanes=note_track(tr,idx,canvas); strip(idx,tr['vol']*SQ2)
+        # MSMAX (the chain's last Reaktor) as the MSMax SynthDef, measured from the ensemble: +6 dB into a zero-latency limiter, half mixed with the dry signal, then a limiter
+        mc.add('SC MSMax*',1,{"N_Chan":"2","Amount":[6.0],"Max":1,"Release":[100.0],"Mix":[0.5],"Limit":1,"Limitrelease":[100.0],"expanded":True},X(4)); mc.add('Router ScBus',1,router_out(),X(5))
+        mc.cable('SC_Timeline_Wave_Track_1','Out',lg,'In2'); mc.cable(lg,'Out','SC_BandpassFilter*_1','In'); mc.cable('SC_BandpassFilter*_1','Out','SC_CompressorPro*_1','In')
+        mc.cable('SC_CompressorPro*_1','Out','SC_MSMax*_1','In'); mc.cable('SC_MSMax*_1','Out','Router_ScBus_1','Value')
+        strip(idx,tr['vol']*SQ2)
     elif idx==11:                                 # Arpegi: Prism -> OhmBoyz, summed to mono and heard on the left only (as the project's routing does)
         mc.add('SC VST',1,vst_node(1,F[1]),X(0)); mc.add('SC VST',2,vst_node(2,F[2]),X(1))
         mc.add('SC ChannelMapper*',1,{"N_Chan":"2","Mapping":[1,1],"Gaincomp":[1,1],"expanded":True},X(2)); mc.add('Router ScBus',1,router_out(),X(3))
         mc.cable('SC_VST_1','Out','SC_VST_2','In'); mc.cable('SC_VST_2','Out','SC_ChannelMapper*_1','In'); mc.cable('SC_ChannelMapper*_1','Out','Router_ScBus_1','Value')
         ttl,lanes=note_track(tr,idx,canvas); strip(idx,tr['vol']*2.2268,balance=-1.0)
-    elif idx in (1,10,16,17,18):                  # audio tracks
-        layout={1:[0,0,1,1],10:[0,1,2,3],16:[0,1],17:[0,1],18:[0,1,2,3]}[idx]
+    elif idx==1:                                  # ritme: audio -> blackholes (built from simple synths), its chance automated
+        ttl=track(STRIPNAMES[idx],idx,isWaveTrack=True,waveTrackHeight=48.0,channelSource='SC_Timeline_Wave_Track_1',channelCanvas=canvas)
+        # REAPER's pins gave L on the front pair and L+R twice on the rear pair: as a stereo file that is [L, L+R]
+        ttl['waveVolumePoints']=[]; ttl['clips']=wave_clips(tr,[0,(0,1)])
+        mc.add('SC Timeline Wave Track',1,{"Mute_When_Stopped":"0","Playback_Rate":"1","Volume":"1","Wave_Track":"0","expanded":True,
+               "Channel_Track":"root#tl_1|"+ttl['id']},X(0))
+        tp=transport_pins(mc,mkey,-380.0)
+        c0=float(envval(('1','chance / Reaktor 6 FX'),np.array([T0]))[0])
+        lg,rv=blackholes(mc,tp,3,c0,2,X(1))
+        mc.add('Router ScBus',1,router_out(),X(2)); mc.cable('SC_Timeline_Wave_Track_1','Out',lg,'In2'); mc.cable(lg,'Out','Router_ScBus_1','Value')
+        strip(idx,tr['vol']*SQ2,(0,2,0))
+    elif idx in (10,16,17,18):                    # audio tracks
+        layout={10:[0,1,2,3],16:[0,1],17:[0,1],18:[0,1,2,3]}[idx]
         ttl=track(STRIPNAMES[idx],idx,isWaveTrack=True,waveTrackHeight=48.0,channelSource='SC_Timeline_Wave_Track_1',channelCanvas=canvas)
         ttl['waveVolumePoints']=[]; ttl['clips']=wave_clips(tr,layout)
         mc.add('SC Timeline Wave Track',1,{"Mute_When_Stopped":"0","Playback_Rate":"1","Volume":"1","Wave_Track":"0","expanded":True,
                "Channel_Track":"root#tl_1|"+ttl['id']},X(0))
-        if idx==1:
-            pub=[(205,'Chance',float(envval(('1','chance / Reaktor 6 FX'),np.array([T0]))[0]))]
-            mc.add('SC VST',1,vst_node(1,F[2],4,pins.pinmats(F[2],False),published=pub),X(1)); mc.add('Router ScBus',1,router_out(),X(2))
-            mc.cable('SC_Timeline_Wave_Track_1','Out','SC_VST_1','In'); mc.cable('SC_VST_1','Out','Router_ScBus_1','Value'); strip(idx,tr['vol'],BLOCKS)
+        if False: pass
         elif idx==10:
             mc.add('SC VST',1,vst_node(1,F[1],4,pins.pinmats(F[1],True)),X(1)); mc.add('Router ScBus',1,router_out(),X(2))
             mc.cable('SC_Timeline_Wave_Track_1','Out','SC_VST_1','In'); mc.cable('SC_VST_1','Out','Router_ScBus_1','Value'); strip(idx,tr['vol'],BLOCKS)
@@ -294,36 +483,38 @@ for tr in TS[:18]:
             else: strip(idx,tr['vol']*SQ2,(0,2,0))
     if lanes: ttl['clips']=[clip(STRIPNAMES[idx],0.0,BEATS,lanes)]
     tracks.append(ttl)
-    if idx==1:   # the effect's automated "chance" lives on its own automation track (a wave track holds no lanes)
-        at=track('ritme chance',idx)
-        at['clips']=[clip('chance',0.0,BEATS,[param_curve(at,canvas,'SC_VST_1','Chance',('1','chance / Reaktor 6 FX'))])]
+    if idx==1:   # the gate's chance, automated as in the project (a wave track holds no lanes): the roll's Max = chance, Min = chance - 1
+        at=track('ritme chance',idx); f=lambda t: envval(('1','chance / Reaktor 6 FX'),t); ls=[]
+        for par,lo,hi in (('Max',0.0,1.0),('Min',-1.0,0.0)):
+            b=binding('%s::SC_RandomValues*_1/%s'%(canvas,par),VF,'%.6f'%(float(f(np.array([T0]))[0])+lo)); at['bindings'].append(b)
+            ls.append(curve_lane('chance ('+par+')',b['id'],curve_points(f,0.0,1.0),lo,hi))
+        at['clips']=[clip('chance',0.0,BEATS,ls)]
         tracks.append(at)
     if idx!=15: song.cable(mkey,'Out','SC_Mixer_Pro_1',STRIPNAMES[idx])
-TID={i+1:None for i in range(18)}
+TID={i:None for i in ACTIVE}
 for t in tracks:
     for i,n in STRIPNAMES.items():
         if t['name']==n: TID[i]=t['id']
 
 # ---------- Song canvas: MASS ducked by KICK + sinus A, mixer, output ----------
 EX=-360.0; y15=40.0+ROW*14
-song.add('SC ChannelMapper*',1,{"N_Chan":"4","Mapping":[0,0,1,2],"Gaincomp":[0,0,0,0],"expanded":True},(EX,y15-700.0))
 song.add('SC LinearGain*',1,{"N_Chan":"2","Gain":float(TS[1]['vol']),"expanded":True},(EX,y15-480.0))
-song.add('SC AudioMerge*',1,{"N_Chan":"2","On":"1","nInputs":"3","expanded":True},(EX,y15-310.0))
+song.add('SC AudioMerge*',1,{"N_Chan":"2","On":"1","nInputs":"2","expanded":True},(EX,y15-310.0))
 song.add('SC CompressorPro*',1,{"N_Chan":"2","Threshold":-11.79,"Ratio":100.0,"Knee":11.0,"Attack":0.16,"Release":25.0,"Range":60.0,"Makeup":0.0,
     "Automakeup":0,"Link":1.0,"Rms":1.0,"Schpf":20.0,"Keysource":1,"Lookahead":0,"Mix":1.0,"Rmswindow":157.6,"Sclpf":20000.0,"expanded":True},(EX,y15-40.0))
-song.cable('Macro_15','Out','SC_CompressorPro*_1','In'); song.cable('Macro_15','Out','SC_ChannelMapper*_1','In')
-song.cable('SC_ChannelMapper*_1','Out','SC_AudioMerge*_1','In1')
-song.cable('Macro_2','Out','SC_LinearGain*_1','In'); song.cable('SC_LinearGain*_1','Out','SC_AudioMerge*_1','In2')
-song.cable('Macro_4','Out','SC_AudioMerge*_1','In3')
+# the key in REAPER was channels 3-4: KICK and sinus A sends (the instrument's own outputs 3-4 were silent)
+song.cable('Macro_15','Out','SC_CompressorPro*_1','In')
+song.cable('Macro_2','Out','SC_LinearGain*_1','In'); song.cable('SC_LinearGain*_1','Out','SC_AudioMerge*_1','In1')
+song.cable('Macro_4','Out','SC_AudioMerge*_1','In2')
 song.cable('SC_AudioMerge*_1','Out','SC_CompressorPro*_1','Sidechain'); song.cable('SC_CompressorPro*_1','Out','SC_Mixer_Pro_1','MASS')
 MASTER=0.3213
-mixer={"Follow_Graph_Server":"0","Gain_Vec":gainvec,"Master_Level":MASTER,"Mute_Pauses_Sources":"0","Mute_When_Stopped":"0","N_Chan":"2","Num_Inputs":"18",
+mixer={"Follow_Graph_Server":"0","Gain_Vec":gainvec,"Master_Level":MASTER,"Mute_Pauses_Sources":"0","Mute_When_Stopped":"0","N_Chan":"2","Num_Inputs":str(len(ACTIVE)),
        "Pause_Delay":"2","Show":"1","Show_Faders":"0","VU_Attack":"10","VU_Release":"300","expanded":True,
        "mixerPro":{"buses":[],"faderNamesFollowTracks":True,"inputNamesFollowTracks":True,
            "master":{"eq":{"bands":[[80.0,0.0,1.0],[250.0,0.0,1.0],[1000.0,0.0,1.0],[4000.0,0.0,1.0],[12000.0,0.0,1.0]],"on":False},"hp":{"24dB":True,"freq":30.0,"on":False},
                      "lim":{"ceiling":-0.3,"on":False},"max":{"ceiling":-0.3,"character":4.0,"drive":3.0,"isp":True,"on":False}},
-           "numBuses":0,"numChannels":2,"numReturns":0,"numTracks":18,"published":[],"returns":[],"showFaders":False,"timeline":timeline_keys,
-           "tracks":[strips[i] for i in range(1,19)]}}
+           "numBuses":0,"numChannels":2,"numReturns":0,"numTracks":len(ACTIVE),"published":[],"returns":[],"showFaders":False,"timeline":timeline_keys,
+           "tracks":[strips[i] for i in ACTIVE]}}
 song.add('SC Mixer Pro',1,mixer,(0.0,40.0))
 for sv in range(3):
     song.add('SC Output',sv+1,{"Chan":"0","Delay_Ms":"0","Mute_When_Stopped":"0","Server":str(sv),"expanded":True},(2400.0,40.0+190.0*sv))
