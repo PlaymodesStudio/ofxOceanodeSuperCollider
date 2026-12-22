@@ -10,6 +10,7 @@
 #include "../../../serverManager.h"
 #include "../../../synthdefs/scSynthdefCompiler.h"
 #include "../shared/scSynthdefIndex.h"
+#include "../shared/scEuclid.h"
 #include "../../../audio/scLive.h"
 
 scPulsarBox::scPulsarBox(std::vector<serverManager*>) : scNode("PulsarBox") {
@@ -1717,7 +1718,7 @@ void scPulsarBox::drawSieveEditor() {
     ImGui::SameLine();
     if(ImGui::SmallButton("Euclid")){
         const int k = std::clamp(euclidHits, 1, int(s.size())), len = int(s.size());
-        for(int i = 0; i < len; i++) s[i] = ((i * k) % len) < k;
+        for(int i = 0; i < len; i++) s[i] = sceuclid::hit(i, k, len);
         changed = true;
     }
     if(changed){ if(s.empty()) s = {1}; sieve = s; }

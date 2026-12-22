@@ -56,7 +56,8 @@
 #include "../../../ui/scDropdowns.h"
 #include "../../../timing/scTransportSync.h"
 #include "../shared/scSequencerShared.h"
-#include "../metroBox/scMetroBoxEngine.h"     // hashOf, unit, floorDiv, positiveMod64, tickAt
+#include "../metroBox/scMetroBoxEngine.h"     // hashOf, floorDiv, positiveMod64, tickAt
+#include "scEuclideanEngine.h"
 #include "ofxSCSynth.h"
 #include "../../../audio/scSynthControlBatch.h"
 #include "ofxSCBuffer.h"
@@ -402,28 +403,20 @@ private:
     // Tracks
     // ════════════════════════════════════════════════════════════════════════
 
-    enum Unit : int { UNIT_CYCLES = 0, UNIT_BARS, UNIT_BEATS, UNIT_STEPS };
-    struct Division { int ticks; const char* label; };
-    static const std::vector<Division>& divisions(){
-        static const std::vector<Division> d = {{192, "1 bar"}, {96, "1/2"}, {48, "1/4"}, {24, "1/8"},
-                                                {16, "1/8 T"}, {12, "1/16"}, {8, "1/16 T"}, {6, "1/32"}};
-        return d;
-    }
-    static const std::vector<std::string>& divisionLabels(){
-        static std::vector<std::string> l;
-        if(l.empty()) for(const auto& d : divisions()) l.push_back(d.label);
-        return l;
-    }
-    static const std::vector<std::string>& unitNames(){
-        static const std::vector<std::string> n = {"Cycles", "Bars", "Beats", "Steps"};
-        return n;
-    }
-
-    enum Advance : int { ADV_OFF = 0, ADV_STEP, ADV_HIT, ADV_ACCENT };
-    enum Reset : int { RESET_NEVER = 0, RESET_PERIOD, RESET_CYCLE };
+    // The pattern itself is scEuclideanEngine.h (eucbox), shared with the
+    // timeline piano roll's Euclid tab: here, each track's controls and seeds.
+    using Pattern = eucbox::Pattern;
+    using Onset = eucbox::Onset;
+    using StepInfo = eucbox::StepInfo;
+    enum Unit : int { UNIT_CYCLES = eucbox::UNIT_CYCLES, UNIT_BARS = eucbox::UNIT_BARS, UNIT_BEATS = eucbox::UNIT_BEATS, UNIT_STEPS = eucbox::UNIT_STEPS };
+    enum Advance : int { ADV_OFF = eucbox::ADV_OFF, ADV_STEP = eucbox::ADV_STEP, ADV_HIT = eucbox::ADV_HIT, ADV_ACCENT = eucbox::ADV_ACCENT };
+    enum Reset : int { RESET_NEVER = eucbox::RESET_NEVER, RESET_PERIOD = eucbox::RESET_PERIOD, RESET_CYCLE = eucbox::RESET_CYCLE };
+    static const std::vector<eucbox::Division>& divisions(){ return eucbox::divisions(); }
+    static const std::vector<std::string>& divisionLabels(){ return eucbox::divisionLabels(); }
+    static const std::vector<std::string>& unitNames(){ return eucbox::unitNames(); }
     static const std::vector<std::string>& voiceModeNames(){ static const std::vector<std::string> n = {"Round robin", "All voices"}; return n; }
-    static const std::vector<std::string>& advanceNames(){ static const std::vector<std::string> n = {"Off", "Every step", "Every hit", "Every accent"}; return n; }
-    static const std::vector<std::string>& resetNames(){ static const std::vector<std::string> n = {"Never", "Each period", "Each cycle"}; return n; }
+    static const std::vector<std::string>& advanceNames(){ return eucbox::advanceNames(); }
+    static const std::vector<std::string>& resetNames(){ return eucbox::resetNames(); }
 
     struct Track {
         ofParameter<int> steps, hits, rotate, division, voiceMode, accLen, accents, accRotate, longLen, longHits, longRotate;
@@ -433,13 +426,24 @@ private:
         ofParameter<bool> mute, restart, accByHit, longByHit, bounce;
         ofParameter<bool> rndHits, rndRotate, rndAccents, rndAccRotate, rndLong, rndLongRotate, rndSteps;
         bool anyRandom() const { return rndHits || rndRotate || rndAccents || rndAccRotate || rndLong || rndLongRotate || rndSteps; }
+        // its values now, as the engine takes them
+        eucbox::Settings settings() const {
+            eucbox::Settings s;
+#define SC_EUCBOX_COPY(f) s.f = f.get();
+            SC_EUCBOX_COPY(steps) SC_EUCBOX_COPY(hits) SC_EUCBOX_COPY(rotate) SC_EUCBOX_COPY(division) SC_EUCBOX_COPY(voiceMode)
+            SC_EUCBOX_COPY(accLen) SC_EUCBOX_COPY(accents) SC_EUCBOX_COPY(accRotate) SC_EUCBOX_COPY(longLen) SC_EUCBOX_COPY(longHits) SC_EUCBOX_COPY(longRotate)
+            SC_EUCBOX_COPY(pitchAdvance) SC_EUCBOX_COPY(interval) SC_EUCBOX_COPY(range) SC_EUCBOX_COPY(octave) SC_EUCBOX_COPY(pitchReset)
+            SC_EUCBOX_COPY(every) SC_EUCBOX_COPY(unit) SC_EUCBOX_COPY(hitsMin) SC_EUCBOX_COPY(hitsMax) SC_EUCBOX_COPY(accMin) SC_EUCBOX_COPY(accMax)
+            SC_EUCBOX_COPY(longMin) SC_EUCBOX_COPY(longMax) SC_EUCBOX_COPY(stepsMin) SC_EUCBOX_COPY(stepsMax)
+            SC_EUCBOX_COPY(chance) SC_EUCBOX_COPY(level) SC_EUCBOX_COPY(accLevel) SC_EUCBOX_COPY(gate) SC_EUCBOX_COPY(longGate) SC_EUCBOX_COPY(swing)
+            SC_EUCBOX_COPY(root) SC_EUCBOX_COPY(rndChance)
+            SC_EUCBOX_COPY(restart) SC_EUCBOX_COPY(accByHit) SC_EUCBOX_COPY(longByHit) SC_EUCBOX_COPY(bounce)
+            SC_EUCBOX_COPY(rndHits) SC_EUCBOX_COPY(rndRotate) SC_EUCBOX_COPY(rndAccents) SC_EUCBOX_COPY(rndAccRotate) SC_EUCBOX_COPY(rndLong)
+            SC_EUCBOX_COPY(rndLongRotate) SC_EUCBOX_COPY(rndSteps)
+#undef SC_EUCBOX_COPY
+            return s;
+        }
     };
-    // What a track plays in one period (base values, or the period's draw)
-    struct Pattern {
-        int steps = 16, hits = 4, rotate = 0, accents = 0, accRotate = 0, longHits = 0, longRotate = 0;
-        bool randomized = false;
-    };
-    struct Onset { int64_t tick; float amp; int dur; bool accent, isLong; float pitch; int voice; };
     // The Note outputs revisit the same 16-beat history every frame. Keep the
     // three intersecting chunks, bounded independently for each track.
     struct NoteHistoryChunk { int64_t chunk = NO_CHUNK; std::vector<Onset> events; };
@@ -448,53 +452,13 @@ private:
 
     int voices() const { return std::clamp(numVoices.get(), 1, MAX_VOICES); }
     std::string playerDef() const { return "EuclideanBoxPlayer" + ofToString(voices()); }
-    int stepTicks(int ti) const {
-        return divisions()[std::clamp(tracks[ti].division.get(), 0, (int)divisions().size() - 1)].ticks;
+    // A track as the engine plays it now: its values, the bar, the voices,
+    // the scale and its seeds. (`values` must outlive what is returned.)
+    eucbox::Track engine(int ti, const eucbox::Settings& values) const {
+        return eucbox::Track{values, bpb, voices(), &scale.get(), [this, ti](int64_t period){ return periodKey(ti, period); }};
     }
-    int64_t periodTicks(int ti) const {
-        const Track& T = tracks[ti];
-        int64_t u = TPB;
-        switch(T.unit.get()){
-            case UNIT_CYCLES: u = (int64_t)T.steps.get() * stepTicks(ti); break;
-            case UNIT_BARS:   u = std::max<int64_t>(1, std::llround(bpb * TPB)); break;
-            case UNIT_BEATS:  u = TPB; break;
-            default:          u = stepTicks(ti); break;
-        }
-        return std::max<int64_t>(1, u * std::max(1, T.every.get()));
-    }
-    static int randIn(int a, int b, uint64_t h){
-        if(a > b) std::swap(a, b);
-        return a + std::min(b - a, (int)(metrobox::unit(h) * (b - a + 1)));
-    }
-    Pattern patternAt(int ti, int64_t period) const {
-        const Track& T = tracks[ti];
-        Pattern p;
-        p.steps = std::clamp(T.steps.get(), 1, MAX_STEPS);
-        p.hits = T.hits.get();
-        p.rotate = T.rotate.get();
-        p.accents = T.accents.get();
-        p.accRotate = T.accRotate.get();
-        p.longHits = T.longHits.get();
-        p.longRotate = T.longRotate.get();
-        if(T.anyRandom()){
-            const uint64_t key = periodKey(ti, period);
-            auto h = [&](uint64_t salt){ return metrobox::hashOf(key, (uint64_t)period, salt, 0xE0C11Du); };
-            if(metrobox::unit(h(1)) < T.rndChance.get()){
-                p.randomized = true;
-                if(T.rndSteps) p.steps = std::clamp(randIn(T.stepsMin, T.stepsMax, h(2)), 1, MAX_STEPS);
-                if(T.rndHits) p.hits = randIn(T.hitsMin, T.hitsMax, h(3));
-                if(T.rndRotate) p.rotate = randIn(0, p.steps - 1, h(4));
-                if(T.rndAccents) p.accents = randIn(T.accMin, T.accMax, h(5));
-                if(T.rndAccRotate) p.accRotate = randIn(0, std::max(0, T.accLen.get() - 1), h(6));
-                if(T.rndLong) p.longHits = randIn(T.longMin, T.longMax, h(7));
-                if(T.rndLongRotate) p.longRotate = randIn(0, std::max(0, T.longLen.get() - 1), h(8));
-            }
-        }
-        p.hits = std::clamp(p.hits, 0, p.steps);
-        p.accents = std::clamp(p.accents, 0, std::max(1, T.accLen.get()));
-        p.longHits = std::clamp(p.longHits, 0, std::max(1, T.longLen.get()));
-        return p;
-    }
+    int stepTicks(int ti) const { return eucbox::divisionTicks(tracks[ti].division.get()); }
+    int64_t periodTicks(int ti) const { const auto v = tracks[ti].settings(); return engine(ti, v).periodTicks(); }
     // The random key of a track's period. Seeded: node Seed x track Seed (not
     // the track's position, so a moved track plays the same). Seed 0 (either):
     // a key per pass, so the period draws again each time it comes back.
@@ -520,119 +484,11 @@ private:
         }
     }
 
-    // E(k, n): hit at i when (i * k) mod n < k (the first on step 0)
-    static bool euclid(int64_t i, int k, int n){ return n > 0 && k > 0 && (metrobox::positiveMod64(i, n) * k) % n < k; }
-    // a step of the pattern (after Rotate) is a hit?
-    static bool isHit(const Pattern& p, int64_t pos){ return euclid(pos - p.rotate, p.hits, p.steps); }
-    // hits among n steps from position a of the pattern
-    static int64_t hitsIn(const Pattern& p, int64_t a, int64_t n){
-        if(n <= 0 || p.hits <= 0) return 0;
-        int64_t count = (n / p.steps) * p.hits;
-        for(int64_t k = 0; k < n % p.steps; k++) if(isHit(p, a + k)) count++;
-        return count;
-    }
-    // accents of a rule E(k, len) among its first n indices (rotated)
-    static int64_t ruleCount(int64_t n, int k, int len, int rot){
-        if(n <= 0 || k <= 0 || len <= 0) return 0;
-        int64_t count = (n / len) * k;
-        for(int64_t i = 0; i < n % len; i++) if(euclid(i - rot, k, len)) count++;
-        return count;
-    }
-    // A step's place: its period, the pattern, the position, and the counters
-    // (steps / hits since the start, the period, the cycle)
-    struct StepInfo { int64_t period; Pattern pattern; int pos; int64_t first, cycleStart; };
-    StepInfo stepInfo(int ti, int64_t s) const {
-        const int st = stepTicks(ti);
-        const int64_t pl = periodTicks(ti);
-        StepInfo info;
-        info.period = metrobox::floorDiv(s * st, pl);
-        info.pattern = patternAt(ti, info.period);
-        info.first = metrobox::floorDiv(info.period * pl + st - 1, st);   // the period's first step
-        const int64_t rel = tracks[ti].restart ? s - info.first : s;
-        info.pos = (int)metrobox::positiveMod64(rel, info.pattern.steps);
-        info.cycleStart = s - info.pos;
-        return info;
-    }
-    struct Counters { int64_t steps[3], hits[3]; };       // [never, period, cycle]
-    Counters counters(int ti, int64_t s, const StepInfo& info) const {
-        const Track& T = tracks[ti];
-        const Pattern& p = info.pattern;
-        Counters c;
-        c.steps[RESET_NEVER] = s;
-        c.steps[RESET_PERIOD] = s - info.first;
-        c.steps[RESET_CYCLE] = info.pos;
-        c.hits[RESET_CYCLE] = hitsIn(p, 0, info.pos);            // hits before it in its cycle
-        const int64_t firstPos = T.restart ? 0 : metrobox::positiveMod64(info.first, p.steps);
-        c.hits[RESET_PERIOD] = hitsIn(p, firstPos, s - info.first);
-        // from the start: exact while the pattern never changes; with random
-        // draws (or Restart), counted from the period's start
-        if(T.anyRandom() || T.restart) c.hits[RESET_NEVER] = c.hits[RESET_PERIOD];
-        else c.hits[RESET_NEVER] = metrobox::floorDiv(s, p.steps) * p.hits + c.hits[RESET_CYCLE];
-        return c;
-    }
-    float degreePitch(int ti, int64_t count) const {
-        const Track& T = tracks[ti];
-        const int R = std::max(1, T.range.get());
-        int64_t d = count * T.interval.get();
-        if(T.bounce && R > 1){
-            const int64_t m = metrobox::positiveMod64(d, 2 * (R - 1));
-            d = m < R ? m : 2 * (R - 1) - m;
-        }else d = metrobox::positiveMod64(d, R);
-        const auto& sc = scale.get();
-        const int n = (int)sc.size();
-        const float semis = n == 0 ? (float)d : sc[d % n] + 12.0f * (float)(d / n);
-        return ofClamp(T.root.get() + 12.0f * T.octave.get() + semis, 0.0f, 135.0f);
-    }
+    static bool isHit(const Pattern& p, int64_t pos){ return eucbox::isHit(p, pos); }
+    StepInfo stepInfo(int ti, int64_t s) const { const auto v = tracks[ti].settings(); return engine(ti, v).stepInfo(s); }
     // Every onset of a track with its tick in [from, to)
-    std::vector<Onset> onsets(int ti, int64_t from, int64_t to) const {
-        std::vector<Onset> out;
-        const Track& T = tracks[ti];
-        const int st = stepTicks(ti);
-        const int swingTicks = (int)std::lround(T.swing.get() * st);
-        const int64_t s0 = metrobox::floorDiv(from - swingTicks, st) - 1, s1 = metrobox::floorDiv(to, st) + 1;
-        const int V = voices();
-        for(int64_t s = s0; s <= s1; s++){
-            const int64_t tick = s * st + ((s & 1) ? swingTicks : 0);
-            if(tick < from || tick >= to) continue;
-            const StepInfo info = stepInfo(ti, s);
-            const Pattern& p = info.pattern;
-            if(!isHit(p, info.pos)) continue;
-            const Counters c = counters(ti, s, info);
-            const int reset = std::clamp(T.pitchReset.get(), 0, 2);
-            // accents and long notes: their own euclidean rules, by hit or by step
-            const int64_t accIdx = T.accByHit ? c.hits[RESET_NEVER] : c.steps[RESET_NEVER];
-            const int64_t longIdx = T.longByHit ? c.hits[RESET_NEVER] : c.steps[RESET_NEVER];
-            const bool acc = euclid(accIdx - p.accRotate, p.accents, T.accLen.get());
-            const bool lng = euclid(longIdx - p.longRotate, p.longHits, T.longLen.get());
-            if(T.chance.get() < 1.0f){
-                const uint64_t h = metrobox::hashOf(periodKey(ti, info.period), (uint64_t)s, 0xC4A2CEu);
-                if(metrobox::unit(h) >= T.chance.get()) continue;
-            }
-            Onset o;
-            o.tick = tick;
-            o.accent = acc;
-            o.isLong = lng;
-            o.amp = std::max(0.001f, acc ? T.accLevel.get() : T.level.get());   // 0 would be "no onset"
-            o.dur = std::max(1, (int)std::lround((lng ? T.longGate.get() : T.gate.get()) * st));
-            // pitch: the advances before this hit
-            int64_t advances = 0;
-            switch(T.pitchAdvance.get()){
-                case ADV_STEP: advances = c.steps[reset]; break;
-                case ADV_HIT: advances = c.hits[reset]; break;
-                case ADV_ACCENT: {
-                    const int64_t base = T.accByHit ? c.hits[reset] : c.steps[reset];
-                    advances = ruleCount(base, p.accents, T.accLen.get(), p.accRotate);
-                    break;
-                }
-                default: break;
-            }
-            o.pitch = T.pitchAdvance.get() == ADV_OFF ? ofClamp(T.root.get() + 12.0f * T.octave.get(), 0.0f, 135.0f)
-                                                      : degreePitch(ti, advances);
-            o.voice = (T.voiceMode.get() == 1 || V == 1) ? -1 : (int)metrobox::positiveMod64(c.hits[RESET_NEVER], V);
-            out.push_back(o);
-        }
-        return out;
-    }
+    std::vector<Onset> onsets(int ti, int64_t from, int64_t to) const { const auto v = tracks[ti].settings(); return engine(ti, v).onsets(from, to); }
+
     // Note <n>: each voice's pitch now (its latest onset), for synths that take Oceanode pitches
     void updateNotes(){
         const int64_t now = metrobox::tickAt(getFrameTransportState().current.beatPosition);

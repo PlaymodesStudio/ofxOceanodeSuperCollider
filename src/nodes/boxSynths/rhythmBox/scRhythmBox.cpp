@@ -5,6 +5,7 @@
 
 #include "scRhythmBox.h"
 #include "scBoxWindow.h"
+#include "../shared/scEuclid.h"
 #include "../../../samples/scSampleEmbedding.h"
 #include "../../../ui/scTypedValue.h"
 #include "../../../audio/scSynthControlBatch.h"
@@ -1629,13 +1630,9 @@ void scRhythmBox::loadWaveformData(int ti, const std::string& path) {
 // ════════════════════════════════════════════════════════════════════════════
 
 std::vector<bool> scRhythmBox::euclideanRhythm(int k, int n) {
-    std::vector<bool> pattern(n, false);
-    if(k <= 0 || n <= 0) return pattern;
-    k = std::min(k, n);
-    // Bresenham / equal-distribution: place k pulses as evenly as possible in n steps.
-    for(int i = 0; i < k; i++)
-        pattern[((long long)i * n) / k] = true;
-    return pattern;
+    // (k pulses as evenly as possible in n steps: the shared rule)
+    const auto spread = sceuclid::spread(n, k);
+    return std::vector<bool>(spread.begin(), spread.end());
 }
 
 // ════════════════════════════════════════════════════════════════════════════

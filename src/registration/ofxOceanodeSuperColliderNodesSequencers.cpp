@@ -20,6 +20,7 @@
 #include "../nodes/boxSynths/dataBox/scDataBox.h"
 #include "../nodes/boxSynths/midiFilePlayer/scMidiFilePlayer.h"
 #include "../ui/scPianoRollArpeggiator.h"
+#include "../ui/scPianoRollEuclidean.h"
 
 namespace ofxOceanodeSuperCollider{
 
@@ -40,6 +41,8 @@ void registerSequencerNodes(ofxOceanode &o){
 
 	// The timeline piano roll's Arpeggiator tool (the ArpeggiatorBox engine as a note writer)
 	scPianoRollArpeggiator::registerTool();
+	// ...and its Euclidean generator (one EuclideanBox track as a note writer)
+	scPianoRollEuclidean::registerTool();
 }
 
 }

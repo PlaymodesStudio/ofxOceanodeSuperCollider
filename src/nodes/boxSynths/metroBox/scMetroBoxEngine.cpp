@@ -4,6 +4,7 @@
 //
 
 #include "scMetroBoxEngine.h"
+#include "../shared/scEuclid.h"
 
 #include <algorithm>
 #include <cmath>
@@ -434,10 +435,7 @@ std::vector<int> Engine::rawCycle(int lane, int64_t cycle, const Material& m) co
         int i = 0;
         for(int t = 0; t < cT; t += step, i++) {
             bool hit = true;
-            if(L.pattern == PAT_EUCLIDEAN) {
-                const int64_t s = positiveMod64((int64_t)i + L.eucRotation, n);
-                hit = (s * k) % n < k;
-            }
+            if(L.pattern == PAT_EUCLIDEAN) hit = sceuclid::hit((int64_t)i + L.eucRotation, k, n);
             if(hit) gen.push_back(t);
         }
     }
@@ -704,7 +702,7 @@ std::vector<Engine::Item> Engine::placeItems(int lane, int64_t cycle) const {
         int count = 0;
         for(const auto& it : all) if(it.kind == KIND_MAIN) count++;
         const int k = std::min(std::max(0, L.accentHits), count);
-        for(int i = 0; i < count; i++) if(k > 0 && ((int64_t)i * k) % count < k) accented.push_back(i);
+        for(int i = 0; i < count; i++) if(sceuclid::hit(i, k, count)) accented.push_back(i);
     }
     const int fillLen = L.fillTicks();
     int mainIndex = 0;

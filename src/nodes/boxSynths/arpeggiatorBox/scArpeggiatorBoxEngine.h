@@ -38,6 +38,7 @@
 
 #pragma once
 
+#include "../shared/scEuclid.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -798,11 +799,7 @@ private:
     static uint64_t salt(int shift) { return U64((int64_t)shift + 0x1000); }
 
     static std::vector<char> euclidPattern(int len, int hits, int off) {
-        std::vector<char> pat(std::max(0, len), 0);
-        if(len <= 0 || hits <= 0) return pat;
-        hits = std::min(hits, len);
-        for(int j = 0; j < hits; j++) pat[wrapI((int64_t)j * len / hits + off, len)] = 1;
-        return pat;
+        return sceuclid::spread(len, hits, off);
     }
     void rebuildBounce() {
         bounceTotal = 0.0;

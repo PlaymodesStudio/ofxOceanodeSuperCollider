@@ -1947,8 +1947,8 @@ private:
         ImGui::Dummy(ImVec2(size, size));
         const ImVec2 c(o.x + size * 0.5f, o.y + size * 0.5f);
         const float R = size * 0.5f - 6.0f;
-        std::vector<char> pat(std::max(1, len), 0);
-        if(len > 0 && hits > 0) for(int j = 0; j < std::min(hits, len); j++) pat[arpbox::wrapI((int64_t)j * len / std::min(hits, len) + off, len)] = 1;
+        std::vector<char> pat = sceuclid::spread(len, hits, off);
+        if(pat.empty()) pat.push_back(0);
         std::vector<ImVec2> poly;
         for(int i = 0; i < len; i++){
             const float a = -(float)PI * 0.5f + 2.0f * (float)PI * i / len;

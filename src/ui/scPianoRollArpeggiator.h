@@ -349,6 +349,8 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
         ImGui::BeginDisabled(lane.pianoNotes.empty());
         if(ImGui::Button("Arpeggiate this roll", ImVec2(-FLT_MIN, 0.0f))) {
             lane.pianoSourceNotes = lane.pianoNotes;
+            // (Another generator's pattern, the Euclid tab's: its notes are these chords now.)
+            if(lane.pianoToolState.is_object()) lane.pianoToolState.erase("Euclidean");
             st.on = true;
             render(st, lane, &context);
             store(lane, st);
