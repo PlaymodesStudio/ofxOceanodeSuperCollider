@@ -44,6 +44,7 @@ CASES = r'''
 #include "Assistant/ofxOceanodeTimelineAssistantAgent.h"
 #include "Assistant/ofxOceanodeTimelineAssistantPrompt.h"
 #include "Assistant/ofxOceanodeTimelineAssistantEdits.h"
+#include "Assistant/ofxOceanodeTimelineAssistantHear.h"
 #include "scAssistantMixer.h"
 #include <chrono>
 #include <fstream>
@@ -106,11 +107,15 @@ int main(int, char**) {
     assistant::Agent::Config config;
     config.apiKey = ofxOceanodeAnthropic::readKey(KEY_PATH);
     if(config.apiKey.empty()) { std::cerr << "No key\n"; return 1; }
-    config.system = assistant::systemPrompt(context.knowledgeFiles, TASTE_PATH, true);
+    config.system = assistant::systemPrompt(context.knowledgeFiles, TASTE_PATH, true, false, false, true);
     config.tools = assistant::toolDefinitions();
     for(const auto& tool : assistant::editToolDefinitions()) config.tools.push_back(tool);
+    for(const auto& tool : assistant::hearToolDefinitions(false)) config.tools.push_back(tool);
     config.maxRounds = 24;
     agent.reset(config);
+    assistant::HearSession hear;
+    assistant::SoundSession sound;
+    int deferredPolls = 0;
     agent.toolSummary = [](const std::string& name, const std::string& result) {
         return assistant::isEditTool(name) ? result.substr(0, std::min<size_t>(result.find('\n'), 220)) : std::string();
     };
@@ -118,6 +123,19 @@ int main(int, char**) {
     auto* sequence = model.findTimeline(context.ref);
     const std::string before = model.sequenceToJson(*sequence).dump();
     auto runner = [&](const std::string& name, const nlohmann::json& input, bool& isError) {
+        if(assistant::isHearTool(name)) {
+            // (As a tool that finishes later would: its result comes through a poll, three frames on.)
+            const std::string text = assistant::runHearTool(name, input, context, hear, [](assistant::Poll) {}, isError);
+            auto frames = std::make_shared<int>(0);
+            const bool failed = isError;
+            agent.defer([text, failed, frames, &deferredPolls](std::string& out, bool& error) {
+                ++deferredPolls;
+                if(++*frames < 3) return false;
+                out = text; error = failed;
+                return true;
+            });
+            return std::string();
+        }
         if(!assistant::isEditTool(name)) return assistant::runTool(name, input, context, isError);
         auto text = assistant::runEditTool(name, input, context, edits, isError);
         if(!isError) agent.markChanged();
@@ -175,6 +193,8 @@ int main(int, char**) {
         const bool undone = model.undoTimelineEdit(*sequence);
         std::cout << "undo: " << (undone && model.sequenceToJson(*sequence).dump() == before ? "restored exactly in one step" : "NOT restored in one step") << "\n";
     }
+    std::cout << "proposals: " << hear.proposals.size() << " (deferred polls " << deferredPolls << ")\n";
+    for(const auto& p : hear.proposals) std::cout << "  " << (p.kind == assistant::Proposal::Kind::Taste ? "taste: " : "note (" + p.subject + "): ") << p.text << "\n";
     std::cout << "session " << assistant::dollarsText(agent.sessionCost().dollars) << "\n";
     std::cout << (ok ? "LIVE RUN OK\n" : "LIVE RUN FAILED\n");
     return ok ? 0 : 1;

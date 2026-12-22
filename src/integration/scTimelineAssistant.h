@@ -27,6 +27,7 @@
 #include "ofxOceanodeTimeline.h"
 #include "Assistant/ofxOceanodeTimelineAssistantProvider.h"
 #include "../nodes/routing/scMixerPro.h"
+#include "../ofxOceanodeSuperColliderController.h"
 #include <cstdlib>
 #include <filesystem>
 
@@ -36,7 +37,25 @@ public:
         static scTimelineAssistant assistant;
         return assistant;
     }
-    static void install() { ofxOceanodeTimelineAssistantProviders::setProvider(&get()); }
+    static void install(ofxOceanodeSuperColliderController* controller = nullptr) {
+        get().controller = controller;
+        ofxOceanodeTimelineAssistantProviders::setProvider(&get());
+    }
+    // Render Audio is the controller's (the assistant's renders go through it).
+    ofxOceanodeSuperColliderController* controller = nullptr;
+    bool startRender(const std::string& timelineName, double inBeat, double outBeat, double beatsPerBar, float bpm, bool stems,
+                     const std::string& path, std::string& error) override {
+        if(controller == nullptr) { error = "The SuperCollider controller is not available."; return false; }
+        return controller->startAssistantRender(timelineName, inBeat, outBeat, beatsPerBar, bpm, stems, path, error);
+    }
+    void cancelRender() override { if(controller != nullptr) controller->cancelAssistantRender(); }
+    bool renderEnded(bool& ok, std::string& message) override {
+        if(controller == nullptr) { ok = false; message = "No controller."; return true; }
+        if(controller->assistantRenderRunning()) return false;
+        ok = !controller->lastTimelineRenderFailed();
+        message = controller->lastTimelineRenderMessage();
+        return true;
+    }
 
     // assistant/ in this addon, beside src/ (found from this header, as the
     // synthdefs folder is: a development build reads the addon itself).

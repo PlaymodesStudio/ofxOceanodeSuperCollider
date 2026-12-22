@@ -277,6 +277,50 @@ private:
     };
     void openTimelineRender(const TimelineRenderSettings& settings);
     bool isTimelineRendering() const { return timelineRenderState != TimelineRenderState::Idle; }
+public:
+    // The timeline's composition assistant renders to measure what plays
+    // (scTimelineAssistant.h): Render Audio with these values, started at
+    // once: the master, and with `stems` each server's first stem source (a
+    // mixer's strips), cut to In..Out plus a short tail, a short pre-roll
+    // before In when In is far into the song. False with the reason.
+    bool startAssistantRender(const std::string& timelineName, double inBeat, double outBeat, double beatsPerBar, float bpm,
+                              bool stems, const std::string& path, std::string& error) {
+        if(isTimelineRendering()) { error = "A render is already running."; return false; }
+        TimelineRenderSettings s;
+        s.timelineName = timelineName;
+        s.inBeat = inBeat; s.outBeat = outBeat; s.beatsPerBar = beatsPerBar; s.bpm = bpm;
+        s.tailSeconds = 1.0f;
+        s.channelsFollowProject = true;
+        s.stopAtOut = true;
+        s.fastCapture = true;
+        // Everything before In shapes what plays there (held notes, tails): from
+        // the top while that is short, else two bars of pre-roll.
+        s.fromStart = inBeat <= 16.0 * beatsPerBar;
+        s.prerollBars = 2.0f;
+        s.path = path;
+        if(stems)
+            for(int i = 0; i < getNRTServerCount(); i++) {
+                std::string chosen = "None";
+                for(const auto& name : getNRTSourceNames(i)) if(!name.empty() && name != "None") { chosen = name; break; }
+                s.stemSources.push_back(chosen);
+            }
+        // The Render Audio window's own settings and whether it was open are the
+        // user's: put back once the run has taken its copy.
+        const TimelineRenderSettings saved = timelineRender;
+        const bool wasOpen = timelineRenderWindowOpen;
+        openTimelineRender(s);
+        startTimelineRender();
+        const bool started = isTimelineRendering();
+        if(!started) error = timelineRenderMessage.empty() ? "The render did not start." : timelineRenderMessage;
+        timelineRender = saved;
+        timelineRenderWindowOpen = wasOpen;
+        return started;
+    }
+    void cancelAssistantRender() { if(isTimelineRendering()) cancelTimelineRender(); }
+    bool assistantRenderRunning() const { return isTimelineRendering(); }
+    bool lastTimelineRenderFailed() const { return timelineRenderFailed; }
+    const std::string& lastTimelineRenderMessage() const { return timelineRenderMessage; }
+private:
 
     float volume;
     bool mute;

@@ -212,7 +212,7 @@ void registerCollection(ofxOceanode &o){
 	// "+ Track > Instrument" on the timeline builds its channels here.
 	scTimelineChannels::install();
 	// The composition assistant reads node notes, Mixer Pro and the sample libraries from here.
-	scTimelineAssistant::install();
+	scTimelineAssistant::install(controller.get());
 #endif
 }
 
