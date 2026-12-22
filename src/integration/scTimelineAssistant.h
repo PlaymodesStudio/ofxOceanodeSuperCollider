@@ -15,6 +15,7 @@
 
 #pragma once
 
+#include "../nodes/boxSynths/metroBox/scMetroBoxJson.h"
 #include "scAssistantMixer.h"
 #include "scAssistantNode.h"
 #include "scAssistantMixerEdit.h"
@@ -92,6 +93,26 @@ public:
         if(dynamic_cast<scMixerPro*>(&node) != nullptr) return "";
         ofJson saved;
         node.presetSave(saved);
+        // A MetroBox: its lanes, each with what differs from a new lane (the
+        // names set_generator's "metro" takes: a lane carries over as it is).
+        if(saved.contains("MetroBoxLayers") && saved["MetroBoxLayers"].is_array()) {
+            const ofJson fresh = metrobox::layerToJson(metrobox::Layer());
+            std::string out = "  MetroBox lanes (times in ticks, 48 to a beat; each is what set_generator kind metro takes for a Drum Grid row):\n";
+            int number = 0;
+            for(const auto& lane : saved["MetroBoxLayers"]) {
+                ++number;
+                if(!lane.is_object()) continue;
+                ofJson differs = ofJson::object();
+                for(auto it = lane.begin(); it != lane.end(); ++it)
+                    if(it.key() != "advanced" && it.key() != "id" && it.key() != "ops" && it.key() != "keepPhrase" && (!fresh.contains(it.key()) || fresh[it.key()] != it.value()))
+                        differs[it.key()] = it.value();
+                std::string text = differs.dump();
+                text.erase(std::remove(text.begin(), text.end(), '"'), text.end());
+                out += "    lane " + std::to_string(number) + (lane.value("mute", false) ? " (muted)" : "") + ": " + text +
+                       (lane.contains("ops") && lane["ops"].is_array() && !lane["ops"].empty() ? " (+ " + std::to_string(lane["ops"].size()) + " mutations, not carried over)" : "") + "\n";
+            }
+            return out;
+        }
         std::vector<std::string> targets;
         std::string name = node.nodeName();
         for(auto& c : name) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));

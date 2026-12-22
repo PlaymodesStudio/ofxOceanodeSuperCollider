@@ -13,9 +13,8 @@
 //  Pitch walks the Harmony track's scale (or chord tones) where each note
 //  falls, in Root's octave, or a named scale from Root. Seed above 0: every
 //  repeat and render play the same. Seed 0: Chance is each note's own chance
-//  (rolled in every repeat), Rotate / Accents / Long hits ticked under
-//  Randomize are drawn again in every repeat, and Hits / Steps are drawn when
-//  the notes are written (New take). Freeze keeps the notes and lets go of
+//  (rolled in every repeat) and what is ticked under Randomize is drawn
+//  again in every repeat (the roll shows one take). Freeze keeps the notes and lets go of
 //  the settings. The pattern starts with the clip and restarts with each
 //  repeat (the Box counts from the transport's start).
 //
@@ -51,6 +50,10 @@ struct State {
     uint64_t inputs = 0;      // what they were written from (hash)
     uint64_t take = 1;        // seed 0: the draw the written notes show
     double content = 0.0;     // the beats they were written over
+    // Following the Harmony track: what sounded under the clip when the notes
+    // were written, as [beat, root, steps...] from each beat on (a repeat's
+    // own draw is pitched from it: the hooks that roll a repeat see the lane alone).
+    ofJson harmony;
 };
 
 #define SC_EUCLID_INT_FIELDS(X) X(steps) X(hits) X(rotate) X(division) X(accLen) X(accents) X(accRotate) X(longLen) X(longHits) X(longRotate) \
@@ -179,6 +182,7 @@ inline State load(const ofxOceanodeTimelineLane& lane) {
     st.inputs = j.value("inputs", uint64_t(0));
     st.take = j.value("take", uint64_t(1));
     st.content = j.value("content", 0.0);
+    if(j.contains("harmony")) st.harmony = j["harmony"];
     if(j.contains("settings")) {
         std::vector<std::string> unknown;
         settingsFromJson(j["settings"], st.roll, &unknown);
@@ -189,6 +193,7 @@ inline void store(ofxOceanodeTimelineLane& lane, const State& st, const std::vec
     if(!lane.pianoToolState.is_object()) lane.pianoToolState = ofJson::object();
     lane.pianoToolState[kKey] = {{"on", st.on}, {"rendered", st.rendered}, {"inputs", st.inputs}, {"take", st.take}, {"content", st.content},
                                  {"settings", settingsToJson(st.roll)}};
+    if(st.harmony.is_array() && !st.harmony.empty()) lane.pianoToolState[kKey]["harmony"] = st.harmony;
     if(!unknown.empty()) lane.pianoToolState[kKey]["unknown"] = unknown;   // (for whoever wrote them to read back)
 }
 inline void forget(ofxOceanodeTimelineLane& lane) {
@@ -241,10 +246,48 @@ inline uint64_t hashInputs(const State& st, const ofxOceanodeTimelinePianoToolCo
     return h;
 }
 
+// What sounds on the Harmony track under each stretch of the clip's content,
+// for the scale mode in use: [[beat, root, step, step...], ...].
+inline ofJson harmonySnapshot(const eucroll::Roll& roll, double contentBeats, const ofxOceanodeTimelineHarmony* harmony,
+                              const std::function<double(double)>& toTimeline) {
+    namespace theory = ofxOceanodeTimelineHarmonyTheory;
+    ofJson out = ofJson::array();
+    if(!readsHarmony(roll, harmony)) return out;
+    const double step = eucbox::divisionTicks(roll.track.division) / (double)eucbox::TPB;
+    std::vector<int> last;
+    int lastRoot = -1;
+    for(double beat = 0.0; beat < contentBeats - 1e-9 && out.size() < 4096; beat += step) {
+        int root = 0;
+        const auto steps = theory::followSteps(*harmony, toTimeline ? toTimeline(beat) : beat, roll.scaleMode == eucroll::SCALE_CHORD_TONES ? 0 : 1, root);
+        if(root == lastRoot && steps == last) continue;
+        ofJson region = ofJson::array({beat, root});
+        for(int s : steps) region.push_back(s);
+        out.push_back(std::move(region));
+        last = steps;
+        lastRoot = root;
+    }
+    return out;
+}
+// A degree's pitch from such a snapshot (as ofxOceanodeTimelineHarmonyTheory::pitchOf places it).
+inline int snapshotPitch(const ofJson& snapshot, double beat, int degree, int octave) {
+    const ofJson* region = nullptr;
+    for(const auto& r : snapshot) {
+        if(!r.is_array() || r.size() < 3) continue;
+        if(region != nullptr && r[0].get<double>() > beat + 1e-9) break;
+        region = &r;
+    }
+    if(region == nullptr) return std::clamp(12 * octave + degree, 0, 127);
+    const int root = (*region)[1].get<int>(), n = static_cast<int>(region->size()) - 2;
+    const int carry = degree >= 0 ? degree / n : -((-degree + n - 1) / n);
+    return std::clamp(root + 12 * (octave + carry) + (*region)[2 + degree - carry * n].get<int>(), 0, 127);
+}
+
 // The pattern as the lane's notes. harmony: read where each note falls on
-// the timeline (nullptr: the named scale). salt: the take, or a repeat's.
+// the timeline; else `snapshot` (what it was when the notes were written);
+// else the named scale. salt: the take, or a repeat's.
 inline std::vector<ofxOceanodeTimelinePianoNote> generate(const eucroll::Roll& roll, double contentBeats, const ofxOceanodeTimelineHarmony* harmony,
-                                                           const std::function<double(double)>& toTimeline, uint64_t salt) {
+                                                           const std::function<double(double)>& toTimeline, uint64_t salt,
+                                                           const ofJson* snapshot = nullptr) {
     namespace theory = ofxOceanodeTimelineHarmonyTheory;
     std::vector<float> scale;
     const auto* named = theory::findScale(roll.scaleName);
@@ -262,6 +305,8 @@ inline std::vector<ofxOceanodeTimelinePianoNote> generate(const eucroll::Roll& r
             const double at = toTimeline ? toTimeline(note.startBeat) : note.startBeat;
             note.pitch = theory::pitchOf(*harmony, at, roll.scaleMode == eucroll::SCALE_CHORD_TONES ? 0 : 1, static_cast<int>(n.degree),
                                          static_cast<int>(roll.track.root) / 12 + roll.track.octave, 0);
+        } else if(snapshot != nullptr && snapshot->is_array() && !snapshot->empty() && roll.scaleMode != eucroll::SCALE_NAMED) {
+            note.pitch = snapshotPitch(*snapshot, note.startBeat, static_cast<int>(n.degree), static_cast<int>(roll.track.root) / 12 + roll.track.octave);
         } else {
             note.pitch = std::clamp(static_cast<int>(std::lround(n.pitch)), 0, 127);
         }
@@ -281,6 +326,7 @@ inline void render(State& st, ofxOceanodeTimelinePianoToolContext& context) {
     context.selection.clear();
     st.pending = false;
     st.content = context.contentBeats;
+    st.harmony = harmonySnapshot(st.roll, context.contentBeats, context.harmony, context.toTimeline);
     st.rendered = hashNotes(lane.pianoNotes);
     st.inputs = hashInputs(st, context);
 }
@@ -317,21 +363,16 @@ inline bool rerolls(const ofxOceanodeTimelineLane& lane) {
     const auto settings = j.find("settings");
     if(settings == j.end() || !settings->is_object() || settings->value("seed", 1) != 0) return false;
     auto on = [&](const char* name) { const auto it = settings->find(name); return it != settings->end() && it->is_boolean() && it->get<bool>(); };
-    return !on("rndHits") && !on("rndSteps") && (on("rndRotate") || on("rndAccents") || on("rndAccRotate") || on("rndLong") || on("rndLongRotate"));
+    return on("rndHits") || on("rndSteps") || on("rndRotate") || on("rndAccents") || on("rndAccRotate") || on("rndLong") || on("rndLongRotate");
 }
-// One repeat's notes (seed 0): the ticked draws made again. Pitches that
-// follow the harmony stay the written ones, in order (the lane is read alone
-// here, without the timeline's harmony). Notes edited by hand play as written.
+// One repeat's notes (seed 0): the ticked draws made again, with as many
+// notes as that draw has. Pitches that follow the harmony come from what
+// sounded when the notes were written. Notes edited by hand play as written.
 inline bool repeatNotes(const ofxOceanodeTimelineLane& lane, uint64_t salt, std::vector<ofxOceanodeTimelinePianoNote>& out) {
     if(!rerolls(lane) || lane.pianoNotes.empty()) return false;
     const State st = load(lane);
     if(hashNotes(lane.pianoNotes) != st.rendered) return false;
-    // (As many notes as written, or this repeat plays the written ones: a rotation can move a hit past the clip's end.)
-    auto rolled = generate(st.roll, st.content, nullptr, {}, salt);
-    if(rolled.size() != lane.pianoNotes.size()) return false;
-    if(st.roll.scaleMode != eucroll::SCALE_NAMED)
-        for(size_t n = 0; n < rolled.size(); ++n) rolled[n].pitch = lane.pianoNotes[n].pitch;
-    out = std::move(rolled);
+    out = generate(st.roll, st.content, nullptr, {}, salt, &st.harmony);
     return true;
 }
 
@@ -510,8 +551,8 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
             }
             ImGui::PopID();
         };
-        ranged("Hits", t.rndHits, &t.hitsMin, &t.hitsMax, eucbox::MAX_STEPS, "New Hits each period, within the range.\nSeed 0: drawn when the notes are written (New take), not in every repeat.");
-        ranged("Steps", t.rndSteps, &t.stepsMin, &t.stepsMax, eucbox::MAX_STEPS, "New Steps each period, within the range.\nSeed 0: drawn when the notes are written (New take), not in every repeat.");
+        ranged("Hits", t.rndHits, &t.hitsMin, &t.hitsMax, eucbox::MAX_STEPS, "New Hits each period, within the range");
+        ranged("Steps", t.rndSteps, &t.stepsMin, &t.stepsMax, eucbox::MAX_STEPS, "New Steps each period, within the range");
         ranged("Rotate", t.rndRotate, nullptr, nullptr, 0, "A new rotation each period");
         ranged("Accents", t.rndAccents, &t.accMin, &t.accMax, eucbox::MAX_STEPS, "New Accents each period, within the range");
         ranged("Accent rotate", t.rndAccRotate, nullptr, nullptr, 0, "A new accent rotation each period");
@@ -527,7 +568,7 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
         ImGui::SetNextItemWidth(-button);
         if(ImGui::DragInt("##eucSeed", &roll.seed, 1.0f, 0, 99999, roll.seed == 0 ? "0 (new draws)" : "%d")) { roll.seed = std::clamp(roll.seed, 0, 99999); changed = true; }
         tip("Above 0: every random choice comes from it, so each repeat and each render play the same.\n"
-            "0: no seed. Chance is rolled per note in every repeat; ticked Rotate / Accents / Long draws change in every repeat.");
+            "0: no seed. Chance is rolled per note in every repeat, and what is ticked under Randomize is drawn again in every repeat.");
         ImGui::SameLine();
         if(ImGui::Button("New take##eucTake")) {
             static std::mt19937_64 generator{std::random_device{}()};
@@ -536,7 +577,7 @@ inline void draw(ofxOceanodeTimelinePianoToolContext& context) {
             changed = true;
         }
         tip("Another take: a new seed, or with seed 0 new draws for the notes shown");
-        if(roll.seed == 0 && (t.rndHits || t.rndSteps)) ImGui::TextDisabled("Hits or Steps are drawn: each repeat plays the take shown.");
+        if(roll.rollsPerRepeat()) ImGui::TextDisabled("Each repeat draws again: the roll shows one take.");
     }
 
     if(changed) {

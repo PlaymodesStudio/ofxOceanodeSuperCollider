@@ -80,6 +80,9 @@ public:
         const NoteList* notes = nullptr;
         std::string tooltip;
     };
+    // Every lane setting, in the window's order (also drawn by the timeline
+    // Drum Grid's Metro tab, ui/scDrumGridMetro.h)
+    static const std::vector<Field>& fields();
 
     scMetroBox();
     ~scMetroBox();
@@ -133,7 +136,6 @@ private:
     static Layer layerFromJson(const ofJson& j);
 
     // ── Fields, typed values, publishing ──────────────────────────────────────
-    static const std::vector<Field>& fields();
     static const Field* findField(const std::string& name);
     static std::string publishKey(int layer, const std::string& field);
     float fieldValue(int layer, const Field& f) const;          // as typed (beats for notes)

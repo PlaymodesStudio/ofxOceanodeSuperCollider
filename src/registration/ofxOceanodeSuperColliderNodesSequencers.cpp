@@ -21,6 +21,7 @@
 #include "../nodes/boxSynths/midiFilePlayer/scMidiFilePlayer.h"
 #include "../ui/scPianoRollArpeggiator.h"
 #include "../ui/scPianoRollEuclidean.h"
+#include "../ui/scDrumGridMetro.h"
 
 namespace ofxOceanodeSuperCollider{
 
@@ -43,6 +44,8 @@ void registerSequencerNodes(ofxOceanode &o){
 	scPianoRollArpeggiator::registerTool();
 	// ...and its Euclidean generator (one EuclideanBox track as a note writer)
 	scPianoRollEuclidean::registerTool();
+	// The Drum Grid's MetroBox generator (rows written by MetroBox lanes)
+	scDrumGridMetro::registerTool();
 }
 
 }

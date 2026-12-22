@@ -37,6 +37,7 @@ CASES = r'''
 #include "Assistant/ofxOceanodeTimelineAssistantConvert.h"
 #include "ui/scPianoRollEuclidean.h"
 #include <fstream>
+#include <set>
 
 static int failures = 0;
 static void check(bool condition, const std::string& message) {
@@ -165,6 +166,25 @@ int main(int, char**) {
         }
         check(sameCount > 0 && different > 0, "Repeats play other rotations with the same number of notes (" + std::to_string(different) + " of " + std::to_string(sameCount) + " differ)");
     }
+    // ---- Hits drawn per repeat: a repeat plays its own number of notes, pitched on the harmony as it was written.
+    run({{"track", "Stabs"}, {"clip", "1"}, {"kind", "euclid"}, {"settings", "rndRotate=off; rndHits=on; hitsMin=2; hitsMax=12; scale=harmony; pitchAdvance=hit; interval=1; range=7"}});
+    {
+        check(scPianoRollEuclidean::rerolls(lane()), "Hits ticked with seed 0: drawn per repeat");
+        std::set<size_t> counts;
+        bool inScale = true;
+        for(int64_t repeat = 0; repeat < 12; ++repeat) {
+            std::vector<ofxOceanodeTimelinePianoNote> played;
+            if(!model.pianoRepeatNotes(*sequence, "timeline_track_5", clipOf().id, lane().id, repeat, played)) continue;
+            counts.insert(played.size());
+            ofxOceanodeTimelineLane as = lane();
+            as.pianoNotes = played;
+            inScale &= played.empty() || onScale(as);
+        }
+        check(counts.size() > 1, "Repeats play different numbers of notes (" + std::to_string(counts.size()) + " different counts in 12 repeats)");
+        check(inScale, "Every repeat's pitches are on the scale sounding where they fall");
+        // The timeline plays such a repeat: evaluated across three repeats without a fault.
+        model.setSchedulingEnabled(false);
+    }
     run({{"track", "Stabs"}, {"clip", "1"}, {"kind", "euclid"}, {"settings", "seed=5"}});
     check(!scPianoRollEuclidean::rerolls(lane()), "With a seed every repeat plays the same");
 
@@ -185,7 +205,7 @@ int main(int, char**) {
     check(has(run({{"track", "Stabs"}, {"clip", "1"}, {"kind", "off"}, {"settings", ""}}), "nothing changed"), "Off again: nothing to do");
 
     if(failures > 0) { std::cerr << failures << " failure(s)\n"; return 1; }
-    std::cout << "Euclid tab passed: set_generator in one undo step, harmony and named scales, accents, following a changed chord, hand edits kept, seed 0 chances and per-repeat draws, refusals, off.\n";
+    std::cout << "Euclid tab passed: set_generator in one undo step, harmony and named scales, accents, following a changed chord, hand edits kept, seed 0 chances and per-repeat draws (other rotations, other numbers of notes), refusals, off.\n";
     return 0;
 }
 '''

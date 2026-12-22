@@ -31,11 +31,8 @@ struct Roll {
     int scaleMode = SCALE_HARMONY;       // the Harmony track's scale or chord tones under each note, or a named scale from Root
     std::string scaleName = "major";
     int seed = 1;
-    // (The draws a repeat can make again: those that keep the number of notes.)
-    bool rollsPerRepeat() const {
-        return seed == 0 && !track.rndHits && !track.rndSteps &&
-               (track.rndRotate || track.rndAccents || track.rndAccRotate || track.rndLong || track.rndLongRotate);
-    }
+    // (Seed 0 with something ticked under Randomize: each repeat draws again.)
+    bool rollsPerRepeat() const { return seed == 0 && track.anyRandom(); }
 };
 
 struct Note {
