@@ -45,6 +45,7 @@ CASES = r'''
 #include "Assistant/ofxOceanodeTimelineAssistantPrompt.h"
 #include "Assistant/ofxOceanodeTimelineAssistantEdits.h"
 #include "Assistant/ofxOceanodeTimelineAssistantHear.h"
+#include "Assistant/ofxOceanodeTimelineAssistantConvert.h"
 #include "scAssistantMixer.h"
 #include <chrono>
 #include <fstream>
@@ -108,9 +109,8 @@ int main(int, char**) {
     config.apiKey = ofxOceanodeAnthropic::readKey(KEY_PATH);
     if(config.apiKey.empty()) { std::cerr << "No key\n"; return 1; }
     config.system = assistant::systemPrompt(context.knowledgeFiles, TASTE_PATH, true, false, false, true);
-    config.tools = assistant::toolDefinitions();
-    for(const auto& tool : assistant::editToolDefinitions()) config.tools.push_back(tool);
-    for(const auto& tool : assistant::hearToolDefinitions(false)) config.tools.push_back(tool);
+    // The app's whole tool list (with the audio addon's), so the request the API checks here is the one the Composer sends.
+    config.tools = assistant::allToolDefinitions(true);
     config.maxRounds = 24;
     agent.reset(config);
     assistant::HearSession hear;
