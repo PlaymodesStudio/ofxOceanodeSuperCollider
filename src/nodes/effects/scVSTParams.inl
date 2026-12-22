@@ -140,7 +140,7 @@ void scVST::addParameterToGUI(int paramIndex) {
 				// Only send to VST if conditions are met
 				if(!isPresetLoading &&
 				   !synthInstances.empty() &&
-				   areAllInstancesReady() &&
+				   (areAllInstancesReady() || isCapturingNRT()) &&
 				   parameterInfoMap.count(paramIndex) > 0) {
 					
 					/*
@@ -1027,7 +1027,7 @@ void scVST::setVSTParameter(int paramIndex, float value) {
 			setMsg.clear();
 			setMsg.setAddress("/u_cmd");
 			setMsg.addIntArg(target.synth->nodeID);
-			setMsg.addIntArg(2);
+			setMsg.addIntArg(vstUGenIndex());
 			setMsg.addStringArg("/set");
 			setMsg.addIntArg(paramIndex);
 			setMsg.addFloatArg(value);
@@ -1163,7 +1163,7 @@ void scVST::createGUIParameterWithValues(int paramIndex, const string& paramName
 				// 3. VST instances are ready
 				if(!isPresetLoading &&
 				   !synthInstances.empty() &&
-				   areAllInstancesReady() &&
+				   (areAllInstancesReady() || isCapturingNRT()) &&
 				   parameterInfoMap.count(paramIndex) > 0) {
 					
 					/*

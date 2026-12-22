@@ -354,9 +354,14 @@ void scVST::setup(){
 	addParameter(instance.set("Instance", {-1}, {-1}, {MAX_NODE_CHANNELS - 1}));
 	addParameter(midiChannel.set("MIDI Chan", 1, 1, 16));
 	
-	addParameter(pitch.set("Pitch", {60}, {0}, {127}));
-	addParameter(velocity.set("Velocity", {0.5}, {0}, {1}));
-	addParameter(gate.set("Gate", {0}, {0}, {1}));
+	auto pitchHandle = addParameter(pitch.set("Pitch", {60}, {0}, {127}));
+	auto velocityHandle = addParameter(velocity.set("Velocity", {0.5}, {0}, {1}));
+	auto gateHandle = addParameter(gate.set("Gate", {0}, {0}, {1}));
+	// All three, or a scheduled gate would open with the frame's pitch
+	noteInputs.add(pitchHandle, pitch);
+	noteInputs.add(velocityHandle, velocity);
+	noteInputs.add(gateHandle, gate);
+	noteInputs.enable(this, [this]{ return !activeInstanceTargets.empty(); });
 	// On: Gate opens and closes notes. Off: Velocity does, any value above 0
 	// being a note-on with that velocity.
 	addParameter(useGate.set("Use Gate", true));
@@ -438,10 +443,34 @@ void scVST::setup(){
 	addInspectorParameter(enableMultithreading.set("Multithreading", true));
 	addInspectorParameter(singleInstance.set("Single Instance", true));
 	addInspectorParameter(monoInstancing.set("Mono Instancing", false));
+	addInspectorParameter(syncToTransport.set("Sync To Transport", false));
+	addTimeSourceParameter(syncToTransport);
+	addInspectorParameter(transportBeatOffset.set("Beat Offset", 0.0f, -100000.0f, 100000.0f));
+	addInspectorParameter(matrixMode.set("Matrix Mode", false));
+	addInspectorParameter(matrixPluginChannels.set("Plugin Channels", 2, 2, 16));
+	addInspectorParameter(matrixWideBus.set("Plugin One Bus", false));
+	addInspectorParameter(matrixInMap.set("In Map", vector<float>(1, 0.0f), vector<float>(1, -4.0f), vector<float>(1, 4.0f)));
+	addInspectorParameter(matrixOutMap.set("Out Map", vector<float>(1, 0.0f), vector<float>(1, -4.0f), vector<float>(1, 4.0f)));
+	addInspectorParameter(matrixThruMap.set("Thru Map", vector<float>(1, 0.0f), vector<float>(1, -4.0f), vector<float>(1, 4.0f)));
 	addInspectorParameter(keyboardPiano.set("Keyboard Piano", true));
 	addInspectorParameter(removeAllParams.set("Remove All Params"));
 	addInspectorParameter(saveFXPToDisk.set("Save FXP to Disk"));
 	
+	// Another SynthDef (and one instance instead of several): build them again
+	listeners.push(matrixMode.newListener([this](bool &){ rebuildAllVSTInstances(); }));
+	listeners.push(matrixPluginChannels.newListener([this](int &){ if(matrixMode.get()) rebuildAllVSTInstances(); }));
+	listeners.push(matrixWideBus.newListener([this](bool &){ if(matrixMode.get()) rebuildAllVSTInstances(); }));
+	{
+		auto resendMaps = [this](vector<float> &){
+			if(!matrixMode.get()) return;
+			for(auto& serverInstances : synthInstances)
+				for(auto synth : serverInstances.second) sendMatrixMaps(synth);
+		};
+		listeners.push(matrixInMap.newListener(resendMaps));
+		listeners.push(matrixOutMap.newListener(resendMaps));
+		listeners.push(matrixThruMap.newListener(resendMaps));
+	}
+
 	listeners.push(singleInstance.newListener([this](bool &b){
 		// These are topology choices, not two independent flags.  Keeping both
 		// true used to create one vstMono synth while the UI claimed mono
@@ -568,7 +597,7 @@ void scVST::setup(){
 				ofxOscMessage m;
 				m.setAddress("/u_cmd");
 				m.addIntArg(serverInstances.second[0]->nodeID);
-				m.addIntArg(2);
+				m.addIntArg(vstUGenIndex());
 				m.addStringArg("/vis");
 				m.addIntArg(1);
 				serverInstances.first->sendMsg(m);
@@ -636,15 +665,19 @@ void scVST::setup(){
 	
 	// MIDI gate listener
 	listeners.push(gate.newListener([this](vector<int> &gates){
+		// The scheduled set already sent these notes, at their own instant
+		if(scScheduling::isBackendSendSuppressed()) return;
 		processGates(gates);
 	}));
 
 	// With Use Gate off, Velocity is the gate: its changes make the notes.
 	listeners.push(velocity.newListener([this](vector<float> &){
+		if(scScheduling::isBackendSendSuppressed()) return;
 		if(velocityIsGate()) { auto g = gate.get(); processGates(g); }
 	}));
 	// Switching re-reads the notes from the other source, so none hangs.
 	listeners.push(useGate.newListener([this](bool &){
+		auto now = noteInputs.inEffectNow();
 		auto g = gate.get();
 		processGates(g);
 	}));
@@ -666,6 +699,7 @@ void scVST::setup(){
 			for(auto synth : serverInstances.second){
 				if(synth != nullptr){
 					synth->set("mix", mix);
+					sendMatrixMaps(synth);
 				}
 			}
 		}
@@ -680,6 +714,7 @@ void scVST::setup(){
 	
 	listeners.push(ofEvents().update.newListener([this](ofEventArgs&) {
 		updateKeyboard();
+		followTransport();
 		uint64_t currentTime = ofGetElapsedTimeMillis();
 		
 		if(currentTime - lastBatchProcessTime >= BATCH_PROCESS_INTERVAL_MS) {
@@ -803,7 +838,115 @@ void scVST::applyGraphSuspended(ofxSCServer* server, bool suspended){
     for(auto &synth : it->second) if(synth) synth->run(runsOn(server));
 }
 
+bool scVST::isCapturingNRT() const {
+	for(const auto& target : activeInstanceTargets)
+		if(target.server != nullptr && target.server->isNRTCapturing()) return true;
+	return false;
+}
+
+// What an offline render must find at its first instant, beyond the plugin
+// state restored after /open: the maps, the host transport, and every
+// published parameter as the timeline has it at the start.
+void scVST::resendParametersForNRT() {
+	resendParams.notify();
+	if(syncToTransport.get()) {
+		transportSyncSent = false;
+		transportFollower.requestAnchor();
+		followTransport();
+	}
+	for(auto& entry : dynamicVectorParameters) {
+		if(entry.second) queueVSTParameterSet(entry.first, entry.second->getParameter().get());
+	}
+	flushPendingVSTParameterSets();
+}
+
+void scVST::followTransport() {
+	if(!syncToTransport.get()) {
+		// Switched on again later, it must speak even if nothing moved meanwhile
+		transportSyncSent = false;
+		transportFollower.requestAnchor();
+		return;
+	}
+	// A plugin that has just opened knows nothing yet: tell it again
+	if(readyGeneration != transportSyncReadyGeneration) {
+		transportSyncReadyGeneration = readyGeneration;
+		transportSyncSent = false;
+		transportFollower.requestAnchor();
+	}
+	const auto anchors = transportFollower.poll(getFrameTransportState());
+	if(activeInstanceTargets.empty() || (readyInstances.empty() && !isCapturingNRT())) return;
+	for(const auto& a : anchors) {
+		// The follower also re-anchors now and then against drift. A plugin
+		// keeps its own song position while it plays, and setting it again
+		// would restart its sequencers: only real changes are passed on.
+		const bool tempoChanged = !transportSyncSent || std::abs(a.bpm - transportSyncBpm) > 1e-4f;
+		const bool stateChanged = !transportSyncSent || a.discontinuity || a.loopWrap ||
+			a.playing != transportSyncPlaying;
+		if(!tempoChanged && !stateChanged) continue;
+		scTransportSync::AnchorScope scope(a);
+		if(tempoChanged) sendTransportCommandToAllInstances("/tempo", {a.bpm});
+		if(stateChanged) {
+			sendTransportCommandToAllInstances("/transport_set", {(float)(a.beat + transportBeatOffset.get())});
+			sendTransportCommandToAllInstances("/transport_play", {a.playing ? 1.0f : 0.0f});
+		}
+		transportSyncSent = true;
+		transportSyncPlaying = a.playing;
+		transportSyncBpm = a.bpm;
+	}
+}
+
+void scVST::rebuildAllVSTInstances() {
+	std::vector<ofxSCServer*> servers;
+	servers.reserve(synthInstances.size());
+	for(const auto& entry : synthInstances) if(entry.first) servers.push_back(entry.first);
+	for(auto* server : servers) rebuildVSTInstances(server);
+}
+
+std::string scVST::matrixDefName() const {
+	return "vstMatrix" + ofToString(matrixBusChannels()) + "_" + ofToString(matrixPlugChannels()) +
+		(matrixWideBus.get() ? "w" : "s");
+}
+
+int scVST::vstUGenIndex() const {
+	if(!matrixMode.get()) return 2;
+	// name -> index, written by synthdefs/Defaults/VSTMatrix/vstmatrix.scd
+	static std::map<std::string, int> table;
+	static bool loaded = false;
+	if(!loaded) {
+		loaded = true;
+		const std::string path = ofToDataPath("Supercollider/Synthdefs/Defaults/VSTMatrix/index.json", true);
+		if(ofFile::doesFileExist(path)) {
+			try {
+				ofJson json = ofLoadJson(path);
+				for(auto it = json.begin(); it != json.end(); ++it)
+					if(it.value().is_number()) table[it.key()] = it.value().get<int>();
+			} catch(...) {}
+		}
+		if(table.empty()) ofLogError("scVST") << "Matrix Mode: no SynthDef index at " << path;
+	}
+	const auto found = table.find(matrixDefName());
+	return found == table.end() ? 2 : found->second;
+}
+
+void scVST::sendMatrixMaps(ofxSCSynth* synth) {
+	if(synth == nullptr || !matrixMode.get()) return;
+	const int n = matrixBusChannels(), p = matrixPlugChannels();
+	// A map of the wrong size (or never set) is its default, never read out of range
+	auto sized = [](const vector<float>& v, int rows, int cols, bool straight){
+		if((int)v.size() == rows * cols) return v;
+		vector<float> out(rows * cols, 0.0f);
+		if(straight) for(int i = 0; i < std::min(rows, cols); i++) out[i * cols + i] = 1.0f;
+		return out;
+	};
+	synth->set("inMap", sized(matrixInMap.get(), p, n, true));
+	synth->set("outMap", sized(matrixOutMap.get(), n, p, true));
+	synth->set("thruMap", sized(matrixThruMap.get(), n, n, false));
+}
+
 int scVST::calculateNumInstances() const {
+	if (matrixMode.get()) {
+		return 1;                      // one instance on the whole bus
+	}
 	if (singleInstance.get()) {
 		return 1;                      // one multichannel instance
 	}
@@ -1116,7 +1259,7 @@ void scVST::flushPendingVSTParameterSets() {
 				message = &slot.bundle.getMessageAt(slot.bundle.getMessageCount() - 1);
 				message->setAddress("/u_cmd");
 				message->addIntArg(target.synth->nodeID);
-				message->addIntArg(2);
+				message->addIntArg(vstUGenIndex());
 				message->addStringArg("/set");
 				pairCount = 0;
 			}
@@ -1319,7 +1462,7 @@ void scVST::loadSelectedPlugin() {
 	}
 	
 	// Clear readiness tracking - the handleVSTOpen will manage synchronization
-	readyInstances.clear();
+	readyInstances.clear(); readyGeneration++;
 	fxpAppliedInstances.clear();
 	
 	int totalInstances = 0;
@@ -1335,7 +1478,7 @@ void scVST::loadSelectedPlugin() {
 				ofxOscMessage closeMsg;
 				closeMsg.setAddress("/u_cmd");
 				closeMsg.addIntArg(synth->nodeID);
-				closeMsg.addIntArg(2);
+				closeMsg.addIntArg(vstUGenIndex());
 				closeMsg.addStringArg("/close");
 				invalidateSentValues();  // /close changes the plugin state
 				serverInstances.first->sendMsg(closeMsg);
@@ -1361,7 +1504,7 @@ void scVST::loadSelectedPlugin() {
 				ofxOscMessage openMsg;
 				openMsg.setAddress("/u_cmd");
 				openMsg.addIntArg(synth->nodeID);
-				openMsg.addIntArg(2);
+				openMsg.addIntArg(vstUGenIndex());
 				openMsg.addStringArg("/open");
 				openMsg.addStringArg(pluginOpenTarget());
 				openMsg.addIntArg(1); // Request GUI editor
@@ -1632,7 +1775,7 @@ void scVST::flushPendingVSTGUIPropagation() {
 			setMsg.clear();
 			setMsg.setAddress("/u_cmd");
 			setMsg.addIntArg(target.synth->nodeID);
-			setMsg.addIntArg(2);
+			setMsg.addIntArg(vstUGenIndex());
 			setMsg.addStringArg("/set");
 			pairCount = 0;
 		};
@@ -1713,7 +1856,7 @@ void scVST::handleVSTOpen(ofxOscMessage& msg) {
 		if (!isMyVSTInstance(nodeID)) return;
 		
 		if(success) {
-			readyInstances.insert(nodeID);
+			readyInstances.insert(nodeID); readyGeneration++;
 			
 			// Enhanced progress tracking for parallel loading
 			int totalExpectedInstances = 0;
@@ -1765,7 +1908,7 @@ void scVST::handleVSTOpen(ofxOscMessage& msg) {
 										ofxOscMessage readMsg;
 										readMsg.setAddress("/u_cmd");
 										readMsg.addIntArg(synth->nodeID);
-										readMsg.addIntArg(2);
+										readMsg.addIntArg(vstUGenIndex());
 										readMsg.addStringArg("/program_read");
 										readMsg.addStringArg(tempPath);
 										readMsg.addIntArg(1);
@@ -1796,7 +1939,7 @@ void scVST::handleVSTOpen(ofxOscMessage& msg) {
 									ofxOscMessage readMsg;
 									readMsg.setAddress("/u_cmd");
 									readMsg.addIntArg(synth->nodeID);
-									readMsg.addIntArg(2);
+									readMsg.addIntArg(vstUGenIndex());
 									readMsg.addStringArg("/program_read");
 									readMsg.addStringArg(tempPath);
 									readMsg.addIntArg(1);
@@ -1837,14 +1980,14 @@ void scVST::handleVSTOpen(ofxOscMessage& msg) {
 			if(!currentPluginKey.empty()) {
 				ofLogWarning("scVST") << "Plugin key '" << currentPluginKey << "' was not accepted; opening the file instead: " << currentPluginPath;
 				currentPluginKey.clear();
-				readyInstances.clear();
+				readyInstances.clear(); readyGeneration++;
 				for(auto& serverInstances : synthInstances) {
 					for(auto synth : serverInstances.second) {
 						if(synth == nullptr) continue;
 						ofxOscMessage openMsg;
 						openMsg.setAddress("/u_cmd");
 						openMsg.addIntArg(synth->nodeID);
-						openMsg.addIntArg(2);
+						openMsg.addIntArg(vstUGenIndex());
 						openMsg.addStringArg("/open");
 						openMsg.addStringArg(currentPluginPath);
 						openMsg.addIntArg(1);
@@ -1916,7 +2059,7 @@ bool scVST::sendNRTStateRestore(ofxSCServer* server, int nodeID) {
 	ofxOscMessage readMsg;
 	readMsg.setAddress("/u_cmd");
 	readMsg.addIntArg(nodeID);
-	readMsg.addIntArg(2);
+	readMsg.addIntArg(vstUGenIndex());
 	readMsg.addStringArg("/program_read");
 	readMsg.addStringArg(nrtStatePath);
 	readMsg.addIntArg(1); // async, as in realtime
@@ -1969,7 +2112,7 @@ void scVST::applyFXPToInstance(int nodeID) {
 			ofxOscMessage readMsg;
 			readMsg.setAddress("/u_cmd");
 			readMsg.addIntArg(nodeID);
-			readMsg.addIntArg(2);
+			readMsg.addIntArg(vstUGenIndex());
 			readMsg.addStringArg("/program_read");
 			readMsg.addStringArg(tempFXPPath);
 			readMsg.addIntArg(1); // async = true
@@ -2015,7 +2158,7 @@ void scVST::setVSTParameterDirectToAll(int paramIndex, float value) {
 			setMsg.clear();
 			setMsg.setAddress("/u_cmd");
 			setMsg.addIntArg(target.synth->nodeID);
-			setMsg.addIntArg(2);
+			setMsg.addIntArg(vstUGenIndex());
 			setMsg.addStringArg("/set");
 			setMsg.addIntArg(paramIndex);
 			setMsg.addFloatArg(value);
@@ -2062,7 +2205,7 @@ void scVST::setVSTParameterVectorDirectToAll(int paramIndex, const vector<float>
 			setMsg.clear();
 			setMsg.setAddress("/u_cmd");
 			setMsg.addIntArg(target.synth->nodeID);
-			setMsg.addIntArg(2);
+			setMsg.addIntArg(vstUGenIndex());
 			setMsg.addStringArg("/set");
 			setMsg.addIntArg(paramIndex);
 			setMsg.addFloatArg(value);
@@ -2090,7 +2233,7 @@ void scVST::createVSTInstances(ofxSCServer* server) {
 	synthInstances[server].resize(numInstances);
 	for(int i = 0; i < numInstances; i++) {
 		// Choose the appropriate SynthDef based on instancing mode
-		string synthDefName = monoInstancing.get() ? "vstMono" : "vstStereo";
+		string synthDefName = matrixMode.get() ? matrixDefName() : (monoInstancing.get() ? "vstMono" : "vstStereo");
 		synthInstances[server][i] = new ofxSCSynth(synthDefName, server);
 		attachVSTFeedbackListener(synthInstances[server][i]);
 		
@@ -2120,7 +2263,7 @@ void scVST::rebuildVSTInstances(ofxSCServer* server) {
 	pendingPropagationIndices.clear();
 	for(auto* synth : synthInstances[server]) {
 		if(synth != nullptr && synth->nodeID > 0) {
-			readyInstances.erase(synth->nodeID);
+			readyInstances.erase(synth->nodeID); readyGeneration++;
 			fxpAppliedInstances.erase(synth->nodeID);
 			nrtRestoreSent.erase(synth->nodeID);
 		}
@@ -2177,14 +2320,14 @@ void scVST::freeVSTInstances(ofxSCServer* server) {
 				vstFeedbackListeners.erase(synth);
 				// The server may reuse this id for the replacement synth; it must
 				// report /vst_open again before it counts as ready.
-				readyInstances.erase(synth->nodeID);
+				readyInstances.erase(synth->nodeID); readyGeneration++;
 				fxpAppliedInstances.erase(synth->nodeID);
 				// First try to send a close message to the VST plugin
 				try {
 					ofxOscMessage closeMsg;
 					closeMsg.setAddress("/u_cmd");
 					closeMsg.addIntArg(synth->nodeID);
-					closeMsg.addIntArg(2);
+					closeMsg.addIntArg(vstUGenIndex());
 					closeMsg.addStringArg("/close");
 					invalidateSentValues();  // /close changes the plugin state
 					server->sendMsg(closeMsg);
@@ -2423,7 +2566,7 @@ void scVST::queryVSTParametersAfterUpdate(int nodeID) {
 	ofxOscMessage paramQueryMsg;
 	paramQueryMsg.setAddress("/u_cmd");
 	paramQueryMsg.addIntArg(nodeID);
-	paramQueryMsg.addIntArg(2);
+	paramQueryMsg.addIntArg(vstUGenIndex());
 	paramQueryMsg.addStringArg("/param_query");
 	paramQueryMsg.addIntArg(0);    // Start parameter index
 	paramQueryMsg.addIntArg(128);  // Query first 128 parameters (reasonable for most VSTs)
@@ -2472,7 +2615,7 @@ void scVST::createSynth(ofxSCServer* server){
 				ofxOscMessage openMsg;
 				openMsg.setAddress("/u_cmd");
 				openMsg.addIntArg(nodeID);
-				openMsg.addIntArg(2); // Keep synthIndex as 2 per Oceanode requirements
+				openMsg.addIntArg(vstUGenIndex()); // Keep synthIndex as 2 per Oceanode requirements
 				openMsg.addStringArg("/open");
 				openMsg.addStringArg(pluginOpenTarget());
 				openMsg.addIntArg(capturing ? 0 : 1); // Request GUI editor
@@ -2584,7 +2727,7 @@ void scVST::setOutputBus(ofxSCServer* server, int index, int bus){
 		int instanceOutputBus   = bus;
 		int channelsPerInstance = 2; // default for stereo mode
 		
-		if (singleInstance.get()) {
+		if (singleInstance.get() || matrixMode.get()) {
 			// One plugin instance sees the entire ambisonic bus
 			instanceOutputBus   = bus;
 			channelsPerInstance = numChannels.get();   // e.g., 4/9/16…
@@ -2618,7 +2761,7 @@ void scVST::setInputBus(ofxSCServer* server, scNode* node, int bus){
 		int instanceInputBus    = bus;
 		int channelsPerInstance = 2;
 		
-		if (singleInstance.get()) {
+		if (singleInstance.get() || matrixMode.get()) {
 			instanceInputBus    = bus;
 			channelsPerInstance = numChannels.get();   // e.g., 4/9/16…
 		} else if (monoInstancing.get()) {

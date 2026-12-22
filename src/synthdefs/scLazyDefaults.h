@@ -44,7 +44,9 @@ inline const std::set<std::string>& lazy(){
         "FM7", "FMBox", "GrainBox", "PhysicalBox", "PulsarBox", "SampleBox", "SpectralFilterBox",
         "SteamPipeBox", "WavetableBox",
         // shared by several Boxes (see foldersFor)
-        "Modulation", "MixerPro", "PolyComb"
+        "Modulation", "MixerPro", "PolyComb",
+        // SC VST's Matrix Mode (256 small SynthDefs)
+        "VSTMatrix"
     };
     return folders;
 }
@@ -82,7 +84,8 @@ inline const std::vector<std::string>& foldersFor(const std::string& nodeName){
         {"EuclideanBox",      {"EuclideanBox"}},
         {"SuperFM",           {"FM7"}},
         {"SuperFMDrone",      {"FM7"}},
-        {"Mixer Pro",         {"MixerPro"}}
+        {"Mixer Pro",         {"MixerPro"}},
+        {"VST",               {"VSTMatrix"}}
     };
     const auto found = table.find(nodeName.rfind("SC ", 0) == 0 ? nodeName.substr(3) : nodeName);
     return found == table.end() ? none : found->second;

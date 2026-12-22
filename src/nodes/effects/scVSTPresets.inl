@@ -96,7 +96,7 @@ void scVST::presetSave(ofJson &json) {
 					ofxOscMessage writeMsg;
 					writeMsg.setAddress("/u_cmd");
 					writeMsg.addIntArg(firstInstance->nodeID);
-					writeMsg.addIntArg(2);
+					writeMsg.addIntArg(vstUGenIndex());
 					writeMsg.addStringArg("/program_write");
 					writeMsg.addStringArg(tempFXPPath);
 					writeMsg.addIntArg(1); // async = true

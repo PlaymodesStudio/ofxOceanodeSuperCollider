@@ -214,7 +214,10 @@ void scVST::processGates(vector<int> &gates){
 	const int scalarInstance = instanceSize > 0 ?
 		ofClamp(currentInstance[0], -1, MAX_NODE_CHANNELS - 1) : -1;
 
-	// Process each voice based on the Pitch vector size
+	// Process each voice based on the Pitch vector size. Releases first, then
+	// attacks: MIDI goes by pitch, so a voice releasing a pitch in the same
+	// change another voice starts it would otherwise cut the new note.
+	for (int pass = 0; pass < 2; pass++)
 	for (size_t i = 0; i < numVoices; i++) {
 
 		// OPTIMIZATION: Determine the effective gate value for this voice
@@ -231,7 +234,7 @@ void scVST::processGates(vector<int> &gates){
 		const int previousGate = previousGates[i];
 
 		// Rising edge - gate went from 0 to 1
-		if (currentGate == 1 && previousGate == 0) {
+		if (pass == 1 && currentGate == 1 && previousGate == 0) {
 			// OPTIMIZATION: Get pitch for this index with minimal branching
 			float note = 60.0f;
 			if (i < pitchSize) note = currentPitch[i];
@@ -258,7 +261,7 @@ void scVST::processGates(vector<int> &gates){
 		}
 
 		// Falling edge - gate went from 1 to 0
-		else if (currentGate == 0 && previousGate == 1) {
+		else if (pass == 0 && currentGate == 0 && previousGate == 1) {
 			if (activeNotes[i] >= 0) {
 				// Release the same target used by note-on even if Instance changed.
 				const int targetInstance = activeNoteInstances[i];
@@ -269,7 +272,7 @@ void scVST::processGates(vector<int> &gates){
 		}
 
 		// Update state for next frame
-		previousGates[i] = currentGate;
+		if (pass == 1) previousGates[i] = currentGate;
 	}
 }
 
@@ -345,7 +348,7 @@ void scVST::setVSTProgram(int programIndex) {
 				ofxOscMessage m;
 				m.setAddress("/u_cmd");
 				m.addIntArg(synth->nodeID);
-				m.addIntArg(2);
+				m.addIntArg(vstUGenIndex());
 				m.addStringArg("/program_set"); // Direct VST program change
 				m.addIntArg(programIndex);
 				invalidateSentValues();  // /program_set changes the plugin state
@@ -372,7 +375,7 @@ void scVST::sendMidiProgramChange(int channel, int program, ofxSCServer* server,
 		ofxOscMessage m;
 		m.setAddress("/u_cmd");
 		m.addIntArg(synth->nodeID);
-		m.addIntArg(2); // synthIndex
+		m.addIntArg(vstUGenIndex()); // synthIndex
 		m.addStringArg("/midi_msg");
 		
 		// Follow SuperCollider's exact approach: Int8Array with 3 bytes
@@ -404,7 +407,7 @@ void scVST::sendMidiToInstance(ofxSCServer* server, ofxSCSynth* synth, int chann
 	ofxOscMessage m;
 	m.setAddress("/u_cmd");
 	m.addIntArg(synth->nodeID);
-	m.addIntArg(2); // VSTPlugin synthIndex
+	m.addIntArg(vstUGenIndex()); // VSTPlugin synthIndex
 	m.addStringArg("/midi_msg"); // MIDI command
 
 	uint8_t midiBytes[3];
@@ -544,7 +547,7 @@ void scVST::setTimeSignature(int num, int denom) {
 			timeSigMsg.clear();
 			timeSigMsg.setAddress("/u_cmd");
 			timeSigMsg.addIntArg(target.synth->nodeID);
-			timeSigMsg.addIntArg(2);
+			timeSigMsg.addIntArg(vstUGenIndex());
 			timeSigMsg.addStringArg("/time_sig");
 			timeSigMsg.addIntArg(num);
 			timeSigMsg.addIntArg(denom);
@@ -571,7 +574,7 @@ void scVST::queryTransportPosition() {
 				ofxOscMessage queryMsg;
 				queryMsg.setAddress("/u_cmd");
 				queryMsg.addIntArg(serverInstances.second[0]->nodeID);
-				queryMsg.addIntArg(2);
+				queryMsg.addIntArg(vstUGenIndex());
 				queryMsg.addStringArg("/transport_get");
 				serverInstances.first->sendMsg(queryMsg);
 				
@@ -616,7 +619,7 @@ void scVST::sendTransportCommandToAllInstances(const std::string& command, const
 			transportMsg.clear();
 			transportMsg.setAddress("/u_cmd");
 			transportMsg.addIntArg(target.synth->nodeID);
-			transportMsg.addIntArg(2);
+			transportMsg.addIntArg(vstUGenIndex());
 			transportMsg.addStringArg(command);
 			
 			// Add arguments
@@ -696,7 +699,7 @@ void scVST::addMidiCCParameter(int ccNumber) {
 				// Send MIDI CC if VST instances are available and not during preset loading
 				if(!isPresetLoading &&
 				   !synthInstances.empty() &&
-				   areAllInstancesReady()) {
+				   (areAllInstancesReady() || isCapturingNRT())) {
 					
 					//ofLogVerbose("scVST") << "Sending MIDI CC " << ccNumber
 					//					 << " = " << value << " to VST";

@@ -13,6 +13,8 @@
 #include "../../scNode.h"
 #include "../boxSynths/shared/scGlobalPitch.h"
 #include "scVSTPluginPicker.h"
+#include "../../timing/scScheduledInputs.h"
+#include "../../timing/scTransportSync.h"
 #include "ofxOsc.h"
 #include <array>
 #include <mutex>
@@ -44,6 +46,7 @@ class scVST: public scNode {
 public:
 	scVST();
 	~scVST(){
+		noteInputs.disable();   // no scheduled note may reach a node being torn down
 		scGlobalPitch::unfollow(this);
 		string nodeKey = "";
 		try {
@@ -186,7 +189,7 @@ public:
 	int getOutputBusIndex(ofxSCServer* server, int index);
 	int getLastSynthID(ofxSCServer* server);
 
-	void resendParametersForNRT() override { resendParams.notify(); }
+	void resendParametersForNRT() override;
 	ofEvent<void> resendParams;
 	
 protected:
@@ -494,6 +497,51 @@ private:
 	// Inspector parameters
 	ofParameter<bool> enableMultithreading;
 	ofParameter<bool> monoInstancing;
+	// Matrix Mode: one plugin instance on the whole bus (N Chan wide), the
+	// plugin seeing Plugin Channels in and out, as stereo buses or one wide
+	// bus (defs vstMatrix<N>_<P>s / w). Three maps say how the bus channels
+	// reach the plugin and come back, the way a DAW's pin connector does:
+	//   In Map   P x N  plugin input p  <- the bus channels
+	//   Out Map  N x P  bus channel c   <- the plugin's outputs
+	//   Thru Map N x N  bus channel c   <- the input bus channels (dry)
+	// A map of another size is taken as its default (straight through for In
+	// and Out, nothing for Thru). The multi-instancing modes are untouched.
+	ofParameter<bool> matrixMode;
+	ofParameter<int> matrixPluginChannels;
+	ofParameter<bool> matrixWideBus;     // off: stereo buses, on: one wide bus
+	ofParameter<vector<float>> matrixInMap;
+	ofParameter<vector<float>> matrixOutMap;
+	ofParameter<vector<float>> matrixThruMap;
+	int matrixBusChannels() const { return ofClamp(numChannels.get(), 1, 16); }
+	int matrixPlugChannels() const { return ofClamp((matrixPluginChannels.get() + 1) / 2 * 2, 2, 16); }
+	std::string matrixDefName() const;
+	// Where the VSTPlugin UGen sits in the SynthDef in use (/u_cmd needs it):
+	// 2 in the mono and stereo defs, read from the matrix defs' index.json
+	int vstUGenIndex() const;
+	void sendMatrixMaps(ofxSCSynth* synth);
+	void rebuildAllVSTInstances();
+
+	// Timeline notes: Gate, Pitch and Velocity take scheduled values, so the
+	// MIDI leaves stamped with the note's own instant instead of the frame's.
+	scScheduledInputs noteInputs;
+
+	// Sync To Transport: the plugin's host tempo, position and play state
+	// follow the node's time source (Beat Offset is added to the position).
+	ofParameter<bool> syncToTransport;
+	ofParameter<float> transportBeatOffset;
+	scTransportSync::Follower transportFollower;
+	bool transportSyncSent = false;
+	bool transportSyncPlaying = false;
+	float transportSyncBpm = 0.0f;
+	// Counts every change of readyInstances: a plugin can close and reopen
+	// inside one call, leaving the same number ready.
+	uint64_t readyGeneration = 0;
+	uint64_t transportSyncReadyGeneration = 0;
+	// An offline capture has no dependable /vst_open: what is sent is written
+	// to the score whether or not the live plugin has answered yet.
+	bool isCapturingNRT() const;
+	void followTransport();
+	void sendQuadMaps(ofxSCSynth* synth);
 	ofParameter<bool> keyboardPiano;
 	ofParameter<void> removeAllParams;
 	

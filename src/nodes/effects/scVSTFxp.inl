@@ -310,7 +310,7 @@ void scVST::syncFirstInstanceToAllViaFXP(int sourceNodeID) {
 	ofxOscMessage writeMsg;
 	writeMsg.setAddress("/u_cmd");
 	writeMsg.addIntArg(firstInstance->nodeID);
-	writeMsg.addIntArg(2);
+	writeMsg.addIntArg(vstUGenIndex());
 	writeMsg.addStringArg("/program_write");
 	writeMsg.addStringArg(tempSyncFXPPath);
 	writeMsg.addIntArg(1); // async = true
@@ -344,7 +344,7 @@ void scVST::applySyncFXPToAllOtherInstances() {
 				ofxOscMessage readMsg;
 				readMsg.setAddress("/u_cmd");
 				readMsg.addIntArg(synth->nodeID);
-				readMsg.addIntArg(2);
+				readMsg.addIntArg(vstUGenIndex());
 				readMsg.addStringArg("/program_read");
 				readMsg.addStringArg(tempSyncFXPPath);
 				readMsg.addIntArg(1); // async = true
@@ -374,7 +374,7 @@ void scVST::queryVSTParametersAfterSync() {
 			ofxOscMessage paramQueryMsg;
 			paramQueryMsg.setAddress("/u_cmd");
 			paramQueryMsg.addIntArg(serverInstances.second[0]->nodeID);
-			paramQueryMsg.addIntArg(2);
+			paramQueryMsg.addIntArg(vstUGenIndex());
 			paramQueryMsg.addStringArg("/param_query");
 			paramQueryMsg.addIntArg(0);    // Start parameter index
 			paramQueryMsg.addIntArg(128);  // Query first 128 parameters
@@ -471,7 +471,7 @@ void scVST::saveFXPToUserChosenPath() {
 		ofxOscMessage writeMsg;
 		writeMsg.setAddress("/u_cmd");
 		writeMsg.addIntArg(firstInstance->nodeID);
-		writeMsg.addIntArg(2);
+		writeMsg.addIntArg(vstUGenIndex());
 		writeMsg.addStringArg("/program_write");
 		writeMsg.addStringArg(savePath);
 		writeMsg.addIntArg(1); // async = true
@@ -596,7 +596,7 @@ void scVST::saveFXPToCache() {
 	ofxOscMessage writeMsg;
 	writeMsg.setAddress("/u_cmd");
 	writeMsg.addIntArg(firstInstance->nodeID);
-	writeMsg.addIntArg(2);
+	writeMsg.addIntArg(vstUGenIndex());
 	writeMsg.addStringArg("/program_write");
 	writeMsg.addStringArg(tempPath);
 	writeMsg.addIntArg(1); // async = true

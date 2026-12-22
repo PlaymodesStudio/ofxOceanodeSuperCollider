@@ -52,7 +52,11 @@ public:
 private:
     struct Input {
         ofxOceanodeAbstractParameter* handle = nullptr;
-        ofParameter<Values>* parameter = nullptr;
+        const void* key = nullptr;                    // the node's parameter, to find it again
+        // The parameter itself, whatever its type (float or int vector)
+        std::function<Values()> get;
+        std::function<void(const Values&)> setSilently;
+        std::function<void(const Values&)> set;
         ofEventListener listener;
         bool scheduled = false;                       // the values below are live
         std::deque<std::pair<uint64_t, Values>> queue; // (due, value) not yet in effect, by due
@@ -68,7 +72,10 @@ public:
         if(!handle) return;
         auto input = std::make_unique<Input>();
         input->handle = handle.get();
-        input->parameter = &parameter;
+        input->key = &parameter;
+        input->get = [&parameter]() { return parameter.get(); };
+        input->setSilently = [&parameter](const Values& v) { parameter.setWithoutEventNotifications(v); };
+        input->set = [&parameter](const Values& v) { parameter.set(v); };
         Input* raw = input.get();
         // A real set (by hand, a cable, the timeline's first frame): the
         // scheduled values no longer say what the input holds.
@@ -81,10 +88,37 @@ public:
         if(owner != nullptr) registerInput(*inputs.back());
     }
 
+    // An int vector input (a gate that is 0 or 1): scheduled values above zero are 1.
+    void add(const std::shared_ptr<ofxOceanodeAbstractParameter>& handle, ofParameter<std::vector<int>>& parameter) {
+        if(!handle) return;
+        auto input = std::make_unique<Input>();
+        input->handle = handle.get();
+        input->key = &parameter;
+        auto toInts = [](const Values& v) {
+            std::vector<int> out(v.size());
+            for(size_t i = 0; i < v.size(); i++) out[i] = v[i] > 0.0f ? 1 : 0;
+            return out;
+        };
+        input->get = [&parameter]() {
+            const auto& v = parameter.get();
+            return Values(v.begin(), v.end());
+        };
+        input->setSilently = [&parameter, toInts](const Values& v) { parameter.setWithoutEventNotifications(toInts(v)); };
+        input->set = [&parameter, toInts](const Values& v) { parameter.set(toInts(v)); };
+        Input* raw = input.get();
+        input->listener = parameter.newListener([this, raw](std::vector<int>&) {
+            if(sending || scScheduling::isBackendSendSuppressed()) return;
+            raw->scheduled = false;
+            raw->queue.clear();
+        });
+        inputs.push_back(std::move(input));
+        if(owner != nullptr) registerInput(*inputs.back());
+    }
+
     // The parameter left the node (unpublished): no longer scheduled.
     void remove(ofParameter<Values>& parameter) {
         for(auto it = inputs.begin(); it != inputs.end(); ++it) {
-            if((*it)->parameter != &parameter) continue;
+            if((*it)->key != &parameter) continue;
             scScheduling::unregisterParameterTarget((*it)->handle);
             inputs.erase(it);
             return;
@@ -120,13 +154,13 @@ public:
                     input->hasCurrent = true;
                     input->queue.pop_front();
                 }
-                if(!input->hasCurrent || input->current == input->parameter->get()) continue;
-                saved.push_back({input.get(), input->parameter->get()});
-                input->parameter->setWithoutEventNotifications(input->current);
+                if(!input->hasCurrent || input->current == input->get()) continue;
+                saved.push_back({input.get(), input->get()});
+                input->setSilently(input->current);
             }
         }
         ~InEffect() {
-            for(auto& [input, value] : saved) input->parameter->setWithoutEventNotifications(value);
+            for(auto& [input, value] : saved) input->setSilently(value);
         }
         InEffect(const InEffect&) = delete;
         InEffect& operator=(const InEffect&) = delete;
@@ -144,10 +178,10 @@ private:
 
     // The value an input holds at an instant: the last queued value due by
     // then (a correction can be handed over before events due earlier).
-    static const Values& valueAt(const Input& input, uint64_t atUs) {
+    static Values valueAt(const Input& input, uint64_t atUs) {
         for(auto it = input.queue.rbegin(); it != input.queue.rend(); ++it)
             if(it->first <= atUs) return it->second;
-        return input.hasCurrent ? input.current : input.parameter->get();
+        return input.hasCurrent ? input.current : input.get();
     }
 
     static Values parse(const std::string& text) {
@@ -173,7 +207,7 @@ private:
                 if(!target->scheduled) {
                     target->scheduled = true;
                     target->queue.clear();
-                    target->current = target->parameter->get();
+                    target->current = target->get();
                     target->hasCurrent = true;
                 }
                 // Kept in due order: InEffect promotes from the front, and a
@@ -190,18 +224,18 @@ private:
                 std::vector<std::pair<Input*, Values>> atDue;
                 atDue.reserve(inputs.size());
                 for(auto& other : inputs) {
-                    real.push_back({other.get(), other->parameter->get()});
+                    real.push_back({other.get(), other->get()});
                     if(other.get() != target && other->scheduled) atDue.push_back({other.get(), valueAt(*other, dueUs)});
                 }
-                for(auto& [other, held] : atDue) other->parameter->setWithoutEventNotifications(held);
+                for(auto& [other, held] : atDue) other->setSilently(held);
                 {
                     ofxSCServer::ScopedTimetag tag(ofxSCServer::timetagForSteadyTimeUs(dueUs));
                     ofxOceanodeScheduling::ScopedScheduledSend early; // cables wait for the frame
                     sending = true;
-                    target->parameter->set(value);   // the node's listener sends it, stamped
+                    target->set(value);   // the node's listener sends it, stamped
                     sending = false;
                 }
-                for(auto& [input, original] : real) input->parameter->setWithoutEventNotifications(original);
+                for(auto& [input, original] : real) input->setSilently(original);
                 return true;
             });
     }
