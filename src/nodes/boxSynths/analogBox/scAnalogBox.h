@@ -56,9 +56,30 @@
 #include <vector>
 #include "../shared/scBoxWidgets.h"
 
-class scAnalogBox : public scNode {
+#include "../../../integration/scAssistantControls.h"
+class scAnalogBox : public scNode, public scAssistantControls {
     scKeyboardPiano keyboardPiano;
 public:
+    // The composition assistant sets the window's controls and matrix routes (scAssistantControls.h)
+    ofAbstractParameter* assistantControl(const std::string& key, int pad) override {
+        if(pad == 0) for(auto& c : controls) if(c.key == key) return c.param;
+        return nullptr;
+    }
+    std::vector<std::string> assistantControlKeys(int) override {
+        std::vector<std::string> keys;
+        for(const auto& c : controls) keys.push_back(c.key);
+        return keys;
+    }
+    bool assistantRoute(int source, int target, float amount, float& previous) override {
+        if(source < 0 || source >= NUM_SOURCES || target < 0 || target >= NUM_TARGETS) return false;
+        previous = matrixCell(source, target);
+        setMatrixCell(source, target, amount);
+        return true;
+    }
+    std::vector<std::string> assistantRouteTargets() override {
+        return {"Pitch", "Slave Pitch", "Width", "Skew", "Round", "FM", "Noise", "Cutoff", "Reso", "Drive", "Filter Fb", "Amp", "Pan",
+                "Cutoff 2", "Reso 2", "Cutoff 3", "Reso 3", "Cutoff 4", "Reso 4"};
+    }
     // its window (SC Mixer Pro's "Go to origin synth window" opens and focuses it)
     std::string getWindowTitle() override { return "AnalogBox " + ofToString(getNumIdentifier()); }
     ofParameter<bool>* getWindowToggle() override { return &showWindow; }

@@ -32,7 +32,20 @@
 // The routes write the targets' buses, which the synth reads a block later
 // (\modbus, waspBox.scd); its output goes to the first running effect stage
 // (the node's out bus stays what the graph gave it: getOutputBusIndex).
-class scWaspBox final : public scSynthdef {
+#include "../../../integration/scAssistantControls.h"
+class scWaspBox final : public scSynthdef, public scAssistantControls {
+public:
+    // The composition assistant sets the window's controls (scAssistantControls.h)
+    ofAbstractParameter* assistantControl(const std::string& key, int pad) override {
+        auto* control = pad == 0 ? controls.find(key) : nullptr;
+        return control != nullptr ? control->param : nullptr;
+    }
+    std::vector<std::string> assistantControlKeys(int) override {
+        std::vector<std::string> keys;
+        for(const auto& c : controls) keys.push_back(c.key);
+        return keys;
+    }
+private:
     ofParameter<bool> show, pins;
     ofEventListener visibility;
     ofEventListeners own;

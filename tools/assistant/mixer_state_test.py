@@ -26,6 +26,7 @@ MIXER_CHAR_BUDGET = 2500
 CASES = r'''
 #include "scAssistantMixer.h"
 #include "scAssistantNode.h"
+#include "scAssistantMixerEdit.h"
 #include <fstream>
 #include <iostream>
 int main(int argc, char** argv) {
@@ -38,6 +39,42 @@ int main(int argc, char** argv) {
     }
     std::ifstream file(argv[1]);
     ofJson saved = ofJson::parse(file);
+    {   // The assistant's mixer edits (scAssistantMixerEdit.h): printed after "EDITS".
+        using Settings = std::vector<std::pair<std::string, std::string>>;
+        ofJson state = saved["mixerPro"];
+        const ofJson before = state;
+        std::string result, error;
+        int failures = 0;
+        auto ok = [&](const std::string& strip, const Settings& settings) {
+            if(!scAssistantMixer::edit(state, strip, settings, result, error)) { std::cerr << "FAIL: refused: " << error << "\n"; ++failures; return std::string(); }
+            return result;
+        };
+        auto refused = [&](const std::string& strip, const Settings& settings) {
+            const ofJson held = state;
+            if(scAssistantMixer::edit(state, strip, settings, result, error)) { std::cerr << "FAIL: accepted: " << strip << "\n"; ++failures; }
+            if(state != held) { std::cerr << "FAIL: a refusal changed the state\n"; ++failures; }
+            return error;
+        };
+        auto expect = [&](bool condition, const std::string& what) { if(!condition) { std::cerr << "FAIL: " << what << "\n"; ++failures; } };
+        auto text = ok("Long Bass", {{"level", "-6 dB"}, {"duck_by", "Kick"}, {"duck_strength", "0.7"}, {"highpass", "150 Hz"}, {"send Space", "off"}, {"send echo", "-18"}});
+        expect(text.find("level: -4.4 dB -> -6 dB") != std::string::npos && text.find("ducked by: Kick") != std::string::npos &&
+               text.find("send to Space: -26 dB -> off") != std::string::npos && text.find("send to Echo: off -> -18 dB") != std::string::npos &&
+               text.find("now: -6 dB; adapt Wrap; ducked by Kick (strength 0.7") != std::string::npos, "Long Bass edited: " + text);
+        expect(std::abs(state["tracks"][4]["level"].get<double>() - 0.501187) < 1e-4 && state["tracks"][4]["sidechain"][0] == 1 &&
+               state["tracks"][4]["hp"]["on"] == true && state["tracks"][3] == before["tracks"][3], "The block holds it; other strips untouched");
+        text = ok("return Space", {{"reverb", "on"}, {"reverb_decay", "3.5"}, {"reverb_mix", "1"}});
+        expect(state["returns"][0]["rvb"]["on"] == true && text.find("Return Space") != std::string::npos, "A return's reverb switched on");
+        text = ok("3", {{"adapt", "Wrap"}, {"mono_below", "120"}, {"comp", "off"}, {"mute", "on"}});
+        expect(state["tracks"][2]["adapt"][0] == 1 && state["tracks"][2]["comp"]["on"] == false && state["tracks"][2]["mute"] == true, "By number: adapt, comp, mute");
+        expect(refused("Long Bass", {{"level", "+30"}}).find("up to +12") != std::string::npos, "Level over the fader's range refused");
+        expect(refused("Long Bass", {{"level", "-3"}, {"sparkle", "11"}}).find("Unknown setting") != std::string::npos, "An unknown setting refuses the whole call");
+        expect(refused("Nope", {{"level", "-3"}}).find("return Space") != std::string::npos, "An unknown strip lists the strips");
+        expect(refused("Kick", {{"duck_by", "Kick"}}).find("itself") != std::string::npos, "No ducking by itself");
+        expect(refused("Bass", {{"send Hall", "-6"}}).find("Returns: Space; Echo;") != std::string::npos, "An unknown return lists the returns");
+        expect(refused("Bass", {{"comp_ratio", "50"}}).find("1 .. 20") != std::string::npos, "A ratio out of range says the range");
+        if(failures) return 1;
+        std::cerr << "mixer edits ok\n";
+    }
     std::map<int, std::string> names{{0, "Kick"}, {2, "Bass"}};
     std::cout << scAssistantMixer::describe(saved["mixerPro"], names);
     // Units.
@@ -96,7 +133,7 @@ def main():
     if failures:
         print(f'{failures} failure(s)', file=sys.stderr)
         return 1
-    print(f'Mixer and Box state passed: mixer {len(text)}, AnalogBox {len(analog)}, SampleBox {len(kit)} characters.')
+    print(f'Mixer edits passed. Mixer and Box state passed: mixer {len(text)}, AnalogBox {len(analog)}, SampleBox {len(kit)} characters.')
     return 0
 
 

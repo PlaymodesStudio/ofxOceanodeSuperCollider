@@ -17,6 +17,8 @@
 
 #include "scAssistantMixer.h"
 #include "scAssistantNode.h"
+#include "scAssistantMixerEdit.h"
+#include "scAssistantControls.h"
 
 #include "../ofxOceanodeSuperColliderConfig.h"
 
@@ -78,6 +80,56 @@ public:
             targets = {"Pitch", "Slave Pitch", "Width", "Skew", "Round", "FM", "Noise", "Cutoff", "Reso", "Drive", "Filter Fb",
                        "Amp", "Pan", "Cutoff 2", "Reso 2", "Cutoff 3", "Reso 3", "Cutoff 4", "Reso 4"};
         return scAssistantNode::describe(saved, "", targets);
+    }
+
+    // ---- Building sound: the Boxes' window controls, pads, routes; Mixer Pro ----
+    ofAbstractParameter* soundControl(ofxOceanodeNodeModel& node, const std::string& key, int pad) override {
+        auto* box = dynamic_cast<scAssistantControls*>(&node);
+        return box != nullptr ? box->assistantControl(key, pad) : nullptr;
+    }
+    std::vector<std::string> soundControlKeys(ofxOceanodeNodeModel& node, int pad) override {
+        auto* box = dynamic_cast<scAssistantControls*>(&node);
+        return box != nullptr ? box->assistantControlKeys(pad) : std::vector<std::string>{};
+    }
+    int kitPads(ofxOceanodeNodeModel& node) override {
+        auto* box = dynamic_cast<scAssistantControls*>(&node);
+        return box != nullptr ? box->assistantPads() : 0;
+    }
+    bool loadSample(ofxOceanodeNodeModel& node, int pad, const std::string& path, std::string& previous, std::string& error) override {
+        auto* box = dynamic_cast<scAssistantControls*>(&node);
+        if(box == nullptr) { error = "This node loads no samples."; return false; }
+        return box->assistantLoadSample(pad, path, previous, error);
+    }
+    std::vector<std::string> routeTargets(ofxOceanodeNodeModel& node) override {
+        auto* box = dynamic_cast<scAssistantControls*>(&node);
+        return box != nullptr ? box->assistantRouteTargets() : std::vector<std::string>{};
+    }
+    bool setRoute(ofxOceanodeNodeModel& node, int source, int target, float amount, float& previous) override {
+        auto* box = dynamic_cast<scAssistantControls*>(&node);
+        return box != nullptr && box->assistantRoute(source, target, amount, previous);
+    }
+    // The saved block edited (scAssistantMixerEdit.h), then applied through
+    // the mixer's own state path, which clamps each value to its parameter.
+    bool editMixer(ofxOceanodeNodeModel& node, const std::string& strip, const std::vector<std::pair<std::string, std::string>>& settings,
+                   std::function<void()>& undo, std::string& result, std::string& error) override {
+        auto* mixer = dynamic_cast<scMixerPro*>(&node);
+        if(mixer == nullptr) { error = "Not a Mixer Pro."; return false; }
+        ofJson before;
+        mixer->presetSave(before);
+        ofJson after = before;
+        if(!after.contains("mixerPro") || !scAssistantMixer::edit(after["mixerPro"], strip, settings, result, error)) {
+            if(error.empty()) error = "The mixer has no state to edit.";
+            return false;
+        }
+        if(!applyState(*mixer, after, error)) return false;
+        undo = [mixer, before]() { std::string ignored; applyState(*mixer, before, ignored); };
+        return true;
+    }
+    static bool applyState(scMixerPro& mixer, const ofJson& state, std::string& error) {
+        if(!mixer.morphCheck(state, error) || !mixer.morphBegin(state, error)) return false;
+        mixer.morphApply(1.0f, true);
+        mixer.morphEnd(true);
+        return true;
     }
 
     std::vector<LibraryRoot> sampleRoots() override {

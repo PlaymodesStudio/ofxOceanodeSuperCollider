@@ -71,7 +71,30 @@
 #include <type_traits>
 #include <vector>
 
-class scSampleBox : public scNode {
+#include "../../../integration/scAssistantControls.h"
+class scSampleBox : public scNode, public scAssistantControls {
+public:
+    // The composition assistant sets pad controls and loads samples (scAssistantControls.h)
+    ofAbstractParameter* assistantControl(const std::string& key, int pad) override {
+        for(auto& c : controls) {
+            if(c.pad != pad - 1 || (pad == 0 ? c.key : c.base) != key) continue;
+            return c.f != nullptr ? static_cast<ofAbstractParameter*>(c.f) : c.i != nullptr ? static_cast<ofAbstractParameter*>(c.i) : c.b;
+        }
+        return nullptr;
+    }
+    std::vector<std::string> assistantControlKeys(int pad) override {
+        std::vector<std::string> keys;
+        for(const auto& c : controls) if(c.pad == pad - 1) keys.push_back(pad == 0 ? c.key : c.base);
+        return keys;
+    }
+    int assistantPads() override { return static_cast<int>(pads.size()); }
+    bool assistantLoadSample(int pad, const std::string& path, std::string& previous, std::string& error) override {
+        if(pad < 1 || pad > static_cast<int>(pads.size())) { error = "This kit has pads 1.." + std::to_string(pads.size()) + "."; return false; }
+        previous = pads[static_cast<size_t>(pad - 1)]->sample->path;
+        loadSample(*pads[static_cast<size_t>(pad - 1)], path);
+        return true;
+    }
+private:
     scKeyboardPiano keyboardPiano;
 public:
     // its window (SC Mixer Pro's "Go to origin synth window" opens and focuses it)

@@ -55,7 +55,20 @@
 #include <vector>
 #include "../shared/scBoxWidgets.h"
 
-class scPolyComb : public scNode {
+#include "../../../integration/scAssistantControls.h"
+class scPolyComb : public scNode, public scAssistantControls {
+public:
+    // The composition assistant sets the window's controls (scAssistantControls.h)
+    ofAbstractParameter* assistantControl(const std::string& key, int pad) override {
+        if(pad == 0) for(auto& c : controls) if(c.key == key) return c.param;
+        return nullptr;
+    }
+    std::vector<std::string> assistantControlKeys(int) override {
+        std::vector<std::string> keys;
+        for(const auto& c : controls) keys.push_back(c.key);
+        return keys;
+    }
+private:
     scKeyboardPiano keyboardPiano;
 public:
     // its window (SC Mixer Pro's "Go to origin synth window" opens and focuses it)

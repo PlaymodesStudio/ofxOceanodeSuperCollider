@@ -1,0 +1,40 @@
+//
+//  scAssistantControls.h
+//  ofxOceanodeSuperCollider
+//
+//  What a Box lets the timeline's composition assistant set (phase 3, build
+//  sound): its window's controls by their saved key, the real parameters the
+//  window's widgets edit, so a value set here is clamped, sent and saved as
+//  one typed in the window is. A kit also gives its pads' controls and loads
+//  a sample onto a pad; a synth with a modulation matrix sets a route.
+//
+//  A Box implements it beside scNode (a few lines in its header); the
+//  provider (scTimelineAssistant.h) finds it with a dynamic_cast. Header only.
+//
+
+#pragma once
+
+#include "ofParameter.h"
+#include <string>
+#include <vector>
+
+class scAssistantControls {
+public:
+    virtual ~scAssistantControls() = default;
+    // The control saved under `key` ("Env2_Decay"); pad 0: the node's own,
+    // 1..: that pad's (its key without the pad's suffix: "Cutoff"). nullptr: none.
+    virtual ofAbstractParameter* assistantControl(const std::string& key, int pad) = 0;
+    // Every key, for a refusal to list what there is.
+    virtual std::vector<std::string> assistantControlKeys(int pad) = 0;
+    // A kit's pads (0: not a kit).
+    virtual int assistantPads() { return 0; }
+    // `path` onto pad (1..). `previous`: what it played, to put back. False with `error`.
+    virtual bool assistantLoadSample(int /*pad*/, const std::string& /*path*/, std::string& /*previous*/, std::string& error) {
+        error = "This node loads no samples.";
+        return false;
+    }
+    // A modulation route by matrix indices; `previous` its amount before. False: no matrix.
+    virtual bool assistantRoute(int /*source*/, int /*target*/, float /*amount*/, float& /*previous*/) { return false; }
+    // The matrix's target names, in order (empty: no matrix).
+    virtual std::vector<std::string> assistantRouteTargets() { return {}; }
+};
