@@ -169,6 +169,8 @@ private:
     // Incoming Pitches (0 off, 1 the oscillators, 2 the resonators, 3 both) and the two user tables (bit k: semitone k):
     // the SynthDef's \ext array
     ofParameter<int> pitchSource, userScaleA, userScaleB;
+    enum { IncomingVoices = 12 };          // keys held at once while Incoming Pitches is on (keyboard, timeline)
+    mutable std::vector<float> heldNotes;  // the last notes held: what a release keeps sounding
     ofParameter<void> resetLFOs;
     ofParameter<int> channels;
     ofParameter<float> master;
@@ -245,7 +247,7 @@ private:
     void drawHeader();
     void drawBankChooser(float w);
     // the designed tabs (scPolycombBetaBoxWindow.inl): columns of sections, each with an optional display
-    enum Graphic { GNone, GOsc, GPre, GPost, GComb, GAmpEnv, GPostEnv, GVoices, GLfo1, GLfo2, GMono1, GMono2, GOscMap, GCombMap, GOscNotes, GCombNotes, GIncoming, GUserScales };
+    enum Graphic { GNone, GOsc, GPre, GPost, GComb, GAmpEnv, GPostEnv, GVoices, GLfo1, GLfo2, GMono1, GMono2, GOscMap, GCombMap, GOscNotes, GCombNotes, GIncoming, GUserScales, GOscSeq, GCombSeq };
     struct LayoutSection { const char* title; int graphic; ImU32 color; std::vector<const char*> keys; };
     using LayoutColumn = std::vector<LayoutSection>;
     static const std::vector<LayoutColumn>& layoutOf(int tab);
@@ -507,14 +509,16 @@ inline void scPolycombBetaBox::requireSynthdefs() {
 inline void scPolycombBetaBox::sendNotes(ofxSCServer* server, State& st, unsigned fields) {
     if(!st.gate || !st.synth) return;
     auto now = scheduled.inEffectNow();   // not a scheduled send: the notes as they stand now
-    const float level = scGateVoices::at(gate.get(), 0, 0.0f);
+    // Incoming Pitches: several notes can be held (one gate each): the instrument's one gate is open while any is
+    float level = scGateVoices::at(gate.get(), 0, 0.0f);
+    if(pitchSource.get() != 0) for(float g : gate.get()) level = std::max(level, g);
     const float note = scGateVoices::at(pitch.get(), 0, 60.0f);
     const float open = level > 0.0f ? 1.0f : 0.0f;
     if(!(fields & NoteRouting) && st.gate->isCreated() && st.synth->isCreated()) {
         ofxOscBundle bundle;
-        if(fields & NotePitch) {
-            bundle.addMessage(scGateVoices::setn(st.synth, "pitch", {note}));
-            if(pitchSource.get() != 0) {   // every voice's own note, with the same timetag
+        if(fields & NotePitch) bundle.addMessage(scGateVoices::setn(st.synth, "pitch", {note}));
+        if(fields & (NotePitch | NoteGate)) {
+            if(pitchSource.get() != 0) {   // every voice's own note (the keys held now), with the same timetag
                 const auto ext = extValues();
                 bundle.addMessage(scGateVoices::setn(st.synth, "ext", ext));
                 st.extFor = st.synth; st.extSent = ext;
@@ -532,8 +536,8 @@ inline void scPolycombBetaBox::sendNotes(ofxSCServer* server, State& st, unsigne
         st.gate->set("gate", std::vector<float>{level});
         st.synth->set("gate", std::vector<float>{open});
     }
-    if(fields & NotePitch) {
-        st.synth->set("pitch", std::vector<float>{note});
+    if(fields & NotePitch) st.synth->set("pitch", std::vector<float>{note});
+    if(fields & (NotePitch | NoteGate)) {
         if(pitchSource.get() != 0) { st.extSent = extValues(); st.extFor = st.synth; st.synth->set("ext", st.extSent); }
     }
     if(fields & NoteRouting) {
@@ -584,7 +588,16 @@ inline std::vector<float> scPolycombBetaBox::extValues() const {
     };
     table(userScaleA.get(), 1);
     table(userScaleB.get(), 14);
-    const auto& notes = pitch.get();
+    // the notes shared out over the voices: with a gate per note (keyboard, piano roll) the ones held, and after
+    // the last release the ones that were; else every Pitch value
+    std::vector<float> notes = pitch.get();
+    const auto& gates = gate.get();
+    if(gates.size() > 1 && gates.size() == notes.size()) {
+        std::vector<float> held;
+        for(size_t i = 0; i < notes.size(); ++i) if(gates[i] > 0.0f) held.push_back(notes[i]);
+        if(!held.empty()) heldNotes = held;
+        if(!heldNotes.empty()) notes = heldNotes;
+    }
     for(int v = 0; v < 24; ++v) e[27 + v] = pitchSource.get() != 0 && !notes.empty() ? notes[v % notes.size()] : 60.0f;
     return e;
 }
@@ -665,7 +678,7 @@ inline void scPolycombBetaBox::resendParametersForNRT() {
 #ifdef OFXOCEANODE_HAS_TIMELINE_INSTRUMENT
 inline bool scPolycombBetaBox::getTimelineInstrument(ofxOceanodeTimelineInstrument& out) {
     if(!gateIn.handle || !pitchIn.handle) return false;
-    out.gate = gateIn.handle.get(); out.pitch = pitchIn.handle.get(); out.velocity = nullptr; out.voices = 1;
+    out.gate = gateIn.handle.get(); out.pitch = pitchIn.handle.get(); out.velocity = nullptr; out.voices = pitchSource.get() != 0 ? IncomingVoices : 1;
     return true;
 }
 #endif

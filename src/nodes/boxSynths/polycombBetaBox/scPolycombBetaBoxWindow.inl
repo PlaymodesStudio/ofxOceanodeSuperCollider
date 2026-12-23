@@ -33,7 +33,7 @@ inline void scPolycombBetaBox::drawWindow() {
         ImGui::End(); if(!open) show = false; return;
     }
     if(!open) { show = false; ImGui::End(); return; }
-    keyboardPiano.beginContent(pitch, gate, 1);
+    keyboardPiano.beginContent(pitch, gate, pitchSource.get() != 0 ? (int)IncomingVoices : 1);   // Incoming Pitches: chords
     const float w = ImGui::GetContentRegionAvail().x;
     drawHeader();
     snaps.drawBar(w);
@@ -189,14 +189,17 @@ inline const std::vector<scPolycombBetaBox::LayoutColumn>& scPolycombBetaBox::la
              {"1  Scale or harmonics", GNone, osc, {"Osc_Tonal_Mode", "Osc_Scale", "Osc_Scale_Key", "Osc_Scale_Trans", "Osc_Trans", "Osc_Seq_Octave", "Osc_Harmonic_Base"}},
              {"2  Which step each voice plays", GOscMap, osc, {"Osc_Map_Wave", "Osc_Map_Step", "Osc_Map_Length", "Osc_Map_Invert", "Osc_Map_Q", "Osc_Map_Random", "Osc_Map_Random_Tick", "Osc_Map_Bend"}}},
             {{"3  Tuning", GNone, osc, {"Osc_Pitch", "Osc_Octave", "Osc_Fine", "Osc_Pitch_Quantize", "Osc_Detune", "Osc_Detune_Wide", "Osc_Detune_Tick", "Osc_Vibrato", "Osc_Vibrato_Rate"}},
-             {"4  Changes on the clock", GNone, osc, {"Osc_Seq_Tick", "Osc_Gliss", "Osc_Seq_Octave_Random", "Osc_Seq_Octave_Step", "Osc_Seq_Octave_Poly", "Osc_Seq_Octave_Draw",
-                                                     "Osc_Seq_Key_Random", "Osc_Seq_Key_Step", "Osc_Seq_Transpose_Random", "Osc_Seq_Transpose_Q", "Osc_Seq_Transpose_Step"}}},
+             {"4  Step sequencer", GOscSeq, osc, {"Osc_Seq_Tick", "Osc_Slots", "Osc_Scale_2_Trans", "Osc_Gliss"}},
+             {"Drawn again on each step", GNone, osc, {"Osc_Seq_Octave_Random", "Osc_Seq_Octave_Step", "Osc_Seq_Octave_Poly", "Osc_Seq_Octave_Draw",
+                                                      "Osc_Seq_Key_Random", "Osc_Seq_Key_Step", "Osc_Seq_Transpose_Random", "Osc_Seq_Transpose_Q", "Osc_Seq_Transpose_Step"}}},
             {{"Resonators: notes", GCombNotes, res, {}},
              {"1  Scale or harmonics", GNone, res, {"Comb_Tonal_Mode", "Comb_Scale", "Comb_Scale_Key", "Comb_Scale_Trans", "Comb_Trans", "Comb_Seq_Octave", "Comb_Harmonic_Base"}},
              {"2  Which step each voice plays", GCombMap, res, {"Comb_Map_Wave", "Comb_Map_Step", "Comb_Map_Length", "Comb_Map_Invert", "Comb_Map_Q", "Comb_Map_Random", "Comb_Map_Random_Tick", "Comb_Map_Bend"}}},
             {{"3  Tuning", GNone, res, {"Comb_Pitch", "Comb_Octave", "Comb_Fine", "Comb_Pitch_Quantize", "Comb_Detune", "Comb_Detune_Wide", "Comb_Detune_Tick", "Comb_Vibrato", "Comb_Vibrato_Rate"}},
-             {"4  Changes on the clock", GNone, res, {"Comb_Seq_Tick", "Comb_Gliss", "Comb_Seq_Slots", "Comb_Scale_2", "Comb_Scale_2_Key", "Comb_Scale_2_Trans", "Comb_Seq_Octave_Random",
-                                                     "Comb_Seq_Octave_Step", "Comb_Seq_Octave_Poly", "Comb_Seq_Octave_Draw", "Comb_Seq_Key_Random", "Comb_Seq_Key_Draw"}}},
+             {"4  Step sequencer", GCombSeq, res, {"Comb_Seq_Tick", "Comb_Seq_Slots", "Comb_Gliss"}},
+             {"Scales of steps 2 to 4 (both sets)", GNone, res, {"Comb_Scale_2", "Comb_Scale_2_Key", "Comb_Scale_2_Trans", "Seq_Scale_3", "Seq_Scale_3_Key", "Seq_Scale_3_Trans",
+                                                                "Seq_Scale_4", "Seq_Scale_4_Key", "Seq_Scale_4_Trans"}},
+             {"Drawn again on each step", GNone, res, {"Comb_Seq_Octave_Random", "Comb_Seq_Octave_Step", "Comb_Seq_Octave_Poly", "Comb_Seq_Octave_Draw", "Comb_Seq_Key_Random", "Comb_Seq_Key_Draw"}}},
         },
         {   // Motion
             {{"LFO 1", GLfo1, lfo, {"LFO_1_Wave", "LFO_1_Beats", "LFO_1_Random_Rate", "LFO_1_Phase", "LFO_1_Note_Sync", "LFO_1_Smooth"}},
@@ -222,11 +225,26 @@ inline void scPolycombBetaBox::drawLayout(int tab, float w) {
     const int perRow = std::clamp(int(w / (190.0f * z)), 1, (int)columns.size());
     const float cw = scBoxLayout::colW(w, perRow);
     ui.labelW = 78;
+    // Each column on a card tinted with its family's colour (neighbours of one family share a card): drawn behind,
+    // once the columns' sizes are known
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    struct Card { ImVec2 a, b; ImU32 color; };
+    std::vector<Card> cards;
+    static const char* const pitchCaptions[] = {"GLOBAL", "OSCILLATORS", "", "RESONATORS", ""};
+    dl->ChannelsSplit(2);
+    dl->ChannelsSetCurrent(1);
     for(size_t first = 0; first < columns.size(); first += perRow) {
-        if(first > 0) { ImGui::Spacing(); ImGui::Spacing(); }
-        ImGui::BeginGroup();
+        if(first > 0) { ImGui::Spacing(); ImGui::Spacing(); ImGui::Spacing(); }
         for(size_t k = first; k < std::min(columns.size(), first + perRow); ++k) {
-            if(k > first) scBoxLayout::nextCol();
+            if(k > first) ImGui::SameLine(0, scBoxLayout::gapW());
+            const ImU32 family = columns[k].empty() ? scBoxPal::accent : columns[k][0].color;
+            ImGui::BeginGroup();
+            if(tab == 1) {   // which pitch this column is about
+                const char* caption = k < 5 ? pitchCaptions[k] : "";
+                ImGui::PushStyleColor(ImGuiCol_Text, family);
+                ImGui::TextUnformatted(caption[0] ? caption : " ");
+                ImGui::PopStyleColor();
+            }
             bool firstSection = true;
             for(const auto& section : columns[k]) {
                 if(!firstSection) ImGui::Spacing();
@@ -238,13 +256,27 @@ inline void scPolycombBetaBox::drawLayout(int tab, float w) {
                 ImGui::PopID();
             }
             ImGui::Dummy(ImVec2(cw, 0.0f));   // an empty column keeps its width
+            ImGui::EndGroup();
+            const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+            if(k > first && !cards.empty() && cards.back().color == family) {
+                cards.back().a.y = std::min(cards.back().a.y, a.y);
+                cards.back().b = ImVec2(b.x, std::max(cards.back().b.y, b.y));
+            } else cards.push_back({a, b, family});
         }
-        ImGui::EndGroup();
     }
+    dl->ChannelsSetCurrent(0);
+    for(const auto& card : cards) {
+        const ImVec2 pad(5.0f * z, 5.0f * z);
+        dl->AddRectFilled(ImVec2(card.a.x - pad.x, card.a.y - pad.y), ImVec2(card.b.x + pad.x, card.b.y + pad.y), (card.color & 0x00FFFFFF) | (16u << 24), 6.0f * z);
+        dl->AddRect(ImVec2(card.a.x - pad.x, card.a.y - pad.y), ImVec2(card.b.x + pad.x, card.b.y + pad.y), (card.color & 0x00FFFFFF) | (60u << 24), 6.0f * z);
+    }
+    dl->ChannelsMerge();
+    ImGui::Spacing();
     ImGui::Spacing();
     static const char* notes[] = {
         "One note plays all the voices. What the LFOs move, and how much, is in the Modulation tab's matrix.",
-        "Read each set top to bottom: 1 picks the scale, chord or harmonic series; 2 gives every voice a step of it; 3 tunes the result; 4 is what the set's clock changes. "
+        "Read each set top to bottom: 1 picks the scale, chord or harmonic series; 2 gives every voice a step of it; 3 tunes the result; "
+        "4 is the set's own step sequencer: every Tick it moves to the next slot (each slot its own scale) and draws the random octave, key and transpose again. "
         "The displays show the notes for a played C3, before detune and vibrato; controls the chosen Tonal Mode does not use are left out.",
         "The instrument's own LFOs: LFO 1 and LFO 2 run once per voice (the dots), the Mono LFOs once for all and reach one destination each.",
     };
@@ -257,9 +289,18 @@ inline void scPolycombBetaBox::drawLayout(int tab, float w) {
 // Pitch tab: a control the chosen Tonal Mode does not read is not drawn (only
 // what the PITCH block of the .scd makes certain; anything else stays)
 inline bool scPolycombBetaBox::pitchKeyUsed(const std::string& key) {
+    if(key.rfind("Seq_Scale_3", 0) == 0 || key.rfind("Seq_Scale_4", 0) == 0) {
+        const int slots = std::max(int(soundValue("Osc_Slots", 1)), int(soundValue("Comb_Seq_Slots", 1)));
+        return slots >= (key.rfind("Seq_Scale_3", 0) == 0 ? 3 : 4);
+    }
     if(key.rfind("Osc_", 0) != 0 && key.rfind("Comb_", 0) != 0 && key != "Global_Trans") return true;
     const int om = int(soundValue("Osc_Tonal_Mode", 0)), cm = int(soundValue("Comb_Tonal_Mode", 0));
     if(key == "Global_Trans") return om != 1 || cm != 1;                 // scale degrees: no Harmonic set reads it
+    {   // the scales of the sequencers' later steps: only once a set has that many slots
+        const int slots = std::max(int(soundValue("Osc_Slots", 1)), int(soundValue("Comb_Seq_Slots", 1)));
+        if(key.rfind("Comb_Scale_2", 0) == 0) return slots >= 2;
+        if(key == "Osc_Scale_2_Trans") return int(soundValue("Osc_Slots", 1)) >= 2;
+    }
     if(key == "Osc_Harmonic_Base") return om == 4;
     if(key == "Comb_Harmonic_Base") return cm == 4;
     if(key == "Osc_Map_Bend") return om >= 2;
@@ -295,10 +336,10 @@ inline bool scPolycombBetaBox::voiceNotes(bool comb, std::vector<std::pair<float
     if(source == 3 || source == (comb ? 2 : 1)) {   // Incoming Pitches: the Pitch values in turn, then the tuning
         const float tuning = soundValue("Transpose", 0) + soundValue("Global_Pitch_Knob", 0) + (soundValue("Fine", 0.5f) - 0.5f) * 2.0f
                            + (soundValue("Bend", 0.5f) - 0.5f) * 24.0f + soundValue(n + "_Pitch", 0) + 12.0f * soundValue(n + "_Octave", 0) + soundValue(n + "_Fine", 0);
-        const auto& incoming = pitch.get();
+        const auto ext = extValues();              // [27..]: each voice's incoming note, as the synth gets it
         notes.clear();
         for(int v = 0; v < voices; ++v) {
-            const float p = (incoming.empty() ? 60.0f : incoming[v % incoming.size()]) + tuning;
+            const float p = ext[27 + v] + tuning;
             notes.push_back({p, p});
         }
         return true;
@@ -354,7 +395,7 @@ inline void scPolycombBetaBox::drawGraphic(int graphic, float w, ImU32 color) {
     if(graphic == GIncoming) { drawIncoming(w); return; }
     if(graphic == GUserScales) { drawUserScales(w, color); return; }
     const float z = scBoxLayout::zoom();
-    const float h = (graphic == GVoices ? 34.0f : graphic == GOscNotes || graphic == GCombNotes ? 150.0f : 84.0f) * z;
+    const float h = (graphic == GVoices ? 34.0f : graphic == GOscNotes || graphic == GCombNotes ? 150.0f : graphic == GOscSeq || graphic == GCombSeq ? 46.0f : 84.0f) * z;
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImVec2 a = ImGui::GetCursorScreenPos(), b(a.x + w, a.y + h);
     const float pad = 5.0f * z;
@@ -557,6 +598,38 @@ inline void scPolycombBetaBox::drawGraphic(int graphic, float w, ImU32 color) {
             }
             break;
         }
+        case GOscSeq: case GCombSeq: {
+            // the set's sequencer: four slots, the ones in use lit, each with the scale it plays
+            box();
+            const bool comb = graphic == GCombSeq;
+            const int slots = std::clamp(int(soundValue(comb ? "Comb_Seq_Slots" : "Osc_Slots", 1)), 1, 4);
+            const char* scaleKeys[4] = {comb ? "Comb_Scale" : "Osc_Scale", "Comb_Scale_2", "Seq_Scale_3", "Seq_Scale_4"};
+            const float sw = (w - 2 * pad) / 4.0f;
+            for(int k = 0; k < 4; ++k) {
+                const ImVec2 s0(a.x + pad + k * sw + 1, a.y + pad), s1(a.x + pad + (k + 1) * sw - 1, b.y - pad);
+                const bool used = k < slots;
+                dl->AddRectFilled(s0, s1, used ? soft : scBoxPal::header, 3.0f * z);
+                if(used) dl->AddRect(s0, s1, color, 3.0f * z);
+                char number[8];
+                std::snprintf(number, sizeof(number), "%d", k + 1);
+                dl->AddText(ImVec2(s0.x + 4 * z, s0.y + 1 * z), used ? IM_COL32(255, 255, 255, 230) : scBoxPal::textDim, number);
+                if(used) {
+                    const auto names = dropdowns.names(scaleKeys[k]);
+                    const int index = int(soundValue(scaleKeys[k], 0));
+                    if(index >= 0 && index < (int)names.size()) {
+                        dl->PushClipRect(s0, s1, true);
+                        dl->AddText(ImVec2(s0.x + 4 * z, s1.y - ImGui::GetTextLineHeight() - 1 * z), IM_COL32(255, 255, 255, 200), names[index]);
+                        dl->PopClipRect();
+                    }
+                }
+            }
+            place();
+            if(ImGui::IsItemHovered())
+                ImGui::SetTooltip("The %s' step sequencer: every Tick it moves to the next slot in use (Slots) and plays that slot's scale.\n"
+                                  "Slot 1 is the set's own Scale; slots 2 to 4 are Scale 2, 3 and 4, shared by both sets.\n"
+                                  "With one slot it stays on its Scale and only the random draws below happen on each step.", comb ? "resonators" : "oscillators");
+            break;
+        }
         case GOscMap:  mapping("Osc"); break;
         case GCombMap: mapping("Comb"); break;
         case GOsc: {
@@ -629,10 +702,11 @@ inline void scPolycombBetaBox::drawIncoming(float w) {
                           "Oscillators / Resonators / Both: every voice of that set plays one of the values on the Pitch input\n"
                           "(voice 1 the first, voice 2 the second ... starting again when they run out).\n"
                           "Tuning, detune and vibrato still apply.");
-    const size_t count = pitch.get().size();
+    size_t count = pitch.get().size();
+    if(gate.get().size() > 1 && gate.get().size() == pitch.get().size()) { count = 0; for(float g : gate.get()) if(g > 0.0f) ++count; }
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w);
     if(pitchSource.get() == 0) ImGui::TextColored(ImColor(scBoxPal::textDim), "Off: one played note moves the whole set.");
-    else ImGui::TextColored(ImColor(scBoxPal::textDim), "%d value%s on the Pitch input, shared out over the voices.", (int)count, count == 1 ? "" : "s");
+    else ImGui::TextColored(ImColor(scBoxPal::textDim), "%d note%s now, shared out over the voices. Play chords on the keyboard below, a piano roll or a Pitch vector.", (int)count, count == 1 ? "" : "s");
     ImGui::PopTextWrapPos();
 }
 
