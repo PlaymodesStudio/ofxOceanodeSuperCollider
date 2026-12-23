@@ -177,6 +177,16 @@ public:
     // with the value they built against (see scAnalyzerBinding).
     uint64_t getGraphGeneration() const { return graphGeneration; }
     static int getSampleRateForServer(ofxSCServer* server);
+
+    // The servers behind these managers, in order, leaving out any that has
+    // none: what ofxSCBuffer::onEveryServer and commonFreeIndex take.
+    static std::vector<ofxSCServer*> serversOf(const std::vector<serverManager*>& managers){
+        std::vector<ofxSCServer*> result;
+        for(auto* manager : managers){
+            if(manager != nullptr && manager->getServer() != nullptr) result.push_back(manager->getServer());
+        }
+        return result;
+    }
     
     // Coalesced rebuild: an Output's input changing (a connection made or
     // removed) only marks the graph; it is rebuilt once, on the next update.

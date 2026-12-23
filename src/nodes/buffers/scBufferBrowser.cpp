@@ -501,37 +501,28 @@ void scBufferBrowser::loadFileIntoBuffers(const std::string& absPath,
     int numCh = getNumChannelsFromFile(absPath);
     if(numCh < 1) numCh = 1;
 
-    ofxSCServer* primaryServer = nullptr;
-    for(auto* sm : allServers) {
-        if(sm && sm->getServer()) { primaryServer = sm->getServer(); break; }
-    }
-    if(!primaryServer) return;
+    // One buffer number per channel, the same on every server: the number
+    // goes out on a cable and its reader may play on any of them.
+    const auto everyServer = serverManager::serversOf(allServers);
+    if(everyServer.empty()) return;
 
     for(int ch = 0; ch < numCh; ch++) {
         try {
-            auto* buf = new ofxSCBuffer(0, 0, primaryServer);
-            buf->readChannel(absPath, {ch});
-            buffers.push_back(buf);
-            outIndices.push_back(buf->index);
+            auto loaded = ofxSCBuffer::onEveryServer(0, 0, everyServer);
+            if(loaded.empty()) {
+                ofLogError("scBufferBrowser") << "No buffer number free on every server for "
+                    << absPath << " ch" << ch;
+                continue;
+            }
+            for(size_t j = 0; j < loaded.size(); j++) {
+                if(loaded[j]->index >= 0) loaded[j]->readChannel(absPath, {ch});
+                (j == 0 ? buffers : mirrorBuffers).push_back(loaded[j]);
+            }
+            outIndices.push_back(loaded[0]->index);
             ofLogNotice("scBufferBrowser") << "Loaded " << absPath
-                << " ch" << ch << " bufnum=" << buf->index;
+                << " ch" << ch << " bufnum=" << loaded[0]->index;
         } catch(const std::exception& e) {
             ofLogError("scBufferBrowser") << "loadFile ch" << ch << ": " << e.what();
-        }
-    }
-
-    // Mirror to other servers
-    for(size_t j = 1; j < allServers.size(); j++) {
-        if(!allServers[j] || !allServers[j]->getServer()) continue;
-        ofxSCServer* srv = allServers[j]->getServer();
-        for(int ch = 0; ch < numCh; ch++) {
-            try {
-                auto* buf = new ofxSCBuffer(0, 0, srv);
-                buf->readChannel(absPath, {ch});
-                mirrorBuffers.push_back(buf);
-            } catch(const std::exception& e) {
-                ofLogError("scBufferBrowser") << "mirror ch" << ch << ": " << e.what();
-            }
         }
     }
 }

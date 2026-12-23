@@ -134,20 +134,28 @@ private:
 		int nCh  = numChannels.get();
 
 		// Create buffers for all servers (like scCustomBuffer does)
+		std::vector<ofxSCServer*> scServers;
 		for(int i = 0; i < servers.size(); i++){
 			if(recordBufs[i] != nullptr){
 				recordBufs[i]->free();
 				delete recordBufs[i];
+				recordBufs[i] = nullptr;
 			}
-			
-			const float sr = (float)servers[i]->getSampleRate();
-			int nFrm = std::max(1, static_cast<int>(ceil(lengthSec.get() * sr)));
-			recordBufs[i] = new ofxSCBuffer(nFrm, nCh, servers[i]->getServer());
-			recordBufs[i]->alloc();  // Immediate allocation like scCustomBuffer
-			
+			scServers.push_back(servers[i]->getServer());
 		}
 
-		// Update bufnum with primary server's buffer index
+		// One number on every server: Bufnum goes out on a cable, and the
+		// player reading it may be on any of them. -1 (none free on all):
+		// each server takes its own, as before.
+		const int shared = ofxSCBuffer::commonFreeIndex(scServers);
+		for(int i = 0; i < servers.size(); i++){
+			const float sr = (float)servers[i]->getSampleRate();
+			int nFrm = std::max(1, static_cast<int>(ceil(lengthSec.get() * sr)));
+			recordBufs[i] = new ofxSCBuffer(nFrm, nCh, scServers[i], shared);
+			recordBufs[i]->alloc();  // Immediate allocation like scCustomBuffer
+		}
+
+		// The same number everywhere
 		bufnum = recordBufs[0]->index;
 
 		createSynths();

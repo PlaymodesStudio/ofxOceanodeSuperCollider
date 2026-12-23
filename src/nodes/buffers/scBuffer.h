@@ -154,21 +154,10 @@ public:
 
 						for(int ch = 0; ch < numChannels; ++ch){
 							try{
-								auto buf0 = new ofxSCBuffer(0, 0, servers[0]->getServer());
-								buf0->readChannel(wavPath, {ch});
-								buffers.push_back(buf0);
-								
-								newIndices.push_back(buf0->index);
+								newIndices.push_back(loadOnEveryServer(wavPath, ch));
 								newDurations.push_back(durationMs);
 								newSampleRates.push_back(srate);
 								durations.push_back(durationMs);
-								
-								// mirror to the rest of servers
-								for(size_t j = 1; j < servers.size(); ++j){
-									auto bufn = new ofxSCBuffer(0, 0, servers[j]->getServer());
-									bufn->readChannel(wavPath, {ch});
-									buffers.push_back(bufn);
-								}
 							}catch(const std::exception& e){
 								ofLogError("scBuffer") << "Exception reading file: " << e.what();
 								continue;
@@ -191,20 +180,10 @@ public:
 					if(numChannels > 0){
 						for(int ch = 0; ch < numChannels; ++ch){
 							try{
-								auto buf0 = new ofxSCBuffer(0, 0, servers[0]->getServer());
-								buf0->readChannel(wavPath, {ch});
-								buffers.push_back(buf0);
-								
-								newIndices.push_back(buf0->index);
+								newIndices.push_back(loadOnEveryServer(wavPath, ch));
 								newDurations.push_back(durationMs);
 								newSampleRates.push_back(srate);
 								durations.push_back(durationMs);
-								
-								for(size_t j = 1; j < servers.size(); ++j){
-									auto bufn = new ofxSCBuffer(0, 0, servers[j]->getServer());
-									bufn->readChannel(wavPath, {ch});
-									buffers.push_back(bufn);
-								}
 							}catch(const std::exception& e){
 								ofLogError("scBuffer") << "Exception reading file: " << e.what();
 								continue;
@@ -358,6 +337,23 @@ public:
 	}
 	
 private:
+	// One channel of a file on every server, under one buffer number: the
+	// number goes out on a cable, and the synth reading it may play on any of
+	// them. Returns that number, or -1 (a silent buffer) when none is free on
+	// all the servers; the entry is kept so the lists stay aligned.
+	int loadOnEveryServer(const std::string &wavPath, int channel) {
+		auto loaded = ofxSCBuffer::onEveryServer(0, 0, serverManager::serversOf(servers));
+		if(loaded.empty()){
+			ofLogError("scBuffer") << "No buffer number free on every server for " << wavPath;
+			return -1;
+		}
+		for(auto *buffer : loaded){
+			if(buffer->index >= 0) buffer->readChannel(wavPath, {channel});
+			buffers.push_back(buffer);
+		}
+		return loaded[0]->index;
+	}
+
 	void updateSelectedBuffers() {
 		vector<int> selectedBuffers;
 		const vector<int> selection = legacyBufferMode ? vector<int>{order.get()} : select.get();

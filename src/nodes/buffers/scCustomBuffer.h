@@ -32,6 +32,7 @@ private:
 	
 	vector<serverManager*> servers;
 	vector<vector<ofxSCBuffer*>> buffers;
+	void allocBuffer(int j);
 	
 	int oldNumBuffers = 1;   // setup() allocates one per channel
 	

@@ -24,14 +24,24 @@ scCustomBuffer::~scCustomBuffer(){
 	}
 }
 
+// Buffer j on every server under one number: the Buffer output carries one
+// number per buffer, and its reader may play on any server. Each server keeps
+// its own number only if none is free on all of them.
+void scCustomBuffer::allocBuffer(int j){
+	std::vector<ofxSCServer*> scServers;
+	for(auto *manager : servers) scServers.push_back(manager->getServer());
+	auto made = ofxSCBuffer::onEveryServer(1024, 1, scServers);
+	for(int i = 0; i < servers.size(); i++){
+		buffers[i][j] = made.empty() ? new ofxSCBuffer(1024, 1, scServers[i]) : made[i];
+		buffers[i][j]->alloc();
+	}
+}
+
 void scCustomBuffer::setup(){
 	description = "Converts float vector data into SuperCollider buffer data. Includes temporal lag filtering to reduce artifacts from 60fps control rate updates. Buffer size is fixed at 1024 samples per buffer.";
 	
-	for(int i = 0; i < servers.size(); i++){
-		buffers[i].resize(1);
-		buffers[i][0] = new ofxSCBuffer(1024, 1, servers[i]->getServer());
-		buffers[i][0]->alloc();
-	}
+	for(int i = 0; i < servers.size(); i++) buffers[i].resize(1);
+	allocBuffer(0);
 	
 	
 	
@@ -98,11 +108,10 @@ void scCustomBuffer::setup(){
 					buffers[i].resize(numBuffers);
 				}else{
 					buffers[i].resize(numBuffers);
-					for(int j = oldNumBuffers; j < numBuffers; j++){
-						buffers[i][j] = new ofxSCBuffer(1024, 1, servers[i]->getServer());
-						buffers[i][j]->alloc();
-					}
 				}
+			}
+			if(!remove){
+				for(int j = oldNumBuffers; j < numBuffers; j++) allocBuffer(j);
 			}
 			
 			input = input;
@@ -110,7 +119,7 @@ void scCustomBuffer::setup(){
 			// Clear lagged values when buffer count changes
 			laggedValues.clear();
 			
-			//We assume all servers have the same buffer indexs.
+			// One number per buffer on every server (see allocBuffer).
 			vector<int> newIndexs(numBuffers);
 			for(int i = 0; i < numBuffers; i++) newIndexs[i] = buffers[0][i]->index;
 			buffersParam = newIndexs;
