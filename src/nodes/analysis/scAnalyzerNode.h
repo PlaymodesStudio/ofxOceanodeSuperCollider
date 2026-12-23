@@ -36,10 +36,12 @@ public:
     virtual ~scAnalyzerNode() {}
 
     void activate() override {
-        if(synth) synth->run(true);
+        nodeActive = true;
+        if(synth) synth->run(runWanted);
     }
 
     void deactivate() override {
+        nodeActive = false;
         if(synth) synth->run(false);
     }
 
@@ -66,6 +68,22 @@ protected:
         // From the start too (not only when Server changes): a node added from
         // the menu never re-bound after a server reboot or an NRT capture
         followServer();
+    }
+
+    // For an analyzer whose synth only feeds a display: whether anything
+    // reads the result this frame (scOutputDemand.h), with the synth paused
+    // on the server while nothing does. The node's own update already skipped
+    // its work then, but the synth kept analysing: a hidden Spectrogram cost
+    // 2.2 % of a core for a picture nobody saw (2026-12-23). It picks up where
+    // it was as soon as it is shown or read again.
+    bool runWhileNeeded(){
+        const bool needed = demand.needed(*this);
+        if(synth != nullptr && (needed != runWanted || synth != runSentTo)){
+            runWanted = needed;
+            runSentTo = synth;
+            synth->run(needed && nodeActive);
+        }
+        return needed;
     }
 
     // Whether the synth should run. Nodes with an Enable switch add it here.
@@ -114,6 +132,8 @@ protected:
 
     void clearSynth(){
         binding.clear();
+        runSentTo = nullptr;   // the next synth starts running
+        runWanted = true;
         if(synth != nullptr){
             synth->free();
             delete synth;
@@ -145,6 +165,9 @@ protected:
     ofxSCSynth* synth = nullptr;
     scAnalyzerBinding binding;
     scOutputDemand demand;
+    bool        nodeActive = true;
+    bool        runWanted  = true;      // runWhileNeeded: what the synth was last told
+    ofxSCSynth* runSentTo  = nullptr;   // ... and which synth
     vector<serverManager*> servers;
 
 private:

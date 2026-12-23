@@ -78,7 +78,7 @@ public:
     void update(ofEventArgs &) override {
         if(!synth || !fftBus || !enabled.get()) return;
         // Not shown and Spectrum not read: no poll or notify (resumes when needed)
-        if(!demand.needed(*this)) return;
+        if(!runWhileNeeded()) return;   // pauses the synth too
 
         const vector<float>& raw = fftBus->readValues;
         if((int)raw.size() == NUM_BANDS) {

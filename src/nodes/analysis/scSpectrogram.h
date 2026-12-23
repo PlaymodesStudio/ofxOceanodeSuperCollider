@@ -82,7 +82,7 @@ public:
         if(!synth || !fftBus || !enabled.get()) return;
         // Not shown and Texture not read: no poll, scroll pass or notify.
         // It resumes (from the frozen history) once something needs it.
-        if(!demand.needed(*this)) return;
+        if(!runWhileNeeded()) return;   // pauses the synth too
 
         const vector<float>& raw = fftBus->readValues;
         if((int)raw.size() == NUM_BANDS) {
