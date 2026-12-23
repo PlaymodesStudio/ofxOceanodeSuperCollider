@@ -40,6 +40,15 @@ public:
     // The SynthDef this node instantiates. Editing a captured NRT score means
     // finding that synth inside the score, which is done by this name.
     static const char* getSynthDefName(){ return "output"; }
+    // The output synth comes in narrower builds too (output.scd: output2 ...
+    // output64, then "output" with 128 channels): the node runs the smallest
+    // that holds what is cabled into it, and "output" when that is not known.
+    // Channel for channel they give the same samples.
+    static const std::vector<std::string>& synthDefNames();
+    // The output synth inside a captured score, whichever build it is
+    static int findInScore(const ofxSCServer* server);
+    // Called every frame: moves to another build when the input's width changed
+    void followInputWidth();
     int getSynthNodeID() const;
     void free(ofxSCServer* server) override;
     
@@ -51,6 +60,12 @@ public:
     int getInputNumChannels(){
         scNode* node = inputs[0]->getNodeRef();
         return node == nullptr ? 0 : node->getOutputNumChannels(inputs[0]->getIndex());
+    }
+    // How many channels its input writes at most: 0 with nothing wired in,
+    // -1 when that is not certain.
+    int getInputWrittenChannels(){
+        scNode* node = inputs[0]->getNodeRef();
+        return node == nullptr ? 0 : node->getOutputWrittenChannels(inputs[0]->getIndex());
     }
     scNode* getInputNode(){return inputs[0]->getNodeRef();}
     
@@ -81,6 +96,9 @@ private:
     std::map<ofxSCServer*, int> inputBus;
     
     ofxSCSynth* synth;
+    std::string synthDef = "output";   // the build `synth` is
+    std::string wantedSynthDef();
+    void sendSettings(ofxSCServer* server);
 //    bool isLoadingPreset;
 };
 

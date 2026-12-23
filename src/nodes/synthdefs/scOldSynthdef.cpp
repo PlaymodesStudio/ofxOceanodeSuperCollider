@@ -6,6 +6,7 @@
 //
 
 #include "scOldSynthdef.h"
+#include "../../synthdefs/scSynthdefOutputs.h"
 #include "../boxSynths/shared/scGlobalPitch.h"
 #include "ofxSCSynth.h"
 
@@ -419,4 +420,9 @@ oldSynthdefDesc scOldSynthdef::readAndCreateSynthdef(string file){
         }
     }
     return currentDescription;
+}
+
+int scOldSynthdef::getOutputWrittenChannels(int index){
+    if(index != 0 || !isAudioEnabled() || description.filepath.empty()) return -1;
+    return scSynthdefOutputs::width(ofFilePath::join(description.filepath, ofToLower(synthdefName) + ".scsyndef"), "out");
 }

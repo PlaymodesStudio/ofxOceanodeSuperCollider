@@ -8,6 +8,7 @@
 #include "../../ofxOceanodeSuperColliderConfig.h"
 #include "scSynthdef.h"
 #include "../../audio/scSynthControlBatch.h"
+#include "../../synthdefs/scSynthdefOutputs.h"
 #include "../boxSynths/shared/scGlobalPitch.h"
 #include "ofxSCSynth.h"
 #include "ofxSCServer.h"
@@ -90,7 +91,90 @@ int scSynthdef::reloadAll(const std::string& name){
     return count;
 }
 
+int scSynthdef::getOutputWrittenChannels(int index){
+    // Off, its output is its input's bus, as wide as that is; while a build
+    // is being compiled the synths wait on another one.
+    if(!isAudioEnabled() || waitingForSynthdef) return -1;
+    int at = 0;
+    for(const auto& spec : synthDescription.params){
+        const auto units = spec.second.find("units");
+        if(units == spec.second.end() || units->second != "output") continue;
+        if(at++ != index) continue;
+        const std::string build = builtSynthdef.empty() ? getSynthdefFilename() : builtSynthdef;
+        return scSynthdefOutputs::width(synthdefFile(build), spec.first);
+    }
+    return -1;
+}
+
+// The single-type builds installed, by synth folder (read once; forgotten
+// when SynthDefs are reloaded)
+static std::map<std::string, std::set<std::string>>& typeBuildsByFolder(){
+    static std::map<std::string, std::set<std::string>> builds;
+    return builds;
+}
+
+void scSynthdef::forgetTypeBuilds(){ typeBuildsByFolder().clear(); }
+
+std::string scSynthdef::typeBuildSuffix(const std::string& build){
+    if(synthDescription.filepath.empty()) return {};
+    const std::string folder = ofFilePath::getEnclosingDirectory(synthDescription.filepath, false);
+    auto found = typeBuildsByFolder().find(folder);
+    if(found == typeBuildsByFolder().end()){
+        std::set<std::string> names;
+        ofDirectory dir(folder);
+        if(dir.exists()){
+            dir.allowExt("scsyndef");
+            dir.listDir();
+            for(auto& file : dir.getFiles()){
+                const std::string name = file.getBaseName();
+                if(name.find('@') != std::string::npos) names.insert(name);
+            }
+        }
+        found = typeBuildsByFolder().emplace(folder, std::move(names)).first;
+    }
+    const auto& names = found->second;
+    if(names.empty()) return {};
+    const std::string prefix = build + "@";
+    auto first = names.lower_bound(prefix);
+    if(first == names.end() || first->compare(0, prefix.size(), prefix) != 0) return {};
+    // "type3" -> the control "type"
+    std::string control = first->substr(prefix.size());
+    while(!control.empty() && std::isdigit((unsigned char)control.back())) control.pop_back();
+    if(control.empty()) return {};
+    std::string shown = control;
+    shown[0] = toupper(shown[0]);
+    if(!getParameterGroup().contains(shown)) return {};
+    auto* parameter = dynamic_cast<ofxOceanodeAbstractParameter*>(&getParameterGroup().get(shown));
+    // A cable (values or audio) can ask for any type at any moment
+    if(parameter == nullptr || parameter->hasInConnection() || parameter->valueType() != typeid(vector<int>).name()) return {};
+    const vector<int>& types = parameter->cast<vector<int>>().getParameter().get();
+    if(types.empty()) return {};
+    for(int type : types) if(type != types[0]) return {};   // a type per channel
+    const float now = ofGetElapsedTimef();
+    if(types[0] != typeSeen){
+        if(typeSeen >= 0 && typeChanges++ > 0 && now - typeChangedAt < 2.0f) typeHoldUntil = now + 10.0f;
+        if(typeSeen >= 0) typeChangedAt = now;
+        typeSeen = types[0];
+    }
+    if(now < typeHoldUntil) return {};
+    const std::string suffix = "@" + control + ofToString(types[0]);
+    return names.count(build + suffix) ? suffix : std::string();
+}
+
+void scSynthdef::followTypeBuild(){
+    if(waitingForSynthdef || synths.empty()) return;
+    const std::string wanted = getSynthdefFilename();
+    if(wanted == builtSynthdef) return;
+    // Only a change of type build: every other difference has its own path
+    auto ordinary = [](const std::string& name){ return name.substr(0, name.find('@')); };
+    if(ordinary(wanted) != ordinary(builtSynthdef)) return;
+    variableChanged = true;
+    numChannels = numChannels;   // replaces the synths in place
+}
+
 void scSynthdef::reloadDefinition(){
+    scSynthdefOutputs::forget();   // the files may be new builds
+    forgetTypeBuilds();
     if(synths.empty() || waitingForSynthdef) return;
     const std::string defName = getSynthdefFilename();
     if(!isSynthdefCompiled(defName)){
@@ -732,6 +816,7 @@ void scSynthdef::sendTransportAnchors(){
 
 void scSynthdef::update(ofEventArgs &e){
     sendTransportAnchors();
+    followTypeBuild();
     if(pendingTriggerRestores.empty()) return;
     const uint64_t frame = ofGetFrameNum();
     std::vector<PendingTriggerRestore> due;
@@ -1196,5 +1281,5 @@ string scSynthdef::getSynthdefFilename(){
     for(auto variable : synthDescription.variables){
         filename += "_" + ofToString(variableValue(variable.first));
     }
-    return filename;
+    return filename + typeBuildSuffix(filename);
 }

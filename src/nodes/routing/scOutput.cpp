@@ -8,6 +8,9 @@
 #include "scOutput.h"
 #include "../../serverManager.h"
 #include "ofxSCSynth.h"
+#include "ofxSCServer.h"
+#include "../../ofxOceanodeSuperColliderConfig.h"
+#include <algorithm>
 
 scOutput::scOutput(vector<serverManager*> _outputServers) : scNode("Output"){
     outputServers = _outputServers;
@@ -60,6 +63,61 @@ void scOutput::setup(){
 
 }
 
+const std::vector<std::string>& scOutput::synthDefNames(){
+    static const std::vector<std::string> names{"output2", "output4", "output8", "output16", "output32", "output64", "output"};
+    return names;
+}
+
+int scOutput::findInScore(const ofxSCServer* server){
+    // One Output keeps one build through a render; the newest synth if not
+    int found = -1;
+    for(const auto& name : synthDefNames()) found = std::max(found, server->findNRTNodeID(name));
+    return found;
+}
+
+std::string scOutput::wantedSynthDef(){
+    // The narrow builds are loaded with Defaults/Core when the server starts:
+    // without all of them there (an app not synced yet) it is always "output".
+    static const bool installed = [](){
+        for(const auto& name : synthDefNames()){
+            if(!ofFile::doesFileExist(ofToDataPath(std::string(SYNTHDEF_DIRECTORY) + "/Defaults/Core/" + name + ".scsyndef", true), false)) return false;
+        }
+        return true;
+    }();
+    if(!installed) return getSynthDefName();
+    int width = getInputWrittenChannels();
+    if(width < 0) return getSynthDefName();          // not certain: all 128
+    if(stereomix) width = std::max(width, stereomixSize);   // the mix reads that many
+    for(int channels : {2, 4, 8, 16, 32, 64}){
+        if(width <= channels) return "output" + ofToString(channels);
+    }
+    return getSynthDefName();
+}
+
+void scOutput::sendSettings(ofxSCServer* server){
+    synth->set("out", outputChannel);
+    synth->set("levels", volume);
+    synth->set("delay", delay / 1000.0f);   // ms → seconds for DelayN
+    synth->set("stereomix", stereomix);
+    synth->set("stereomixsize", stereomixSize);
+    synth->set("in", inputBus[server]);
+}
+
+void scOutput::followInputWidth(){
+    if(synth == nullptr || !synth->isCreated()) return;
+    const std::string wanted = wantedSynthDef();
+    if(wanted == synthDef) return;
+    // In the old synth's place, without the fade a new graph starts with
+    ofxSCServer* server = outputServers[serverIndex]->getServer();
+    ofxSCSynth* old = synth;
+    synth    = new ofxSCSynth(wanted, server);
+    synthDef = wanted;
+    sendSettings(server);
+    synth->set("softStart", 0.0f);
+    synth->createAndRun(4, old->nodeID, getActive());   // replace
+    delete old;
+}
+
 int scOutput::getSynthNodeID() const{
     return synth != nullptr ? synth->nodeID : -1;
 }
@@ -103,30 +161,21 @@ void scOutput::deactivate(){
 
 void scOutput::buildSynth(ofxSCServer *server){
     if(server == outputServers[serverIndex]->getServer()){
-        synth = new ofxSCSynth(getSynthDefName(), server);
+        synthDef = wantedSynthDef();
+        synth = new ofxSCSynth(synthDef, server);
     }
 }
 
 void scOutput::createSynth(ofxSCServer* server){
     if(server == outputServers[serverIndex]->getServer()){
-        synth->set("out", outputChannel);
-        synth->set("levels", volume);
-        synth->set("delay", delay / 1000.0f);   // ms → seconds for DelayN
-        synth->set("stereomix", stereomix);
-        synth->set("stereomixsize", stereomixSize);
-        synth->set("in", inputBus[server]);
+        sendSettings(server);
         synth->createAndRun(0, 1, getActive());
     }
 }
 
 void scOutput::moveSynthBefore(ofxSCServer* server, int nodeID){
     if(server == outputServers[serverIndex]->getServer()){
-        synth->set("out", outputChannel);
-        synth->set("levels", volume);
-        synth->set("delay", delay / 1000.0f);   // ms → seconds for DelayN
-        synth->set("stereomix", stereomix);
-        synth->set("stereomixsize", stereomixSize);
-        synth->set("in", inputBus[server]);
+        sendSettings(server);
         synth->moveBefore(nodeID);
     }
 }

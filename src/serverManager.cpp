@@ -243,6 +243,7 @@ void serverManager::setup(){
         updateFoldedWaveforms();
         updateTransportGates();
         updateGraphSuspension();
+        for(scOutput* output : outputs) if(output != nullptr) output->followInputWidth();
         if(sc != nullptr) for(const auto& name : sc->takeMissingSynthdefs()) synthdefNotFound(name);
         rebuildGraphAfterMissingSynthdef();
         sweepUnusedSynthdefs();

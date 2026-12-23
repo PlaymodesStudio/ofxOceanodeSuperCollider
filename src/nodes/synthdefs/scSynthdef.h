@@ -97,6 +97,8 @@ public:
     void resetInputBusses(ofxSCServer* server, int targetBus = 0) override;
     
     int getOutputBusIndex(ofxSCServer* server, int index) override;
+    // Read from the build that is running (scSynthdefOutputs.h)
+    int getOutputWrittenChannels(int index) override;
     
     int getLastSynthID(ofxSCServer* server) override;
     
@@ -134,6 +136,22 @@ protected:
     static std::set<scSynthdef*>& instances();
     void reloadDefinition();
     virtual string getSynthdefFilename();
+    // Single-type builds (synthdefs/Oceanode/oceanodeTypeBuild.sc): a synth
+    // that computes all its types and selects one also comes as builds that
+    // hold one type, named <build>@<control><type> (MultimodeFilter12@type3).
+    // "@type3" while that control is one plain value with no cable and the
+    // build is installed, else "": the ordinary build, which does everything.
+    std::string typeBuildSuffix(const std::string& build);
+    // Every frame: moves the synths to the build the type control now asks for
+    void followTypeBuild();
+    static void forgetTypeBuilds();
+    // A type that keeps changing (a timeline lane or snapshots stepping
+    // through it) would swap the synth at every step, with a click each time:
+    // two changes within 2 s keep the ordinary build for the next 10 s.
+    int   typeSeen = -1;
+    int   typeChanges = 0;          // the first one is the preset's own value
+    float typeChangedAt = -100.0f;
+    float typeHoldUntil = 0.0f;
     // The channel count of that build, for compiling it when it is missing
     virtual int synthdefBuildChannels() { return numChannels; }
     // Replace every synth with one of getSynthdefFilename(), parameters and

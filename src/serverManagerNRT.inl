@@ -237,7 +237,7 @@ double serverManager::nrtBlockSeconds() const{
 // hits included (2026-12-16). Score only: the live server keeps its fade.
 // An output.scsyndef from before softStart ignores the control.
 static void appendHardStart(const ofxSCServer* server, std::vector<ofxOscMessage>& extras){
-    const int outputNode = server->findNRTNodeID(scOutput::getSynthDefName());
+    const int outputNode = scOutput::findInScore(server);
     if(outputNode <= 0) return;
     ofxOscMessage hard;
     hard.setAddress("/n_set");
@@ -263,7 +263,7 @@ bool serverManager::writeNRTStemScore(const std::string& path, double endTime, i
     // untouched master, which looks exactly like a stem that failed to
     // isolate. Fail loudly instead of writing a score that silently produces
     // another copy of the mix.
-    const int outputNode = server->findNRTNodeID(scOutput::getSynthDefName());
+    const int outputNode = scOutput::findInScore(server);
     if(outputNode <= 0){
         ofLogError("serverManager") << "NRT stems: the capture contains no '"
                                     << scOutput::getSynthDefName()
@@ -293,7 +293,7 @@ bool serverManager::writeNRTBakeScore(const std::string& path, double endTime, i
     // The mix must not reach the file: the output synth reads a bus nothing
     // writes, at level zero. Its id has to come from the score (see
     // writeNRTStemScore).
-    const int outputNode = server->findNRTNodeID(scOutput::getSynthDefName());
+    const int outputNode = scOutput::findInScore(server);
     if(outputNode > 0){
         ofxOscMessage mute;
         mute.setAddress("/n_set");

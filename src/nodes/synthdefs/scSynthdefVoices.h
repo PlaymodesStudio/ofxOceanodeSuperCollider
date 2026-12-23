@@ -349,6 +349,10 @@ public:
 protected:
     // In Voice Mode the SynthDef's 1-channel build plays every note, whatever
     // N Chan is: N Chan is then only how many outputs the notes are placed on
+    // In Voice Mode the output is written by the notes' VoiceOut synths
+    int getOutputWrittenChannels(int index) override {
+        return voiceMode.get() ? -1 : scSynthdef::getOutputWrittenChannels(index);
+    }
     string getSynthdefFilename() override {
         if(!voiceMode.get()) return scSynthdef::getSynthdefFilename();
         string name = synthdefName + "1";

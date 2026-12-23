@@ -76,6 +76,8 @@ public:
     void resetInputBusses(ofxSCServer* server, int targetBus = 0) override;
     
     int getOutputBusIndex(ofxSCServer* server, int index) override;
+    // Read from its compiled file (scSynthdefOutputs.h); Off, it passes its input
+    int getOutputWrittenChannels(int index) override;
     
     int getLastSynthID(ofxSCServer* server) override;
 

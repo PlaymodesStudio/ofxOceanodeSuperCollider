@@ -201,6 +201,12 @@ public:
     // How many of an output's channels carry values (a sequencer's voices; its
     // bus is wider). -1: not known, the reader assumes as many as it needs.
     virtual int getOutputNumChannels(int index){return -1;};
+    // How many of an output's 128 buses the node writes at most, for a reader
+    // that may leave the rest unread (the Output node sizes its synth by it).
+    // -1 whenever that is not certain: too small a number cuts channels off.
+    // Apart from getOutputNumChannels so that the nodes reading that one keep
+    // seeing what they always saw from a SynthDef node (-1).
+    virtual int getOutputWrittenChannels(int index){return getOutputNumChannels(index);};
 
     // What a channel of an output carries, in a few words ("Kick" for a
     // sequencer's lane): shown by the node it is wired into. "" = nothing to say.
