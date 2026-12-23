@@ -2531,7 +2531,10 @@ void scModulation::drawRouting(float w) {
         if(t < T()){ const size_t i = (size_t)s * T() + t; if(i < routeBipolar.size()) routeBipolar[i] = b ? 1 : 0; }
         else params[t - T()].bipolar[s] = b;
     };
-    const float cellW = (w - rowLabelW) / std::max(1, TT);
+    // the host's own rows (hostRouting) and the columns only they reach
+    const int HR = hostRouting.cell ? (int)hostRouting.rows.size() : 0;
+    const int HC = HR > 0 ? (int)hostRouting.extraColumns.size() : 0;
+    const float cellW = (w - rowLabelW) / std::max(1, TT + HC);
     int removeParamCol = -1;
     const float cellH = 26.0f * z;
     ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -2545,15 +2548,70 @@ void scModulation::drawRouting(float w) {
                                                      "On: they all get the same one (they move together)");
     }
     const ImVec2 o = ImGui::GetCursorScreenPos();
-    for(int t = 0; t < TT; t++){
-        const char* name = colName(t).c_str();
+    for(int t = 0; t < TT + HC; t++){
+        const char* name = t < TT ? colName(t).c_str() : hostRouting.extraColumns[t - TT].c_str();
         const ImVec2 ts = ImGui::CalcTextSize(name);
         const float x0 = o.x + rowLabelW + t * cellW;
         dl->PushClipRect(ImVec2(x0, o.y), ImVec2(x0 + cellW - 2 * z, o.y + ImGui::GetTextLineHeightWithSpacing()), true);
-        dl->AddText(ImVec2(x0 + std::max(2.0f, (cellW - ts.x) * 0.5f), o.y), t < T() ? pal::headerText : pal::accent, name);
+        dl->AddText(ImVec2(x0 + std::max(2.0f, (cellW - ts.x) * 0.5f), o.y), t < T() ? pal::headerText : t < TT ? pal::accent : pal::textDim, name);
         dl->PopClipRect();
     }
     ImGui::Dummy(ImVec2(w, ImGui::GetTextLineHeightWithSpacing()));
+    // The host's rows: every cell one of its own controls
+    for(int r = 0; r < HR; r++){
+        const ImVec2 rp = ImGui::GetCursorScreenPos();
+        const ImU32 rc = r < (int)hostRouting.colors.size() ? hostRouting.colors[r] : pal::headerText;
+        dl->AddRectFilled(rp, ImVec2(rp.x + rowLabelW - 6 * z, rp.y + cellH - 2 * z), pal::header, 3.0f * z);
+        dl->AddText(ImVec2(rp.x + 6 * z, rp.y + (cellH - 2 * z - ImGui::GetTextLineHeight()) * 0.5f), rc, hostRouting.rows[r].c_str());
+        ImGui::Dummy(ImVec2(rowLabelW, cellH));
+        for(int t = 0; t < TT + HC; t++){
+            const int idx = -2 - (r * 1024 + t);
+            const int column = t < T() ? t : t >= TT ? T() + (t - TT) : -1;     // no host cell under a "Modulate with" column
+            ImGui::SameLine(0, 0);
+            ImGui::PushID(idx);
+            const ImVec2 c0 = ImGui::GetCursorScreenPos(), c1(c0.x + cellW - 2 * z, c0.y + cellH - 2 * z);
+            ImGui::InvisibleButton("##hostCell", ImVec2(cellW, cellH));
+            const HostCell cell = column >= 0 ? hostRouting.cell(r, column) : HostCell{};
+            if(!cell.bound){
+                dl->AddRectFilled(c0, c1, IM_COL32(13, 14, 17, 255), 3.0f * z);
+                ImGui::PopID();
+                continue;
+            }
+            const bool hov = ImGui::IsItemHovered();
+            dl->AddRectFilled(c0, c1, (r + t) % 2 ? IM_COL32(24, 26, 32, 255) : IM_COL32(20, 22, 27, 255), 3.0f * z);
+            const float inner = c1.x - c0.x - 4 * z, midX = (c0.x + c1.x) * 0.5f;
+            const float base = cell.bipolar ? midX : c0.x + 2 * z;
+            if(cell.bipolar) dl->AddLine(ImVec2(midX, c0.y + 3 * z), ImVec2(midX, c1.y - 3 * z), pal::grid);
+            if(std::abs(cell.value) > 1e-4f){
+                const float x = base + cell.value * inner * (cell.bipolar ? 0.5f : 1.0f);
+                dl->AddRectFilled(ImVec2(std::min(base, x), c0.y + 4 * z), ImVec2(std::max(base, x), c1.y - 4 * z), (rc & 0x00FFFFFF) | 0xA0000000, 2.0f * z);
+                const ImVec2 ts = ImGui::CalcTextSize(cell.text.c_str());
+                dl->PushClipRect(c0, c1, true);
+                dl->AddText(ImVec2((c0.x + c1.x - ts.x) * 0.5f, (c0.y + c1.y - ts.y) * 0.5f), IM_COL32(255, 255, 255, 230), cell.text.c_str());
+                dl->PopClipRect();
+            }
+            if(hov) dl->AddRect(c0, c1, pal::headerText, 3.0f * z);
+            if(ImGui::IsItemActivated()){ matrixDrag = idx; matrixDragStart = ImGui::GetMousePos().x; matrixDragValue = cell.value; }
+            if(ImGui::IsItemActive() && matrixDrag == idx && hostRouting.edit){
+                const float fine = ImGui::GetIO().KeyShift ? 0.1f : 1.0f;
+                const float span = cell.bipolar ? 0.008f : 0.004f;
+                const float nv2 = ofClamp(matrixDragValue + (ImGui::GetMousePos().x - matrixDragStart) * span * fine, cell.bipolar ? -1.0f : 0.0f, 1.0f);
+                if(nv2 != cell.value) hostRouting.edit(r, column, nv2);
+            }
+            if(ImGui::IsItemDeactivated()) matrixDrag = -1;
+            if(hov && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && hostRouting.edit){
+                hostRouting.edit(r, column, 0.0f);
+                matrixDrag = idx; matrixDragValue = 0.0f; matrixDragStart = ImGui::GetMousePos().x;
+            }
+            if(hov && !ImGui::IsItemActive() && hostRouting.tip){
+                const std::string tip = hostRouting.tip(r, column);
+                if(!tip.empty()) ImGui::SetTooltip("%s\nDrag left / right (Shift: fine), double-click: 0", tip.c_str());
+            }
+            if(hostRouting.menu) hostRouting.menu(r, column);
+            ImGui::PopID();
+        }
+    }
+    if(HR > 0) ImGui::Dummy(ImVec2(w, 3.0f * z));
     // The published cells by (source, column), built once per frame instead of
     // a scan per cell (cellAt): the first in map order wins, as in cellAt. A
     // cell's column follows params, so a removal from a cell's menu rebuilds it.
@@ -2691,6 +2749,12 @@ void scModulation::drawRouting(float w) {
                 ImGui::EndPopup();
             }
             ImGui::PopID();
+        }
+        for(int k = 0; k < HC; k++){   // the host's own columns: no source reaches them
+            ImGui::SameLine(0, 0);
+            const ImVec2 c0 = ImGui::GetCursorScreenPos();
+            dl->AddRectFilled(c0, ImVec2(c0.x + cellW - 2 * z, c0.y + cellH - 2 * z), IM_COL32(13, 14, 17, 255), 3.0f * z);
+            ImGui::Dummy(ImVec2(cellW, cellH));
         }
     }
     if(removeParamCol >= 0){ removeParam((size_t)removeParamCol); notify(); }

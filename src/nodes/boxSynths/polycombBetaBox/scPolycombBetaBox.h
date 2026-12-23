@@ -53,6 +53,7 @@
 #include "../../../ui/scTimelineMenu.h"
 #include "../../../ui/scDropdowns.h"
 #include "../../../ui/scEQEditor.h"
+#include "../../../ui/scEnvelopeCurve.h"
 #include "../../../audio/scSynthControlBatch.h"
 #include "../../../audio/scLive.h"
 #include "../../../audio/scFxRouting.h"
@@ -65,6 +66,7 @@
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <complex>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -156,12 +158,17 @@ private:
         ofxSCBus* gates = nullptr;           // audio, 1: the gate the envelopes follow
         ofxSCBus* meter = nullptr;           // control, 1: the compressor's gain reduction (the window)
         int out = -1, builtChannels = 0;
+        ofxSCSynth* extFor = nullptr;        // the synth \ext was last sent to, and what it was sent
+        std::vector<float> extSent;
         bool created = false;
     };
 
     std::vector<serverManager*> servers;
     std::map<ofxSCServer*, State> states;
     ofParameter<bool> show, tempoSync;
+    // Incoming Pitches (0 off, 1 the oscillators, 2 the resonators, 3 both) and the two user tables (bit k: semitone k):
+    // the SynthDef's \ext array
+    ofParameter<int> pitchSource, userScaleA, userScaleB;
     ofParameter<void> resetLFOs;
     ofParameter<int> channels;
     ofParameter<float> master;
@@ -205,6 +212,7 @@ private:
     enum NoteFields { NoteGate = 1, NotePitch = 2, NoteRouting = 4, NoteAll = 7 };
     void sendNotes(ofxSCServer*, State&, unsigned fields = NoteAll);
     void sendSound(ofxSCServer*, State&);
+    std::vector<float> extValues() const;
     void sendAll() { soundDirty = true; }
     void flushSound();
     void refreshOutputs() { for(auto& output : outputs) output = output; }
@@ -236,7 +244,23 @@ private:
     void drawWindow();
     void drawHeader();
     void drawBankChooser(float w);
-    void drawSoundTab(float w);
+    // the designed tabs (scPolycombBetaBoxWindow.inl): columns of sections, each with an optional display
+    enum Graphic { GNone, GOsc, GPre, GPost, GComb, GAmpEnv, GPostEnv, GVoices, GLfo1, GLfo2, GMono1, GMono2, GOscMap, GCombMap, GOscNotes, GCombNotes, GIncoming, GUserScales };
+    struct LayoutSection { const char* title; int graphic; ImU32 color; std::vector<const char*> keys; };
+    using LayoutColumn = std::vector<LayoutSection>;
+    static const std::vector<LayoutColumn>& layoutOf(int tab);
+    std::map<std::string, SoundControl*> soundByKey;
+    SoundControl* soundControl(const std::string& key);
+    float soundValue(const std::string& key, float fallback);
+    void drawLayout(int tab, float w);
+    void drawGraphic(int graphic, float w, ImU32 color);
+    void drawLegacyTab(float w);
+    void setupBuiltInRouting();
+    static const std::set<std::string>& routedKeys();
+    void drawIncoming(float w);
+    void drawUserScales(float w, ImU32 color);
+    bool pitchKeyUsed(const std::string& key);
+    bool voiceNotes(bool comb, std::vector<std::pair<float, float>>& notes);
     void drawControl(SoundControl&, float w);
     void drawEffectsTab(float w);
     void drawCompressor(float w);
@@ -325,6 +349,15 @@ inline void scPolycombBetaBox::setup() {
     // The SynthDef's \bpm follows the patch's tempo (its Tempo control when off)
     tempoSync.set("Tempo Sync", true);
     reg(tempoSync, [this](){ sendAll(); });
+    // the SynthDef's \ext: where the voices take their notes from, and the two user tables (their defaults: a major
+    // scale and a minor chord; a sound that does not name them plays as before, since no stored Scale points at them)
+    pitchSource.set("Incoming Pitches", 0, 0, 3);
+    reg(pitchSource, [this](){ sendAll(); });
+    dropdowns.set(pitchSource.getEscapedName(), {"Off", "Oscillators", "Resonators", "Both"});
+    userScaleA.set("User Scale A", 2741, 1, 4095);
+    reg(userScaleA, [this](){ sendAll(); });
+    userScaleB.set("User Scale B", 137, 1, 4095);
+    reg(userScaleB, [this](){ sendAll(); });
     // The effect stages' controls (the node's own: not in the generated list)
     setupEffects();
     {   // a SynthDef control named like one of them would share its key
@@ -359,6 +392,7 @@ inline void scPolycombBetaBox::setup() {
               true, true, true);
     for(int i = 1; i <= scModulation::MAX_LFOS; ++i)
         dropdowns.set("LFO" + ofToString(i) + "_Model", {"Off", "Classic", "Noise", "Random"});
+    setupBuiltInRouting();
     // No sources and an empty matrix: the SynthDef has its own amp envelope
     mod.lfoCount = mod.envCount = mod.extCount = 0;
     {   // "Modulate with..." on these controls picks the SynthDef's own target
@@ -478,7 +512,14 @@ inline void scPolycombBetaBox::sendNotes(ofxSCServer* server, State& st, unsigne
     const float open = level > 0.0f ? 1.0f : 0.0f;
     if(!(fields & NoteRouting) && st.gate->isCreated() && st.synth->isCreated()) {
         ofxOscBundle bundle;
-        if(fields & NotePitch) bundle.addMessage(scGateVoices::setn(st.synth, "pitch", {note}));
+        if(fields & NotePitch) {
+            bundle.addMessage(scGateVoices::setn(st.synth, "pitch", {note}));
+            if(pitchSource.get() != 0) {   // every voice's own note, with the same timetag
+                const auto ext = extValues();
+                bundle.addMessage(scGateVoices::setn(st.synth, "ext", ext));
+                st.extFor = st.synth; st.extSent = ext;
+            }
+        }
         if(fields & NoteGate) {
             bundle.addMessage(scGateVoices::setn(st.synth, "gate", {open}));
             bundle.addMessage(scGateVoices::setn(st.gate, "gate", {level}));
@@ -491,7 +532,10 @@ inline void scPolycombBetaBox::sendNotes(ofxSCServer* server, State& st, unsigne
         st.gate->set("gate", std::vector<float>{level});
         st.synth->set("gate", std::vector<float>{open});
     }
-    if(fields & NotePitch) st.synth->set("pitch", std::vector<float>{note});
+    if(fields & NotePitch) {
+        st.synth->set("pitch", std::vector<float>{note});
+        if(pitchSource.get() != 0) { st.extSent = extValues(); st.extFor = st.synth; st.synth->set("ext", st.extSent); }
+    }
     if(fields & NoteRouting) {
         const int gateBus = gateIn.bus(server), pitchBus = pitchIn.bus(server);
         ofxSCSynth* voices[1] = {st.synth};
@@ -525,6 +569,24 @@ inline void scPolycombBetaBox::sendSound(ofxSCServer* server, State& st) {
     batch.set("modon", 1.0f);
     for(int t = 0; t < NUM_TARGETS; ++t) batch.set(targetControls[t], mod.targetBus(server, t));
     batch.send();
+    const auto ext = extValues();
+    if(st.extFor != st.synth || st.extSent != ext) { st.extFor = st.synth; st.extSent = ext; st.synth->set("ext", ext); }
+}
+// \ext (the .scd's PITCH block): [0] Incoming Pitches, [1] User A's size and [2..13] its notes, [14] / [15..26] User B's,
+// [27..50] each voice's incoming pitch (the Pitch values in turn; 60 while Incoming Pitches is off)
+inline std::vector<float> scPolycombBetaBox::extValues() const {
+    std::vector<float> e(51, 0.0f);
+    e[0] = float(pitchSource.get());
+    auto table = [&](int mask, int at) {
+        int n = 0;
+        for(int k = 0; k < 12; ++k) if((mask >> k) & 1) e[at + 1 + n++] = float(k);
+        e[at] = float(std::max(1, n));
+    };
+    table(userScaleA.get(), 1);
+    table(userScaleB.get(), 14);
+    const auto& notes = pitch.get();
+    for(int v = 0; v < 24; ++v) e[27 + v] = pitchSource.get() != 0 && !notes.empty() ? notes[v % notes.size()] : 60.0f;
+    return e;
 }
 // An effect control alone: only the stages go out
 inline void scPolycombBetaBox::flushSound() {

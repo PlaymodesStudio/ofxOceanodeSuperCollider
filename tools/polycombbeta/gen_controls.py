@@ -503,7 +503,19 @@ def build(text):
     return controls, groups, missed, problems
 
 
-def header(controls, groups):
+def scales(text):
+    """The scale / chord tables of the PITCH block ([name, [semitones]] rows of `tabs`), for the window's note display."""
+    block = text[text.index("tabs = ["):]
+    block = block[:block.index("];")]
+    block = "\n".join(line.split("//")[0] for line in block.split("\n"))
+    rows = []
+    for m in re.finditer(r'\["([^"]+)",\s*(\[[^\]]*\]|\(0 \.\. 11\))\]', block):
+        values = list(range(12)) if m.group(2).startswith("(") else [float(v) for v in m.group(2)[1:-1].split(",")]
+        rows.append([float(v) for v in values])
+    return rows
+
+
+def header(controls, groups, tables):
     fields = ["name", "key", "label", "sc", "group", "mode", "def", "min", "max", "options", "log", "fmt", "description"]
     rows = [json.dumps({k: c[k] for k in fields if k in c}, separators=(",", ":"), ensure_ascii=True) for c in controls]
     body = "[\n" + ",\n".join(rows) + "\n]"
@@ -517,6 +529,8 @@ def header(controls, groups):
             "inline constexpr const char* groups = R\"PCBETA(" + json.dumps(groups) + ")PCBETA\";\n"
             "// one object per SynthDef control, in the .scd's order\n"
             "inline constexpr const char* controls = R\"PCBETA(" + body + ")PCBETA\";\n"
+            "// the Scale dropdowns' tables (semitones), in the options' order: for the window's note display only\n"
+            "inline constexpr const char* scales = R\"PCBETA(" + json.dumps(tables, separators=(",", ":")) + ")PCBETA\";\n"
             "}\n")
 
 
@@ -524,7 +538,7 @@ def main():
     with open(SCD) as f:
         text = f.read()
     controls, groups, missed, problems = build(text)
-    out = header(controls, groups)
+    out = header(controls, groups, scales(text))
     if "--check" in sys.argv:
         current = open(OUT).read() if os.path.exists(OUT) else ""
         if current != out:

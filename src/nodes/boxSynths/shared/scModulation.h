@@ -242,6 +242,29 @@ public:
     void refresh();
     void drawLfos(float w);
     void drawRouting(float w);
+    // ── Rows the host owns ───────────────────────────────────────────────────
+    // An instrument's built-in modulators (PolycombBetaBox's own LFOs) shown in
+    // the routing matrix above the sources, over the same columns: each cell is
+    // one of the host's own controls, so nothing about the modulation's synths
+    // or its saved state changes. extraColumns come after the targets and the
+    // "Modulate with" columns; only the host's rows reach them. A host column:
+    // 0..T()-1 a target, T() + k an extra column.
+    struct HostCell {
+        bool bound = false;     // false: no route there (an inert cell)
+        bool bipolar = false;   // value -1..1 around the middle (else 0..1 from the left)
+        float value = 0.0f;
+        std::string text;       // the amount in the control's own units
+    };
+    struct HostRouting {
+        std::vector<std::string> rows;
+        std::vector<ImU32> colors;
+        std::vector<std::string> extraColumns;
+        std::function<HostCell(int row, int column)> cell;
+        std::function<void(int row, int column, float value)> edit;     // a drag (the new value) or a double-click (0)
+        std::function<std::string(int row, int column)> tip;
+        std::function<void(int row, int column)> menu;                  // after the cell's item: its right-click menu
+    };
+    HostRouting hostRouting;
     // ── Routing cells as node parameters ─────────────────────────────────────
     // Right-click a cell: the host's control menu (Publish to Node GUI, the
     // timeline, MIDI...) on a parameter of the cell's own, "LFO 1 to Cutoff"
