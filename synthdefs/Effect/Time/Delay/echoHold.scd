@@ -47,14 +47,15 @@
 
 	// Filter options
 	filters = [
-		RLPF.ar(wet, cut, (1-res).max(0.05)),
-		RHPF.ar(wet, cut, (1-res).max(0.05)),
-		BPF.ar(wet, cut, (1-res).max(0.05)),
-		BPeakEQ.ar(wet, cut, res*12)
+		{ RLPF.ar(wet, cut, (1-res).max(0.05)) },
+		{ RHPF.ar(wet, cut, (1-res).max(0.05)) },
+		{ BPF.ar(wet, cut, (1-res).max(0.05)) },
+		{ BPeakEQ.ar(wet, cut, res*12) }
 	];
 
 	// Select filter type
-	wet = Select.ar(selfilt, filters);
+	// Every filter runs and one is selected; a single-type build holds that one alone (OceanodeTypeBuild: about 1.0 % of a core at 13 channels, 0.7 % with one filter)
+	wet = OceanodeTypeBuild.ar(selfilt, filters);
 
 	// Feedback loop
 	LocalOut.ar(DelayC.ar(wet, 2, del));

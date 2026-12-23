@@ -1037,7 +1037,8 @@ private:
     void retireListed(){
         int count = 0;
         for(const auto& name : retiredNames()){
-            const std::regex files(escapeRegex(name) + R"((\d+(?:_\d+)*)?\.(scsyndef|txarcmeta))");
+            // with their single-type builds (Name12@type3)
+            const std::regex files(escapeRegex(name) + R"((\d+(?:_\d+)*(?:@[A-Za-z_]+\d+)?)?\.(scsyndef|txarcmeta))");
             for(const auto& meta : std::vector<fs::path>(index[name + ".txarcmeta"])){
                 if(!fs::exists(meta)) continue;
                 std::vector<fs::path> stale;
@@ -1083,7 +1084,9 @@ private:
         for(const auto& path : index[name + ".txarcmeta"]){
             if(fs::exists(path)){ existing = path.parent_path(); break; }
         }
-        const std::regex build(escapeRegex(name) + R"((\d+(?:_\d+)*)\.scsyndef)");
+        // Single-type builds too (Name12@type3): they go with the others when
+        // the source changes, and the node falls back on the ordinary build
+        const std::regex build(escapeRegex(name) + R"((\d+(?:_\d+)*(?:@[A-Za-z_]+\d+)?)\.scsyndef)");
         if(!existing.empty()){
             if(isInside(existing, synthdefs / "Defaults")){
                 // Bring its builds along

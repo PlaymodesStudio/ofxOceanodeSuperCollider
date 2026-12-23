@@ -26,58 +26,59 @@
 		// Create array of chaotic oscillators with per-oscillator parameter scaling
 		chaotic_oscs = [
 			// Lorenz: sigma(0.1-50), rho(0.1-100), beta(0.1-20), freq_scale(0.001-2)
-			LorenzL.ar(
+			{ LorenzL.ar(
 				freq * param4.linlin(0, 1, 0.001, 2),
 				param1.linlin(0, 1, 0.1, 50),      // sigma
 				param2.linlin(0, 1, 0.1, 100),     // rho
 				param3.linlin(0, 1, 0.1, 20),      // beta
 				0.05, 0.1, 0, 0.1
-			),
+			) },
 
 			// Rossler: a(0.1-2), b(0.1-2), c(0.1-20), freq_scale(0.001-2)
-			RosslerL.ar(
+			{ RosslerL.ar(
 				freq * param4.linlin(0, 1, 0.001, 2),
 				param1.linlin(0, 1, 0.1, 2),       // a
 				param2.linlin(0, 1, 0.1, 2),       // b
 				param3.linlin(0, 1, 0.1, 20),      // c
 				0.05, 0.1, 0, 0.1
-			)[0], // RosslerL outputs [x, y, z]: keep x only
+			)[0] }, // RosslerL outputs [x, y, z]: keep x only
 
 			// Henon: a(0.5-1.8), b(0.1-0.5)
-			HenonL.ar(
+			{ HenonL.ar(
 				freq * param4.linlin(0, 1, 0.001, 10),
 				param1.linlin(0, 1, 0.5, 1.8),     // a
 				param2.linlin(0, 1, 0.1, 0.5),     // b
 				0, 0
-			),
+			) },
 
 			// Standard map: k(0-4), x0(-pi to pi)
-			StandardL.ar(
+			{ StandardL.ar(
 				freq * param4.linlin(0, 1, 0.001, 10),
 				param1.linlin(0, 1, 0, 4),         // k
 				param2.linlin(0, 1, -pi, pi),      // x0
 				0, 1
-			),
+			) },
 
 			// Quadratic: a(0.5-4), b(-2 to 2), c(-1 to 1)
-			QuadL.ar(
+			{ QuadL.ar(
 				freq * param4.linlin(0, 1, 0.001, 10),
 				param1.linlin(0, 1, 0.5, 4),       // a
 				param2.linlin(0, 1, -2, 2),        // b
 				param3.linlin(0, 1, -1, 1),        // c
 				0
-			),
+			) },
 
 			// Cusp: a(0.5-2)
-			CuspL.ar(
+			{ CuspL.ar(
 				freq * param4.linlin(0, 1, 0.001, 10),
 				param1.linlin(0, 1, 0.5, 2),       // a
 				0
-			)
+			) }
 		];
 
-		// Select which chaotic oscillator to use
-		Select.ar(type[i], chaotic_oscs)
+		// Select which chaotic oscillator to use; a single-type build holds that
+		// one alone (OceanodeTypeBuild: about 0.6 % of a core at 13 channels, about 0.4 % with one)
+		OceanodeTypeBuild.ar(type[i], chaotic_oscs)
 	};
 
 	// Apply level control with natural dB scaling

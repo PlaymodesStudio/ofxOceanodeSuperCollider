@@ -28,18 +28,19 @@
 	lowDelayTime = (lowPhase / 360) / 1000;
 
 	// Implement different filter slopes
-	lpf = Select.ar(slope, [
-		LPF.ar(source, crossFreq),                                    // 6dB/oct
-		RLPF.ar(source, crossFreq, 1),                               // 12dB/oct resonant
-		LPF.ar(LPF.ar(source, crossFreq), crossFreq),               // 12dB/oct cascade
-		LPF.ar(LPF.ar(LPF.ar(LPF.ar(source, crossFreq), crossFreq), crossFreq), crossFreq) // 24dB/oct cascade
+	// Every slope (here and in the high-pass below) runs and one is selected; a single-type build holds that one alone (OceanodeTypeBuild: 0.9 % of a core at 13 channels, 0.2 % with the 6 or 12 dB slope, 0.7 % with 24 dB)
+	lpf = OceanodeTypeBuild.ar(slope, [
+		{ LPF.ar(source, crossFreq) },                                    // 6dB/oct
+		{ RLPF.ar(source, crossFreq, 1) },                               // 12dB/oct resonant
+		{ LPF.ar(LPF.ar(source, crossFreq), crossFreq) },               // 12dB/oct cascade
+		{ LPF.ar(LPF.ar(LPF.ar(LPF.ar(source, crossFreq), crossFreq), crossFreq), crossFreq) } // 24dB/oct cascade
 	]);
 
-	hpf = Select.ar(slope, [
-		HPF.ar(source, crossFreq),                                    // 6dB/oct
-		RHPF.ar(source, crossFreq, 1),                               // 12dB/oct resonant
-		HPF.ar(HPF.ar(source, crossFreq), crossFreq),               // 12dB/oct cascade
-		HPF.ar(HPF.ar(HPF.ar(HPF.ar(source, crossFreq), crossFreq), crossFreq), crossFreq) // 24dB/oct cascade
+	hpf = OceanodeTypeBuild.ar(slope, [
+		{ HPF.ar(source, crossFreq) },                                    // 6dB/oct
+		{ RHPF.ar(source, crossFreq, 1) },                               // 12dB/oct resonant
+		{ HPF.ar(HPF.ar(source, crossFreq), crossFreq) },               // 12dB/oct cascade
+		{ HPF.ar(HPF.ar(HPF.ar(HPF.ar(source, crossFreq), crossFreq), crossFreq), crossFreq) } // 24dB/oct cascade
 	]);
 
 	// Apply phase alignment using all-pass delay

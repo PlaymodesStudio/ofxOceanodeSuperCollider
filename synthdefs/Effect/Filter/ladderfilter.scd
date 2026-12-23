@@ -30,8 +30,9 @@
 		DC.ar(0.169),
 		DC.ar(0.157)
 	]);
-	filters = 6.collect { |mode| VALadder.ar(input * makeup, freq, res, overdrive, type: mode) };
-	sig = Select.ar(type, filters) / (1 + (0.45 * overdrive));
+	filters = 6.collect { |mode| { VALadder.ar(input * makeup, freq, res, overdrive, type: mode) } };
+	// Every branch runs and one is selected; a single-type build holds that one alone (OceanodeTypeBuild: 11.40 % of a core at 13 channels, about 2 % with one mode)
+	sig = OceanodeTypeBuild.ar(type, filters) / (1 + (0.45 * overdrive));
 
 	// Mix dry and wet signals (linear: no bump halfway)
 	sig = LinXFade2.ar(dry, sig, mix * 2 - 1);

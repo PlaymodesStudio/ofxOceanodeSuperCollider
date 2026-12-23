@@ -30,11 +30,12 @@
 		wet = LeakDC.ar(fbIn[(i - 1).wrap(0, n - 1)] * fb[i] + (dry[i] * send[i]));
 
 		// Filter options
-		wet = Select.ar(selfilt[i], [
-			RLPF.ar(wet, cut[i], rq),
-			RHPF.ar(wet, cut[i], rq),
-			BPF.ar(wet, cut[i], rq),
-			BPeakEQ.ar(wet, cut[i], 1, res[i] * 12)
+		// Every filter runs and one is selected; a single-type build holds that one alone (OceanodeTypeBuild: about 0.8 % of a core at 13 channels, 0.5 % with one filter)
+		wet = OceanodeTypeBuild.ar(selfilt[i], [
+			{ RLPF.ar(wet, cut[i], rq) },
+			{ RHPF.ar(wet, cut[i], rq) },
+			{ BPF.ar(wet, cut[i], rq) },
+			{ BPeakEQ.ar(wet, cut[i], 1, res[i] * 12) }
 		]);
 
 		// Spread (same level law as the original stereo version)

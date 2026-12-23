@@ -25,8 +25,10 @@
 	signal = n.collect({ |chan|
 		var continuousExcitation, continuousSig, continuousLoss;
 		var percussiveExcitation, percussiveSig, percussiveLoss, ampEnvelope;
+		var continuousBranch, percussiveBranch;
 
 		// Select excitation source based on mode
+		continuousBranch = {
 		continuousExcitation = Select.ar(exmode[chan], [
 			// Internal pink noise
 			PinkNoise.ar(exciterLevel[chan]),
@@ -40,8 +42,11 @@
 			tension[chan] * (p[chan] / 60.midicps),
 			continuousLoss
 		) * masterLevel[chan];
+		continuousSig
+		};
 
 		// PercMembrane13-compatible triggered excitation and amplitude envelope.
+		percussiveBranch = {
 		percussiveLoss = LinLin.ar(loss[chan], 0.0, 1.0, 0.9, 1.0);
 		percussiveExcitation = EnvGen.kr(
 			Env.perc,
@@ -60,8 +65,11 @@
 			timeScale: duration[chan]
 		);
 		percussiveSig = Limiter.ar(Sanitize.ar(LeakDC.ar(percussiveSig * ampEnvelope)));
+		percussiveSig
+		};
 
-		Select.ar(behavior[chan], [continuousSig, percussiveSig])
+		// Both membranes run and one is selected; a single-type build holds that one alone (OceanodeTypeBuild: about 20 % of a core at 13 channels, about 10 % with one)
+		OceanodeTypeBuild.ar(behavior[chan], [continuousBranch, percussiveBranch])
 	});
 
 	// Output the signal

@@ -35,15 +35,16 @@
 
 	// Define waveforms including the new impulse oscillator
 	waves = [
-		Saw.ar(p+fm, 1, 0),
-		LFTri.ar(p+fm, 0),
-		Pulse.ar(p+fm, (pulsew+0.5)%1, 1),
-		SinOsc.ar(p+fm, 0),
-		Impulse.ar(p+fm, 0)  // Added Impulse oscillator
+		{ Saw.ar(p+fm, 1, 0) },
+		{ LFTri.ar(p+fm, 0) },
+		{ Pulse.ar(p+fm, (pulsew+0.5)%1, 1) },
+		{ SinOsc.ar(p+fm, 0) },
+		{ Impulse.ar(p+fm, 0) }  // Added Impulse oscillator
 	];
 
 	// Updated dropdown options to include Impulse
-	finalSig = Select.ar(OceanodeParameterDropdown.kr(\type, 0, n, "Saw:Triangle:Pulse:Sine:Impulse"), waves);
+	// Every wave runs and one is selected; a single-type build holds that one alone (OceanodeTypeBuild: about 0.9 % of a core at 13 channels, about 0.6 % with one)
+	finalSig = OceanodeTypeBuild.ar({ OceanodeParameterDropdown.kr(\type, 0, n, "Saw:Triangle:Pulse:Sine:Impulse") }, waves);
 
 	// Apply tremolo to amplitude
 	trem = 1 - ((SinOsc.ar(tremRate, 0, 1, 1) / 2) * tremAmount);

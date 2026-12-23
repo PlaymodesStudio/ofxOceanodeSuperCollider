@@ -27,11 +27,12 @@
 
 	// Wave selection
 	waves = [
-		PMOsc.ar(bodyFreq, bodyFreq - pmp, pmidx) * bodyAmp,
-		Pulse.ar(bodyFreq) * bodyAmp
+		{ PMOsc.ar(bodyFreq, bodyFreq - pmp, pmidx) * bodyAmp },
+		{ Pulse.ar(bodyFreq) * bodyAmp }
 	];
 
-	body = Select.ar(OceanodeParameterDropdown.kr(\wavetype, 0, n, "PMOsc:Pulse"), waves);
+	// Both waves run and one is selected; a single-type build holds that one alone (OceanodeTypeBuild: about 0.8 % of a core at 13 channels, about 0.6 % with one)
+	body = OceanodeTypeBuild.ar({ OceanodeParameterDropdown.kr(\wavetype, 0, n, "PMOsc:Pulse") }, waves);
 	body = body.tanh;
 
 	// Output with level control

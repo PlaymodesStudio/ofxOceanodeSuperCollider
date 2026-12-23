@@ -21,14 +21,15 @@
 
 	// Carrier with different waveform options
 	car = [
-		SinOsc.ar(p * cR + mod),
-		Saw.ar((p * cR + mod).abs.min(SampleRate.ir * 0.45)),   // band-limited Saw/Pulse give NaN past Nyquist
-		LFTri.ar(p * cR + mod),
-		Pulse.ar((p * cR + mod).abs.min(SampleRate.ir * 0.45))
+		{ SinOsc.ar(p * cR + mod) },
+		{ Saw.ar((p * cR + mod).abs.min(SampleRate.ir * 0.45)) },   // band-limited Saw/Pulse give NaN past Nyquist
+		{ LFTri.ar(p * cR + mod) },
+		{ Pulse.ar((p * cR + mod).abs.min(SampleRate.ir * 0.45)) }
 	];
 
 	// Waveform selection
-	sig = Select.ar(OceanodeParameterDropdown.kr(\mwave, 0, n, "Sine:Saw:Triangle:Pulse"), car);
+	// Every carrier runs and one is selected; a single-type build holds that one alone (OceanodeTypeBuild: about 1.0 % of a core at 13 channels, about 0.6 % with one)
+	sig = OceanodeTypeBuild.ar({ OceanodeParameterDropdown.kr(\mwave, 0, n, "Sine:Saw:Triangle:Pulse") }, car);
 	  
 	// Apply level control with proper scaling
 	sig = sig * OceanodeParameterLag.ar(\levels, 0, n, 0, 1, "vf", 1/30, true);

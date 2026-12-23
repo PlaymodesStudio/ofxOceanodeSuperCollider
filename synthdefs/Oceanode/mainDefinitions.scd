@@ -417,6 +417,8 @@ d = thisProcess.nowExecutingPath.dirname +/+ "/CompiledSynthdefs";
     args.do { |value|
         synthdefName = synthdefName ++ "_" ++ (value.asInteger).asSymbol;
     };
+    // A single-type build (OceanodeTypeBuild): "@type3"
+    synthdefName = synthdefName ++ (~exactNameSuffix ? "");
 
     File.mkdir(d +/+ name);
     ("Writing exact SynthDef " ++ synthdefName).postln;

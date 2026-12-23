@@ -25,13 +25,14 @@
 	]);
 
 	// Digital algorithm (original)
-	digital = LeakDC.ar(((normalizedInput * 5 - 13) * normalizedInput + 3) / (normalizedInput * 2 + 3)).neg;
+	digital = { LeakDC.ar(((normalizedInput * 5 - 13) * normalizedInput + 3) / (normalizedInput * 2 + 3)).neg };
 
 	// Analog-style algorithm (alternative)
-	analog = LeakDC.ar(SinOsc.ar(0, normalizedInput * pi));
+	analog = { LeakDC.ar(SinOsc.ar(0, normalizedInput * pi)) };
 
 	// Select algorithm based on type
-	processed = Select.ar(algorithmType, [digital, analog]);
+	// Every branch runs and one is selected; a single-type build holds that one alone (OceanodeTypeBuild: 0.33 % of a core at 13 channels, 0.23 to 0.25 % with one algorithm)
+	processed = OceanodeTypeBuild.ar(algorithmType, [digital, analog]);
 
 	// Apply mix (dry/wet) using XFade2
 	finalSig = XFade2.ar(dry, processed, mix * 2 - 1);

@@ -14,16 +14,17 @@
 
 	// Different distortion algorithms
 	distortions = [
-		(input * distamp).distort,
-		(input * distamp).softclip,
-		(input * distamp).clip2,
-		(input * distamp).fold2,
-		(input * distamp).wrap2,
-		(1 + (2 * (((distamp/80)*2)-1).min(0.999) / (1 - (((distamp/80)*2)-1).min(0.999)))) * input / (1 + ((2 * (((distamp/80)*2)-1).min(0.999) / (1 - (((distamp/80)*2)-1).min(0.999))) * input.abs))   // .min(0.999): pregain 1 divided by zero
+		{ (input * distamp).distort },
+		{ (input * distamp).softclip },
+		{ (input * distamp).clip2 },
+		{ (input * distamp).fold2 },
+		{ (input * distamp).wrap2 },
+		{ (1 + (2 * (((distamp/80)*2)-1).min(0.999) / (1 - (((distamp/80)*2)-1).min(0.999)))) * input / (1 + ((2 * (((distamp/80)*2)-1).min(0.999) / (1 - (((distamp/80)*2)-1).min(0.999))) * input.abs)) }   // .min(0.999): pregain 1 divided by zero
 	];
 
 	// Select distortion type
-	distort = Select.ar(tp, distortions);
+	// Every branch runs and one is selected; a single-type build holds that one alone (OceanodeTypeBuild: 0.65 % of a core at 13 channels, 0.45 to 0.53 % with one curve)
+	distort = OceanodeTypeBuild.ar(tp, distortions);
 
 	// Mix dry and wet signals using XFade2
 	sig = XFade2.ar(dry, distort, wet * 2 - 1);
