@@ -32,6 +32,7 @@
 #include "../../scNode.h"
 #include "ofxSCSynth.h"
 #include "ofxSCBuffer.h"
+#include "../../audio/scServerSync.h"
 #include "ofxOscMessage.h"
 #include <map>
 #include <string>
@@ -83,6 +84,10 @@ private:
         float        timer             = 0.0f;
         bool         fileMode          = false;
         bool         prepConvSent      = false;
+        // Each step waits for the server to say the one before is done, not
+        // for a guessed time (see scServerSync.h)
+        scServerSync sync;
+        bool         querySent         = false;    // file mode: length asked for
     };
 
     std::map<ofxSCServer*, ofxSCSynth*>             synthInstances;

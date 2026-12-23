@@ -15,6 +15,7 @@
 #include "../../scNode.h"
 #include "ofxSCSynth.h"
 #include "ofxSCBuffer.h"
+#include "../../audio/scServerSync.h"
 #include "ofxOscMessage.h"
 #include <map>
 #include <string>
@@ -68,6 +69,11 @@ private:
         float        timer             = 0.0f;
         bool         prepConvSent      = false;
         bool         pendingAlloc      = false;  // RT60 changed: new irBuffer once settled
+        // The buffer exists / the spectrum is built: asked of the server,
+        // not timed. A fixed wait wrote the IR into a buffer that was still
+        // queued behind the preset's SynthDefs and samples, and the reverb
+        // stayed silent (see scServerSync.h).
+        scServerSync sync;
     };
 
     // What generateIR is given: servers asking for the same IR share one result

@@ -148,10 +148,11 @@ void scVelvetReverb::update(ofEventArgs& args) {
                 s.timer = 0.0f;
                 continue;
             }
-            // Wait 300 ms for /b_alloc to complete on SC's NRT thread,
-            // then generate IR in C++ and upload via /b_setn.
+            // Once the ticks settle (300 ms): generate the IR in C++, and
+            // upload it via /b_setn when the server says the buffer exists.
             if(s.timer >= 0.3f) {
                  if(s.irBuffer) {
+                    const bool bufferExists = s.sync.caughtUp(srv, dt);
                     IRKey key;
                     key.frames = s.irBuffer->frames;
                     key.sr     = (float)serverManager::getSampleRateForServer(srv);
@@ -178,11 +179,13 @@ void scVelvetReverb::update(ofEventArgs& args) {
                             continue;
                         }
                     }
+                    if(!bufferExists) continue;
                     sendIRData(srv, s.irBuffer, irCache);
                 }
                 s.irState      = kPreparingSpec;
                 s.timer        = 0.0f;
                 s.prepConvSent = false;
+                s.sync.reset();
                 allocExactSpecBuffer(srv, s.irBuffer ? s.irBuffer->frames : 0);
             }
 
@@ -195,10 +198,11 @@ void scVelvetReverb::update(ofEventArgs& args) {
             if(!s.prepConvSent && s.timer >= 0.0f) {
                 s.prepConvSent = true;
                 preparePartConv(srv);
+                s.sync.reset();
             }
 
-            // Allow 1.5 s after PreparePartConv (verbatim scConvolution)
-            if(s.prepConvSent && s.timer >= 1.5f)
+            // The synth moves to the new spectrum once the server has built it
+            if(s.prepConvSent && s.sync.caughtUp(srv, dt))
                 swapAndReplaceWithNewSpec(srv);
         }
     }
@@ -226,6 +230,8 @@ void scVelvetReverb::buildSynth(ofxSCServer* server) {
     synthInstances[server] = new ofxSCSynth(getSynthDefName(), server);
 
     ServerState& s = serverStates[server];
+
+    s.sync.listen(server);
 
     if(!s.activeSpecBuffer) {
         s.activeSpecBuffer = new ofxSCBuffer(kFftSize, 1, server);
@@ -318,6 +324,7 @@ void scVelvetReverb::cancelLoad(ofxSCServer* srv) {
     if(s.pendingSpecBuffer) { s.pendingSpecBuffer->free(); delete s.pendingSpecBuffer; s.pendingSpecBuffer = nullptr; }
     s.prepConvSent = false;
     s.pendingAlloc = false;
+    s.sync.reset();
 }
 
 void scVelvetReverb::startSyntheticIRForServer(ofxSCServer* srv) {
@@ -335,6 +342,7 @@ void scVelvetReverb::startSyntheticIRForServer(ofxSCServer* srv) {
         s.irState      = kLoadingIR;
         s.timer        = 0.0f;
         s.prepConvSent = false;
+        s.sync.reset();
         return;
     }
     cancelLoad(srv);
@@ -379,6 +387,7 @@ void scVelvetReverb::swapAndReplaceWithNewSpec(ofxSCServer* srv) {
     s.irState      = kReady;
     s.timer        = 0.0f;
     s.prepConvSent = false;
+    s.sync.reset();
 
     if(!synthInstances.count(srv) || !synthInstances[srv]) return;
 

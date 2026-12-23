@@ -115,27 +115,36 @@ void scConvolution::update(ofEventArgs& args) {
 
         // ── kLoadingIR ────────────────────────────────────────────────────────
         if(s.irState == kLoadingIR) {
-            s.timer += dt;
+            // The file is read (file mode) or the buffer exists (synthetic)
+            // once the server says so: both queue behind what it is loading
+            if(!s.irBuffer || !s.sync.caughtUp(srv, dt)) continue;
 
             if(s.fileMode) {
-                // Send b_query at 600 ms so /b_info arrives before we transition
-                if(s.timer >= 0.6f && s.timer - dt < 0.6f)
+                // The file's length sizes the spectrum: asked for now that
+                // the file is in. /b_info answers at once; after 2 s without
+                // it (or recording a score, where nothing answers) the
+                // fallback size is used, as before.
+                if(!s.querySent) {
+                    s.querySent       = true;
+                    s.timer           = 0.0f;
+                    s.irBuffer->ready = false;
                     s.irBuffer->query();
-
-                // At 800 ms: b_allocReadChannel + b_query response should both be done
-                if(s.timer >= 0.8f) {
+                }
+                s.timer += dt;
+                if(s.irBuffer->ready || s.timer >= 2.0f || srv->isNRTCaptureOnly()) {
                     s.irState      = kPreparingSpec;
                     s.timer        = 0.0f;
                     s.prepConvSent = false;
+                    s.sync.reset();
                     allocExactSpecBuffer(srv, s.irBuffer->frames);
                 }
             } else {
-                // Synthetic: wait 300 ms for b_alloc(irBuffer) to settle,
-                // then launch the IR generator synth.
-                if(s.timer >= 0.3f) {
+                // Synthetic: the buffer is there, launch the IR generator synth.
+                {
                     s.irState      = kPreparingSpec;
                     s.timer        = 0.0f;
                     s.prepConvSent = false;
+                    s.sync.reset();
 
                     // Spec buffer can be sized exactly because we allocated irBuffer
                     // ourselves and know irBuffer->frames.
@@ -166,10 +175,11 @@ void scConvolution::update(ofEventArgs& args) {
                 // doneAction, but we release the pointer regardless.
                 if(s.genSynth) { delete s.genSynth; s.genSynth = nullptr; }
                 preparePartConv(srv);
+                s.sync.reset();
             }
 
-            // Allow 1.5 s after PreparePartConv before swapping the synth
-            if(s.prepConvSent && s.timer >= prepDelay + 1.5f)
+            // The synth moves to the new spectrum once the server has built it
+            if(s.prepConvSent && s.sync.caughtUp(srv, dt))
                 swapAndReplaceWithNewSpec(srv);
         }
     }
@@ -197,6 +207,7 @@ void scConvolution::buildSynth(ofxSCServer* server) {
     synthInstances[server] = new ofxSCSynth(getSynthDefName(), server);
 
     ServerState& s = serverStates[server];
+    s.sync.listen(server);
 
     // Silent spec buffer: PartConv reads specbuf at init; this zeroed single-
     // partition buffer produces silence until a real IR is loaded.
@@ -244,6 +255,8 @@ void scConvolution::free(ofxSCServer* server) {
         s.irState      = (wasReady && s.activeSpecBuffer) ? kReady : kIdle;
         s.prepConvSent = false;
         s.timer        = 0.0f;
+        s.querySent    = false;
+        s.sync.reset();
     }
 }
 
@@ -304,6 +317,8 @@ void scConvolution::cancelLoad(ofxSCServer* srv) {
     if(s.irBuffer)          { s.irBuffer->free();          delete s.irBuffer;         s.irBuffer         = nullptr; }
     if(s.pendingSpecBuffer) { s.pendingSpecBuffer->free(); delete s.pendingSpecBuffer; s.pendingSpecBuffer = nullptr; }
     s.prepConvSent = false;
+    s.querySent    = false;
+    s.sync.reset();
 }
 
 void scConvolution::startSyntheticIRForServer(ofxSCServer* srv) {
@@ -382,6 +397,8 @@ void scConvolution::swapAndReplaceWithNewSpec(ofxSCServer* srv) {
     s.irState      = kReady;
     s.timer        = 0.0f;
     s.prepConvSent = false;
+    s.querySent    = false;
+    s.sync.reset();
 
     // The spectrum is all the synth reads: the impulse response it was made
     // from goes (it stayed on the server until the next load). /b_free runs
