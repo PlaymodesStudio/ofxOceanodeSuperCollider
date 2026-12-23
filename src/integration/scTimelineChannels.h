@@ -971,6 +971,10 @@ public:
         auto* pro = dynamic_cast<scMixerPro*>(&mixer);
         return pro != nullptr && pro->setFxRoutes(slot, strips);
     }
+    uint64_t fxRouteEpoch(ofxOceanodeNodeModel& mixer) override {
+        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
+        return pro != nullptr ? pro->fxRouteEpoch() : 0;
+    }
     bool setFxStripRole(ofxOceanodeNodeModel& mixer, int kind, int index, int role) override {
         auto* pro = dynamic_cast<scMixerPro*>(&mixer);
         return pro != nullptr && pro->setFxRole(kind, index, role);

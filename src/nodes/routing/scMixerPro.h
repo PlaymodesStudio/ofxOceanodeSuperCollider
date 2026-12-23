@@ -222,6 +222,13 @@ public:
     // routed strip gets master level 1 (the FX strips apply it), like a
     // track into a bus.
     bool setFxRoutes(int slot, const std::vector<std::pair<int, int>>& strips);
+    // Every strip back to where it goes. On a preset load: the routes are
+    // the timeline that was playing's, and that timeline is gone with the
+    // preset (left in place they would write into an FX output nothing reads:
+    // meters moving, no sound). fxRouteEpoch counts those resets, so an FX
+    // track that is still there knows to set its routes again.
+    void clearFxRoutes();
+    uint64_t fxRouteEpoch() const { return fxRouteResets; }
     // A strip's part in an FX track: 0 none, 1 its dry strip, 2 an effect's
     // strip, which rests closed (mute gate 1) until the timeline opens it.
     // Both are solo-safe (a soloed track keeps them), and are never routed.
@@ -544,6 +551,7 @@ private:
     }
     // FX tracks: the outputs made, and where slot k's is among the outputs
     int fxOutputs = 0;
+    uint64_t fxRouteResets = 0;   // clearFxRoutes calls (fxRouteEpoch)
     int fxPortIndex(int slot) const { return (int)servers.size() + slot; }
     int fxBusFor(ofxSCServer* server, int slot);   // -1: none (yet)
     bool routedToFx(Track& tr);                    // writes into an FX output now

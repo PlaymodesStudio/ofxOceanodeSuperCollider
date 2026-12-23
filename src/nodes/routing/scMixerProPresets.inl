@@ -199,6 +199,9 @@ void scMixerPro::loadStrip(Track& tr, const ofJson& j) {
 // Before connections: the inputs and the published parameters must exist
 // for their connections to be restored.
 void scMixerPro::loadBeforeConnections(ofJson& json) {
+    // The FX routes are not this preset's (never saved): the ones the preset
+    // before it left go, and its own FX tracks set theirs (fxRouteEpoch).
+    clearFxRoutes();
     if(!json.contains("mixerPro") || !json["mixerPro"].is_object()) return;
     const ofJson& state = json["mixerPro"];
     try {

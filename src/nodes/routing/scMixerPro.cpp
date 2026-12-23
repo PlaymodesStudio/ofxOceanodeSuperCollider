@@ -878,6 +878,18 @@ bool scMixerPro::setFxRoutes(int slot, const std::vector<std::pair<int, int>>& s
     return true;
 }
 
+void scMixerPro::clearFxRoutes() {
+    ++fxRouteResets;
+    for(Track* tr : allStrips()) {
+        if(tr->fxRoute < 0) continue;
+        tr->fxRoute = -1;
+        if(tr->synth) {
+            tr->synth->set("out", trackOutBus(*tr));
+            sendMasterLevel(*tr);
+        }
+    }
+}
+
 void scMixerPro::applyFxRole(Track& t, int role) {
     role = ofClamp(role, 0, 2);
     if(t.fxRole == role) return;
