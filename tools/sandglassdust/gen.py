@@ -7,7 +7,8 @@ from wavio import read
 HERE=os.path.dirname(os.path.abspath(__file__))
 DATA=os.path.expanduser('~/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data')
 ADDON=os.path.expanduser('~/Documents/OF/of_playmodes/openFrameworks/addons/ofxOceanodeSuperCollider')
-BANK='GENERATIVE_MUSIC'; NAME='204--SANDGLASSDUST'
+BOXNODE=bool(os.environ.get('SGD_BOX'))      # SGD_BOX=1: PolyComb A / B on the Box node (its window, snapshots, modulation), written as preset 205
+BANK='GENERATIVE_MUSIC'; NAME='205--SANDGLASSDUST_BOX' if BOXNODE else '204--SANDGLASSDUST'
 OUT=os.path.join(DATA,'Presets',BANK,NAME)
 REL='Presets/%s/%s/'%(BANK,NAME)
 REF203=os.path.join(DATA,'Presets',BANK,'203--TRANSCENDANCE_DAW')
@@ -417,20 +418,32 @@ for tr in [TS[i-1] for i in ACTIVE]:
             'Fine':'Global Pitch:fine / Reaktor 6','Bend':'Global Pitch:bend / Reaktor 6','Detune':'Global Pitch:Detune / Reaktor 6'}
         ev=lambda name: (lambda t,idx=idx,name=name: envval((str(idx),name),t)); t0=np.array([T0])
         pf=note_steps(tr)
-        node={"N_Chan":"4","expanded":True,"Pitch":[float(pf(t0)[0])],"Gate":[0.0]}
-        for k,v in vals.items(): node[k.capitalize()]=int(v) if k in drops else float(v)
-        node['Bpm']=float(BPM)
-        for k,e in KN.items(): node[k]=float(ev(e)(t0)[0])
-        mc.add('SC PolycombBetaBox*',1,node,X(0))
+        if BOXNODE:
+            sys.path.insert(0,os.path.join(ADDON,'tools','polycombbeta')); import bank as pbank
+            KN={pbank.key_of(k.lower()):e for k,e in KN.items()}                                  # the Box's keys: Vib_A, Vib_F ...
+            state={pbank.key_of(k):(int(v) if k in drops else float(v)) for k,v in vals.items() if k!='bpm'}   # Tempo Sync (on): the patch's tempo
+            for k,e in KN.items(): state[k]=float(ev(e)(t0)[0])
+            node={"Show":"0","Channels":"4","Gate":[0.0],"Pitch":[float(pf(t0)[0])],"Master":1.0,"On":"1","expanded":True,
+                  "polycombBetaBox":state,"polycombBetaBoxPublished":list(KN),"polycombBetaBoxTimeline":[]}
+            for k in KN: node[k]=state[k]
+            PCN='SC polycombBetaBox'
+        else:
+            node={"N_Chan":"4","expanded":True,"Pitch":[float(pf(t0)[0])],"Gate":[0.0]}
+            for k,v in vals.items(): node[k.capitalize()]=int(v) if k in drops else float(v)
+            node['Bpm']=float(BPM)
+            for k,e in KN.items(): node[k]=float(ev(e)(t0)[0])
+            PCN='SC PolycombBetaBox*'
+        PCK=PCN.replace(' ','_')+'_1'
+        mc.add(PCN,1,node,X(0))
         I,O,T=pins.pinmats(F[2],False); mc.add('SC VST',1,vst_node(1,F[2],4,(I,O,T)),X(1))
-        mc.add('Router ScBus',1,router_out(),X(2)); mc.cable('SC_PolycombBetaBox*_1','Out','SC_VST_1','In'); mc.cable('SC_VST_1','Out','Router_ScBus_1','Value')
-        ttl=track(STRIPNAMES[idx],idx,channelSource='SC_PolycombBetaBox*_1',channelCanvas=canvas)
-        bp=binding('%s::SC_PolycombBetaBox*_1/Pitch'%canvas,VF,'57'); bg=binding('%s::SC_PolycombBetaBox*_1/Gate'%canvas,VF,'0'); ttl['bindings']+=[bp,bg]
+        mc.add('Router ScBus',1,router_out(),X(2)); mc.cable(PCK,'Out','SC_VST_1','In'); mc.cable('SC_VST_1','Out','Router_ScBus_1','Value')
+        ttl=track(STRIPNAMES[idx],idx,channelSource=PCK,channelCanvas=canvas)
+        bp=binding('%s::%s/Pitch'%(canvas,PCK),VF,'57'); bg=binding('%s::%s/Gate'%(canvas,PCK),VF,'0'); ttl['bindings']+=[bp,bg]
         ttl['noteGroups'].append({"id":uid('notes'),"name":tr['name'],"pitch":bp['id'],"gate":bg['id'],"velocity":"","duration":"","durationDecided":False,
             "filter":"","filterDecided":False,"stutter":"","stutterDecided":False,"expanded":False,"rowHeight":48.0,"voices":1})
         nl=note_lane(tr,bp['id'],bg['id'],''); nl['bindingIds']=[bp['id'],bg['id']]; lanes=[nl]
         # the six automated knobs keep the ensemble's own 0..1 ranges: the curves are REAPER's envelopes as they are
-        for k,e in KN.items(): lanes.append(fn_curve(ttl,canvas,'SC_PolycombBetaBox*_1',k,ev(e),0.0,1.0,'f'))
+        for k,e in KN.items(): lanes.append(fn_curve(ttl,canvas,PCK,k,ev(e),0.0,1.0,'f'))
         l,l0=level_curve(ttl,idx,lambda t,idx=idx: envval((str(idx),'Volume'),t),tr['vol']); lanes.append(l); strip(idx,l0,BLOCKS)
     elif idx==15:                                 # MASS: a PolyCombBox with the converted and fitted Reaktor state, ducked from the Song canvas
         cutenv=('15','Comb_oscillator:POST-CUT:Cut / Reaktor 6'); cutfn=lambda t: np.minimum(135.0,20.0+115.0*envval(cutenv,t))   # the ensemble's Cut knob 0..1 onto the post cutoff (fitted on band statistics, massstat.py)
