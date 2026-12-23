@@ -1,0 +1,104 @@
+{
+ "seconds": 60.0,
+ "reps": 3,
+ "results": [
+  {
+   "def": "MonoBandPassBank13_256",
+   "label": "MonoBandPassBank13_256",
+   "count": 1,
+   "copies": 1,
+   "ugens": 4689,
+   "percent": 6.030388333333334,
+   "total": 6.030388333333334,
+   "median_minus_min": 0.04741500000000028,
+   "cpu_base": [
+    0.161445,
+    0.161487,
+    0.163477
+   ],
+   "cpu_test": [
+    3.779678,
+    3.8081270000000003,
+    3.8189610000000003
+   ],
+   "wall_base": [
+    0.2103668749332428,
+    0.20232333312742412,
+    0.2034199160989374
+   ],
+   "wall_test": [
+    3.8139247081708163,
+    3.8577428329735994,
+    3.8558360829483718
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "arrays come from Oceanode nodes and are not saved: pitch 130..24 (Indexer inverted -> Ranger 24..130), q 1, pan 3 sine waves -1..1 as in the macro; amps = the preset's saved ampsOut",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Filter/MonoBandPassBank/MonoBandPassBank13_256.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.004124123735181212,
+   "kr_rms": 0.0,
+   "audio_peak": 0.015082837082445621,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "MonoBandPassBank13_256",
+   "label": "MonoBandPassBank13_256 (amparray re-sent 30 times a second)",
+   "count": 1,
+   "copies": 1,
+   "ugens": 4689,
+   "percent": 6.17995,
+   "total": 6.17995,
+   "median_minus_min": 0.011171666666666505,
+   "cpu_base": [
+    0.16305699999999998,
+    0.166393,
+    0.165119
+   ],
+   "cpu_test": [
+    3.8777299999999997,
+    3.8710269999999998,
+    3.897281
+   ],
+   "wall_base": [
+    0.22892887494526803,
+    0.22173641715198755,
+    0.2164921248331666
+   ],
+   "wall_test": [
+    3.911872166907415,
+    3.9077515001408756,
+    3.9722744999453425
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Filter/MonoBandPassBank/MonoBandPassBank13_256.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.004126587581608804,
+   "kr_rms": 0.0,
+   "audio_peak": 0.015328536741435528,
+   "bad_samples": 0,
+   "variant": true
+  }
+ ]
+}

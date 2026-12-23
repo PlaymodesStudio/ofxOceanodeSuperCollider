@@ -1,0 +1,808 @@
+{
+ "seconds": 60.0,
+ "reps": 3,
+ "results": [
+  {
+   "def": "MbpbSame13_256",
+   "label": "MbpbSame13_256 (fresh build of the same source)",
+   "count": 1,
+   "copies": 1,
+   "ugens": 4689,
+   "percent": 16.541096666666668,
+   "total": 16.541096666666668,
+   "median_minus_min": 0.01631833333333314,
+   "cpu_base": [
+    0.182875,
+    0.185538,
+    0.18495
+   ],
+   "cpu_test": [
+    10.123114,
+    10.117324,
+    10.107533
+   ],
+   "wall_base": [
+    0.21312437509186566,
+    0.21638720808550715,
+    0.23496749997138977
+   ],
+   "wall_test": [
+    10.17326687509194,
+    10.169905125163496,
+    10.154182125115767
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/MbpbSame/MbpbSame13_256.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.004124123735181212,
+   "kr_rms": 0.0,
+   "audio_peak": 0.015082837082445621,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "MbpbPanKr13_256",
+   "label": "MbpbPanKr13_256 (pan positions at control rate)",
+   "count": 1,
+   "copies": 1,
+   "ugens": 4175,
+   "percent": 6.512423333333333,
+   "total": 6.512423333333333,
+   "median_minus_min": 0.004246666666666657,
+   "cpu_base": [
+    0.186211,
+    0.18417599999999998,
+    0.185794
+   ],
+   "cpu_test": [
+    4.095009,
+    4.094177999999999,
+    4.091629999999999
+   ],
+   "wall_base": [
+    0.2139655421487987,
+    0.21913787489756942,
+    0.23639037506654859
+   ],
+   "wall_test": [
+    4.15326829184778,
+    4.1336309590842575,
+    4.137170082889497
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/MbpbPanKr/MbpbPanKr13_256.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.004124123735181212,
+   "kr_rms": 0.0,
+   "audio_peak": 0.015082837082445621,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "MbpbAllKr13_256",
+   "label": "MbpbAllKr13_256 (pitch, q, amp, pan arrays at control rate)",
+   "count": 1,
+   "copies": 1,
+   "ugens": 2633,
+   "percent": 4.692521666666667,
+   "total": 4.692521666666667,
+   "median_minus_min": 0.008626666666666782,
+   "cpu_base": [
+    0.182476,
+    0.186037,
+    0.185721
+   ],
+   "cpu_test": [
+    3.0047740000000003,
+    3.003165,
+    2.997989
+   ],
+   "wall_base": [
+    0.21225124993361533,
+    0.2165256249718368,
+    0.233709332998842
+   ],
+   "wall_test": [
+    3.0590186670888215,
+    3.047576708951965,
+    3.035440375097096
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/MbpbAllKr/MbpbAllKr13_256.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.004124123735181212,
+   "kr_rms": 0.0,
+   "audio_peak": 0.015082837082445621,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "F4pLowOnly13",
+   "label": "F4pLowOnly13 (low-pass only, no high-pass computed)",
+   "count": 1,
+   "copies": 3,
+   "ugens": 450,
+   "percent": 0.6780938888888889,
+   "total": 0.6780938888888889,
+   "median_minus_min": 0.0017083333333332994,
+   "cpu_base": [
+    0.233765,
+    0.230457,
+    0.229708
+   ],
+   "cpu_test": [
+    1.450277,
+    1.453352,
+    1.4537039999999999
+   ],
+   "wall_base": [
+    0.27532520797103643,
+    0.27752104098908603,
+    0.2746600420214236
+   ],
+   "wall_test": [
+    1.4894825420342386,
+    1.4990311251021922,
+    1.4819564998615533
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/F4pLowOnly/F4pLowOnly13.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 1.8072436705648915,
+   "kr_rms": 0.0,
+   "audio_peak": 296.10955810546875,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "F4pKrCoef13",
+   "label": "F4pKrCoef13 (coefficients at control rate)",
+   "count": 1,
+   "copies": 3,
+   "ugens": 868,
+   "percent": 0.7608505555555556,
+   "total": 0.7608505555555556,
+   "median_minus_min": 0.002696111111110985,
+   "cpu_base": [
+    0.237834,
+    0.23936599999999997,
+    0.235068
+   ],
+   "cpu_test": [
+    1.604599,
+    1.609991,
+    1.6094519999999999
+   ],
+   "wall_base": [
+    0.27280133310705423,
+    0.2785796669777483,
+    0.2942940001375973
+   ],
+   "wall_test": [
+    1.651997708948329,
+    1.656985207926482,
+    1.646494957851246
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/F4pKrCoef/F4pKrCoef13.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 1.7482070179901936,
+   "kr_rms": 0.0,
+   "audio_peak": 34.577117919921875,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "MmfLowOnly12",
+   "label": "MmfLowOnly12 (RLPF only)",
+   "count": 1,
+   "copies": 8,
+   "ugens": 160,
+   "percent": 0.2254095833333333,
+   "total": 0.2254095833333333,
+   "median_minus_min": 0.0001427083333332968,
+   "cpu_base": [
+    0.19155899999999998,
+    0.183448,
+    0.182916
+   ],
+   "cpu_test": [
+    1.264882,
+    1.270992,
+    1.2655669999999999
+   ],
+   "wall_base": [
+    0.24197845812886953,
+    0.21509754192084074,
+    0.2132753748446703
+   ],
+   "wall_test": [
+    1.2995522089768201,
+    1.311757958959788,
+    1.3119653328321874
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/MmfLowOnly/MmfLowOnly12.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 4.303312637738536,
+   "kr_rms": 0.0,
+   "audio_peak": 24.506244659423828,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "SinOsPlain2",
+   "label": "SinOsPlain2 (SinOsc)",
+   "count": 1,
+   "copies": 42,
+   "ugens": 134,
+   "percent": 0.04413293650793651,
+   "total": 0.04413293650793651,
+   "median_minus_min": 4.920634920635436e-06,
+   "cpu_base": [
+    0.11863299999999999,
+    0.116741,
+    0.12091799999999998
+   ],
+   "cpu_test": [
+    1.229015,
+    1.228891,
+    1.244183
+   ],
+   "wall_base": [
+    0.1504277498461306,
+    0.15411529201082885,
+    0.15891216602176428
+   ],
+   "wall_test": [
+    1.2754745418205857,
+    1.276762125082314,
+    1.2772845411673188
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/SinOsPlain/SinOsPlain2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 22.662073637937542,
+   "kr_rms": 0.0,
+   "audio_peak": 79.07752990722656,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "SinOsTwice2",
+   "label": "SinOsTwice2 (SinOscOS at 2x)",
+   "count": 1,
+   "copies": 11,
+   "ugens": 132,
+   "percent": 0.1747112121212121,
+   "total": 0.1747112121212121,
+   "median_minus_min": 0.00016424242424243712,
+   "cpu_base": [
+    0.14540399999999998,
+    0.14601599999999998,
+    0.145983
+   ],
+   "cpu_test": [
+    1.298498,
+    1.299582,
+    1.306831
+   ],
+   "wall_base": [
+    0.18587808404117823,
+    0.18074700003489852,
+    0.19290000014007092
+   ],
+   "wall_test": [
+    1.344831250142306,
+    1.3484873750712723,
+    1.3685354578774422
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/SinOsTwice/SinOsTwice2.scsyndef",
+   "plugins": [
+    "OversamplingOscillators"
+   ],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 5.987525044824833,
+   "kr_rms": 0.0,
+   "audio_peak": 20.87721061706543,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "RichReverbKrTime13",
+   "label": "RichReverbKrTime13 (decay time at control rate)",
+   "count": 1,
+   "copies": 1,
+   "ugens": 1322,
+   "percent": 2.471996666666666,
+   "total": 2.471996666666666,
+   "median_minus_min": 0.008951666666666691,
+   "cpu_base": [
+    0.183491,
+    0.184548,
+    0.184089
+   ],
+   "cpu_test": [
+    1.6720599999999999,
+    1.672622,
+    1.6666889999999999
+   ],
+   "wall_base": [
+    0.2178158750757575,
+    0.22664504079148173,
+    0.218052500160411
+   ],
+   "wall_test": [
+    1.712226124946028,
+    1.7104139579460025,
+    1.7129127499647439
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/RichReverbKrTime/RichReverbKrTime13.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.6675193716932533,
+   "kr_rms": 0.0,
+   "audio_peak": 10.899555206298828,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "NoiseWhiteOnly13",
+   "label": "NoiseWhiteOnly13 (white noise only)",
+   "count": 1,
+   "copies": 11,
+   "ugens": 64,
+   "percent": 0.14606045454545458,
+   "total": 0.14606045454545458,
+   "median_minus_min": 0.00011378787878787063,
+   "cpu_base": [
+    0.09194799999999999,
+    0.098468,
+    0.091441
+   ],
+   "cpu_test": [
+    1.066923,
+    1.056191,
+    1.0554400000000002
+   ],
+   "wall_base": [
+    0.13833958306349814,
+    0.15207283291965723,
+    0.13222899986431003
+   ],
+   "wall_test": [
+    1.1094894581474364,
+    1.0906137907877564,
+    1.084471374982968
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/NoiseWhiteOnly/NoiseWhiteOnly13.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 3.7655008043406157,
+   "kr_rms": 0.0,
+   "audio_peak": 22.67745590209961,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "outputNoPan",
+   "label": "outputNoPan (no stereo-mix branch)",
+   "count": 1,
+   "copies": 1,
+   "ugens": 1158,
+   "percent": 3.1548800000000004,
+   "total": 3.1548800000000004,
+   "median_minus_min": 0.0020333333333333314,
+   "cpu_base": [
+    0.184808,
+    0.184075,
+    0.184951
+   ],
+   "cpu_test": [
+    2.078223,
+    2.077003,
+    2.0796460000000003
+   ],
+   "wall_base": [
+    0.236531832953915,
+    0.2143252498935908,
+    0.22821737499907613
+   ],
+   "wall_test": [
+    2.127361875027418,
+    2.1174219171516597,
+    2.145932292100042
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/outputNoPan.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.7169001291054267,
+   "kr_rms": 0.0,
+   "audio_peak": 10.673322677612305,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "outputTwo",
+   "label": "outputTwo (2 channels)",
+   "count": 1,
+   "copies": 21,
+   "ugens": 48,
+   "percent": 0.056534841269841256,
+   "total": 0.056534841269841256,
+   "median_minus_min": 0.00010055555555554818,
+   "cpu_base": [
+    0.18539999999999998,
+    0.186814,
+    0.184354
+   ],
+   "cpu_test": [
+    0.896693,
+    0.8979599999999999,
+    0.8993739999999999
+   ],
+   "wall_base": [
+    0.21857283310964704,
+    0.23528616619296372,
+    0.21431895904242992
+   ],
+   "wall_test": [
+    0.9284618329256773,
+    0.9343599588610232,
+    0.9317308331374079
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/outputTwo.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 5.216989356635045,
+   "kr_rms": 0.0,
+   "audio_peak": 35.17302322387695,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "outputNoDelay",
+   "label": "outputNoDelay (no DelayN)",
+   "count": 1,
+   "copies": 1,
+   "ugens": 2273,
+   "percent": 3.0840333333333336,
+   "total": 3.0840333333333336,
+   "median_minus_min": 0.0004166666666664357,
+   "cpu_base": [
+    0.18661,
+    0.184509,
+    0.186045
+   ],
+   "cpu_test": [
+    2.053189,
+    2.034929,
+    2.035179
+   ],
+   "wall_base": [
+    0.2273671249859035,
+    0.2297135000117123,
+    0.21654633292928338
+   ],
+   "wall_test": [
+    2.081807999871671,
+    2.081226667156443,
+    2.0794892921112478
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/outputNoDelay.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.716900155097425,
+   "kr_rms": 0.0,
+   "audio_peak": 10.673322677612305,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "fftOnly1",
+   "label": "fftOnly1 (the FFT alone, no band outputs)",
+   "count": 1,
+   "copies": 64,
+   "ugens": 7,
+   "percent": 0.009420781249999998,
+   "total": 0.009420781249999998,
+   "median_minus_min": 1.0677083333333892e-05,
+   "cpu_base": [
+    0.185953,
+    0.185694,
+    0.185917
+   ],
+   "cpu_test": [
+    0.548707,
+    0.5474519999999999,
+    0.547862
+   ],
+   "wall_base": [
+    0.21317745908163488,
+    0.22507295804098248,
+    0.21559204207733274
+   ],
+   "wall_test": [
+    0.5929266249295324,
+    0.5773394170682877,
+    0.5973298330791295
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/fftOnly1.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.0,
+   "kr_rms": 9.236538163937741,
+   "audio_peak": 0.0,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "MbpbSame2_256",
+   "label": "MbpbSame2_256 (the same source with 2 outputs)",
+   "count": 1,
+   "copies": 1,
+   "ugens": 3608,
+   "percent": 7.163205000000001,
+   "total": 7.163205000000001,
+   "median_minus_min": 0.0006533333333328765,
+   "cpu_base": [
+    0.18961899999999998,
+    0.19261799999999998,
+    0.21896099999999996
+   ],
+   "cpu_test": [
+    4.487542,
+    4.488189,
+    4.487934
+   ],
+   "wall_base": [
+    0.24352987483143806,
+    0.2583659589290619,
+    0.2816174579784274
+   ],
+   "wall_test": [
+    4.557634166907519,
+    4.559792458079755,
+    4.554412208031863
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/MbpbSame/MbpbSame2_256.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.02118664385342376,
+   "kr_rms": 0.0,
+   "audio_peak": 0.05044342577457428,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "MbpbAllKr2_256",
+   "label": "MbpbAllKr2_256 (arrays at control rate, 2 outputs)",
+   "count": 1,
+   "copies": 1,
+   "ugens": 1552,
+   "percent": 3.495879999999999,
+   "total": 3.495879999999999,
+   "median_minus_min": 0.009220000000000894,
+   "cpu_base": [
+    0.19403600000000001,
+    0.19139199999999998,
+    0.198743
+   ],
+   "cpu_test": [
+    2.2889199999999996,
+    2.294452,
+    2.306336
+   ],
+   "wall_base": [
+    0.2529565829318017,
+    0.2306805420666933,
+    0.2613546249922365
+   ],
+   "wall_test": [
+    2.3751716250553727,
+    2.35731124994345,
+    2.3723835409618914
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/private/tmp/claude-501/s/945455454851/scratchpad/variants/out/MbpbAllKr/MbpbAllKr2_256.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.02118664385342376,
+   "kr_rms": 0.0,
+   "audio_peak": 0.05044342577457428,
+   "bad_samples": 0,
+   "variant": false
+  }
+ ]
+}

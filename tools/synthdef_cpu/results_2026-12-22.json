@@ -1,0 +1,2348 @@
+{
+ "seconds": 60.0,
+ "reps": 3,
+ "results": [
+  {
+   "def": "MonoBandPassBank13_256",
+   "label": "MonoBandPassBank13_256",
+   "count": 1,
+   "copies": 1,
+   "ugens": 4689,
+   "percent": 16.662786666666666,
+   "total": 16.662786666666666,
+   "median_minus_min": 0.009456666666668076,
+   "cpu_base": [
+    0.189185,
+    0.18892199999999998,
+    0.191548
+   ],
+   "cpu_test": [
+    10.192268,
+    10.186594,
+    10.21589
+   ],
+   "wall_base": [
+    0.26136537501588464,
+    0.24059624993242323,
+    0.2819973749574274
+   ],
+   "wall_test": [
+    10.25749195786193,
+    10.261567417066544,
+    10.289007792016491
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "arrays come from Oceanode nodes and are not saved: pitch 130..24 (Indexer inverted -> Ranger 24..130), q 1, pan 3 sine waves -1..1 as in the macro; amps = the preset's saved ampsOut",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Filter/MonoBandPassBank/MonoBandPassBank13_256.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.004124123735181212,
+   "kr_rms": 0.0,
+   "audio_peak": 0.015082837082445621,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "MonoBandPassBank13_256",
+   "label": "MonoBandPassBank13_256 (amparray re-sent 30 times a second)",
+   "count": 1,
+   "copies": 1,
+   "ugens": 4689,
+   "percent": 16.686496666666667,
+   "total": 16.686496666666667,
+   "median_minus_min": 0.03730000000000011,
+   "cpu_base": [
+    0.19422999999999999,
+    0.190185,
+    0.18945599999999999
+   ],
+   "cpu_test": [
+    10.241512,
+    10.223734,
+    10.201354
+   ],
+   "wall_base": [
+    0.257836583070457,
+    0.2576014578808099,
+    0.2570232499856502
+   ],
+   "wall_test": [
+    10.42306433385238,
+    10.313597542000934,
+    10.28135195816867
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Filter/MonoBandPassBank/MonoBandPassBank13_256.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.004126587581608804,
+   "kr_rms": 0.0,
+   "audio_peak": 0.015328536741435528,
+   "bad_samples": 0,
+   "variant": true
+  },
+  {
+   "def": "RichReverb13",
+   "label": "RichReverb13",
+   "count": 1,
+   "copies": 1,
+   "ugens": 1361,
+   "percent": 2.6814649999999998,
+   "total": 2.6814649999999998,
+   "median_minus_min": 0.006805000000000097,
+   "cpu_base": [
+    0.193382,
+    0.19527099999999997,
+    0.189174
+   ],
+   "cpu_test": [
+    1.798053,
+    1.802136,
+    1.814194
+   ],
+   "wall_base": [
+    0.2592749169562012,
+    0.2830588340293616,
+    0.23494370793923736
+   ],
+   "wall_test": [
+    1.8623432908207178,
+    1.859848750056699,
+    1.8798970421776175
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Time/Reverb/RichReverb/RichReverb13.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.6675193700215843,
+   "kr_rms": 0.0,
+   "audio_peak": 10.899555206298828,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "RichReverb2",
+   "label": "RichReverb2 (what 2 channels would cost)",
+   "count": 1,
+   "copies": 5,
+   "ugens": 228,
+   "percent": 0.4139133333333333,
+   "total": 0.4139133333333333,
+   "median_minus_min": 0.00037133333333342716,
+   "cpu_base": [
+    0.18830199999999997,
+    0.19053699999999998,
+    0.190211
+   ],
+   "cpu_test": [
+    1.441259,
+    1.431156,
+    1.4300419999999998
+   ],
+   "wall_base": [
+    0.2530249170958996,
+    0.25720383413136005,
+    0.24625966604799032
+   ],
+   "wall_test": [
+    1.5044536250643432,
+    1.4929584579076618,
+    1.492414833046496
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Time/Reverb/RichReverb/RichReverb2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 1.3250009921149792,
+   "kr_rms": 0.0,
+   "audio_peak": 11.666291236877441,
+   "bad_samples": 0,
+   "variant": true
+  },
+  {
+   "def": "SuperSaw13",
+   "label": "SuperSaw13",
+   "count": 1,
+   "copies": 2,
+   "ugens": 2335,
+   "percent": 1.4257083333333334,
+   "total": 1.4257083333333334,
+   "median_minus_min": 0.021957499999999963,
+   "cpu_base": [
+    0.19012400000000002,
+    0.18804500000000002,
+    0.20263299999999998
+   ],
+   "cpu_test": [
+    1.898895,
+    1.925244,
+    1.9557579999999999
+   ],
+   "wall_base": [
+    0.23590762517414987,
+    0.2349199999589473,
+    0.34146575001068413
+   ],
+   "wall_test": [
+    1.9622469581663609,
+    1.9843863327987492,
+    2.007352374959737
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "pitch comes from the macro's chord (root 50, scale 0 2 3 7 10, 6 notes repeated to 13): not saved, written by hand",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Source/Analog/SuperSaw/SuperSaw13.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 3.8140486236940925,
+   "kr_rms": 0.0,
+   "audio_peak": 18.97901725769043,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "LinearGain13",
+   "label": "LinearGain13",
+   "count": 1,
+   "copies": 64,
+   "ugens": 46,
+   "percent": 0.020742239583333332,
+   "total": 0.020742239583333332,
+   "median_minus_min": 0.0002583593750000018,
+   "cpu_base": [
+    0.19227899999999998,
+    0.19221,
+    0.19019599999999998
+   ],
+   "cpu_test": [
+    0.996619,
+    0.986698,
+    1.003987
+   ],
+   "wall_base": [
+    0.25808320799842477,
+    0.2545806251000613,
+    0.22572983312420547
+   ],
+   "wall_test": [
+    1.0805693329311907,
+    1.0255948330741376,
+    1.0734210419468582
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Dynamics/LinearGain/LinearGain13.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 42.474798591162504,
+   "kr_rms": 0.0,
+   "audio_peak": 712.6502075195312,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Panner13_2",
+   "label": "Panner13_2",
+   "count": 2,
+   "copies": 30,
+   "ugens": 84,
+   "percent": 0.03734538888888889,
+   "total": 0.07469077777777779,
+   "median_minus_min": 0.0006979444444444379,
+   "cpu_base": [
+    1.1629779999999998,
+    1.158888,
+    1.1627219999999998
+   ],
+   "cpu_test": [
+    1.8436679999999999,
+    1.831105,
+    1.852587
+   ],
+   "wall_base": [
+    1.2326869999524206,
+    1.2317783329635859,
+    1.2473360002040863
+   ],
+   "wall_test": [
+    1.903522500069812,
+    1.9002963749226183,
+    1.9613369582220912
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Spatial/Panning/Panner/Panner13_2.scsyndef",
+   "plugins": [
+    "SC3plugins"
+   ],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 6.950105638090074,
+   "kr_rms": 0.0,
+   "audio_peak": 117.18460845947266,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "MultimodeFilter2",
+   "label": "MultimodeFilter2",
+   "count": 1,
+   "copies": 8,
+   "ugens": 70,
+   "percent": 0.21174562499999997,
+   "total": 0.21174562499999997,
+   "median_minus_min": 0.0016168750000000731,
+   "cpu_base": [
+    0.191158,
+    0.19406600000000002,
+    0.18590299999999998
+   ],
+   "cpu_test": [
+    1.2100430000000002,
+    1.211932,
+    1.2022819999999999
+   ],
+   "wall_base": [
+    0.234622374875471,
+    0.2441624579951167,
+    0.22973900008946657
+   ],
+   "wall_test": [
+    1.272198999999091,
+    1.338246958097443,
+    1.2536310420837253
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Filter/MultimodeFilter/MultimodeFilter2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 1.6420456245430635,
+   "kr_rms": 0.0,
+   "audio_peak": 4.409904956817627,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Analog12",
+   "label": "Analog12",
+   "count": 1,
+   "copies": 2,
+   "ugens": 955,
+   "percent": 0.8844566666666668,
+   "total": 0.8844566666666668,
+   "median_minus_min": 0.002750833333333147,
+   "cpu_base": [
+    0.18621,
+    0.18606999999999999,
+    0.18645899999999999
+   ],
+   "cpu_test": [
+    1.257329,
+    1.250719,
+    1.2474180000000001
+   ],
+   "wall_base": [
+    0.21846516709774733,
+    0.22908679209649563,
+    0.23984662489965558
+   ],
+   "wall_test": [
+    1.340926333097741,
+    1.2894980409182608,
+    1.2959847080055624
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Source/Analog/Analog/Analog12.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.7825359129576268,
+   "kr_rms": 0.0,
+   "audio_peak": 2.8346869945526123,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "SuperSaw12",
+   "label": "SuperSaw12",
+   "count": 1,
+   "copies": 2,
+   "ugens": 2160,
+   "percent": 1.4010316666666667,
+   "total": 1.4010316666666667,
+   "median_minus_min": 0.03084999999999986,
+   "cpu_base": [
+    0.186038,
+    0.184851,
+    0.18551099999999998
+   ],
+   "cpu_test": [
+    1.866089,
+    1.9318929999999999,
+    1.903109
+   ],
+   "wall_base": [
+    0.2194465829525143,
+    0.22002550004981458,
+    0.22277620900422335
+   ],
+   "wall_test": [
+    1.9157519999425858,
+    1.971193250035867,
+    1.951849333010614
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Source/Analog/SuperSaw/SuperSaw12.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 1.413093435439566,
+   "kr_rms": 0.0,
+   "audio_peak": 8.622437477111816,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "LinearGain16",
+   "label": "LinearGain16",
+   "count": 1,
+   "copies": 48,
+   "ugens": 55,
+   "percent": 0.02555548611111111,
+   "total": 0.02555548611111111,
+   "median_minus_min": 0.00014295138888889021,
+   "cpu_base": [
+    0.19158,
+    0.185433,
+    0.185061
+   ],
+   "cpu_test": [
+    0.930866,
+    0.921059,
+    0.925176
+   ],
+   "wall_base": [
+    0.22482954198494554,
+    0.2235126669984311,
+    0.22061008284799755
+   ],
+   "wall_test": [
+    0.9680532501079142,
+    0.9631674999836832,
+    0.9691793748643249
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Dynamics/LinearGain/LinearGain16.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 70.86940176285299,
+   "kr_rms": 0.0,
+   "audio_peak": 1365.684326171875,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "CrossfadeAB12",
+   "label": "CrossfadeAB12",
+   "count": 1,
+   "copies": 10,
+   "ugens": 156,
+   "percent": 0.14653066666666664,
+   "total": 0.14653066666666664,
+   "median_minus_min": 0.0001051666666667117,
+   "cpu_base": [
+    0.18563000000000002,
+    0.186271,
+    0.18618099999999999
+   ],
+   "cpu_test": [
+    1.0654450000000002,
+    1.0694739999999998,
+    1.064814
+   ],
+   "wall_base": [
+    0.21804254199378192,
+    0.21862170798704028,
+    0.22101666708476841
+   ],
+   "wall_test": [
+    1.1145397908985615,
+    1.1107720420695841,
+    1.1162465000525117
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Mixing/CrossfadeAB/CrossfadeAB12.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 6.374294802406206,
+   "kr_rms": 0.0,
+   "audio_peak": 111.68251037597656,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Comb12",
+   "label": "Comb12",
+   "count": 1,
+   "copies": 5,
+   "ugens": 325,
+   "percent": 0.3841616666666667,
+   "total": 0.3841616666666667,
+   "median_minus_min": 0.005237333333333316,
+   "cpu_base": [
+    0.185983,
+    0.185804,
+    0.186241
+   ],
+   "cpu_test": [
+    1.338289,
+    1.354001,
+    1.4064809999999999
+   ],
+   "wall_base": [
+    0.2189352500718087,
+    0.2348516657948494,
+    0.22343358397483826
+   ],
+   "wall_test": [
+    1.3810807089321315,
+    1.40394587488845,
+    1.4452560001518577
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Filter/Comb/Comb12.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 3.160872902235987,
+   "kr_rms": 0.0,
+   "audio_peak": 55.61721420288086,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "MultimodeFilter12",
+   "label": "MultimodeFilter12",
+   "count": 1,
+   "copies": 2,
+   "ugens": 340,
+   "percent": 1.2960458333333333,
+   "total": 1.2960458333333333,
+   "median_minus_min": 0.010373333333333346,
+   "cpu_base": [
+    0.200872,
+    0.19294,
+    0.19231299999999998
+   ],
+   "cpu_test": [
+    1.782934,
+    1.747568,
+    1.760016
+   ],
+   "wall_base": [
+    0.2380907090846449,
+    0.24438266595825553,
+    0.2383955828845501
+   ],
+   "wall_test": [
+    1.8449139171279967,
+    1.7905797499697655,
+    1.8011233750730753
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Filter/MultimodeFilter/MultimodeFilter12.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 1.0758281595261754,
+   "kr_rms": 0.0,
+   "audio_peak": 6.126561164855957,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Panner12_2",
+   "label": "Panner12_2",
+   "count": 1,
+   "copies": 20,
+   "ugens": 79,
+   "percent": 0.03693616666666666,
+   "total": 0.03693616666666666,
+   "median_minus_min": 0.003766416666666679,
+   "cpu_base": [
+    1.173077,
+    1.2132299999999998,
+    1.157699
+   ],
+   "cpu_test": [
+    1.6906889999999999,
+    1.64613,
+    1.600933
+   ],
+   "wall_base": [
+    1.2319509161170572,
+    1.2559320831205696,
+    1.2008244169410318
+   ],
+   "wall_test": [
+    1.7297398338560015,
+    1.6822214999701828,
+    1.635660249972716
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Spatial/Panning/Panner/Panner12_2.scsyndef",
+   "plugins": [
+    "SC3plugins"
+   ],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 16.737104496102397,
+   "kr_rms": 0.0,
+   "audio_peak": 290.68072509765625,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "DCCorrection2",
+   "label": "DCCorrection2",
+   "count": 3,
+   "copies": 64,
+   "ugens": 6,
+   "percent": 0.006972135416666666,
+   "total": 0.02091640625,
+   "median_minus_min": 5.1145833333332447e-05,
+   "cpu_base": [
+    0.192237,
+    0.184842,
+    0.18703899999999998
+   ],
+   "cpu_test": [
+    0.45453599999999994,
+    0.452572,
+    0.456072
+   ],
+   "wall_base": [
+    0.24013258307240903,
+    0.21792287495918572,
+    0.2242840421386063
+   ],
+   "wall_test": [
+    0.4924228750169277,
+    0.495896833948791,
+    0.4940722081810236
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Dynamics/DCCorrection/DCCorrection2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 16.294212121843213,
+   "kr_rms": 0.0,
+   "audio_peak": 155.22940063476562,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Echo2",
+   "label": "Echo2",
+   "count": 3,
+   "copies": 14,
+   "ugens": 114,
+   "percent": 0.13067261904761904,
+   "total": 0.3920178571428571,
+   "median_minus_min": 0.00016047619047620558,
+   "cpu_base": [
+    0.18741899999999997,
+    0.18701099999999998,
+    0.18567499999999998
+   ],
+   "cpu_test": [
+    1.2833249999999998,
+    1.3004259999999999,
+    1.284673
+   ],
+   "wall_base": [
+    0.252234417013824,
+    0.22442441596649587,
+    0.22792525007389486
+   ],
+   "wall_test": [
+    1.3151466250419617,
+    1.3483120419550687,
+    1.3277986668981612
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Time/Delay/Echo/Echo2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 4.483992712902187,
+   "kr_rms": 0.0,
+   "audio_peak": 23.59363555908203,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "ShimmerReverb2",
+   "label": "ShimmerReverb2",
+   "count": 1,
+   "copies": 6,
+   "ugens": 240,
+   "percent": 0.2905163888888889,
+   "total": 0.2905163888888889,
+   "median_minus_min": 0.0027649999999999437,
+   "cpu_base": [
+    0.18459599999999998,
+    0.18499000000000002,
+    0.185488
+   ],
+   "cpu_test": [
+    1.230455,
+    1.2404089999999999,
+    1.261275
+   ],
+   "wall_base": [
+    0.22211258299648762,
+    0.22264004219323397,
+    0.23354974994435906
+   ],
+   "wall_test": [
+    1.2636748750228435,
+    1.2737162499688566,
+    1.3195506250485778
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Time/Reverb/ShimmerReverb/ShimmerReverb2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 1.5646855276922107,
+   "kr_rms": 0.0,
+   "audio_peak": 14.402982711791992,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "LinearGain2",
+   "label": "LinearGain2",
+   "count": 3,
+   "copies": 64,
+   "ugens": 13,
+   "percent": 0.003986015625,
+   "total": 0.011958046875000001,
+   "median_minus_min": 8.343749999999961e-05,
+   "cpu_base": [
+    0.185212,
+    0.186385,
+    0.18692499999999998
+   ],
+   "cpu_test": [
+    0.341479,
+    0.342945,
+    0.338275
+   ],
+   "wall_base": [
+    0.21621837513521314,
+    0.2199534580577165,
+    0.22223187517374754
+   ],
+   "wall_test": [
+    0.3824073749128729,
+    0.3755975828971714,
+    0.38582445797510445
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Dynamics/LinearGain/LinearGain2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 16.556342632343426,
+   "kr_rms": 0.0,
+   "audio_peak": 149.5920867919922,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "FMPercRnd2",
+   "label": "FMPercRnd2",
+   "count": 1,
+   "copies": 18,
+   "ugens": 170,
+   "percent": 0.08707416666666666,
+   "total": 0.08707416666666666,
+   "median_minus_min": 2.990740740739363e-05,
+   "cpu_base": [
+    0.192499,
+    0.186992,
+    0.192368
+   ],
+   "cpu_test": [
+    1.127716,
+    1.127393,
+    1.160436
+   ],
+   "wall_base": [
+    0.24330591689795256,
+    0.22115216683596373,
+    0.2367268749512732
+   ],
+   "wall_test": [
+    1.1702942501287907,
+    1.1762773329392076,
+    1.2201188749168068
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "pitch, decay, level, modindex come from Oceanode random generators per hit: fixed by hand",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Source/Percussion/FMPercRnd/FMPercRnd2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.9046682920158904,
+   "kr_rms": 0.0,
+   "audio_peak": 7.0502824783325195,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "FMPercRnd1",
+   "label": "FMPercRnd1",
+   "count": 1,
+   "copies": 29,
+   "ugens": 97,
+   "percent": 0.04827183908045977,
+   "total": 0.04827183908045977,
+   "median_minus_min": 0.00016442528735633474,
+   "cpu_base": [
+    0.197064,
+    0.189237,
+    0.188514
+   ],
+   "cpu_test": [
+    1.0801310000000002,
+    1.028444,
+    1.0313050000000001
+   ],
+   "wall_base": [
+    0.24198037502355874,
+    0.23433170886710286,
+    0.2650106670334935
+   ],
+   "wall_test": [
+    1.1467731250450015,
+    1.0632156669162214,
+    1.076659917132929
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Source/Percussion/FMPercRnd/FMPercRnd1.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 4.29354870024457,
+   "kr_rms": 0.0,
+   "audio_peak": 11.393998146057129,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "ChannelDuplicator2",
+   "label": "ChannelDuplicator2",
+   "count": 1,
+   "copies": 64,
+   "ugens": 15,
+   "percent": 0.003476276041666667,
+   "total": 0.003476276041666667,
+   "median_minus_min": 2.895833333333338e-05,
+   "cpu_base": [
+    0.18446099999999999,
+    0.186073,
+    0.187537
+   ],
+   "cpu_test": [
+    0.31795,
+    0.319062,
+    0.320117
+   ],
+   "wall_base": [
+    0.21783266589045525,
+    0.22220033290795982,
+    0.22023929213173687
+   ],
+   "wall_test": [
+    0.36103824991732836,
+    0.3602107500191778,
+    0.3676156671717763
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Routing/ChannelDuplicator/ChannelDuplicator2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 23.397762121463753,
+   "kr_rms": 0.0,
+   "audio_peak": 175.53720092773438,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Metro1",
+   "label": "Metro1",
+   "count": 1,
+   "copies": 36,
+   "ugens": 108,
+   "percent": 0.04746004629629629,
+   "total": 0.04746004629629629,
+   "median_minus_min": 0.0006195833333333297,
+   "cpu_base": [
+    0.18605999999999998,
+    0.187643,
+    0.185967
+   ],
+   "cpu_test": [
+    1.211104,
+    1.227646,
+    1.2244869999999999
+   ],
+   "wall_base": [
+    0.2251457499805838,
+    0.2396445411723107,
+    0.23744129110127687
+   ],
+   "wall_test": [
+    1.2736393341328949,
+    1.2790381249506027,
+    1.2705405838787556
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Modulation/Trigger/Metro/Metro1.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.2424151781822781,
+   "kr_rms": 0.0,
+   "audio_peak": 36.0,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Chance1",
+   "label": "Chance1",
+   "count": 1,
+   "copies": 64,
+   "ugens": 35,
+   "percent": 0.009462760416666665,
+   "total": 0.009462760416666665,
+   "median_minus_min": 4.908854166666588e-05,
+   "cpu_base": [
+    0.103309,
+    0.111577,
+    0.098859
+   ],
+   "cpu_test": [
+    0.46411399999999997,
+    0.472062,
+    0.462229
+   ],
+   "wall_base": [
+    0.14289174997247756,
+    0.16113699995912611,
+    0.1426958329975605
+   ],
+   "wall_test": [
+    0.5078298340085894,
+    0.5228412908036262,
+    0.5156582081690431
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Modulation/Random/Chance/Chance1.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.10529685426047827,
+   "kr_rms": 0.0,
+   "audio_peak": 19.0,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "GateDuration1",
+   "label": "GateDuration1",
+   "count": 1,
+   "copies": 64,
+   "ugens": 13,
+   "percent": 0.012021276041666666,
+   "total": 0.012021276041666666,
+   "median_minus_min": 2.294270833333387e-05,
+   "cpu_base": [
+    0.09348100000000001,
+    0.09504,
+    0.09745999999999999
+   ],
+   "cpu_test": [
+    0.555098,
+    0.571133,
+    0.555979
+   ],
+   "wall_base": [
+    0.15471008303575218,
+    0.14165858295746148,
+    0.14333912497386336
+   ],
+   "wall_test": [
+    0.5982623330783099,
+    0.6028942090924829,
+    0.6057283747941256
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Modulation/Trigger/GateDuration/GateDuration1.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 40.47816426443783,
+   "kr_rms": 0.0,
+   "audio_peak": 64.0,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "ChannelDuplicator13",
+   "label": "ChannelDuplicator13",
+   "count": 1,
+   "copies": 64,
+   "ugens": 70,
+   "percent": 0.020310260416666667,
+   "total": 0.020310260416666667,
+   "median_minus_min": 7.945312500000067e-05,
+   "cpu_base": [
+    0.090679,
+    0.088897,
+    0.086711
+   ],
+   "cpu_test": [
+    0.873354,
+    0.866625,
+    0.869676
+   ],
+   "wall_base": [
+    0.13897387497127056,
+    0.12298316601663828,
+    0.1195526251103729
+   ],
+   "wall_test": [
+    0.9090338749811053,
+    0.9117215410806239,
+    0.9119484580587596
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Routing/ChannelDuplicator/ChannelDuplicator13.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 455.6304383220062,
+   "kr_rms": 0.0,
+   "audio_peak": 832.0,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Envelope13",
+   "label": "Envelope13",
+   "count": 1,
+   "copies": 4,
+   "ugens": 426,
+   "percent": 0.48682125,
+   "total": 0.48682125,
+   "median_minus_min": 0.006508749999999951,
+   "cpu_base": [
+    0.20962999999999998,
+    0.21270099999999997,
+    0.209275
+   ],
+   "cpu_test": [
+    1.4365839999999999,
+    1.3776460000000001,
+    1.393267
+   ],
+   "wall_base": [
+    0.24311204091645777,
+    0.24895612499676645,
+    0.25864929193630815
+   ],
+   "wall_test": [
+    1.5091375829651952,
+    1.4244535421021283,
+    1.4351276247762144
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Modulation/Envelope/Envelope/Envelope13.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 1.334339266376999,
+   "kr_rms": 0.0,
+   "audio_peak": 4.090117931365967,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Noise13",
+   "label": "Noise13",
+   "count": 1,
+   "copies": 2,
+   "ugens": 269,
+   "percent": 1.3001058333333333,
+   "total": 1.3001058333333333,
+   "median_minus_min": 0.0004500000000001725,
+   "cpu_base": [
+    0.22552,
+    0.21470999999999998,
+    0.215872
+   ],
+   "cpu_test": [
+    1.775377,
+    1.781036,
+    1.7748369999999998
+   ],
+   "wall_base": [
+    0.2613589579705149,
+    0.2639716248959303,
+    0.25822437508031726
+   ],
+   "wall_test": [
+    1.8179214589763433,
+    1.8196488751564175,
+    1.8080775830894709
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Source/Noise/Noise/Noise13.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 1.6292108065878148,
+   "kr_rms": 0.0,
+   "audio_peak": 8.66280746459961,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "RandomValues13",
+   "label": "RandomValues13",
+   "count": 2,
+   "copies": 5,
+   "ugens": 440,
+   "percent": 0.36662,
+   "total": 0.73324,
+   "median_minus_min": 9.099999999998924e-05,
+   "cpu_base": [
+    0.21442499999999998,
+    0.214602,
+    0.21645499999999998
+   ],
+   "cpu_test": [
+    1.314718,
+    1.314285,
+    1.314558
+   ],
+   "wall_base": [
+    0.25690625002607703,
+    0.25961262499913573,
+    0.2666526660323143
+   ],
+   "wall_test": [
+    1.3539345839526504,
+    1.367631875211373,
+    1.356805416988209
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Modulation/Random/RandomValues/RandomValues13.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 5947.243381229133,
+   "kr_rms": 0.0,
+   "audio_peak": 7333.2314453125,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Filter4Pole13",
+   "label": "Filter4Pole13",
+   "count": 2,
+   "copies": 2,
+   "ugens": 816,
+   "percent": 1.2495875,
+   "total": 2.499175,
+   "median_minus_min": 0.006442499999999944,
+   "cpu_base": [
+    0.235559,
+    0.239321,
+    0.229437
+   ],
+   "cpu_test": [
+    1.7390130000000001,
+    1.736673,
+    1.728942
+   ],
+   "wall_base": [
+    0.2824547078926116,
+    0.3165292078629136,
+    0.27402829099446535
+   ],
+   "wall_test": [
+    1.7810814171098173,
+    1.7878118341322988,
+    1.7736482499167323
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Filter/Filter4Pole/Filter4Pole13.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 1.2048291145808356,
+   "kr_rms": 0.0,
+   "audio_peak": 197.4063720703125,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Comb13",
+   "label": "Comb13",
+   "count": 1,
+   "copies": 4,
+   "ugens": 350,
+   "percent": 0.42626374999999994,
+   "total": 0.42626374999999994,
+   "median_minus_min": 0.0028808333333333698,
+   "cpu_base": [
+    0.184595,
+    0.184211,
+    0.18318399999999999
+   ],
+   "cpu_test": [
+    1.2151059999999998,
+    1.213131,
+    1.2062169999999999
+   ],
+   "wall_base": [
+    0.22308954107575119,
+    0.2357856249436736,
+    0.2377502080053091
+   ],
+   "wall_test": [
+    1.2556418750900775,
+    1.2601149170659482,
+    1.2488582090009004
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Filter/Comb/Comb13.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 6.865049379156598,
+   "kr_rms": 0.0,
+   "audio_peak": 25.020076751708984,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "HoldReverb2",
+   "label": "HoldReverb2",
+   "count": 1,
+   "copies": 8,
+   "ugens": 129,
+   "percent": 0.21524020833333332,
+   "total": 0.21524020833333332,
+   "median_minus_min": 0.00041020833333330986,
+   "cpu_base": [
+    0.18418400000000001,
+    0.184634,
+    0.184134
+   ],
+   "cpu_test": [
+    1.223407,
+    1.217287,
+    1.219256
+   ],
+   "wall_base": [
+    0.23621791694313288,
+    0.23333737486973405,
+    0.21871179179288447
+   ],
+   "wall_test": [
+    1.2749570419546217,
+    1.264111208030954,
+    1.2631905828602612
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Time/Reverb/HoldReverb/HoldReverb2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 1.7515123895961842,
+   "kr_rms": 0.0,
+   "audio_peak": 15.122573852539062,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Envelope2",
+   "label": "Envelope2",
+   "count": 2,
+   "copies": 21,
+   "ugens": 94,
+   "percent": 0.07766333333333332,
+   "total": 0.15532666666666664,
+   "median_minus_min": 0.00024230158730158513,
+   "cpu_base": [
+    0.18563999999999997,
+    0.18417299999999998,
+    0.183917
+   ],
+   "cpu_test": [
+    1.162475,
+    1.165528,
+    1.169751
+   ],
+   "wall_base": [
+    0.24606799986213446,
+    0.221799457911402,
+    0.23351370892487466
+   ],
+   "wall_test": [
+    1.2103020830545574,
+    1.2149414159357548,
+    1.2188054581638426
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Modulation/Envelope/Envelope/Envelope2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 5.578165353196857,
+   "kr_rms": 0.0,
+   "audio_peak": 42.0,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Mapper2",
+   "label": "Mapper2",
+   "count": 1,
+   "copies": 62,
+   "ugens": 79,
+   "percent": 0.031819946236559135,
+   "total": 0.031819946236559135,
+   "median_minus_min": 6.182795698929423e-06,
+   "cpu_base": [
+    0.089726,
+    0.092948,
+    0.09161499999999999
+   ],
+   "cpu_test": [
+    1.273428,
+    1.276499,
+    1.2736580000000002
+   ],
+   "wall_base": [
+    0.1430948751512915,
+    0.14464233303442597,
+    0.1433944588061422
+   ],
+   "wall_test": [
+    1.3230353340040892,
+    1.316718792077154,
+    1.3267671668436378
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Utilities/Math/Mapper/Mapper2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 7877.705312979603,
+   "kr_rms": 0.0,
+   "audio_peak": 11187.1875,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "SinOs2",
+   "label": "SinOs2 (kick: audio pitch and level)",
+   "count": 1,
+   "copies": 2,
+   "ugens": 132,
+   "percent": 0.9778891666666668,
+   "total": 0.9778891666666668,
+   "median_minus_min": 0.0007808333333333046,
+   "cpu_base": [
+    0.268103,
+    0.26699799999999996,
+    0.269634
+   ],
+   "cpu_test": [
+    1.4414019999999999,
+    1.4404649999999999,
+    1.446924
+   ],
+   "wall_base": [
+    0.3129367078654468,
+    0.30857241712510586,
+    0.31960066594183445
+   ],
+   "wall_test": [
+    1.495282624848187,
+    1.4830966249573976,
+    1.5123387081548572
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Source/Oversampling/SinOs/SinOs2.scsyndef",
+   "plugins": [
+    "OversamplingOscillators"
+   ],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 1.0979052091651236,
+   "kr_rms": 0.0,
+   "audio_peak": 3.9595389366149902,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "SinOs2",
+   "label": "SinOs2 (root: values)",
+   "count": 1,
+   "copies": 2,
+   "ugens": 132,
+   "percent": 0.9501850000000001,
+   "total": 0.9501850000000001,
+   "median_minus_min": 9.666666666667083e-05,
+   "cpu_base": [
+    0.206359,
+    0.20834799999999998,
+    0.20613
+   ],
+   "cpu_test": [
+    1.346352,
+    1.3479079999999999,
+    1.346468
+   ],
+   "wall_base": [
+    0.24124408303759992,
+    0.244485666975379,
+    0.25432670791633427
+   ],
+   "wall_test": [
+    1.3859870419837534,
+    1.398207833059132,
+    1.4038497081492096
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Source/Oversampling/SinOs/SinOs2.scsyndef",
+   "plugins": [
+    "OversamplingOscillators"
+   ],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 2.815142042322734,
+   "kr_rms": 0.0,
+   "audio_peak": 3.981557607650757,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Filter4Pole2",
+   "label": "Filter4Pole2",
+   "count": 2,
+   "copies": 9,
+   "ugens": 145,
+   "percent": 0.20284814814814814,
+   "total": 0.4056962962962963,
+   "median_minus_min": 0.0003298148148147797,
+   "cpu_base": [
+    0.186437,
+    0.18167,
+    0.18411
+   ],
+   "cpu_test": [
+    1.2788309999999998,
+    1.2828860000000002,
+    1.27705
+   ],
+   "wall_base": [
+    0.2239819581154734,
+    0.21838125004433095,
+    0.22011391702108085
+   ],
+   "wall_test": [
+    1.325918290996924,
+    1.3217081250622869,
+    1.3271286669187248
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Filter/Filter4Pole/Filter4Pole2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 2.1573263427108182,
+   "kr_rms": 0.0,
+   "audio_peak": 12.006704330444336,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Balance2_2",
+   "label": "Balance2_2",
+   "count": 1,
+   "copies": 64,
+   "ugens": 29,
+   "percent": 0.022614140624999998,
+   "total": 0.022614140624999998,
+   "median_minus_min": 2.1822916666663916e-05,
+   "cpu_base": [
+    0.180786,
+    0.18201099999999998,
+    0.18359
+   ],
+   "cpu_test": [
+    1.05268,
+    1.050007,
+    1.049169
+   ],
+   "wall_base": [
+    0.23237233306281269,
+    0.21818149997852743,
+    0.22244479111395776
+   ],
+   "wall_test": [
+    1.0893813751172274,
+    1.1039262081030756,
+    1.0928212499711663
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Spatial/Panning/Balance/Balance2_2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 16.55634116535735,
+   "kr_rms": 0.0,
+   "audio_peak": 149.59207153320312,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "Noise2",
+   "label": "Noise2",
+   "count": 1,
+   "copies": 9,
+   "ugens": 49,
+   "percent": 0.19485851851851851,
+   "total": 0.19485851851851851,
+   "median_minus_min": 0.0004690740740740961,
+   "cpu_base": [
+    0.185434,
+    0.18209099999999998,
+    0.182232
+   ],
+   "cpu_test": [
+    1.234327,
+    1.23686,
+    1.261546
+   ],
+   "wall_base": [
+    0.2318811658769846,
+    0.21791541599668562,
+    0.2188016672153026
+   ],
+   "wall_test": [
+    1.2835596250370145,
+    1.2725955839268863,
+    1.3693127089645714
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "level comes from an Oceanode envelope, saved as 0: set to 0.5",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Source/Noise/Noise/Noise2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.6416192973242404,
+   "kr_rms": 0.0,
+   "audio_peak": 1.988842487335205,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "graphiceq2",
+   "label": "graphiceq2",
+   "count": 1,
+   "copies": 25,
+   "ugens": 33,
+   "percent": 0.07564806666666668,
+   "total": 0.07564806666666668,
+   "median_minus_min": 0.000244733333333332,
+   "cpu_base": [
+    0.18212,
+    0.182692,
+    0.181409
+   ],
+   "cpu_test": [
+    1.31613,
+    1.319801,
+    1.320605
+   ],
+   "wall_base": [
+    0.22196770808659494,
+    0.2211445001885295,
+    0.22373399999924004
+   ],
+   "wall_test": [
+    1.364616374950856,
+    1.358064458006993,
+    1.365478958003223
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "the node converts pitch to Hz and Q to 1/Q: done by hand from its saved values",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Defaults/GraphicEQ/graphiceq2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 12.017005325323552,
+   "kr_rms": 0.0,
+   "audio_peak": 68.70639038085938,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "scvelvetreverb2",
+   "label": "scvelvetreverb2",
+   "count": 1,
+   "copies": 3,
+   "ugens": 26,
+   "percent": 0.7483761111111111,
+   "total": 0.7483761111111111,
+   "median_minus_min": 0.0030794444444443634,
+   "cpu_base": [
+    0.18416899999999997,
+    0.181882,
+    0.18267799999999998
+   ],
+   "cpu_test": [
+    1.5345019999999998,
+    1.539224,
+    1.528959
+   ],
+   "wall_base": [
+    0.21622112509794533,
+    0.21753187500871718,
+    0.22032870817929506
+   ],
+   "wall_test": [
+    1.5844372499268502,
+    1.5760752919595689,
+    1.5653298331890255
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "impulse response generated here (decaying sparse noise of RT60*sr+512 frames, as the node sizes it), same partition count as the app's",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Defaults/VelvetReverb/scvelvetreverb/scvelvetreverb2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.6795822477814818,
+   "kr_rms": 0.0,
+   "audio_peak": 6.864933967590332,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "polyMixerTrack2",
+   "label": "polyMixerTrack2",
+   "count": 9,
+   "copies": 37,
+   "ugens": 47,
+   "percent": 0.04144626126126127,
+   "total": 0.3730163513513514,
+   "median_minus_min": 8.03603603603607e-05,
+   "cpu_base": [
+    0.17973099999999997,
+    0.18251499999999998,
+    0.182618
+   ],
+   "cpu_test": [
+    1.099838,
+    1.101622,
+    1.104701
+   ],
+   "wall_base": [
+    0.22474258299916983,
+    0.24105599988251925,
+    0.23465558304451406
+   ],
+   "wall_test": [
+    1.1535727919545025,
+    1.144391791895032,
+    1.14334520814009
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Defaults/PolyMixer/polyMixerTrack2.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 4.737717746647573,
+   "kr_rms": 11.54201554387864,
+   "audio_peak": 42.806854248046875,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "output",
+   "label": "output",
+   "count": 1,
+   "copies": 1,
+   "ugens": 2402,
+   "percent": 3.4682816666666665,
+   "total": 3.4682816666666665,
+   "median_minus_min": 0.06871666666666609,
+   "cpu_base": [
+    0.180696,
+    0.18087899999999998,
+    0.181188
+   ],
+   "cpu_test": [
+    2.312569,
+    2.302895,
+    2.2616650000000003
+   ],
+   "wall_base": [
+    0.21900208294391632,
+    0.22348062507808208,
+    0.22207716712728143
+   ],
+   "wall_test": [
+    2.3575637920293957,
+    2.3416031249798834,
+    2.3043417499866337
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "ControllerPreferences.json: stereomix off, size 6, volume 1",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Defaults/Core/output.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.7169001291054267,
+   "kr_rms": 0.0,
+   "audio_peak": 10.673322677612305,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "fftanalyzerHD1",
+   "label": "fftanalyzerHD1",
+   "count": 1,
+   "copies": 1,
+   "ugens": 12622,
+   "percent": 2.241058333333333,
+   "total": 2.241058333333333,
+   "median_minus_min": 0.004543333333333714,
+   "cpu_base": [
+    0.182869,
+    0.18115399999999998,
+    0.18375999999999998
+   ],
+   "cpu_test": [
+    1.5257889999999998,
+    1.5339919999999998,
+    1.528515
+   ],
+   "wall_base": [
+    0.21836154209449887,
+    0.23578966711647809,
+    0.21969870920293033
+   ],
+   "wall_test": [
+    1.5777648750226945,
+    1.5730815001297742,
+    1.5823262501507998
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Defaults/Analysis/fftanalyzerHD/fftanalyzerHD1.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.0,
+   "kr_rms": 0.16546264061241464,
+   "audio_peak": 0.0,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "GlobalPitchGlide",
+   "label": "GlobalPitchGlide",
+   "count": 8,
+   "copies": 32,
+   "ugens": 206,
+   "percent": 0.05705578125000001,
+   "total": 0.45644625000000005,
+   "median_minus_min": 0.00013249999999999373,
+   "cpu_base": [
+    0.181497,
+    0.18211599999999997,
+    0.187881
+   ],
+   "cpu_test": [
+    1.276968,
+    1.279597,
+    1.279512
+   ],
+   "wall_base": [
+    0.23255754099227488,
+    0.2255689159501344,
+    0.24223233317025006
+   ],
+   "wall_test": [
+    1.32067924994044,
+    1.3345526249613613,
+    1.3159598340280354
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Defaults/Core/GlobalPitchGlide.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.0,
+   "kr_rms": 31.996878389009623,
+   "audio_peak": 0.0,
+   "bad_samples": 0,
+   "variant": false
+  },
+  {
+   "def": "RichReverb13",
+   "label": "RichReverb13 (signal on 2 of its 13 inputs)",
+   "count": 1,
+   "copies": 1,
+   "ugens": 1361,
+   "percent": 2.5086533333333336,
+   "total": 2.5086533333333336,
+   "median_minus_min": 0.007683333333333339,
+   "cpu_base": [
+    0.07511599999999999,
+    0.076214,
+    0.081201
+   ],
+   "cpu_test": [
+    1.600339,
+    1.584918,
+    1.580308
+   ],
+   "wall_base": [
+    0.11372312484309077,
+    0.1171582080423832,
+    0.13102400000207126
+   ],
+   "wall_test": [
+    1.6404002089984715,
+    1.6266764581669122,
+    1.6482609999366105
+   ],
+   "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "problems": [],
+   "note": "",
+   "file": "/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Synthdefs/Effect/Time/Reverb/RichReverb/RichReverb13.scsyndef",
+   "plugins": [],
+   "frames": 2646464,
+   "whole": true,
+   "audio_rms": 0.2649079301952391,
+   "kr_rms": 0.0,
+   "audio_peak": 2.3359498977661133,
+   "bad_samples": 0,
+   "variant": true
+  }
+ ]
+}

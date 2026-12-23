@@ -1,0 +1,425 @@
+{
+ "title": "OceanAudio preset DEBUG/79--MELODIC_MUTATIONS_TC, the synths of the first server (port 57110) as read from the live server on 2026-12-22",
+ "paths": {
+  "P": "Presets/DEBUG/79--MELODIC_MUTATIONS_TC",
+  "M1": "Macros/AUDIO/SYNTH/FM_PERC_TONAL",
+  "M2": "Presets/DEBUG/79--MELODIC_MUTATIONS_TC/Macro_2",
+  "M3": "Macros/AUDIO/SYNTH/VANGELIS",
+  "M5": "Presets/DEBUG/79--MELODIC_MUTATIONS_TC/Macro_5",
+  "M51": "Presets/DEBUG/79--MELODIC_MUTATIONS_TC/Macro_5/Macro_1",
+  "M7": "Macros/AUDIO/SYNTH/SEPCTRAL_SILK_NOREP_256",
+  "M9": "Macros/AUDIO/SYNTH/CUSTOM_KICK",
+  "M14": "Macros/AUDIO/SYNTH/NISE_CRASH"
+ },
+ "synths": [
+  {
+   "def": "MonoBandPassBank13_256",
+   "node": "M7/SC_MonoBandPassBank*_1.json",
+   "set": {
+    "pitcharray": {
+     "ramp": [
+      130,
+      24
+     ]
+    },
+    "qarray": 1,
+    "amparray": {
+     "json": [
+      "P/Macro_7.json",
+      "ampsOut"
+     ]
+    },
+    "panarray": {
+     "sine": [
+      -1,
+      1,
+      3
+     ]
+    },
+    "levels": 1
+   },
+   "note": "arrays come from Oceanode nodes and are not saved: pitch 130..24 (Indexer inverted -> Ranger 24..130), q 1, pan 3 sine waves -1..1 as in the macro; amps = the preset's saved ampsOut; results_2026-12-22.json holds the build installed until 23:21 that day (audio-rate pan, 16.66 %), the one the live server had loaded; the build installed since (pan read per block) is in results_2026-12-22_bandbank_rebuilt.json (6.03 %)"
+  },
+  {
+   "def": "MonoBandPassBank13_256",
+   "label": "amparray re-sent 30 times a second",
+   "variant": true,
+   "node": "M7/SC_MonoBandPassBank*_1.json",
+   "set": {
+    "pitcharray": {
+     "ramp": [
+      130,
+      24
+     ]
+    },
+    "qarray": 1,
+    "amparray": {
+     "json": [
+      "P/Macro_7.json",
+      "ampsOut"
+     ]
+    },
+    "panarray": {
+     "sine": [
+      -1,
+      1,
+      3
+     ]
+    },
+    "levels": 1
+   },
+   "move": {
+    "amparray": {
+     "rate": 30,
+     "depth": 0.5
+    }
+   }
+  },
+  {
+   "def": "RichReverb13",
+   "node": "M7/SC_RichReverb*_1.json"
+  },
+  {
+   "def": "RichReverb13",
+   "node": "M7/SC_RichReverb*_1.json",
+   "in": "src2",
+   "label": "signal on 2 of its 13 inputs, as in the preset",
+   "variant": true
+  },
+  {
+   "def": "RichReverb2",
+   "label": "what 2 channels would cost",
+   "variant": true,
+   "node": "M7/SC_RichReverb*_1.json"
+  },
+  {
+   "def": "SuperSaw13",
+   "node": "M7/SC_SuperSaw*_1.json",
+   "set": {
+    "pitch": [
+     50,
+     52,
+     53,
+     57,
+     60,
+     62,
+     50,
+     52,
+     53,
+     57,
+     60,
+     62,
+     50
+    ]
+   },
+   "note": "pitch comes from the macro's chord (root 50, scale 0 2 3 7 10, 6 notes repeated to 13): not saved, written by hand"
+  },
+  {
+   "def": "LinearGain13",
+   "node": "M7/SC_LinearGain*_1.json",
+   "set": {
+    "gain": 1
+   }
+  },
+  {
+   "def": "Panner13_2",
+   "count": 2,
+   "node": "M7/SC_Panner*_1.json"
+  },
+  {
+   "def": "MultimodeFilter2",
+   "node": "M7/SC_MultimodeFilter*_1.json"
+  },
+  {
+   "def": "Analog12",
+   "node": "M3/SC_Analog*_1.json"
+  },
+  {
+   "def": "SuperSaw12",
+   "node": "M3/SC_SuperSaw*_1.json"
+  },
+  {
+   "def": "LinearGain16",
+   "node": "M3/SC_LinearGain*_1.json"
+  },
+  {
+   "def": "CrossfadeAB12",
+   "node": "M3/SC_CrossfadeAB*_1.json"
+  },
+  {
+   "def": "Comb12",
+   "node": "M3/SC_Comb*_1.json"
+  },
+  {
+   "def": "MultimodeFilter12",
+   "node": "M3/SC_MultimodeFilter*_1.json"
+  },
+  {
+   "def": "Panner12_2",
+   "node": "M3/SC_Panner*_1.json"
+  },
+  {
+   "def": "DCCorrection2",
+   "count": 3,
+   "node": "M3/SC_DCCorrection*_1.json"
+  },
+  {
+   "def": "Echo2",
+   "count": 3,
+   "node": "M3/SC_Echo*_1.json"
+  },
+  {
+   "def": "ShimmerReverb2",
+   "node": "M3/SC_ShimmerReverb*_1.json"
+  },
+  {
+   "def": "LinearGain2",
+   "count": 3,
+   "node": "M3/SC_LinearGain*_2.json"
+  },
+  {
+   "def": "FMPercRnd2",
+   "node": "M1/SC_FMPercRnd*_1.json",
+   "set": {
+    "pitch": [
+     50,
+     57
+    ],
+    "decay": 0.5,
+    "level": 0.6,
+    "modindex": 2
+   },
+   "pulse": {
+    "gate": {
+     "rate": 4,
+     "width": 0.3
+    }
+   },
+   "note": "pitch, decay, level, modindex come from Oceanode random generators per hit: fixed by hand"
+  },
+  {
+   "def": "FMPercRnd1",
+   "node": "M2/SC_FMPercRnd*_1.json",
+   "pulse": {
+    "gate": {
+     "rate": 4,
+     "width": 0.3
+    }
+   }
+  },
+  {
+   "def": "ChannelDuplicator2",
+   "node": "M2/SC_ChannelDuplicator*_1.json"
+  },
+  {
+   "def": "Metro1",
+   "node": "M5/SC_Metro*_1.json"
+  },
+  {
+   "def": "Chance1",
+   "node": "M5/SC_Chance*_1.json",
+   "in": "trig"
+  },
+  {
+   "def": "GateDuration1",
+   "node": "M5/SC_GateDuration*_1.json",
+   "in": "trig"
+  },
+  {
+   "def": "ChannelDuplicator13",
+   "node": "M5/SC_ChannelDuplicator*_1.json",
+   "in": "gate"
+  },
+  {
+   "def": "Envelope13",
+   "node": "M5/SC_Envelope*_1.json",
+   "cables": {
+    "gate": {
+     "kind": "gate",
+     "rate": 2
+    }
+   }
+  },
+  {
+   "def": "Noise13",
+   "node": "M5/SC_Noise*_1.json",
+   "cables": {
+    "levels": {
+     "kind": "mod",
+     "lo": 0,
+     "hi": 1,
+     "rate": 4
+    }
+   }
+  },
+  {
+   "def": "RandomValues13",
+   "count": 2,
+   "node": "M51/SC_RandomValues*_1.json",
+   "cables": {
+    "trigger": {
+     "kind": "trig",
+     "rate": 2
+    }
+   }
+  },
+  {
+   "def": "Filter4Pole13",
+   "count": 2,
+   "node": "M51/SC_Filter4Pole*_1.json",
+   "cables": {
+    "cutp": {
+     "kind": "step",
+     "lo": 60,
+     "hi": 120,
+     "rate": 2
+    }
+   }
+  },
+  {
+   "def": "Comb13",
+   "node": "M51/SC_Comb*_1.json"
+  },
+  {
+   "def": "HoldReverb2",
+   "node": "M5/SC_HoldReverb*_1.json"
+  },
+  {
+   "def": "Envelope2",
+   "count": 2,
+   "node": "M9/SC_Envelope*_1.json",
+   "pulse": {
+    "gate": {
+     "rate": 2,
+     "width": 0.3
+    }
+   }
+  },
+  {
+   "def": "Mapper2",
+   "node": "M9/SC_Mapper*_1.json",
+   "in": "mod"
+  },
+  {
+   "def": "SinOs2",
+   "label": "kick: audio pitch and level",
+   "node": "M9/SC_SinOs*_1.json",
+   "cables": {
+    "levels": {
+     "kind": "mod",
+     "lo": 0,
+     "hi": 1,
+     "rate": 4
+    },
+    "pitch": {
+     "kind": "mod",
+     "lo": 33,
+     "hi": 91,
+     "rate": 4
+    }
+   }
+  },
+  {
+   "def": "SinOs2",
+   "label": "root: values",
+   "node": "P/SC_SinOs*_1.json"
+  },
+  {
+   "def": "Filter4Pole2",
+   "count": 2,
+   "node": "M9/SC_Filter4Pole*_1.json"
+  },
+  {
+   "def": "Balance2_2",
+   "node": "M9/SC_Balance*_1.json"
+  },
+  {
+   "def": "Noise2",
+   "node": "M14/SC_Noise*_1.json",
+   "set": {
+    "levels": 0.5
+   },
+   "note": "level comes from an Oceanode envelope, saved as 0: set to 0.5"
+  },
+  {
+   "def": "graphiceq2",
+   "node": "M14/SC_Graphic_EQ_1.json",
+   "set": {
+    "b1gain": -37.2537,
+    "b1freq": 116.54,
+    "b1slope": 1,
+    "b2gain": 0,
+    "b2freq": 238.98,
+    "b2rq": 1.8034,
+    "b3gain": 22.9254,
+    "b3freq": 738.08,
+    "b3rq": 2.4631,
+    "b4gain": 0,
+    "b4freq": 2093.0,
+    "b4rq": 1,
+    "b5gain": -20.0597,
+    "b5freq": 6271.93,
+    "b5slope": 0.5343,
+    "mix": 1
+   },
+   "note": "the node converts pitch to Hz and Q to 1/Q: done by hand from its saved values"
+  },
+  {
+   "def": "scvelvetreverb2",
+   "node": "P/SC_VelvetReverb_1.json",
+   "set": {
+    "wet": 0.1194,
+    "level": 1,
+    "lpf": 12020.9,
+    "hpf": 20,
+    "fbAmt": 0
+   },
+   "partconv": {
+    "control": "specbuf",
+    "seconds": 4.6183,
+    "fft": 2048
+   },
+   "note": "impulse response generated here (decaying sparse noise of RT60*sr+512 frames, as the node sizes it), same partition count as the app's"
+  },
+  {
+   "def": "polyMixerTrack2",
+   "count": 9,
+   "set": {
+    "level": 1,
+    "masterLevel": 0.7,
+    "vuBus": 100
+   }
+  },
+  {
+   "def": "output",
+   "set": {
+    "levels": 1,
+    "stereomix": 0,
+    "stereomixsize": 6,
+    "delay": 0
+   },
+   "note": "ControllerPreferences.json: stereomix off, size 6, volume 1"
+  },
+  {
+   "def": "fftanalyzerHD1",
+   "set": {
+    "fftbus": 100
+   }
+  },
+  {
+   "def": "GlobalPitchGlide",
+   "count": 8,
+   "set": {
+    "in": 3000,
+    "out": 100
+   },
+   "kr_fill": [
+    [
+     3000,
+     248,
+     0.5
+    ]
+   ]
+  }
+ ]
+}

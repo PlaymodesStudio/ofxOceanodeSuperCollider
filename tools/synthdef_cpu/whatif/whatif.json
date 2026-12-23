@@ -1,0 +1,293 @@
+{
+ "title": "What-if builds for preset 79 (2026-12-22): edited copies of the sources in src/, compiled into a temp folder with Oceanode/compileExact.scd (the output and FFT ones with plain sclang) and measured with measure.py --plan whatif/whatif.json --defs-dir <that folder>. Nothing here is installed; they only put a number on an idea.",
+ "paths": {
+  "P": "Presets/DEBUG/79--MELODIC_MUTATIONS_TC",
+  "M1": "Macros/AUDIO/SYNTH/FM_PERC_TONAL",
+  "M2": "Presets/DEBUG/79--MELODIC_MUTATIONS_TC/Macro_2",
+  "M3": "Macros/AUDIO/SYNTH/VANGELIS",
+  "M5": "Presets/DEBUG/79--MELODIC_MUTATIONS_TC/Macro_5",
+  "M51": "Presets/DEBUG/79--MELODIC_MUTATIONS_TC/Macro_5/Macro_1",
+  "M7": "Macros/AUDIO/SYNTH/SEPCTRAL_SILK_NOREP_256",
+  "M9": "Macros/AUDIO/SYNTH/CUSTOM_KICK",
+  "M14": "Macros/AUDIO/SYNTH/NISE_CRASH"
+ },
+ "synths": [
+  {
+   "def": "MbpbSame13_256",
+   "node": "M7/SC_MonoBandPassBank*_1.json",
+   "set": {
+    "pitcharray": {
+     "ramp": [
+      130,
+      24
+     ]
+    },
+    "qarray": 1,
+    "amparray": {
+     "json": [
+      "P/Macro_7.json",
+      "ampsOut"
+     ]
+    },
+    "panarray": {
+     "sine": [
+      -1,
+      1,
+      3
+     ]
+    },
+    "levels": 1
+   },
+   "label": "fresh build of the same source",
+   "count": 1
+  },
+  {
+   "def": "MbpbPanKr13_256",
+   "node": "M7/SC_MonoBandPassBank*_1.json",
+   "set": {
+    "pitcharray": {
+     "ramp": [
+      130,
+      24
+     ]
+    },
+    "qarray": 1,
+    "amparray": {
+     "json": [
+      "P/Macro_7.json",
+      "ampsOut"
+     ]
+    },
+    "panarray": {
+     "sine": [
+      -1,
+      1,
+      3
+     ]
+    },
+    "levels": 1
+   },
+   "label": "pan positions at control rate",
+   "count": 1
+  },
+  {
+   "def": "MbpbAllKr13_256",
+   "node": "M7/SC_MonoBandPassBank*_1.json",
+   "set": {
+    "pitcharray": {
+     "ramp": [
+      130,
+      24
+     ]
+    },
+    "qarray": 1,
+    "amparray": {
+     "json": [
+      "P/Macro_7.json",
+      "ampsOut"
+     ]
+    },
+    "panarray": {
+     "sine": [
+      -1,
+      1,
+      3
+     ]
+    },
+    "levels": 1
+   },
+   "label": "pitch, q, amp, pan arrays at control rate",
+   "count": 1
+  },
+  {
+   "def": "F4pLowOnly13",
+   "count": 1,
+   "node": "M51/SC_Filter4Pole*_1.json",
+   "cables": {
+    "cutp": {
+     "kind": "step",
+     "lo": 60,
+     "hi": 120,
+     "rate": 2
+    }
+   },
+   "label": "low-pass only, no high-pass computed"
+  },
+  {
+   "def": "F4pKrCoef13",
+   "count": 1,
+   "node": "M51/SC_Filter4Pole*_1.json",
+   "cables": {
+    "cutp": {
+     "kind": "step",
+     "lo": 60,
+     "hi": 120,
+     "rate": 2
+    }
+   },
+   "label": "coefficients at control rate"
+  },
+  {
+   "def": "MmfLowOnly12",
+   "node": "M3/SC_MultimodeFilter*_1.json",
+   "label": "RLPF only",
+   "count": 1
+  },
+  {
+   "def": "SinOsPlain2",
+   "label": "SinOsc",
+   "node": "M9/SC_SinOs*_1.json",
+   "cables": {
+    "levels": {
+     "kind": "mod",
+     "lo": 0,
+     "hi": 1,
+     "rate": 4
+    },
+    "pitch": {
+     "kind": "mod",
+     "lo": 33,
+     "hi": 91,
+     "rate": 4
+    }
+   },
+   "count": 1
+  },
+  {
+   "def": "SinOsTwice2",
+   "label": "SinOscOS at 2x",
+   "node": "M9/SC_SinOs*_1.json",
+   "cables": {
+    "levels": {
+     "kind": "mod",
+     "lo": 0,
+     "hi": 1,
+     "rate": 4
+    },
+    "pitch": {
+     "kind": "mod",
+     "lo": 33,
+     "hi": 91,
+     "rate": 4
+    }
+   },
+   "count": 1
+  },
+  {
+   "def": "RichReverbKrTime13",
+   "node": "M7/SC_RichReverb*_1.json",
+   "label": "decay time at control rate",
+   "count": 1
+  },
+  {
+   "def": "NoiseWhiteOnly13",
+   "node": "M5/SC_Noise*_1.json",
+   "cables": {
+    "levels": {
+     "kind": "mod",
+     "lo": 0,
+     "hi": 1,
+     "rate": 4
+    }
+   },
+   "label": "white noise only",
+   "count": 1
+  },
+  {
+   "def": "outputNoPan",
+   "set": {
+    "levels": 1,
+    "stereomixsize": 6,
+    "delay": 0
+   },
+   "label": "no stereo-mix branch",
+   "count": 1
+  },
+  {
+   "def": "outputTwo",
+   "set": {
+    "levels": 1,
+    "stereomix": 0,
+    "stereomixsize": 6,
+    "delay": 0
+   },
+   "label": "2 channels",
+   "count": 1
+  },
+  {
+   "def": "outputNoDelay",
+   "set": {
+    "levels": 1,
+    "stereomix": 0,
+    "stereomixsize": 6
+   },
+   "label": "no DelayN",
+   "count": 1
+  },
+  {
+   "def": "fftOnly1",
+   "label": "the FFT alone, no band outputs",
+   "set": {
+    "fftbus": 100
+   }
+  },
+  {
+   "def": "MbpbSame2_256",
+   "node": "M7/SC_MonoBandPassBank*_1.json",
+   "set": {
+    "pitcharray": {
+     "ramp": [
+      130,
+      24
+     ]
+    },
+    "qarray": 1,
+    "amparray": {
+     "json": [
+      "P/Macro_7.json",
+      "ampsOut"
+     ]
+    },
+    "panarray": {
+     "sine": [
+      -1,
+      1,
+      3
+     ]
+    },
+    "levels": 1
+   },
+   "label": "the same source with 2 outputs",
+   "count": 1
+  },
+  {
+   "def": "MbpbAllKr2_256",
+   "node": "M7/SC_MonoBandPassBank*_1.json",
+   "set": {
+    "pitcharray": {
+     "ramp": [
+      130,
+      24
+     ]
+    },
+    "qarray": 1,
+    "amparray": {
+     "json": [
+      "P/Macro_7.json",
+      "ampsOut"
+     ]
+    },
+    "panarray": {
+     "sine": [
+      -1,
+      1,
+      3
+     ]
+    },
+    "levels": 1
+   },
+   "label": "arrays at control rate, 2 outputs",
+   "count": 1
+  }
+ ]
+}
