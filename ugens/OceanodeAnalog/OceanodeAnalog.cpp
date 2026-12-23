@@ -614,10 +614,18 @@ void AnalogFilter_next(AnalogFilter* unit, int inNumSamples) {
 // saturator holds the loop. damp (optional 7th input, 0..1): a one-pole low-pass
 // in the loop, lp = (1 - damp) y + damp lp, written to the line (0: none, the
 // loop as it was, sample for sample); each turn loses more of the high partials.
+// Optional inputs after it (ReaktorComb.arLegacy; absent: as before, sample for sample):
+//   law     0: dry / wet linear, 1: equal power (cos / sin of the quarter turn)
+//   extra   samples added to the loop (PolyComb 6 / 7: 1, their loop is one sample long)
+//   dc      Hz of a one-pole high-pass on what is written to the line (0: none)
+// The line: 0.19 s (8192 samples at 44.1 kHz) as it always was. The legacy variant alone goes on to one second, as
+// Reaktor's Single Delay (its buffer is 1000 ms): the first time a delay longer than the line is asked for, a line of
+// one second takes its place (its content kept). Callers without the legacy inputs never get there: same samples.
 struct ReaktorComb : public Unit {
     float* line;
     int mask, writePos;
-    double lp;
+    double lp, dcState;
+    bool grown;
 };
 static void ReaktorComb_next(ReaktorComb* unit, int inNumSamples);
 static inline double rcSat(double x, double L) {
@@ -634,6 +642,8 @@ static void ReaktorComb_Ctor(ReaktorComb* unit) {
     if (unit->line) std::fill(unit->line, unit->line + len, 0.0f);
     unit->writePos = 0;
     unit->lp = 0.0;
+    unit->dcState = 0.0;
+    unit->grown = false;
     SETCALC(ReaktorComb_next);
     OUT0(0) = 0.0f;
 }
@@ -650,13 +660,41 @@ static void ReaktorComb_next(ReaktorComb* unit, int inNumSamples) {
     int w = unit->writePos;
     const double sr = SAMPLERATE, maxDelay = (double)(m - 4);
     const bool hasDamp = unit->mNumInputs > 6;     // defs built before the input existed
-    double lp = unit->lp;
+    const bool legacy = unit->mNumInputs > 9;      // law, extra, dc
+    const bool power = legacy && IN0(7) > 0.5f;
+    const double extra = legacy ? std::clamp((double)IN0(8), 0.0, 8.0) : 0.0;
+    const double dcHz = legacy ? std::max(0.0, (double)IN0(9)) : 0.0;
+    const double dcA = dcHz > 0.0 ? std::exp(-2.0 * M_PI * dcHz / sr) : 0.0;
+    double lp = unit->lp, dcS = unit->dcState;
+    if (legacy && !unit->grown) {
+        // (legacy only) a period longer than the line: one second of line from here on
+        double fmin = at(1, 0);
+        if (INRATE(1) == calc_FullRate) for (int i = 1; i < inNumSamples; ++i) fmin = std::min(fmin, (double)IN(1)[i]);
+        if (sr / std::max(fmin, 1.0) + extra > maxDelay) {
+            int len = 1;
+            while (len < (int)sr + 8) len <<= 1;
+            float* nb = len > m + 1 ? (float*)RTAlloc(unit->mWorld, len * sizeof(float)) : nullptr;
+            unit->grown = true;                      // (no memory: the short line stays, and is not asked again)
+            if (nb) {
+                std::fill(nb, nb + len, 0.0f);
+                const int nm = len - 1;
+                for (int k = 1; k <= m + 1; ++k) nb[(w - k) & nm] = b[(w - k) & m];      // the past, where the new line looks for it
+                RTFree(unit->mWorld, b);
+                unit->line = nb; unit->mask = nm;
+                unit->writePos = w = w & nm;
+                ReaktorComb_next(unit, inNumSamples);
+                return;
+            }
+        }
+    }
+    // (Reaktor's Single Delay holds one second)
+    const double maxD = legacy ? std::min(maxDelay, sr) : maxDelay;
     for (int i = 0; i < inNumSamples; ++i) {
         const double x = in[i];
         const double fc = std::clamp(at(1, i), 1.0, sr * 0.45);
         const double fb = at(2, i), L = at(3, i), mix = std::clamp(at(4, i), 0.0, 1.0), outL = at(5, i);
         const double a = hasDamp ? std::clamp(at(6, i), 0.0, 0.9999) : 0.0;
-        const double delay = std::clamp(sr / fc, 2.0, maxDelay);
+        const double delay = std::clamp(sr / fc + extra, 2.0, maxD);
         const double pos = w - delay;
         const int k = (int)std::floor(pos);
         const double t = pos - k;
@@ -670,11 +708,19 @@ static void ReaktorComb_next(ReaktorComb* unit, int inNumSamples) {
             if (!std::isfinite(lp) || std::fabs(lp) < 1e-30) lp = 0.0;
             y = lp;
         } else lp = y;
+        if (dcA > 0.0) {
+            // what goes round the loop loses its constant part (the input's share of it too)
+            dcS = (1.0 - dcA) * y + dcA * dcS;
+            if (!std::isfinite(dcS) || std::fabs(dcS) < 1e-30) dcS = 0.0;
+            y -= dcS;
+        }
         b[w & m] = (float)y;
         w = (w + 1) & m;
-        out[i] = (float)rcSat((1.0 - mix) * x + mix * d, outL);
+        if (power) out[i] = (float)rcSat(std::cos(mix * 0.5 * M_PI) * x + std::sin(mix * 0.5 * M_PI) * d, outL);
+        else out[i] = (float)rcSat((1.0 - mix) * x + mix * d, outL);
     }
     unit->lp = lp;
+    unit->dcState = dcS;
     unit->writePos = w;
 }
 
@@ -732,6 +778,20 @@ static void ReaktorMulti4_next(ReaktorMulti4* unit, int inNumSamples) {
     }
 }
 
+// Reaktor's Multi 2-Pole at resonance 0, the loop filter of both resonators of the PolyComb ensembles: a Chamberlin
+// state-variable low-pass whose f and q come from Reaktor's tables by cutoff / Nyquist (the resonance-0 rows of
+// kReaktorSVF4F / kReaktorSVF4Q below; q = 2 - f there, i.e. two equal one-poles: no loss and no delay with the
+// cutoff at Nyquist, (2 - 2f) / f samples of delay below). Checked on the ensemble by the pitch of both loops.
+static const float kReaktorLP2F[11] = {0.0f, 0.281789988f, 0.503920019f, 0.673889995f, 0.79907f, 0.88669002f, 0.943790018f, 0.977230012f, 0.993629992f, 0.999279975f, 1.0f};
+static const float kReaktorLP2Q[11] = {2.0f, 1.71820998f, 1.49608004f, 1.32611001f, 1.20093f, 1.11330998f, 1.05621004f, 1.02277005f, 1.00636995f, 1.00072002f, 1.0f};
+static inline void reaktorLP2Coefs(double freq, double sr, double& f, double& q) {
+    const double x = clampd(freq * 2.0 / sr, 0.0, 1.0) * 10.0;
+    const int ix = std::min(9, (int)x);
+    const double fx = std::min(1.0, x - ix);
+    f = (1.0 - fx) * kReaktorLP2F[ix] + fx * kReaktorLP2F[ix + 1];
+    q = (1.0 - fx) * kReaktorLP2Q[ix] + fx * kReaktorLP2Q[ix + 1];
+}
+
 // ReaktorColorComb: one voice of NI's Resonator macro (Reaktor 5 library): per
 // sample y = in + fb * d, d = the loop's line read one period of freq back
 // (cubic), the line holding LP(y). LP: the macro's "Color" Multi 2-Pole, a
@@ -745,6 +805,7 @@ struct ReaktorColorComb : public Unit {
     float* line;
     int mask, writePos;
     double s1, s2;
+    double lastFl, cf, cq;   // arSat: the Multi 2-Pole's coefficients for the last cutoff
 };
 static void ReaktorColorComb_next(ReaktorColorComb* unit, int inNumSamples);
 static void ReaktorColorComb_Ctor(ReaktorColorComb* unit) {
@@ -755,6 +816,7 @@ static void ReaktorColorComb_Ctor(ReaktorColorComb* unit) {
     if (unit->line) std::fill(unit->line, unit->line + len, 0.0f);
     unit->writePos = 0;
     unit->s1 = unit->s2 = 0.0;
+    unit->lastFl = -1.0; unit->cf = 1.0; unit->cq = 1.0;
     SETCALC(ReaktorColorComb_next);
     OUT0(0) = 0.0f;
 }
@@ -771,6 +833,11 @@ static void ReaktorColorComb_next(ReaktorColorComb* unit, int inNumSamples) {
     int w = unit->writePos;
     double s1 = unit->s1, s2 = unit->s2;
     const double sr = SAMPLERATE, maxDelay = (double)(m - 4);
+    // optional 6th input (ReaktorColorComb.arSat): the ensemble's loop exactly. L = the level of the saturator it has
+    // in this loop, y = in + fb * sat(d); the loop filter is Reaktor's own Multi 2-Pole (tables, see reaktorLP2Coefs)
+    // instead of the zero-delay one; the output is d, the delayed signal (the ensemble's wet tap), not y
+    const bool sat = unit->mNumInputs > 5 && IN0(5) > 0.f;
+    const double satL = sat ? (double)IN0(5) : 1.0;
     for (int i = 0; i < inNumSamples; ++i) {
         const double fc = std::clamp(at(1, i), 1.0, sr * 0.45);
         const double fb = at(2, i);
@@ -783,8 +850,24 @@ static void ReaktorColorComb_next(ReaktorColorComb* unit, int inNumSamples) {
         const double y0 = b[(n0 - 1) & m], y1 = b[n0 & m], y2 = b[(n0 + 1) & m], y3 = b[(n0 + 2) & m];
         const double c1 = 0.5 * (y2 - y0), c2 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3, c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
         const double d = ((c3 * t + c2) * t + c1) * t + y1;
-        double y = in[i] + fb * d;
+        double ds = d;
+        if (sat) {   // the ensemble's "Parabol Sat": clip(x, +-2L) * (1 - |x| / (4L))
+            const double c = std::clamp(d, -2.0 * satL, 2.0 * satL);
+            ds = c * (1.0 - std::fabs(c) / (4.0 * satL));
+        }
+        double y = in[i] + fb * ds;
         if (!std::isfinite(y)) { y = 0.0; s1 = s2 = 0.0; }
+        if (sat) {
+            const double flr = at(3, i);
+            if (flr != unit->lastFl) { reaktorLP2Coefs(flr, sr, unit->cf, unit->cq); unit->lastFl = flr; }
+            const double hp = y - (unit->cq * s1 + s2);      // s1 = band-pass, s2 = low-pass
+            s1 += unit->cf * hp;
+            s2 += unit->cf * s1 + 1e-12;
+            b[w & m] = std::fabs(s2) < 1e-30 ? 0.0f : (float)s2;
+            w = (w + 1) & m;
+            out[i] = (float)d;
+            continue;
+        }
         // Cytomic / Simper SVF, low-pass output
         const double g = std::tan(M_PI * fl / sr);
         const double a1 = 1.0 / (1.0 + g * (g + k)), a2 = g * a1, a3 = g * a2;
@@ -808,10 +891,24 @@ static void ReaktorColorComb_next(ReaktorColorComb* unit, int inNumSamples) {
 // the loop gain itself (the ensemble's Feed knob through its table, 0.8 -> 0.9945) and must
 // stay below 1 / max|S L|; it is clipped to +-0.9999. Output: y, the loop sum (the input plus
 // the ringing), which is what the ensemble takes as the wet signal.
+// The ensemble's table "ET LP 2 add ms cor": by the loop filter's cutoff pitch (0..139), the tenths of a millisecond
+// the delay is shortened by, to make up for that filter's own delay
+static const float kReaktorComb2Cor[140] = {
+    20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f,
+    20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f,
+    20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 20.000f, 19.528f, 18.898f, 18.583f, 18.110f, 17.795f, 17.480f, 17.008f,
+    16.693f, 16.378f, 15.748f, 15.276f, 14.961f, 14.488f, 13.858f, 13.543f, 12.913f, 12.598f, 12.283f, 11.654f, 11.024f, 11.024f,
+    10.551f, 10.236f, 9.921f, 9.606f, 9.134f, 8.819f, 8.346f, 8.031f, 7.742f, 7.546f, 7.309f, 7.073f, 6.797f, 6.522f,
+    6.246f, 5.931f, 5.695f, 5.498f, 5.262f, 5.065f, 4.807f, 4.593f, 4.396f, 4.160f, 3.884f, 3.569f, 3.268f, 3.050f,
+    2.787f, 2.673f, 2.548f, 2.422f, 2.297f, 2.109f, 1.935f, 1.736f, 1.603f, 1.437f, 1.371f, 1.271f, 1.105f, 1.038f,
+    0.939f, 0.872f, 0.839f, 0.773f, 0.706f, 0.640f, 0.607f, 0.540f, 0.474f, 0.395f, 0.360f, 0.326f, 0.300f, 0.266f,
+    0.230f, 0.196f, 0.162f, 0.144f, 0.118f, 0.102f, 0.068f, 0.042f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f,
+    0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f};
 struct ReaktorComb2 : public Unit {
     float* line;
     int mask, writePos;
     double s1, s2, sh;
+    double lastFl, cf, cq, cor;   // exact: the Multi 2-Pole's coefficients and the delay correction (samples) for the last cutoff
 };
 static void ReaktorComb2_next(ReaktorComb2* unit, int inNumSamples);
 static void ReaktorComb2_Ctor(ReaktorComb2* unit) {
@@ -822,6 +919,7 @@ static void ReaktorComb2_Ctor(ReaktorComb2* unit) {
     if (unit->line) std::fill(unit->line, unit->line + len, 0.0f);
     unit->writePos = 0;
     unit->s1 = unit->s2 = unit->sh = 0.0;
+    unit->lastFl = -1.0; unit->cf = 1.0; unit->cq = 1.0; unit->cor = 0.0;
     SETCALC(ReaktorComb2_next);
     OUT0(0) = 0.0f;
 }
@@ -838,25 +936,50 @@ static void ReaktorComb2_next(ReaktorComb2* unit, int inNumSamples) {
     int w = unit->writePos;
     double s1 = unit->s1, s2 = unit->s2, sh = unit->sh;
     const double sr = SAMPLERATE, maxDelay = (double)(m - 4);
+    // optional 7th input (ReaktorComb2.arExact): the ensemble's loop exactly. The loop filter is Reaktor's own
+    // Multi 2-Pole (tables, see reaktorLP2Coefs) instead of the zero-delay one, and the delay carries the ensemble's
+    // two corrections: its table by the filter's cutoff pitch, and one sample less the loop gain
+    const bool exact = unit->mNumInputs > 6 && IN0(6) > 0.f;
     for (int i = 0; i < inNumSamples; ++i) {
         const double fc = std::clamp(at(1, i), 1.0, sr * 0.45);
         const double g = std::clamp(at(2, i), -0.9999, 0.9999);
         const double fl = std::clamp(at(3, i), 10.0, sr * 0.49);
         const double fs = std::clamp(at(4, i), 1.0, sr * 0.45);
         const double shelf = std::pow(10.0, at(5, i) / 20.0) - 1.0;
-        const double delay = std::clamp(sr / fc, 2.0, maxDelay);
+        double delay = std::clamp(sr / fc, 2.0, maxDelay);
+        if (exact) {
+            const double flr = at(3, i);
+            if (flr != unit->lastFl) {
+                reaktorLP2Coefs(flr, sr, unit->cf, unit->cq);
+                const double pch = clampd(69.0 + 12.0 * std::log2(std::max(flr, 1.0) / 440.0), 0.0, 139.0);
+                const int ip = std::min(138, (int)pch);
+                const double fp = pch - ip;
+                unit->cor = 0.0001 * sr * ((1.0 - fp) * kReaktorComb2Cor[ip] + fp * kReaktorComb2Cor[ip + 1]);
+                unit->lastFl = flr;
+            }
+            delay = std::clamp(sr / fc - unit->cor + (1.0 - std::fabs(g)), 2.0, maxDelay);
+        }
         const double pos = w - delay;
         const int n0 = (int)std::floor(pos);
         const double t = pos - n0;
         const double y0 = b[(n0 - 1) & m], y1 = b[n0 & m], y2 = b[(n0 + 1) & m], y3 = b[(n0 + 2) & m];
         const double c1 = 0.5 * (y2 - y0), c2 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3, c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
         const double d = ((c3 * t + c2) * t + c1) * t + y1;
-        // 2-pole low-pass, Q 0.5 (k = 2), zero-delay state-variable form
-        const double gg = std::tan(M_PI * fl / sr);
-        const double a1 = 1.0 / (1.0 + gg * (gg + 2.0)), a2 = gg * a1, a3 = gg * a2;
-        const double v3 = d - s2, v1 = a1 * s1 + a2 * v3, v2 = s2 + a2 * s1 + a3 * v3;
-        s1 = 2.0 * v1 - s1;
-        s2 = 2.0 * v2 - s2;
+        double v2;
+        if (exact) {
+            const double hp = d - (unit->cq * s1 + s2);      // s1 = band-pass, s2 = low-pass
+            s1 += unit->cf * hp;
+            s2 += unit->cf * s1 + 1e-12;
+            v2 = s2;
+        } else {
+            // 2-pole low-pass, Q 0.5 (k = 2), zero-delay state-variable form
+            const double gg = std::tan(M_PI * fl / sr);
+            const double a1 = 1.0 / (1.0 + gg * (gg + 2.0)), a2 = gg * a1, a3 = gg * a2;
+            const double v3 = d - s2, v1 = a1 * s1 + a2 * v3;
+            v2 = s2 + a2 * s1 + a3 * v3;
+            s1 = 2.0 * v1 - s1;
+            s2 = 2.0 * v2 - s2;
+        }
         // first-order low shelf: v2 + (G - 1) * onepole(v2)
         const double gs = std::tan(M_PI * fs / sr), G = gs / (1.0 + gs);
         const double lpv = G * (v2 - sh), lp = sh + lpv;
@@ -934,6 +1057,9 @@ static void ReaktorSVF4_next(ReaktorSVF4* unit, int inNumSamples) {
     float* out = OUT(0);
     const bool fAudio = INRATE(1) == calc_FullRate, rAudio = INRATE(2) == calc_FullRate;
     const int sel = std::clamp((int)IN0(3), 0, 5);
+    // optional 5th input (ReaktorSVF4.arMix): out is a position 0..5 along the six outputs, linear between
+    // neighbours (the ensemble's Selector / Scanner after the filter); a whole number is that output exactly
+    const double selFrac = (unit->mNumInputs > 4 && IN0(4) > 0.f) ? std::clamp((double)IN0(3), 0.0, 5.0) - sel : 0.0;
     double hp1 = unit->hp1, bp1 = unit->bp1, lp1 = unit->lp1, hp2 = unit->hp2, bp2 = unit->bp2, lp2 = unit->lp2;
     for (int i = 0; i < inNumSamples; ++i) {
         const float freq = fAudio ? IN(1)[i] : IN0(1), res = rAudio ? IN(2)[i] : IN0(2);
@@ -950,11 +1076,160 @@ static void ReaktorSVF4_next(ReaktorSVF4* unit, int inNumSamples) {
             case 4: o = bp2; break;
             default: o = lp2;
         }
+        if (selFrac > 0.0) {
+            double o2;
+            switch (sel + 1) {
+                case 1: o2 = bp1; break;
+                case 2: o2 = lp1; break;
+                case 3: o2 = hp2; break;
+                case 4: o2 = bp2; break;
+                default: o2 = lp2;
+            }
+            o += selFrac * (o2 - o);
+        }
         out[i] = (float)o;
     }
     // a blown-up state (a resonance at 1 driven hard) starts again from silence
     if (!std::isfinite(lp2) || !std::isfinite(lp1) || std::fabs(lp2) > 1e6) hp1 = bp1 = lp1 = hp2 = bp2 = lp2 = 0.0;
     unit->hp1 = hp1; unit->bp1 = bp1; unit->lp1 = lp1; unit->hp2 = hp2; unit->bp2 = bp2; unit->lp2 = lp2;
+}
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// PolyCombOsc: the "Osc" macro of the Reaktor PolyComb 10 ensemble, one voice: its eight sources
+// and the "x^y" shaper (decoded from the ensemble, each source checked against renders of it).
+//   PolyCombOsc.ar(freq, wave, pw, exponent, fmfreq, fmdepth, regular)
+//   wave 0 Saw       rising ramp -1..1, two-sample polynomial correction at the jump; no FM
+//        1 SawFM     the same ramp with FM
+//        2 Pulse     saw(ph) - saw(ph + (1 + pw) / 2): 1 - pw for (1 + pw) / 2 of the period, -(1 + pw) for the rest
+//        3 Triangle  +-1          4 Sine  +-1        (1 .. 4 with FM)
+//        5 Noise     the ensemble's generator, state * 1103515245 + 12345 from seed 1: every voice the same signal
+//        6 Geiger    single-sample impulses of height 1; interval = T * (regular + (1 - regular) * E),
+//                    E exponential with mean 1, T the period in whole samples
+//        7 Impulse   one pulse per period (area 8.2 at 44.1 kHz, over two samples by its place between them),
+//                    on a baseline that removes its mean
+//        8 2 Saws    (PolyComb 1.7) saw(ph) + saw(ph + (1 + pw) / 2): two ramps of amplitude 1; no FM
+//   FM: a sine of fmfreq Hz times fmdepth Hz is added to the frequency (linear, through zero; the
+//       phase may run backwards), free-running.
+//   exponent y: out = sign(x) * |x|^y (1 = the source as it is, 0 = its sign).
+//   freq, fmfreq, fmdepth at control rate are ramped over the block. Phases start at 0 (free-running after that).
+// ════════════════════════════════════════════════════════════════════════════
+struct PolyCombOsc : public Unit {
+    double ph, mph, carry, count;
+    float prevFreq, prevFmFreq, prevDepth;
+    uint32 noise;
+};
+static void PolyCombOsc_next(PolyCombOsc* unit, int inNumSamples);
+static void PolyCombOsc_Ctor(PolyCombOsc* unit) {
+    // every voice starts at phase 0, as the ensemble's oscillators do when it loads: voices that have always had
+    // the same pitch stay in step and add up, the others drift apart on their own
+    unit->ph = 0.0;
+    unit->mph = 0.0;
+    unit->carry = 0.0;
+    unit->count = 0.0;
+    unit->prevFreq = IN0(0); unit->prevFmFreq = IN0(4); unit->prevDepth = IN0(5);
+    unit->noise = 1;
+    SETCALC(PolyCombOsc_next);
+    OUT0(0) = 0.0f;
+}
+// the ramp 2 ph - 1 with the two-sample correction of its jump, for a phase moving by inc per sample (either way)
+static inline double PolyCombOsc_saw(double ph, double inc) {
+    double v = 2.0 * ph - 1.0;
+    const double a = std::fabs(inc);
+    if (a < 1e-9) return v;
+    if (inc > 0.0) {
+        if (ph < a) { const double t = ph / a; v -= 2.0 * t - t * t - 1.0; }
+        else if (ph > 1.0 - a) { const double t = (ph - 1.0) / a; v -= t * t + 2.0 * t + 1.0; }
+    } else {
+        const double q = 1.0 - ph;
+        if (q < a) { const double t = q / a; v += 2.0 * t - t * t - 1.0; }
+        else if (q > 1.0 - a) { const double t = (q - 1.0) / a; v += t * t + 2.0 * t + 1.0; }
+    }
+    return v;
+}
+static void PolyCombOsc_next(PolyCombOsc* unit, int inNumSamples) {
+    float* out = OUT(0);
+    const double sr = SAMPLERATE, isr = 1.0 / sr;
+    int wave = std::clamp((int)(IN0(1) + 0.5f), 0, 8);
+    const bool twoSaws = wave == 8;      // PolyComb 1.7's "2 Saws": the Pulse's two ramps added, no FM
+    if (twoSaws) wave = 0;
+    const double pw = clampd(IN0(2), -1.0, 1.0);
+    const double y = std::max(0.0, (double)IN0(3));
+    const bool shaped = std::fabs(y - 1.0) > 1e-6;
+    const double regular = clampd(IN0(6), 0.0, 1.0);
+    const bool fAudio = INRATE(0) == calc_FullRate, dAudio = INRATE(5) == calc_FullRate;
+    const double f1 = IN0(0), m1 = IN0(4), d1 = IN0(5);
+    double f = fAudio ? f1 : unit->prevFreq, mf = unit->prevFmFreq, dep = dAudio ? d1 : unit->prevDepth;
+    const double fs = fAudio ? 0.0 : (f1 - f) / inNumSamples, ms = (m1 - mf) / inNumSamples, ds = dAudio ? 0.0 : (d1 - dep) / inNumSamples;
+    double ph = unit->ph, mph = unit->mph, carry = unit->carry, count = unit->count;
+    uint32 noise = unit->noise;
+    RGen& rgen = *unit->mParent->mRGen;
+    const double area = 8.2 * sr / 44100.0;
+    for (int i = 0; i < inNumSamples; ++i) {
+        if (fAudio) f = IN(0)[i];
+        if (dAudio) dep = IN(5)[i];
+        double x = 0.0;
+        if (wave <= 4) {
+            double inc = f * isr;
+            if (wave >= 1) {
+                inc = (f + dep * std::sin(2.0 * M_PI * mph)) * isr;
+                mph += mf * isr;
+                mph -= std::floor(mph);
+            }
+            inc = clampd(inc, -0.5, 0.5);
+            switch (wave) {
+                case 0: case 1:
+                    x = PolyCombOsc_saw(ph, inc);
+                    if (twoSaws) {
+                        double p2 = ph + 0.5 * (1.0 + pw);
+                        p2 -= std::floor(p2);
+                        x += PolyCombOsc_saw(p2, inc);
+                    }
+                    break;
+                case 2: {
+                    double p2 = ph + 0.5 * (1.0 + pw);
+                    p2 -= std::floor(p2);
+                    x = PolyCombOsc_saw(ph, inc) - PolyCombOsc_saw(p2, inc);
+                } break;
+                case 3: x = ph < 0.25 ? 4.0 * ph : (ph < 0.75 ? 2.0 - 4.0 * ph : 4.0 * ph - 4.0); break;
+                default: x = std::sin(2.0 * M_PI * ph);
+            }
+            ph += inc;
+            if (ph >= 1.0) ph -= 1.0; else if (ph < 0.0) ph += 1.0;
+        } else if (wave == 5) {
+            noise = noise * 1103515245u + 12345u;
+            x = (double)(int32)noise * 4.6567e-10;
+        } else if (wave == 6) {
+            count -= 1.0;
+            if (count <= 0.0) {
+                x = 1.0;
+                const double T = std::max(1.0, std::floor(sr / std::max(f, 1.0) + 0.5));
+                const double e = -std::log(std::max(1e-9, 1.0 - (double)rgen.frand()));
+                count += std::max(1.0, T * (regular + (1.0 - regular) * e));
+            }
+        } else {
+            const double inc = clampd(f * isr, 0.0, 0.5);
+            x = carry - area * inc;
+            carry = 0.0;
+            ph += inc;
+            if (ph >= 1.0) {
+                ph -= 1.0;
+                const double d = inc > 0.0 ? ph / inc : 0.0;   // the pulse fell d samples before the next sample
+                carry = area * (1.0 - d);
+                x += area * d;
+            }
+        }
+        if (shaped) {
+            const double a = std::fabs(x);
+            // (the Geiger's silence between its clicks is exactly 0: Reaktor's x^y gives 0^0 = 1 there, so at
+            // exponent 0 the shaped Geiger is the constant 1: measured on PolyComb 1.7)
+            x = a > 0.0 ? std::copysign(y > 0.0 ? std::pow(a, y) : 1.0, x) : (wave == 6 && y <= 0.0 ? 1.0 : 0.0);
+        }
+        out[i] = (float)x;
+        f += fs; mf += ms; dep += ds;
+    }
+    unit->ph = ph; unit->mph = mph; unit->carry = carry; unit->count = count; unit->noise = noise;
+    unit->prevFreq = (float)f1; unit->prevFmFreq = (float)m1; unit->prevDepth = (float)d1;
 }
 
 
@@ -1013,6 +1288,137 @@ static void PhaserStages_Ctor(PhaserStages* unit) {
     unit->fbPrev = 0;
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// PolyComb 1.7 pieces (the older ensemble's voice; decoded from PolyComb_1.7.ens, checked against renders of it)
+//
+// PolyCombRing.ar(in, freq, ratio, detune, exponent, amount)
+//   The RingMod macro: in * A,  A = (1 - m) + m (2 w - 1),  w = ((sin(2 pi f t) + 1) / 2) ^ exponent,
+//   f = freq * ratio * 2^(detune / 12), m = amount held in 0..1. amount 0: the input, sample for sample.
+// PolyCombAM.kr(in, voice, voices, amount, wave, length, phase, power, invert)
+//   The POLY LFOs' "AM per voice" macro: in * ((1 - amount) + amount * a), a = w ^ power (invert: 1 - a),
+//   w by wave from ph = (voice - 1) / voices * length + phase:
+//   0 (1 + sin(2 pi ph)) / 2 | 1 frac(ph) | 2 1 - frac(ph) | 3 frac(ph) > power / 10.  amount 0: the input.
+// PolyCombDelta.kr(a, b, amountA, amountB, time, gain)
+//   The DELTA macro: x = amountA a + amountB b;  out = gain / 4 * LP1(|x(t) - x(t - time)|) with the low-pass
+//   at 1 / time Hz (time in seconds, up to 1). gain 0: 0.
+//   Optional 7th and 8th inputs (PolyComb 6; absent, or power 1 and lowpass 0: as before, value for value):
+//   power: out = (gain / 4 * LP1(...)) ^ power;  lowpass: Hz of a one-pole low-pass on the result (0: none).
+// ════════════════════════════════════════════════════════════════════════════
+struct PolyCombRing : public Unit {
+    double ph;
+};
+static void PolyCombRing_next(PolyCombRing* unit, int inNumSamples) {
+    const float* in = IN(0);
+    float* out = OUT(0);
+    const double m = clampd(IN0(5), 0.0, 1.0);
+    const double f = (double)IN0(1) * (double)IN0(2) * std::pow(2.0, (double)IN0(3) / 12.0);
+    double inc = f / SAMPLERATE;
+    if (!std::isfinite(inc)) inc = 0.0;
+    inc = clampd(inc, 0.0, 0.5);
+    double ph = unit->ph;
+    if (m <= 0.0) {
+        for (int i = 0; i < inNumSamples; ++i) out[i] = in[i];
+        ph += inc * inNumSamples;
+        unit->ph = ph - std::floor(ph);
+        return;
+    }
+    const double e = std::max(0.0, (double)IN0(4));
+    const bool plain = std::fabs(e - 1.0) < 1e-9;
+    for (int i = 0; i < inNumSamples; ++i) {
+        double w = 0.5 * (std::sin(2.0 * M_PI * ph) + 1.0);
+        if (!plain) w = std::pow(std::max(w, 0.0), e);
+        out[i] = (float)(in[i] * ((1.0 - m) + m * (2.0 * w - 1.0)));
+        ph += inc;
+        if (ph >= 1.0) ph -= 1.0;
+    }
+    unit->ph = ph;
+}
+static void PolyCombRing_Ctor(PolyCombRing* unit) {
+    unit->ph = 0.0;
+    SETCALC(PolyCombRing_next);
+    OUT0(0) = 0.0f;
+}
+
+struct PolyCombAM : public Unit {};
+static void PolyCombAM_next(PolyCombAM* unit, int inNumSamples) {
+    const double amount = clampd(IN0(3), 0.0, 1.0);
+    const float x = IN0(0);
+    if (amount <= 0.0) { OUT0(0) = x; return; }
+    const double nv = std::max(1.0, (double)IN0(2));
+    const double phase = ((double)IN0(1) - 1.0) / nv * (double)IN0(5) + (double)IN0(6);
+    const double fr = phase - std::floor(phase);
+    const double power = std::max(0.0, (double)IN0(7));
+    const int wave = std::clamp((int)(IN0(4) + 0.5f), 0, 3);
+    double w;
+    switch (wave) {
+        case 0: w = 0.5 * (1.0 + std::sin(2.0 * M_PI * phase)); break;
+        case 1: w = fr; break;
+        case 2: w = 1.0 - fr; break;
+        default: w = fr > power * 0.1 ? 1.0 : 0.0;
+    }
+    double a = std::pow(clampd(w, 0.0, 1.0), power);
+    if (IN0(8) > 0.5f) a = 1.0 - a;
+    OUT0(0) = (float)(x * ((1.0 - amount) + amount * a));
+}
+static void PolyCombAM_Ctor(PolyCombAM* unit) {
+    SETCALC(PolyCombAM_next);
+    PolyCombAM_next(unit, 1);
+}
+
+struct PolyCombDelta : public Unit {
+    float* line;
+    int size, pos;
+    double lp, lp2;
+};
+static void PolyCombDelta_next(PolyCombDelta* unit, int inNumSamples) {
+    const double gain = IN0(5);
+    const double x = (double)IN0(0) * (double)IN0(2) + (double)IN0(1) * (double)IN0(3);
+    if (!unit->line) { OUT0(0) = 0.f; return; }
+    const double rate = unit->mRate->mSampleRate;
+    const double time = clampd(IN0(4), 0.0, 1.0);
+    const int d = std::clamp((int)std::floor(time * rate + 0.5), 0, unit->size - 1);
+    int rp = unit->pos - d;
+    if (rp < 0) rp += unit->size;
+    const double old = d > 0 ? unit->line[rp] : x;
+    unit->line[unit->pos] = (float)x;
+    unit->pos = (unit->pos + 1) % unit->size;
+    // the low-pass at 1 / time Hz (time 0: none)
+    const double k = time > 0.0 ? 1.0 - std::exp(-2.0 * M_PI / (time * rate)) : 1.0;
+    double lp = unit->lp + k * (std::fabs(x - old) - unit->lp);
+    if (!std::isfinite(lp) || std::fabs(lp) < 1e-30) lp = 0.0;
+    unit->lp = lp;
+    if (unit->mNumInputs > 7) {
+        const double power = IN0(6), hz = IN0(7);
+        double y = gain * 0.25 * lp;
+        if (power != 1.0) y = std::pow(std::max(y, 0.0), std::max(power, 0.0));
+        if (hz > 0.0) {
+            // (Reaktor's 1-pole: y += (x - y) 2 pi F / sr)
+            double l2 = unit->lp2 + std::min(1.0, 2.0 * M_PI * hz / rate) * (y - unit->lp2);
+            if (!std::isfinite(l2) || std::fabs(l2) < 1e-30) l2 = 0.0;
+            unit->lp2 = l2;
+            OUT0(0) = (float)l2;
+        } else {
+            unit->lp2 = y;
+            OUT0(0) = (float)y;
+        }
+        return;
+    }
+    OUT0(0) = (float)(gain * 0.25 * lp);
+}
+static void PolyCombDelta_Ctor(PolyCombDelta* unit) {
+    unit->size = (int)std::ceil(unit->mRate->mSampleRate * 1.0) + 2;
+    unit->line = (float*)RTAlloc(unit->mWorld, unit->size * sizeof(float));
+    if (unit->line) std::fill(unit->line, unit->line + unit->size, 0.0f);
+    unit->pos = 0;
+    unit->lp = 0.0;
+    unit->lp2 = 0.0;
+    SETCALC(PolyCombDelta_next);
+    OUT0(0) = 0.0f;
+}
+static void PolyCombDelta_Dtor(PolyCombDelta* unit) {
+    if (unit->line) RTFree(unit->mWorld, unit->line);
+}
+
 PluginLoad(OceanodeAnalog) {
     ft = inTable;
     DefineSimpleUnit(MorphOsc);
@@ -1022,5 +1428,9 @@ PluginLoad(OceanodeAnalog) {
     DefineSimpleUnit(ReaktorSVF4);
     DefineDtorUnit(ReaktorColorComb);
     DefineDtorUnit(ReaktorComb2);
+    DefineSimpleUnit(PolyCombOsc);
     DefineSimpleUnit(PhaserStages);
+    DefineSimpleUnit(PolyCombRing);
+    DefineSimpleUnit(PolyCombAM);
+    DefineDtorUnit(PolyCombDelta);
 }

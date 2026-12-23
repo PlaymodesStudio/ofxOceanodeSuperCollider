@@ -1,0 +1,1738 @@
+{
+"/Instrument#5/Comb_oscillator#60/PRE-CUT#79/Fader#83": {
+"lo": 20,
+"hi": 120,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/PRE-CUT#79/Fader#84": {
+"lo": 0,
+"hi": 0.9800000190734863,
+"step": 0.010000000194627412,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/PRE-CUT#79/Fader#72773": {
+"lo": -100,
+"hi": 100,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/PRE-CUT#79/Fader#118464": {
+"lo": -100,
+"hi": 100,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Osc#94/FM#15398/Fader#15399": {
+"lo": -72,
+"hi": 72,
+"step": 12,
+"grid": 128,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Osc#94/FM#15398/Fader#15416": {
+"lo": 0,
+"hi": 5000,
+"step": 1,
+"grid": 512,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Osc#94/FM#15398/Fader#122764": {
+"lo": 0,
+"hi": 5000,
+"step": 0.10000000149011612,
+"grid": 256,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Osc#94/Fader#15422": {
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Osc#94/Fader#106726": {
+"lo": 0,
+"hi": 1,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Osc#94/Fader#118565": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/POST-CUT#110/Fader#114": {
+"lo": 0,
+"hi": 0.9800000190734863,
+"step": 0.010000000194627412,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/POST-CUT#110/Fader#128": {
+"lo": 20,
+"hi": 120,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/POST-CUT#110/Fader#553": {
+"lo": -100,
+"hi": 100,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/POST-CUT#110/Fader#5417": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/POST-CUT#110/Fader#5418": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/POST-CUT#110/Fader#5419": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/POST-CUT#110/Fader#5420": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/POST-CUT#110/Fader#5425": {
+"lo": -100,
+"hi": 100,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/POST-CUT#110/Fader#36839": {
+"lo": -100,
+"hi": 100,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/POST-CUT#110/Fader#118460": {
+"lo": -100,
+"hi": 100,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/trans#192": {
+"lo": -24,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Fader#467": {
+"lo": -64,
+"hi": 64,
+"step": 0.125,
+"grid": 256,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Fader#4445": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Fader#36842": {
+"lo": -64,
+"hi": 64,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Fader#51428": {
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Tr-Poly#64220/Fader#64222": {
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Tr-Poly#64220/Fader#64231": {
+"lo": 0,
+"hi": 8,
+"step": 0.0625,
+"grid": 128,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Mapping#106570/Fader#106574": {
+"lo": 0,
+"hi": 12,
+"step": 0.25,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Mapping#106570/Fader#106576": {
+"lo": 0,
+"hi": 128,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Mapping#106570/Fader#106578": {
+"lo": 1,
+"hi": 16,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Mapping#106570/Fader#106590": {
+"lo": 0,
+"hi": 48,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Mapping#106570/Fader#106591": {
+"lo": 0,
+"hi": 127,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Mapping#106570/Fader#106596": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Mapping#106570/Fader#106607": {
+"lo": 0,
+"hi": 12,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Mapping#106570/Fader#106626": {
+"lo": 0,
+"hi": 16,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Mapping#106570/Fader#106639": {
+"lo": 0,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Mapping#106570/Fader#106641": {
+"lo": 0,
+"hi": 1,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Mapping#106570/Fader#106669": {
+"lo": 1,
+"hi": 6,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Fader#114520": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Fader#118424": {
+"lo": 0,
+"hi": 48,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Fader#118452": {
+"lo": -3,
+"hi": 3,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/trans#315": {
+"lo": -24,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Fader#463": {
+"lo": -64,
+"hi": 64,
+"step": 0.10000000149011612,
+"grid": 256,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Fader#4446": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Tonal Mode#7137/#7204/Fader#122798": {
+"lo": -4,
+"hi": 4,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Fader#35575": {
+"lo": -64,
+"hi": 64,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Fader#51427": {
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Tr-Poly#64234/Fader#64236": {
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Tr-Poly#64234/Fader#64245": {
+"lo": 0,
+"hi": 8,
+"step": 0.0625,
+"grid": 128,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Mapping#98970/Fader#98974": {
+"lo": 0,
+"hi": 12,
+"step": 0.25,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Mapping#98970/Fader#98976": {
+"lo": 0,
+"hi": 128,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Mapping#98970/Fader#98978": {
+"lo": 1,
+"hi": 16,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Mapping#98970/Fader#98990": {
+"lo": 0,
+"hi": 48,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Mapping#98970/Fader#98992": {
+"lo": 0,
+"hi": 127,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Mapping#98970/Fader#98998": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Mapping#98970/Fader#99009": {
+"lo": 0,
+"hi": 12,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Mapping#98970/Fader#99043": {
+"lo": 0,
+"hi": 16,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Mapping#98970/Fader#99056": {
+"lo": 0,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Mapping#98970/Fader#99058": {
+"lo": 0,
+"hi": 1,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Mapping#98970/Fader#99091": {
+"lo": 1,
+"hi": 6,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Fader#114541": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Fader#118417": {
+"lo": 0,
+"hi": 24,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Fader#118455": {
+"lo": -3,
+"hi": 3,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/RingMod#27324/Fader#27326": {
+"lo": -1,
+"hi": 1,
+"step": 0.02,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/RingMod#27324/Fader#27478": {
+"lo": 0,
+"hi": 32,
+"step": 0.25,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/RingMod#27324/Fader#27481": {
+"lo": 0,
+"hi": 1,
+"step": 0.0125,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/RingMod#27324/Fader#40089": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Reson#50166/Sat Lvl#50177": {
+"lo": 0,
+"hi": 48,
+"step": 0.5,
+"grid": 120,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Reson#50166/Fader#68452": {
+"lo": 0,
+"hi": 127,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Reson#50166/Fader#81121": {
+"lo": 0,
+"hi": 1,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Reson#50166/Fader#106735": {
+"lo": 0,
+"hi": 1,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Reson#50166/Fader#106781": {
+"lo": -1,
+"hi": 1.0099999904632568,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Reson#50166/Fader#106782": {
+"lo": 0,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Reson#50166/Fader#126985": {
+"lo": 0,
+"hi": 1,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Post-trem#66341/Fader#66343": {
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Post-trem#66341/Fader#66352": {
+"lo": 0,
+"hi": 8,
+"step": 0.0625,
+"grid": 128,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Post-trem#66341/Fader#106789": {
+"lo": 0,
+"hi": 1,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/1#82911/Chords#82912/Fader#83017": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/1#82911/Chords#82912/Fader#83019": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/1#82911/Scales#83021/Fader#83027": {
+"lo": 0,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/1#82911/Scales#83021/Fader#83112": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/1#82911/Scales#83021/Fader#83114": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/1#82911/User#83116/Fader#83124": {
+"lo": 2,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/1#82911/User#83116/Fader#83128": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/1#82911/User#83116/Fader#83130": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/1#82911/MicroTuning#83132/Root#83134": {
+"lo": 0,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/1#82911/MicroTuning#83132/Steps#83135": {
+"lo": 1,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/2#83161/Chords#83162/Fader#83267": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/2#83161/Chords#83162/Fader#83269": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/2#83161/Scales#83271/Fader#83277": {
+"lo": 0,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/2#83161/Scales#83271/Fader#83362": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/2#83161/Scales#83271/Fader#83364": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/2#83161/User#83366/Fader#83374": {
+"lo": 2,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/2#83161/User#83366/Fader#83378": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/2#83161/User#83366/Fader#83380": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/2#83161/MicroTuning#83382/Root#83384": {
+"lo": 0,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/2#83161/MicroTuning#83382/Steps#83385": {
+"lo": 1,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/3#83405/Chords#83406/Fader#83511": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/3#83405/Chords#83406/Fader#83513": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/3#83405/Scales#83515/Fader#83521": {
+"lo": 0,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/3#83405/Scales#83515/Fader#83606": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/3#83405/Scales#83515/Fader#83608": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/3#83405/User#83610/Fader#83618": {
+"lo": 2,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/3#83405/User#83610/Fader#83622": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/3#83405/User#83610/Fader#83624": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/3#83405/MicroTuning#83626/Root#83628": {
+"lo": 0,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/3#83405/MicroTuning#83626/Steps#83629": {
+"lo": 1,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/4#83649/Chords#83650/Fader#83755": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/4#83649/Chords#83650/Fader#83757": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/4#83649/Scales#83759/Fader#83765": {
+"lo": 0,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/4#83649/Scales#83759/Fader#83850": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/4#83649/Scales#83759/Fader#83852": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/4#83649/User#83854/Fader#83862": {
+"lo": 2,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/4#83649/User#83854/Fader#83866": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/4#83649/User#83854/Fader#83868": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/4#83649/MicroTuning#83870/Root#83872": {
+"lo": 0,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Tone #82910/4#83649/MicroTuning#83870/Steps#83873": {
+"lo": 1,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/clock#83893/Global Clock#83907/mult#83912": {
+"lo": 0,
+"hi": 7,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/clock#83893/Global Clock#83907/div#83926": {
+"lo": 1,
+"hi": 8,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/clock#83893/Global Clock#83907/Len#83951": {
+"lo": 1,
+"hi": 4,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Key#83970/rndm#83971": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Transpose#83989/rndm#83990": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Transpose#83989/Fader#84006": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Octave#84009/Fader#84012": {
+"lo": 0,
+"hi": 8,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/Octave#84009/8rnd#84013": {
+"lo": 0,
+"hi": 4,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence OSC#82909/smooth#86311/Fader#86315": {
+"lo": 9.999999747378752e-05,
+"hi": 8,
+"step": 9.999999747378752e-05,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/1#84039/Chords#84040/Fader#84145": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/1#84039/Chords#84040/Fader#84147": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/1#84039/Scales#84149/Fader#84155": {
+"lo": 0,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/1#84039/Scales#84149/Fader#84240": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/1#84039/Scales#84149/Fader#84242": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/1#84039/User#84244/Fader#84252": {
+"lo": 2,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/1#84039/User#84244/Fader#84256": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/1#84039/User#84244/Fader#84258": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/1#84039/MicroTuning#84260/Root#84262": {
+"lo": 0,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/1#84039/MicroTuning#84260/Steps#84263": {
+"lo": 1,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/2#84286/Chords#84287/Fader#84392": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/2#84286/Chords#84287/Fader#84394": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/2#84286/Scales#84396/Fader#84402": {
+"lo": 0,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/2#84286/Scales#84396/Fader#84487": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/2#84286/Scales#84396/Fader#84489": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/2#84286/User#84491/Fader#84499": {
+"lo": 2,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/2#84286/User#84491/Fader#84503": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/2#84286/User#84491/Fader#84505": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/2#84286/MicroTuning#84507/Root#84509": {
+"lo": 0,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/2#84286/MicroTuning#84507/Steps#84510": {
+"lo": 1,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/3#84530/Chords#84531/Fader#84636": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/3#84530/Chords#84531/Fader#84638": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/3#84530/Scales#84640/Fader#84646": {
+"lo": 0,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/3#84530/Scales#84640/Fader#84731": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/3#84530/Scales#84640/Fader#84733": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/3#84530/User#84735/Fader#84743": {
+"lo": 2,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/3#84530/User#84735/Fader#84747": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/3#84530/User#84735/Fader#84749": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/3#84530/MicroTuning#84751/Root#84753": {
+"lo": 0,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/3#84530/MicroTuning#84751/Steps#84754": {
+"lo": 1,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/4#84774/Chords#84775/Fader#84880": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/4#84774/Chords#84775/Fader#84882": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/4#84774/Scales#84884/Fader#84890": {
+"lo": 0,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/4#84774/Scales#84884/Fader#84975": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/4#84774/Scales#84884/Fader#84977": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/4#84774/User#84979/Fader#84987": {
+"lo": 2,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/4#84774/User#84979/Fader#84991": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/4#84774/User#84979/Fader#84993": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/4#84774/MicroTuning#84995/Root#84997": {
+"lo": 0,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Tone #84038/4#84774/MicroTuning#84995/Steps#84998": {
+"lo": 1,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/clock#85019/Global Clock#85033/mult#85038": {
+"lo": 0,
+"hi": 7,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/clock#85019/Global Clock#85033/div#85052": {
+"lo": 1,
+"hi": 8,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/clock#85019/Global Clock#85033/Len#85077": {
+"lo": 1,
+"hi": 4,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Key#85096/rndm#85097": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Transpose#85115/rndm#85116": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Transpose#85115/Fader#85132": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/smooth#86318/Fader#86322": {
+"lo": 9.999999747378752e-05,
+"hi": 8,
+"step": 9.999999747378752e-05,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Octave#94501/Fader#94504": {
+"lo": 0,
+"hi": 8,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Sequence RESO#84037/Octave#94501/8rnd#94505": {
+"lo": 0,
+"hi": 4,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Comb_oscillator#60/Pre-trem#122767/Fader#122769": {
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Pre-trem#122767/Fader#122778": {
+"lo": 0,
+"hi": 8,
+"step": 0.0625,
+"grid": 128,
+"flag": 0
+},
+"/Instrument#5/Comb_oscillator#60/Pre-trem#122767/Fader#122792": {
+"lo": 0,
+"hi": 1,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/v-1#6041/Fader#8579": {
+"lo": 0,
+"hi": 80,
+"step": 2,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/v-1#6041/Fader#8588": {
+"lo": 1,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/v-1#6041/Fader#10148": {
+"lo": 0,
+"hi": 40,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/freq ctrl#6193/Length#6195": {
+"lo": -1,
+"hi": 1,
+"step": 0.015748031496062992,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/Fader#6208": {
+"lo": 0,
+"hi": 2,
+"step": 9.999999747378752e-05,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/Fader#6210": {
+"lo": 0,
+"hi": 1,
+"step": 0.0625,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/Fader#6212": {
+"lo": -1,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/Fader#6214": {
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/Fader#6907": {
+"lo": 1,
+"hi": 16,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/Fader#6909": {
+"lo": 1,
+"hi": 128,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/Fader#6978": {
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/Fader#7969": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/Fader#9913": {
+"lo": 0,
+"hi": 40,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/Fader#76161": {
+"lo": 5,
+"hi": 4000,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/Fader#122831": {
+"lo": 0,
+"hi": 1,
+"step": 0.0010000000474974513,
+"grid": 128,
+"flag": 0
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/Gated#96672/Fader#96677": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/Gated#96672/Fader#96680": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/Gated#96672/Fader#96681": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/Gated#96672/Fader#96682": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO1 (oscillators amp)#4929/Gated#96672/Fader#96683": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/v-1#7001/Fader#9023": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/v-1#7001/Fader#9025": {
+"lo": 1,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/v-1#7001/Fader#10458": {
+"lo": 0,
+"hi": 40,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/freq ctrl#7024/Length#7026": {
+"lo": -1,
+"hi": 1,
+"step": 0.015748031496062992,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/Fader#7039": {
+"lo": 0,
+"hi": 10,
+"step": 0.25,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/Fader#7041": {
+"lo": 0,
+"hi": 12,
+"step": 0.125,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/Fader#7043": {
+"lo": -1,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/Fader#7045": {
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/Fader#7062": {
+"lo": 1,
+"hi": 16,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/Fader#7064": {
+"lo": 1,
+"hi": 128,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/Fader#7069": {
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/Fader#7968": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/Fader#10456": {
+"lo": 0,
+"hi": 40,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/Fader#78393": {
+"lo": 5,
+"hi": 4000,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/Fader#122853": {
+"lo": 0,
+"hi": 1,
+"step": 0.0625,
+"grid": 128,
+"flag": 0
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/Gated#96715/Fader#96720": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/Gated#96715/Fader#96723": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/Gated#96715/Fader#96724": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/Gated#96715/Fader#96725": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/POLY LFO2 (oscillators freq)#4962/Gated#96715/Fader#96726": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Amp#7228/Fader#7233": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Amp#7228/Fader#7234": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Amp#7228/Fader#7235": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Amp#7228/Fader#7236": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Amp#7228/Fader#7975": {
+"lo": 0,
+"hi": 2,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Amp#7228/Fader#21444": {
+"lo": 0,
+"hi": 10,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Fader#15427": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/MONO LFO1#22707/Fader#22709": {
+"lo": -1,
+"hi": 1,
+"step": 0.02,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/MONO LFO1#22707/Fader#22726": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 128,
+"flag": 0
+},
+"/Instrument#5/MONO LFO1#22707/Fader#22737": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/MONO LFO1#22707/Fader#22741": {
+"lo": 0,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/MONO LFO1#22707/Fader#22781": {
+"lo": 0,
+"hi": 2,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/MONO LFO1#22707/Fader#24472": {
+"lo": 1,
+"hi": 16,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/MONO LFO1#22707/Fader#24474": {
+"lo": 1,
+"hi": 128,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/MONO LFO2#24529/Fader#24530": {
+"lo": -1,
+"hi": 1,
+"step": 0.02,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/MONO LFO2#24529/Fader#24547": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 128,
+"flag": 0
+},
+"/Instrument#5/MONO LFO2#24529/Fader#24557": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/MONO LFO2#24529/Fader#24561": {
+"lo": 0,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/MONO LFO2#24529/Fader#24584": {
+"lo": 0,
+"hi": 2,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/MONO LFO2#24529/Fader#24606": {
+"lo": 1,
+"hi": 16,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/MONO LFO2#24529/Fader#24608": {
+"lo": 1,
+"hi": 128,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Fader#47742": {
+"lo": 0,
+"hi": 1,
+"step": 0.0010000000474974513,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Global Pitch#106748/Fader#106750": {
+"lo": -24,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Global Pitch#106748/Fader#106752": {
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Global Pitch#106748/Fader#106753": {
+"lo": 0.0625,
+"hi": 16,
+"step": 0.0625,
+"grid": 128,
+"flag": 0
+},
+"/Instrument#5/Global Pitch#106748/Fader#106758": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Global Pitch#106748/Fader#106771": {
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Global Pitch#106748/Glide#106775": {
+"lo": 60,
+"hi": -60,
+"step": 0.0009448818897637795,
+"grid": 127,
+"flag": 0
+},
+"/Instrument#5/Global Pitch#106748/Fader#131343": {
+"lo": -12,
+"hi": 12,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"/Instrument#5/Global Pitch#106748/Fader#131352": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+}
+}

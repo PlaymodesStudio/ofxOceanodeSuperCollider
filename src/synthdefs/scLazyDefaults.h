@@ -74,6 +74,9 @@ inline const std::vector<std::string>& foldersFor(const std::string& nodeName){
         {"GrainFxBox",        {"GrainBox", "Modulation", "MixerPro", "PolyComb"}},
         {"physicalBox",       {"PhysicalBox", "Modulation", "MixerPro"}},
         {"polycombBox",       {"Modulation", "MixerPro", "PolyComb"}},
+        // its own SynthDef is a Source one (not under Defaults), and of PolyComb it plays
+        // one build (PCEchoR, Echo Model 1): both in scPolycombBetaBox::requiredSynthdefFiles
+        {"polycombBetaBox",   {"Modulation", "MixerPro"}},
         // its own builds one Outputs count at a time: scPulsarBox::requiredSynthdefFiles
         {"PulsarBox",         {"Modulation"}},
         {"SampleBox",         {"SampleBox", "Modulation"}},

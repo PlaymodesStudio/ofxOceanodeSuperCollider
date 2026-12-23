@@ -1,0 +1,1045 @@
+{
+"Comb_oscillator/Comb Filter/Sat Lvl#74": {
+"lo": 0,
+"hi": 48,
+"step": 0.5,
+"grid": 120,
+"flag": 0
+},
+"Comb_oscillator/PRE-CUT/Fader#83": {
+"lo": 20,
+"hi": 120,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"Comb_oscillator/PRE-CUT/Fader#84": {
+"lo": 0,
+"hi": 0.9800000190734863,
+"step": 0.010000000194627412,
+"grid": 127,
+"flag": 0
+},
+"Comb_oscillator/Multi Osc/FM/Fader#15399": {
+"lo": -72,
+"hi": 72,
+"step": 12,
+"grid": 128,
+"flag": 0
+},
+"Comb_oscillator/Multi Osc/FM/Fader#15416": {
+"lo": 0,
+"hi": 5000,
+"step": 11.990407943725586,
+"grid": 128,
+"flag": 10
+},
+"Comb_oscillator/Multi Osc/Fader#15422": {
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/POST-CUT/Fader#114": {
+"lo": 0,
+"hi": 0.9800000190734863,
+"step": 0.010000000194627412,
+"grid": 127,
+"flag": 0
+},
+"Comb_oscillator/POST-CUT/Fader#128": {
+"lo": 20,
+"hi": 120,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/POST-CUT/Fader#553": {
+"lo": -100,
+"hi": 100,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/POST-CUT/Fader#5417": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/POST-CUT/Fader#5418": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/POST-CUT/Fader#5419": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/POST-CUT/Fader#5420": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/POST-CUT/Fader#5425": {
+"lo": -100,
+"hi": 100,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/POST-CUT/Fader#36839": {
+"lo": -100,
+"hi": 100,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/Fader#125": {
+"lo": -1,
+"hi": 1.0099999904632568,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/Fader#126": {
+"lo": 0,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/Resonators/interval#172": {
+"lo": -12,
+"hi": 12,
+"step": 0.009999999776482582,
+"grid": 256,
+"flag": 10
+},
+"Comb_oscillator/Resonators/transport#192": {
+"lo": -24,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/Resonators/Fader#250": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/Resonators/Fader#467": {
+"lo": -64,
+"hi": 64,
+"step": 0.125,
+"grid": 256,
+"flag": 10
+},
+"Comb_oscillator/Resonators/Fader#4445": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/Resonators/Tonal Mode//Fader#7303": {
+"lo": 0,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/Resonators/Fader#32580": {
+"lo": 1,
+"hi": 6,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/Resonators/Fader#36842": {
+"lo": -64,
+"hi": 64,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/Main Oscillators/interval#294": {
+"lo": -12,
+"hi": 12,
+"step": 0.009999999776482582,
+"grid": 256,
+"flag": 10
+},
+"Comb_oscillator/Main Oscillators/transport#315": {
+"lo": -24,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/Main Oscillators/Fader#327": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/Main Oscillators/Fader#463": {
+"lo": -64,
+"hi": 64,
+"step": 0.10000000149011612,
+"grid": 256,
+"flag": 10
+},
+"Comb_oscillator/Main Oscillators/Fader#4446": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/Main Oscillators/Tonal Mode//Fader#7208": {
+"lo": 0,
+"hi": 127,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/Main Oscillators/Fader#12055": {
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"grid": 127,
+"flag": 0
+},
+"Comb_oscillator/Main Oscillators/Fader#12056": {
+"lo": 0.0625,
+"hi": 16,
+"step": 0.0625,
+"grid": 128,
+"flag": 0
+},
+"Comb_oscillator/Main Oscillators/Fader#31693": {
+"lo": 1,
+"hi": 6,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/Main Oscillators/Fader#35575": {
+"lo": -64,
+"hi": 64,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Comb_oscillator/RingMod/Fader#27326": {
+"lo": -1,
+"hi": 1,
+"step": 0.02,
+"grid": 127,
+"flag": 0
+},
+"Comb_oscillator/RingMod/Fader#27478": {
+"lo": 0,
+"hi": 32,
+"step": 0.25,
+"grid": 127,
+"flag": 0
+},
+"Comb_oscillator/RingMod/Fader#27481": {
+"lo": 0,
+"hi": 1,
+"step": 0.0125,
+"grid": 127,
+"flag": 0
+},
+"Comb_oscillator/RingMod/Fader#40089": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Fader#277": {
+"lo": -24,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Fader#279": {
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"grid": 127,
+"flag": 0
+},
+"Fader#280": {
+"lo": 0.0625,
+"hi": 16,
+"step": 0.0625,
+"grid": 128,
+"flag": 0
+},
+"Reverb/Fader#3038": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Reverb/Right/Fader#3090": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Reverb/Right/Fader#3091": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Reverb/Right/Modulation/Fader#3114": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Reverb/Right/Modulation/Fader#3115": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Reverb/Filter/Fader#3141": {
+"lo": 20,
+"hi": 120,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Reverb/Filter/Fader#3144": {
+"lo": 20,
+"hi": 120,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO1 (oscillators amp)/v-1/Fader#8579": {
+"lo": 0,
+"hi": 80,
+"step": 2,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO1 (oscillators amp)/v-1/Fader#8588": {
+"lo": 1,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO1 (oscillators amp)/v-1/Fader#10148": {
+"lo": 0,
+"hi": 40,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO1 (oscillators amp)/LFO/freq ctrl/Length#6195": {
+"lo": -1,
+"hi": 1,
+"step": 0.015748031496062992,
+"grid": 127,
+"flag": 0
+},
+"POLY LFO1 (oscillators amp)/LFO/Fader#6208": {
+"lo": 0,
+"hi": 10,
+"step": 0.25,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO1 (oscillators amp)/LFO/Fader#6210": {
+"lo": 0,
+"hi": 1,
+"step": 0.0625,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO1 (oscillators amp)/LFO/Fader#6212": {
+"lo": -1,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO1 (oscillators amp)/LFO/Fader#6214": {
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO1 (oscillators amp)/LFO/Fader#6907": {
+"lo": 1,
+"hi": 16,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"POLY LFO1 (oscillators amp)/LFO/Fader#6909": {
+"lo": 1,
+"hi": 128,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"POLY LFO1 (oscillators amp)/LFO/Fader#6978": {
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO1 (oscillators amp)/LFO/Fader#6990": {
+"lo": 1,
+"hi": 9999,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO1 (oscillators amp)/LFO/Fader#7969": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO1 (oscillators amp)/LFO/Fader#9913": {
+"lo": 0,
+"hi": 40,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO1 (oscillators amp)//Fader#33734": {
+"lo": 0,
+"hi": 8,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO1 (oscillators amp)//Fader#33736": {
+"lo": 1,
+"hi": 0,
+"step": 0.0010000000474974513,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO1 (oscillators amp)//Fader#33738": {
+"lo": 0,
+"hi": 10,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO1 (oscillators amp)//Fader#33743": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO2 (oscillators freq)/v-1/Fader#9023": {
+"lo": 0,
+"hi": 80,
+"step": 2,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO2 (oscillators freq)/v-1/Fader#9025": {
+"lo": 1,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO2 (oscillators freq)/v-1/Fader#10458": {
+"lo": 0,
+"hi": 40,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO2 (oscillators freq)/LFO/freq ctrl/Length#7026": {
+"lo": -1,
+"hi": 1,
+"step": 0.015748031496062992,
+"grid": 127,
+"flag": 0
+},
+"POLY LFO2 (oscillators freq)/LFO/Fader#7039": {
+"lo": 0,
+"hi": 10,
+"step": 0.25,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO2 (oscillators freq)/LFO/Fader#7041": {
+"lo": 0,
+"hi": 12,
+"step": 0.125,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO2 (oscillators freq)/LFO/Fader#7043": {
+"lo": -1,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO2 (oscillators freq)/LFO/Fader#7045": {
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO2 (oscillators freq)/LFO/Fader#7062": {
+"lo": 1,
+"hi": 16,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"POLY LFO2 (oscillators freq)/LFO/Fader#7064": {
+"lo": 1,
+"hi": 128,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"POLY LFO2 (oscillators freq)/LFO/Fader#7069": {
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO2 (oscillators freq)/LFO/Fader#7079": {
+"lo": 1,
+"hi": 9999,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO2 (oscillators freq)/LFO/Fader#7968": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO2 (oscillators freq)/LFO/Fader#10456": {
+"lo": 0,
+"hi": 40,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO2 (oscillators freq)//Fader#33803": {
+"lo": 0,
+"hi": 8,
+"step": 0.5,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO2 (oscillators freq)//Fader#33805": {
+"lo": 1,
+"hi": 0,
+"step": 0.0010000000474974513,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO2 (oscillators freq)//Fader#34522": {
+"lo": 0,
+"hi": 10,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"POLY LFO2 (oscillators freq)//Fader#34525": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Amp/Fader#7233": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Amp/Fader#7234": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Amp/Fader#7235": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Amp/Fader#7236": {
+"lo": 0,
+"hi": 80,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Amp/Fader#7975": {
+"lo": 0,
+"hi": 2,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Amp/Fader#21444": {
+"lo": 0,
+"hi": 10,
+"step": 0.10000000149011612,
+"grid": 127,
+"flag": 10
+},
+"Fader#15427": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"Fader#17835": {
+"lo": -12,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"Fader#20698": {
+"lo": 1,
+"hi": 10,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"MONO LFO1/Fader#22709": {
+"lo": -1,
+"hi": 1,
+"step": 0.02,
+"grid": 127,
+"flag": 0
+},
+"MONO LFO1/Fader#22726": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 128,
+"flag": 0
+},
+"MONO LFO1/Fader#22737": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"MONO LFO1/Fader#22741": {
+"lo": 0,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"MONO LFO1/Fader#22781": {
+"lo": 0,
+"hi": 2,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"MONO LFO1/Fader#24472": {
+"lo": 1,
+"hi": 16,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"MONO LFO1/Fader#24474": {
+"lo": 1,
+"hi": 128,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"Fader#24477": {
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"MONO LFO2/Fader#24530": {
+"lo": -1,
+"hi": 1,
+"step": 0.02,
+"grid": 127,
+"flag": 0
+},
+"MONO LFO2/Fader#24547": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 128,
+"flag": 0
+},
+"MONO LFO2/Fader#24557": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"MONO LFO2/Fader#24561": {
+"lo": 0,
+"hi": 24,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"MONO LFO2/Fader#24584": {
+"lo": 0,
+"hi": 2,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"MONO LFO2/Fader#24606": {
+"lo": 1,
+"hi": 16,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"MONO LFO2/Fader#24608": {
+"lo": 1,
+"hi": 128,
+"step": 1,
+"grid": 127,
+"flag": 0
+},
+"Glide#25052": {
+"lo": 60,
+"hi": -60,
+"step": 0.0009448818897637795,
+"grid": 127,
+"flag": 0
+},
+"Cabinet/Cab Lvl#25941": {
+"lo": -48,
+"hi": 0,
+"step": 0.5,
+"grid": null,
+"flag": null
+},
+"Cabinet/Tilt#25943": {
+"lo": -50,
+"hi": 50,
+"step": 0.5,
+"grid": null,
+"flag": null
+},
+"Cabinet/Lo Freq#25946": {
+"lo": 19.360000610351562,
+"hi": 99.072998046875,
+"step": 0.3985649871826172,
+"grid": null,
+"flag": null
+},
+"Cabinet/Hi Freq#25947": {
+"lo": 59.209999084472656,
+"hi": 138.94000244140625,
+"step": 0.398650016784668,
+"grid": null,
+"flag": null
+},
+"Cabinet/Drive#25948": {
+"lo": 0,
+"hi": 60,
+"step": 0.5,
+"grid": null,
+"flag": null
+},
+"Cabinet/Mix#25949": {
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"grid": null,
+"flag": null
+},
+"Delay/Feed#25962": {
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"grid": null,
+"flag": null
+},
+"Delay/TIME#25965": {
+"lo": 0,
+"hi": 1,
+"step": 0.005,
+"grid": null,
+"flag": null
+},
+"Delay/LR#25966": {
+"lo": -0.33329999446868896,
+"hi": 0.33329999446868896,
+"step": 0.004974626783114761,
+"grid": null,
+"flag": null
+},
+"Delay/Hi#25973": {
+"lo": 43.400001525878906,
+"hi": 138.94000244140625,
+"step": 0.9554000091552735,
+"grid": null,
+"flag": null
+},
+"Delay/Lo#25975": {
+"lo": 3.4800000190734863,
+"hi": 111.07599639892578,
+"step": 1.0759599304199219,
+"grid": null,
+"flag": null
+},
+"Delay/Mix#25982": {
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"grid": null,
+"flag": null
+},
+"Delay/Fader#26205": {
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"grid": 127,
+"flag": 10
+},
+"Compressor/Att#31648": {
+"lo": -20,
+"hi": 80,
+"step": 1,
+"grid": null,
+"flag": null
+},
+"Compressor/Tresh#31649": {
+"lo": -60,
+"hi": 0,
+"step": 1,
+"grid": 120,
+"flag": 0
+},
+"Compressor/Rel#31650": {
+"lo": 0,
+"hi": 100,
+"step": 1,
+"grid": null,
+"flag": null
+},
+"Compressor/Ratio#31651": {
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"grid": 120,
+"flag": 0
+},
+"Compressor/Out Gain#31652": {
+"lo": -24,
+"hi": 24,
+"step": 0.5,
+"grid": 120,
+"flag": 0
+},
+"Compressor/Sat#31655": {
+"lo": 24,
+"hi": -6,
+"step": 0.25,
+"grid": 120,
+"flag": 0
+},
+"Compressor/Knee#31662": {
+"lo": 1,
+"hi": 48,
+"step": 1,
+"grid": null,
+"flag": null
+},
+"Parametric EQ/Lo Shelf/Fader#34356": {
+"lo": -24,
+"hi": 24,
+"step": 0.5,
+"grid": null,
+"flag": null
+},
+"Parametric EQ/Lo Shelf/Slope#34357": {
+"lo": 1,
+"hi": 3,
+"step": 0.02,
+"grid": null,
+"flag": null
+},
+"Parametric EQ/Lo Shelf/Fader#34364": {
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"grid": null,
+"flag": null
+},
+"Parametric EQ/Band 1/Fader#34383": {
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"grid": null,
+"flag": null
+},
+"Parametric EQ/Band 1/Fader#34384": {
+"lo": -24,
+"hi": 24,
+"step": 0.5,
+"grid": null,
+"flag": null
+},
+"Parametric EQ/Band 1/BW#34386": {
+"lo": 0.10000000149011612,
+"hi": 4,
+"step": 0.05000000122265938,
+"grid": null,
+"flag": null
+},
+"Parametric EQ/Hi Shelf/Fader#34414": {
+"lo": -24,
+"hi": 24,
+"step": 0.5,
+"grid": null,
+"flag": null
+},
+"Parametric EQ/Hi Shelf/Slope#34415": {
+"lo": 1,
+"hi": 3,
+"step": 0.02,
+"grid": null,
+"flag": null
+},
+"Parametric EQ/Hi Shelf/Fader#34422": {
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"grid": null,
+"flag": null
+},
+"Parametric EQ/Band 2/Fader#34441": {
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"grid": null,
+"flag": null
+},
+"Parametric EQ/Band 2/Fader#34442": {
+"lo": -24,
+"hi": 24,
+"step": 0.5,
+"grid": null,
+"flag": null
+},
+"Parametric EQ/Band 2/BW#34444": {
+"lo": 0.10000000149011612,
+"hi": 4,
+"step": 0.05000000122265938,
+"grid": null,
+"flag": null
+},
+"DELTA/Velocity / Acceleration/Fader#35483": {
+"lo": 0,
+"hi": 1000,
+"step": 10,
+"grid": 127,
+"flag": 10
+},
+"DELTA/Velocity / Acceleration/Fader#35495": {
+"lo": 0,
+"hi": 10,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"DELTA/Fader#36845": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"DELTA/Fader#36846": {
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"grid": 127,
+"flag": 10
+},
+"SubOSC/Fader#40067": {
+"lo": 0,
+"hi": 1,
+"step": 9.999999747378752e-05,
+"grid": 127,
+"flag": 10
+},
+"SubOSC/Fader#40070": {
+"lo": 1,
+"hi": 4,
+"step": 1,
+"grid": 127,
+"flag": 10
+},
+"SubOSC/Fader#40086": {
+"lo": 0,
+"hi": 12,
+"step": 1,
+"grid": 127,
+"flag": 10
+}
+}

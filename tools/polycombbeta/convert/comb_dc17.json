@@ -1,0 +1,565 @@
+{
+ "_doc": "PolyComb 1.7 presets with Feed >= 1 and the comb in the path: the comb loop then has two states (it howls at its pitch, or it is held at a constant and only resonates). reaktor_dB: level of Reaktor 1.7 playing the preset after a fresh load (note 57 held, effects off); dc0_dB / dc005_dB: the SynthDef's level minus Reaktor's with Comb DC Block 0 (the loop as 1.7 has it) and 0.05 Hz (the constant cannot hold); combdc: the one conv_legacy17 writes (0 unless 0.05 is nearer by more than the 2 dB that separate two runs). Made by ens/spec/law17/calib_dc.py.",
+ "presets": {
+  "SELECTED/2": {
+   "name": "fluster",
+   "reaktor_dB": -34.1,
+   "dc0_dB": -2.8,
+   "dc005_dB": 4.2,
+   "combdc": 0.0
+  },
+  "SELECTED/9": {
+   "name": "hit",
+   "reaktor_dB": -22.4,
+   "dc0_dB": 0.6,
+   "dc005_dB": 0.6,
+   "combdc": 0.0
+  },
+  "SELECTED/11": {
+   "name": "atmospheres (hold)",
+   "reaktor_dB": -38.6,
+   "dc0_dB": 2.9,
+   "dc005_dB": 15.7,
+   "combdc": 0.0
+  },
+  "SELECTED/16": {
+   "name": "shore",
+   "reaktor_dB": -23.1,
+   "dc0_dB": -0.5,
+   "dc005_dB": -0.3,
+   "combdc": 0.0
+  },
+  "SELECTED/22": {
+   "name": "balleno",
+   "reaktor_dB": -22.1,
+   "dc0_dB": -2.1,
+   "dc005_dB": -1.3,
+   "combdc": 0.05
+  },
+  "SELECTED/24": {
+   "name": "buzz",
+   "reaktor_dB": -12.8,
+   "dc0_dB": -0.1,
+   "dc005_dB": 0.1,
+   "combdc": 0.0
+  },
+  "SELECTED/26": {
+   "name": "coming trains",
+   "reaktor_dB": -12.7,
+   "dc0_dB": 0.2,
+   "dc005_dB": -0.1,
+   "combdc": 0.0
+  },
+  "SELECTED/32": {
+   "name": "de-foundation",
+   "reaktor_dB": -19.2,
+   "dc0_dB": -7.7,
+   "dc005_dB": 0.1,
+   "combdc": 0.05
+  },
+  "SELECTED/38": {
+   "name": "diamond age",
+   "reaktor_dB": -18.6,
+   "dc0_dB": -1.8,
+   "dc005_dB": 3.4,
+   "combdc": 0.0
+  },
+  "SELECTED/39": {
+   "name": "abyss",
+   "reaktor_dB": -23.0,
+   "dc0_dB": -5.4,
+   "dc005_dB": 8.1,
+   "combdc": 0.0
+  },
+  "SELECTED/42": {
+   "name": "daft lead",
+   "reaktor_dB": -7.1,
+   "dc0_dB": 4.6,
+   "dc005_dB": 5.1,
+   "combdc": 0.0
+  },
+  "SELECTED/43": {
+   "name": "aluminium",
+   "reaktor_dB": -13.9,
+   "dc0_dB": 1.0,
+   "dc005_dB": 1.2,
+   "combdc": 0.0
+  },
+  "SELECTED/45": {
+   "name": "imogen",
+   "reaktor_dB": -22.4,
+   "dc0_dB": 0.2,
+   "dc005_dB": 0.5,
+   "combdc": 0.0
+  },
+  "SELECTED/46": {
+   "name": "molon",
+   "reaktor_dB": -17.0,
+   "dc0_dB": 1.5,
+   "dc005_dB": 2.1,
+   "combdc": 0.0
+  },
+  "SELECTED/47": {
+   "name": "roads",
+   "reaktor_dB": -63.7,
+   "dc0_dB": 0.0,
+   "dc005_dB": 45.6,
+   "combdc": 0.0
+  },
+  "SELECTED/48": {
+   "name": "cat's xither",
+   "reaktor_dB": -17.4,
+   "dc0_dB": 0.1,
+   "dc005_dB": 2.7,
+   "combdc": 0.0
+  },
+  "SELECTED/57": {
+   "name": "galvanizer",
+   "reaktor_dB": -20.8,
+   "dc0_dB": 0.7,
+   "dc005_dB": 0.7,
+   "combdc": 0.0
+  },
+  "SELECTED/65": {
+   "name": "256",
+   "reaktor_dB": -19.8,
+   "dc0_dB": 0.6,
+   "dc005_dB": 0.2,
+   "combdc": 0.0
+  },
+  "SELECTED/66": {
+   "name": "257",
+   "reaktor_dB": -25.6,
+   "dc0_dB": -0.5,
+   "dc005_dB": -0.5,
+   "combdc": 0.0
+  },
+  "SELECTED/67": {
+   "name": "258",
+   "reaktor_dB": -33.1,
+   "dc0_dB": -1.5,
+   "dc005_dB": -1.1,
+   "combdc": 0.0
+  },
+  "SELECTED/68": {
+   "name": "259",
+   "reaktor_dB": -39.4,
+   "dc0_dB": -2.8,
+   "dc005_dB": -1.7,
+   "combdc": 0.05
+  },
+  "SELECTED/69": {
+   "name": "temples",
+   "reaktor_dB": -14.8,
+   "dc0_dB": 0.5,
+   "dc005_dB": 0.3,
+   "combdc": 0.0
+  },
+  "SELECTED/72": {
+   "name": "slow mutations",
+   "reaktor_dB": -22.1,
+   "dc0_dB": 2.0,
+   "dc005_dB": 4.0,
+   "combdc": 0.0
+  },
+  "SELECTED/73": {
+   "name": "slow mutations 1",
+   "reaktor_dB": -19.8,
+   "dc0_dB": 0.5,
+   "dc005_dB": 1.5,
+   "combdc": 0.0
+  },
+  "SELECTED/74": {
+   "name": "niblock",
+   "reaktor_dB": -16.9,
+   "dc0_dB": 0.9,
+   "dc005_dB": 1.4,
+   "combdc": 0.0
+  },
+  "SELECTED/91": {
+   "name": "BRIAN 1",
+   "reaktor_dB": -19.4,
+   "dc0_dB": 5.4,
+   "dc005_dB": 0.6,
+   "combdc": 0.05
+  },
+  "Bank 2/0": {
+   "name": "hit1",
+   "reaktor_dB": -22.6,
+   "dc0_dB": 0.6,
+   "dc005_dB": 0.6,
+   "combdc": 0.0
+  },
+  "Bank 2/1": {
+   "name": "hit2",
+   "reaktor_dB": -20.8,
+   "dc0_dB": 0.0,
+   "dc005_dB": 0.1,
+   "combdc": 0.0
+  },
+  "Bank 2/2": {
+   "name": "talker",
+   "reaktor_dB": -39.0,
+   "dc0_dB": 1.3,
+   "dc005_dB": 1.8,
+   "combdc": 0.0
+  },
+  "Bank 2/3": {
+   "name": "chinese",
+   "reaktor_dB": -36.1,
+   "dc0_dB": 8.3,
+   "dc005_dB": 8.3,
+   "combdc": 0.05
+  },
+  "Bank 2/10": {
+   "name": "atmospheres 2 (hold)",
+   "reaktor_dB": -23.2,
+   "dc0_dB": -0.9,
+   "dc005_dB": -1.1,
+   "combdc": 0.0
+  },
+  "Bank 2/16": {
+   "name": "eighties",
+   "reaktor_dB": -27.2,
+   "dc0_dB": -2.5,
+   "dc005_dB": -0.7,
+   "combdc": 0.05
+  },
+  "Bank 2/21": {
+   "name": "shore",
+   "reaktor_dB": -25.8,
+   "dc0_dB": -0.0,
+   "dc005_dB": 0.1,
+   "combdc": 0.0
+  },
+  "Bank 2/22": {
+   "name": "medusae",
+   "reaktor_dB": -19.6,
+   "dc0_dB": 0.2,
+   "dc005_dB": 0.2,
+   "combdc": 0.0
+  },
+  "Bank 2/30": {
+   "name": "shore2",
+   "reaktor_dB": -27.6,
+   "dc0_dB": 0.8,
+   "dc005_dB": 0.8,
+   "combdc": 0.0
+  },
+  "Bank 2/36": {
+   "name": "mysteriund 1",
+   "reaktor_dB": -14.2,
+   "dc0_dB": 0.2,
+   "dc005_dB": 0.4,
+   "combdc": 0.0
+  },
+  "Bank 2/43": {
+   "name": "lead",
+   "reaktor_dB": -3.8,
+   "dc0_dB": 0.5,
+   "dc005_dB": 0.5,
+   "combdc": 0.0
+  },
+  "Bank 2/44": {
+   "name": "lead2",
+   "reaktor_dB": -7.2,
+   "dc0_dB": 4.7,
+   "dc005_dB": 4.8,
+   "combdc": 0.0
+  },
+  "Bank 2/47": {
+   "name": "balleno",
+   "reaktor_dB": -22.5,
+   "dc0_dB": -0.5,
+   "dc005_dB": -1.0,
+   "combdc": 0.0
+  },
+  "Bank 2/48": {
+   "name": "apocalypse",
+   "reaktor_dB": -32.1,
+   "dc0_dB": -3.5,
+   "dc005_dB": 6.2,
+   "combdc": 0.0
+  },
+  "Bank 2/50": {
+   "name": "riser",
+   "reaktor_dB": -18.5,
+   "dc0_dB": 3.5,
+   "dc005_dB": 3.7,
+   "combdc": 0.0
+  },
+  "Bank 2/51": {
+   "name": "buzz",
+   "reaktor_dB": -12.8,
+   "dc0_dB": 0.0,
+   "dc005_dB": 0.1,
+   "combdc": 0.0
+  },
+  "Bank 2/52": {
+   "name": "thunder",
+   "reaktor_dB": -13.0,
+   "dc0_dB": -0.1,
+   "dc005_dB": 0.0,
+   "combdc": 0.0
+  },
+  "Bank 2/53": {
+   "name": "imogen",
+   "reaktor_dB": -28.8,
+   "dc0_dB": 0.3,
+   "dc005_dB": 0.2,
+   "combdc": 0.0
+  },
+  "Bank 2/54": {
+   "name": "orchestra",
+   "reaktor_dB": -29.6,
+   "dc0_dB": 1.0,
+   "dc005_dB": 0.9,
+   "combdc": 0.0
+  },
+  "Bank 2/55": {
+   "name": "orchestra 1",
+   "reaktor_dB": -23.5,
+   "dc0_dB": 0.4,
+   "dc005_dB": 1.0,
+   "combdc": 0.0
+  },
+  "Bank 2/58": {
+   "name": "evolving clusters 2",
+   "reaktor_dB": -16.6,
+   "dc0_dB": 1.3,
+   "dc005_dB": 0.7,
+   "combdc": 0.0
+  },
+  "Bank 2/64": {
+   "name": "microtonal resonators",
+   "reaktor_dB": -62.9,
+   "dc0_dB": -0.6,
+   "dc005_dB": 45.1,
+   "combdc": 0.0
+  },
+  "Bank 2/65": {
+   "name": "microtonal resonators 1",
+   "reaktor_dB": -17.0,
+   "dc0_dB": 2.0,
+   "dc005_dB": 1.8,
+   "combdc": 0.05
+  },
+  "Bank 2/66": {
+   "name": "wider",
+   "reaktor_dB": -25.9,
+   "dc0_dB": 3.1,
+   "dc005_dB": 7.2,
+   "combdc": 0.0
+  },
+  "Bank 2/68": {
+   "name": "medusa2",
+   "reaktor_dB": -13.9,
+   "dc0_dB": 0.4,
+   "dc005_dB": 0.5,
+   "combdc": 0.0
+  },
+  "Bank 2/69": {
+   "name": "medusa3",
+   "reaktor_dB": -13.3,
+   "dc0_dB": 0.0,
+   "dc005_dB": 0.0,
+   "combdc": 0.0
+  },
+  "Bank 2/70": {
+   "name": "atmospheres1 (hold) 1",
+   "reaktor_dB": -13.1,
+   "dc0_dB": 0.1,
+   "dc005_dB": 0.2,
+   "combdc": 0.0
+  },
+  "Bank 2/71": {
+   "name": "diamond age",
+   "reaktor_dB": -15.0,
+   "dc0_dB": -0.4,
+   "dc005_dB": -0.3,
+   "combdc": 0.0
+  },
+  "Bank 2/72": {
+   "name": "cluster 40",
+   "reaktor_dB": -14.4,
+   "dc0_dB": -1.0,
+   "dc005_dB": -0.2,
+   "combdc": 0.0
+  },
+  "Bank 2/73": {
+   "name": "cluster 41",
+   "reaktor_dB": -27.2,
+   "dc0_dB": 0.4,
+   "dc005_dB": 6.8,
+   "combdc": 0.0
+  },
+  "Bank 2/75": {
+   "name": "grey area 1",
+   "reaktor_dB": -18.4,
+   "dc0_dB": 1.9,
+   "dc005_dB": 2.5,
+   "combdc": 0.0
+  },
+  "Bank 2/76": {
+   "name": "grey area 2",
+   "reaktor_dB": -13.7,
+   "dc0_dB": 0.2,
+   "dc005_dB": 0.5,
+   "combdc": 0.0
+  },
+  "Bank 2/77": {
+   "name": "grey area 3",
+   "reaktor_dB": -17.2,
+   "dc0_dB": 0.7,
+   "dc005_dB": 1.7,
+   "combdc": 0.0
+  },
+  "Bank 2/78": {
+   "name": "rasclet",
+   "reaktor_dB": -14.9,
+   "dc0_dB": 1.4,
+   "dc005_dB": 1.8,
+   "combdc": 0.0
+  },
+  "Bank 2/81": {
+   "name": "cat zither",
+   "reaktor_dB": -20.7,
+   "dc0_dB": 2.6,
+   "dc005_dB": 4.3,
+   "combdc": 0.0
+  },
+  "Bank 2/82": {
+   "name": "cat zither 1",
+   "reaktor_dB": -19.3,
+   "dc0_dB": 1.0,
+   "dc005_dB": 3.2,
+   "combdc": 0.0
+  },
+  "Bank 2/84": {
+   "name": "organistrum 1",
+   "reaktor_dB": -17.1,
+   "dc0_dB": 0.5,
+   "dc005_dB": 0.7,
+   "combdc": 0.0
+  },
+  "Bank 2/89": {
+   "name": "big",
+   "reaktor_dB": -10.3,
+   "dc0_dB": -32.5,
+   "dc005_dB": 5.3,
+   "combdc": 0.05
+  },
+  "Bank 2/91": {
+   "name": "sequenced guitar",
+   "reaktor_dB": -13.6,
+   "dc0_dB": -0.8,
+   "dc005_dB": -0.1,
+   "combdc": 0.0
+  },
+  "Bank 2/96": {
+   "name": "arpeggio 1",
+   "reaktor_dB": -11.5,
+   "dc0_dB": 0.2,
+   "dc005_dB": 0.6,
+   "combdc": 0.0
+  },
+  "Bank 2/97": {
+   "name": "noisia",
+   "reaktor_dB": -18.0,
+   "dc0_dB": -0.2,
+   "dc005_dB": 0.1,
+   "combdc": 0.0
+  },
+  "Bank 2/103": {
+   "name": "foundation 1",
+   "reaktor_dB": -19.3,
+   "dc0_dB": -10.5,
+   "dc005_dB": 0.2,
+   "combdc": 0.05
+  },
+  "Bank 2/105": {
+   "name": "formant 1",
+   "reaktor_dB": -15.8,
+   "dc0_dB": 0.2,
+   "dc005_dB": -0.2,
+   "combdc": 0.0
+  },
+  "Bank 2/106": {
+   "name": "tricks",
+   "reaktor_dB": -16.8,
+   "dc0_dB": 0.3,
+   "dc005_dB": 2.4,
+   "combdc": 0.0
+  },
+  "Bank 2/120": {
+   "name": "prometheus 2",
+   "reaktor_dB": -21.0,
+   "dc0_dB": -3.3,
+   "dc005_dB": 6.3,
+   "combdc": 0.0
+  },
+  "SELECTED/94": {
+   "name": "VERYLOW",
+   "reaktor_dB": -32.4,
+   "dc0_dB": -1.3,
+   "dc005_dB": -1.4,
+   "combdc": 0.0
+  },
+  "SELECTED/95": {
+   "name": "VERYLOW 1",
+   "reaktor_dB": -32.2,
+   "dc0_dB": -1.7,
+   "dc005_dB": -2.2,
+   "combdc": 0.0
+  },
+  "SELECTED/96": {
+   "name": "HIGH SUBHARMINICS",
+   "reaktor_dB": -23.2,
+   "dc0_dB": 0.2,
+   "dc005_dB": 2.3,
+   "combdc": 0.0
+  },
+  "SELECTED/97": {
+   "name": "subharmonics",
+   "reaktor_dB": -38.4,
+   "dc0_dB": -31.2,
+   "dc005_dB": -14.1,
+   "combdc": 0.05
+  },
+  "Bank 2/4": {
+   "name": "noise-drone",
+   "reaktor_dB": -21.3,
+   "dc0_dB": -0.5,
+   "dc005_dB": -0.4,
+   "combdc": 0.0
+  },
+  "Bank 2/18": {
+   "name": "detuned",
+   "reaktor_dB": -18.7,
+   "dc0_dB": 1.2,
+   "dc005_dB": 1.4,
+   "combdc": 0.0
+  },
+  "Bank 2/19": {
+   "name": "falling",
+   "reaktor_dB": -19.7,
+   "dc0_dB": 2.0,
+   "dc005_dB": 2.1,
+   "combdc": 0.0
+  },
+  "Bank 2/20": {
+   "name": "falling 1",
+   "reaktor_dB": -28.4,
+   "dc0_dB": -3.9,
+   "dc005_dB": 5.2,
+   "combdc": 0.0
+  },
+  "Bank 2/94": {
+   "name": "glitch industries",
+   "reaktor_dB": -17.3,
+   "dc0_dB": 0.9,
+   "dc005_dB": 0.7,
+   "combdc": 0.0
+  }
+ }
+}

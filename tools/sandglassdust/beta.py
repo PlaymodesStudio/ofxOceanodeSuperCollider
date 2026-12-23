@@ -7,11 +7,21 @@ from wavio import read
 A=os.path.expanduser('~/Documents/OF/of_playmodes/openFrameworks/addons/ofxOceanodeSuperCollider'); SR=44100
 DEF=os.environ.get('BETADEF',HERE+'/nrt/beta_out/PolycombBetaBox/PolycombBetaBox4.scsyndef')
 # the ensemble's state "B" of the project (the SynthDef's defaults are state "A")
-STATE_B=dict(octrand=0,combtype=1,combfb=0.99,color=18,combmix=0.28,combmixmod=1.0,combkey=0.0,oscmap=1,oscbase=-3,combbase=-27,combstep=1,combrand=9,
-    oscdet=0.0,combdet=0.0,detbeats=0,osckey=0.62,precut=60.16,premod1=0.0,premod2=56.5,postres=0.224,postmod2=57.0,postmono=0.0,
-    pretrem=0.0,posttrem=0.661,posttremrate=5.125,lfo1wave=1,lfo1beats=9,lfo1rnd=0.0,lfo1spread=1.0,lfo1exp=1.0,
-    lfo2beats=5,lfo2rnd=0.6406,lfo2exp=1.75,lfo2steps=12,lfo2smooth=0.2,oscvib=0.055,combvib=0.102,combvibrate=8.0,
-    level=2.0,attack=0.0316,release=1.0,osclevel=0.57)
+STATE_B=dict(combtype=1,combfb=0.99,color=18,combmix=0.28,combmixmod=1.0,combkey=0.0,
+    osckey=0.62,precut=60,premod1=0.0,premod2=56.5,postres=0.22,postmod2=57.0,
+    pretrem=0.0,pretremrate=5.125,posttrem=0.66,posttremrate=5.125,
+    # the modulators (tools/polycombbeta/convert/conv_mod.py on the state): LFO 1 a sine of 9 beats spread once over the
+    # voices, LFO 2 the random walk of 5 beats (each voice a little faster by its own amount), restarted by the notes, in
+    # 12 steps, smoothed; both mono LFOs at amount 0
+    lfo1wave=4,lfo1beats=9,lfo1rnd=0.085,lfo1phase=0.54,lfo1spread=1.0,lfo1phrand=0,lfo1exp=1.0,
+    lfo2beats=5,lfo2rnd=0.625,lfo2sync=1,lfo2spread=1.0,lfo2phrand=0,lfo2exp=1.75,lfo2steps=12,lfo2smooth=1.26326,
+    mono1wave=6,mono1beats=1,mono1width=0,mono1ease=0,mono1gate=0,mono1dest=6,mono2wave=3,mono2beats=0.5,mono2amt=0,mono2dest=5,
+    level=2.0,attack=0.0316,release=1.0,fmratio=0,fmamp=1104,fmlfo2=0,
+    # the pitch system (tools/polycombbeta/convert/conv_pitch.py on the state): Triangle + Invert on the oscillators, a step
+    # of 1 + random 0..9 on the resonators, no detune, both random octaves drawn on their clocks' ticks (range 0: none)
+    gpitch=-3,glide=0.014419,osctrans=0,combtrans=0,oscdet=0.0,combdet=0.0,oscdettick=0,combdettick=0,oscvib=0.05,combvib=0.1,combvibrate=8.0,
+    oscmapwave=1,oscstep=1,oscrand=0,oscinv=1,combstep=1,combrand=9,oscoct=5,oscoctrand=0,oscoctstep=1,osctrstep=0,oscgliss=0.0001,osctick=1,
+    combscale2=0,combscale2trans=0,comboctrand=0,comboctstep=1,combkeyrand=0,combgliss=0.0001,combtick=0.25)
 def state(which,over=None):
     p=dict(STATE_B) if which=='B' else {}
     p.update(over or {}); return p
@@ -33,7 +43,7 @@ def lv(x,a,b): return 10*np.log10((x[int(a*SR):int(b*SR)]**2).mean()*x.shape[1]+
 if __name__=='__main__':
     mode,which=sys.argv[1],sys.argv[2]; over={a.split('=')[0]:float(a.split('=')[1]) for a in sys.argv[3:]}
     if mode=='ring':
-        p=state(which,dict(pitch=57,cut=1.0,postmod2=0,postmono=0,pretrem=0,posttrem=0)); p.update(over)
+        p=state(which,dict(pitch=57,cut=1.0,postmod2=0,mono1amt=0,mono2amt=0,pretrem=0,posttrem=0)); p.update(over)
         x=render(p,[(8.0,'premod1',0),(8.0,'premod2',0),(8.0,'precut',0)],20.0,'pc/beta_ring%s.wav'%which)
         print(which,'before',round(lv(x,6,8),1),'| after the cut, per 0.25 s:',' '.join('%.0f'%lv(x,8+k*0.25,8.25+k*0.25) for k in range(24)))
     else:

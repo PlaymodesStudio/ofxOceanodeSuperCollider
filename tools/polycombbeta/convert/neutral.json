@@ -1,0 +1,214 @@
+{
+ "/Instrument#5/Comb_oscillator#60/Osc#94/Fader#106726": {
+  "value": 1.0,
+  "why": "Osc LFO1 share (250 presets). LFO1 is the ensemble's amplitude LFO (its old names: 'LFO1 AM ph'); every Receive of POLY1 is newer than these presets, so the old ensemble had it wired to the level directly: the share stays whole (also the file's value)."
+ },
+ "/Instrument#5/Comb_oscillator#60/Post-trem#66341/Fader#106789": {
+  "value": 1.0,
+  "why": "Post-trem LFO1 share (250 presets): as the Osc share, LFO1 on the voice's output level as before the share fader existed (also the file's value)."
+ },
+ "/Instrument#5/Comb_oscillator#60/Pre-trem#122767/Fader#122792": {
+  "value": 0.0,
+  "why": "Pre-trem LFO1 share (250): a newer destination of LFO1; off (also the file's value)."
+ },
+ "/Instrument#5/Comb_oscillator#60/Osc#94/Fader#118565": {
+  "value": 0.0,
+  "why": "Osc 'Damp' key scaling (308): the level did not fall with the pitch before this fader; the file's 0.46 is state A's."
+ },
+ "/Instrument#5/Comb_oscillator#60/Osc#94/FM#15398/Fader#15416": {
+  "value": 0.0,
+  "why": "FM Amp (46): no FM (also the file's value)."
+ },
+ "/Instrument#5/Comb_oscillator#60/Osc#94/FM#15398/Fader#15399": {
+  "value": 0.0,
+  "why": "FM Ratio (2 presets, both without FM Amp): modulator at the voice's pitch; the file's -12 is state A's."
+ },
+ "/Instrument#5/Comb_oscillator#60/POST-CUT#110/Button#45633": {
+  "value": 0,
+  "why": "POST-CUT rndm (239): the List decides the filter type (also the file's value)."
+ },
+ "/Instrument#5/Comb_oscillator#60/Pre-trem#122767/Fader#122769": {
+  "value": 0.0,
+  "why": "Pre-trem depth (265): no tremolo before the macro existed; the file's 0.76 is state A's."
+ },
+ "/Instrument#5/Comb_oscillator#60/Post-trem#66341/Fader#66343": {
+  "value": 0.0,
+  "why": "Post-trem depth (265): no tremolo before the macro existed; the file's 0.70 is state A's."
+ },
+ "/Instrument#5/Comb_oscillator#60/Reson#50166/Button#70972": {
+  "value": 0,
+  "why": "carbon = Comb2 on / off (269): off = the Color loop, the only resonator these presets were made with (Comb2 is newer). CAUTION: 92 of them have Feed 1.0 / 1.01 with d/w > 0, where the Color loop feeds back at 1 or more and only its saturator (Sat Lvl) holds it: see the report."
+ },
+ "/Instrument#5/Comb_oscillator#60/Reson#50166/Fader#68452": {
+  "value": 0.0,
+  "why": "Reson Damp = the Color loop's low-pass at 127 - Damp semitones (269): 0 = as open as it goes, the nearest to the loop before this filter existed; the file's 8 is state A's."
+ },
+ "/Instrument#5/Comb_oscillator#60/Reson#50166/Sat Lvl#50177": {
+  "value": 48.0,
+  "why": "Sat Lvl (249): the file's value, which is also what every preset that stores it has; 48 dB = the loop's saturator out of the way."
+ },
+ "/Instrument#5/Comb_oscillator#60/Reson#50166/Fader#81121": {
+  "value": 0.0,
+  "why": "Reson LFO1 share of the mix (250): off (also the file's value)."
+ },
+ "/Instrument#5/Comb_oscillator#60/Reson#50166/Fader#126985": {
+  "value": 0.0,
+  "why": "Reson LFO2 share of the mix (250): off; the file's 0.3 is state A's."
+ },
+ "/Instrument#5/Comb_oscillator#60/Reson#50166/Fader#106735": {
+  "value": 0.0,
+  "why": "Damp2 (277): the voice did not fall with the resonator's pitch before this fader; the file's 0.6 is state A's."
+ },
+ "/Instrument#5/Fader#47742": {
+  "value": 1.0,
+  "why": "Voices (249): all 24 (also the file's value)."
+ },
+ "/Instrument#5/Fader#15427": {
+  "value": 1.0,
+  "why": "Stereo (48 presets of Bank 2): the voices spread over all the outputs (also the file's value)."
+ },
+ "/Instrument#5/Amp#7228/Fader#7975": {
+  "value": 1.0,
+  "why": "Amp level (2 presets): gain 1; the file's 0.99 is state A's."
+ },
+ "/Instrument#5/Amp#7228/Fader#21444": {
+  "value": 1.0,
+  "why": "Amp curve (120): exponent 1 = no curve (also the file's value)."
+ },
+ "/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Tr-Poly#64234/Fader#64236": {
+  "value": 0.0,
+  "why": "Oscillator Tr-Poly vibA (265 presets): the per-voice slow pitch sine came with PolyComb 6; before it no voice had its own vibrato (1.7 had one sine for all oscillators, a control that is gone: legacy). The file's 0.15 is state A's."
+ },
+ "/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Tr-Poly#64220/Fader#64222": {
+  "value": 0.0,
+  "why": "Resonator Tr-Poly vibA (265): the resonator pitch had no vibrato before PolyComb 6; the file's 0.126 is state A's."
+ },
+ "/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Switch#122884": {
+  "value": -1,
+  "why": "Oscillator detune drawn again on the sequencer clock's ticks (323 presets): off. Before the switch (and the clock) the detune was drawn on a note and when the fader moved, nothing else; the file's 'on' is state A's."
+ },
+ "/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Switch#122891": {
+  "value": -1,
+  "why": "Resonator detune drawn again on the clock's ticks (323): off, as the oscillator's."
+ },
+ "/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Mapping#98970/Switch#122892": {
+  "value": -1,
+  "why": "Oscillator Mapping Rndm drawn again on the clock's ticks (323): off (also the file's value)."
+ },
+ "/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Mapping#106570/Switch#122897": {
+  "value": -1,
+  "why": "Resonator Mapping Rndm drawn again on the clock's ticks (323): off (also the file's value)."
+ },
+ "/Instrument#5/Global Pitch#106748/Glide#106775": {
+  "value": 60.0,
+  "why": "Global Pitch Glide (124 presets of Bank 2): 60 = the low-pass on the played note as fast as the fader goes, i.e. no glide, as before the control; the file's 42 is state A's (1.7 ms against 0.6 ms: next to nothing)."
+ },
+ "/Instrument#5/Global Pitch#106748/Fader#106771": {
+  "value": 0.0,
+  "why": "Global Pitch fine (124): 0 (also the file's value)."
+ },
+ "/Instrument#5/Global Pitch#106748/Button#106764": {
+  "value": 0,
+  "why": "Global Pitch 'gate trns' (95): off = the note moves the pitch, the only wiring before the button (also the file's value)."
+ },
+ "/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Fader#51427": {
+  "value": 0.0,
+  "why": "Oscillator fine (249): a plain offset added in PolyComb 6: 0 (also the file's value)."
+ },
+ "/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Fader#51428": {
+  "value": 0.0,
+  "why": "Resonator fine (249): 0 (also the file's value)."
+ },
+ "/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Fader#118455": {
+  "value": 0.0,
+  "why": "Oscillator '8' octave offset (304): added in PolyComb 8: 0 (also the file's value)."
+ },
+ "/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Fader#118452": {
+  "value": 0.0,
+  "why": "Resonator '8' octave offset (304): 0 (also the file's value)."
+ },
+ "/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Tonal Mode#7137/#7204/Fader#122798": {
+  "value": 0.0,
+  "why": "Oscillator harmonic '8' (312): 0 (also the file's value)."
+ },
+ "/Instrument#5/Comb_oscillator#60/Oscillator Pitch Set#288/Fader#118417": {
+  "value": 0.0,
+  "why": "Oscillator detune 'rndm' (217): the wide random detune came with PolyComb 6: 0 (also the file's value)."
+ },
+ "/Instrument#5/Comb_oscillator#60/Resonator Pitch Set#166/Fader#118424": {
+  "value": 0.0,
+  "why": "Resonator detune 'rndm' (217): 0 (also the file's value)."
+ },
+ "/Instrument#5/POLY LFO1 (oscillators amp)#4929/v-1#6041/Fader#8579": {
+  "value": 80,
+  "why": "LFO v-1 \"%\" (modulo of the voice index): 80 = no folding with 24 voices; 2 Bank 2 presets older than the control (2 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/POLY LFO1 (oscillators amp)#4929/v-1#6041/Fader#8588": {
+  "value": 80,
+  "why": "LFO v-1 Symm: 80 = no mirroring with 24 voices (2 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/POLY LFO1 (oscillators amp)#4929/v-1#6041/Fader#10148": {
+  "value": 0,
+  "why": "LFO v-1 Rndm: 0 = voice order not randomised (3 Bank 2 presets older than the control) (3 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/Fader#7969": {
+  "value": 0,
+  "why": "LFO Phase: 0 (1 Bank 2 preset) (1 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/Fader#9913": {
+  "value": 0,
+  "why": "LFO Shift (Voice Shift): 0 (3 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/Fader#76161": {
+  "value": 12.13,
+  "why": "LFO1 ease: 1.7 smooths LFO1 with a fixed 1-pole low-pass at pitch 40 = 82.41 Hz; today cutoff = 1000 / ease Hz, so ease = 12.13 ms (not the file's 5 ms) (278 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/POLY LFO1 (oscillators amp)#4929/LFO#6093/Fader#122831": {
+  "value": 0,
+  "why": "LFO Frndm (per-voice rate spread, PolyComb 8): 0; values in older presets are copies of Post-trem F (265 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/POLY LFO1 (oscillators amp)#4929/Gated#96672/Switch#96712": {
+  "value": 2,
+  "why": "Gated switch (PolyComb 7): entry 2 = the LFO passes unchanged (297 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/POLY LFO2 (oscillators freq)#4962/v-1#7001/Fader#9023": {
+  "value": 80,
+  "why": "LFO v-1 \"%\" (modulo of the voice index): 80 = no folding with 24 voices; 2 Bank 2 presets older than the control (2 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/POLY LFO2 (oscillators freq)#4962/v-1#7001/Fader#9025": {
+  "value": 80,
+  "why": "LFO v-1 Symm: 80 = no mirroring with 24 voices (2 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/POLY LFO2 (oscillators freq)#4962/v-1#7001/Fader#10458": {
+  "value": 0,
+  "why": "LFO v-1 Rndm: 0 = voice order not randomised (3 Bank 2 presets older than the control) (3 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/Fader#7968": {
+  "value": 0,
+  "why": "LFO Phase: 0 (1 Bank 2 preset) (1 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/Fader#10456": {
+  "value": 0,
+  "why": "LFO Shift (Voice Shift): 0 (3 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/Fader#78393": {
+  "value": 5,
+  "why": "LFO2 ease: 1.7 smooths LFO2 with a fixed 1-pole low-pass at pitch 70 = 466.16 Hz = ease 2.145 ms, below the fader's minimum: 5 ms (200 Hz) is the nearest; the port can use 2.145 ms (278 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/POLY LFO2 (oscillators freq)#4962/LFO#7012/Fader#122853": {
+  "value": 0,
+  "why": "LFO Frndm (per-voice rate spread, PolyComb 8): 0; values in older presets are copies of Post-trem F (265 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/POLY LFO2 (oscillators freq)#4962/Gated#96715/Switch#96742": {
+  "value": 2,
+  "why": "Gated switch (PolyComb 7): entry 2 = the LFO passes unchanged (297 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/MONO LFO1#22707/Fader#22726": {
+  "value": 0,
+  "why": "MONO LFO Amount: 0 = no mono LFO (123 Bank 2 presets were made before the mono LFOs; no older file to confirm) (123 presets do not store it; from the older ensembles, neutral_old.md)"
+ },
+ "/Instrument#5/MONO LFO2#24529/Fader#24547": {
+  "value": 0,
+  "why": "MONO LFO Amount: 0 = no mono LFO (123 Bank 2 presets were made before the mono LFOs; no older file to confirm) (123 presets do not store it; from the older ensembles, neutral_old.md)"
+ }
+}

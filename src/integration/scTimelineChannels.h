@@ -128,6 +128,7 @@ public:
             {"SC physicalBox", Role::Instrument}, {"SC abyssBox", Role::Instrument},
             {"SC aliasingBox", Role::Instrument}, {"SC steampipeBox", Role::Instrument},
             {"SC animaBox", Role::Instrument}, {"SC polycombBox", Role::Instrument},
+            {"SC polycombBetaBox", Role::Instrument},
             {"SC DrumKitBox", Role::Drum}, {"SC SampleBox", Role::Drum}, {"SC synthPercBox", Role::Drum},
         };
         for(const auto& box : boxes) {

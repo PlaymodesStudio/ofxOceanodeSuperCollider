@@ -46,6 +46,7 @@ inline const std::vector<Entry>& instruments(){
         {"SC steampipeBox", "SteamPipeBox"},
         {"SC abyssBox", "AbyssBox"},
         {"SC polycombBox", "PolyComb"},
+        {"SC polycombBetaBox", "PolycombBetaBox"},
         {"SC GrainBox", "GrainBox"},
         {"SC animaBox", "AnimaBox"},
         {"SC WaspBox*", "WaspBox"},

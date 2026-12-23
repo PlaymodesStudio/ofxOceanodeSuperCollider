@@ -24,6 +24,11 @@ ReaktorComb : UGen {
     *ar { arg in = 0.0, freq = 440.0, fb = 0.9, level = 1.0, mix = 1.0, outLevel = 1.0, damp = 0.0, mul = 1.0, add = 0.0;
         ^this.multiNew('audio', in, freq, fb, level, mix, outLevel, damp).madd(mul, add)
     }
+    // PolyComb 1.7 / 6 / 7: law 0 linear, 1 equal power (dry / wet); extra: samples added to the loop;
+    // dc: Hz of a high-pass on what goes round the loop (0: none). This variant's line reaches one second (freq down to 1 Hz)
+    *arLegacy { arg in = 0.0, freq = 440.0, fb = 0.9, level = 1.0, mix = 1.0, outLevel = 1.0, law = 0, extra = 0, dc = 0;
+        ^this.multiNew('audio', in, freq, fb, level, mix, outLevel, 0, law, extra, dc)
+    }
     checkInputs { ^this.checkValidInputs }
 }
 
@@ -44,6 +49,12 @@ ReaktorColorComb : UGen {
     *ar { arg in = 0.0, freq = 440.0, fb = 0.9, color = 4000.0, res = 0.0, mul = 1.0, add = 0.0;
         ^this.multiNew('audio', in, freq, fb, color, res).madd(mul, add)
     }
+    // the ensemble's loop exactly: its saturator in front of the feedback, level satlevel (linear: 1 = 0 dB),
+    // Reaktor's own Multi 2-Pole as the loop filter (color up to Nyquist); the output is the delayed signal
+    // itself (the ensemble's wet tap), not the loop sum
+    *arSat { arg in = 0.0, freq = 440.0, fb = 0.9, color = 4000.0, res = 0.0, satlevel = 1.0;
+        ^this.multiNew('audio', in, freq, fb, color, res, satlevel)
+    }
     checkInputs { ^this.checkValidInputs }
 }
 
@@ -54,6 +65,11 @@ ReaktorComb2 : UGen {
     *ar { arg in = 0.0, freq = 440.0, gain = 0.99, lpfreq = 10000.0, shelffreq = 130.0, shelfdb = 0.0, mul = 1.0, add = 0.0;
         ^this.multiNew('audio', in, freq, gain, lpfreq, shelffreq, shelfdb).madd(mul, add)
     }
+    // the ensemble's loop exactly: Reaktor's own Multi 2-Pole as the loop filter (lpfreq up to Nyquist: no loss,
+    // no delay there) and its two delay corrections (the table by the filter's pitch, one sample less the gain)
+    *arExact { arg in = 0.0, freq = 440.0, gain = 0.99, lpfreq = 10000.0, shelffreq = 130.0, shelfdb = 0.0;
+        ^this.multiNew('audio', in, freq, gain, lpfreq, shelffreq, shelfdb, 1)
+    }
     checkInputs { ^this.checkValidInputs }
 }
 
@@ -63,7 +79,21 @@ ReaktorSVF4 : UGen {
     *ar { arg in = 0.0, freq = 1000.0, res = 0.0, out = 3, mul = 1.0, add = 0.0;
         ^this.multiNew('audio', in, freq, res, out).madd(mul, add)
     }
+    // pos: a position 0..5 along the six outputs, linear between neighbours (Reaktor's Selector / Scanner)
+    *arMix { arg in = 0.0, freq = 1000.0, res = 0.0, pos = 2.0;
+        ^this.multiNew('audio', in, freq, res, pos, 1)
+    }
     checkInputs { ^this.checkValidInputs }
+}
+
+// PolyCombOsc: the Osc macro of the Reaktor PolyComb 10 ensemble, one voice. wave: 0 Saw 1 SawFM 2 Pulse
+// 3 Triangle 4 Sine 5 Noise 6 Geiger 7 Impulse 8 2 Saws (PolyComb 1.7); pw -1..1 (pulse width); exponent y of the shaper
+// sign(x) |x|^y (1 = off); FM (waves 1..4): a sine of fmfreq Hz times fmdepth Hz added to freq;
+// regular 0..1: the Geiger's regularity.
+PolyCombOsc : UGen {
+    *ar { arg freq = 440.0, wave = 0, pw = 0.0, exponent = 1.0, fmfreq = 440.0, fmdepth = 0.0, regular = 1.0, mul = 1.0, add = 0.0;
+        ^this.multiNew('audio', freq, wave, pw, exponent, fmfreq, fmdepth, regular).madd(mul, add)
+    }
 }
 
 // PhaserStages: first-order allpasses (TPT, safe when swept) with one-sample feedback from the
@@ -74,4 +104,34 @@ PhaserStages : UGen {
         ^this.multiNew('audio', in, freq, stages, feedback, spread).madd(mul, add)
     }
     checkInputs { ^this.checkValidInputs }
+}
+
+// PolyComb 1.7's RingMod macro: in * ((1 - amount) + amount * (2 w - 1)), w = ((sin + 1) / 2) ^ exponent,
+// the sine at freq * ratio * 2^(detune / 12) Hz. amount 0: the input as it is.
+PolyCombRing : UGen {
+    *ar { arg in = 0.0, freq = 440.0, ratio = 1.0, detune = 0.0, exponent = 1.0, amount = 0.0;
+        ^this.multiNew('audio', in, freq, ratio, detune, exponent, amount)
+    }
+    checkInputs { ^this.checkValidInputs }
+}
+
+// PolyComb 1.7's "AM per voice" of a POLY LFO: in * ((1 - amount) + amount * a), a = w ^ power (invert: 1 - a),
+// w from ph = (voice - 1) / voices * length + phase by wave: 0 (1 + sin 2 pi ph) / 2, 1 frac ph, 2 1 - frac ph,
+// 3 frac ph > power / 10.
+PolyCombAM : UGen {
+    *kr { arg in = 0.0, voice = 1, voices = 24, amount = 0.0, wave = 0, length = 1.0, phase = 0.0, power = 1.0, invert = 0;
+        ^this.multiNew('control', in, voice, voices, amount, wave, length, phase, power, invert)
+    }
+}
+
+// PolyComb 1.7's DELTA: gain / 4 * LP1(|x(t) - x(t - time)|), x = amountA a + amountB b, the low-pass at
+// 1 / time Hz; time in seconds, up to 1.
+PolyCombDelta : UGen {
+    *kr { arg a = 0.0, b = 0.0, amountA = 0.0, amountB = 1.0, time = 1.0, gain = 0.0;
+        ^this.multiNew('control', a, b, amountA, amountB, time, gain)
+    }
+    // PolyComb 6: the result to a power, then through a one-pole low-pass at lowpass Hz (0: none)
+    *krPow { arg a = 0.0, b = 0.0, amountA = 0.0, amountB = 1.0, time = 1.0, gain = 0.0, power = 1.0, lowpass = 0.0;
+        ^this.multiNew('control', a, b, amountA, amountB, time, gain, power, lowpass)
+    }
 }
