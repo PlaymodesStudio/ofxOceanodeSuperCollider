@@ -10,8 +10,10 @@ ADDON=os.path.expanduser('~/Documents/OF/of_playmodes/openFrameworks/addons/ofxO
 NATIVE=bool(os.environ.get('SGD_NATIVE'))    # SGD_NATIVE=1: preset 206, the Reaktor ensembles as SynthDef graphs (quad_fx ...) and PolyComb A / B on the Box node
 BOXNODE=NATIVE or bool(os.environ.get('SGD_BOX'))      # SGD_BOX=1: preset 205, PolyComb A / B on the Box node (its window, snapshots, modulation)
 RKFX=not NATIVE                              # quad_fx stays the Reaktor ensemble
-BANK='GENERATIVE_MUSIC'; NAME='206--SANDGLASSDUST_NATIVE' if NATIVE else '205--SANDGLASSDUST_BOX' if BOXNODE else '204--SANDGLASSDUST'
+BANK='GENERATIVE_MUSIC'; NAME=os.environ.get('SGD_NAME') or ('206--SANDGLASSDUST_ALLNATIVE' if NATIVE else '205--SANDGLASSDUST_BOX' if BOXNODE else '204--SANDGLASSDUST')
 OUT=os.path.join(DATA,'Presets',BANK,NAME)
+# where the audio tracks' clips come from when REAPER's dry renders (HERE/dry) are not there: a preset this generator wrote before
+SAMPLES_FROM=os.environ.get('SGD_SAMPLES') or os.path.join(DATA,'Presets',BANK,'204--SANDGLASSDUST_NATIVE','samples')
 REL='Presets/%s/%s/'%(BANK,NAME)
 REF203=os.path.join(DATA,'Presets',BANK,'203--TRANSCENDANCE_DAW')
 T0,T1,BPM=60.0,216.0,80.0; SPB=60.0/BPM; BEATS=(T1-T0)/SPB
@@ -352,6 +354,218 @@ def noise_track(mc, X, canvas, tr, idx=3):
     strip(idx, tr['vol'] * SQ2)        # as the VST version: the graph's output is the plugin's output level, 1:1
     return ttl, lanes
 
+# ---------- Prism (track 11) as regular SynthDefs: tools/sandglassdust/prism/REPORT.md ----------
+# A noise burst per strike into a modal bank (18 resonators per pitch, measured on Prism), Prism's reverb (MetaVerb, same cell)
+# and its output soft clip. Prism is random by construction: compared on the mean and spread of many renders, within the
+# comparison's own noise (partial frequencies 0.00 cents, decays 0.36 %, run levels within 0.2 dB).
+PRISM = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prism', 'prism_voices.json')
+                       if os.path.isdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prism'))
+                       else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prism_voices.json')))
+
+
+def prism_plan(notes, P=PRISM, blk=64.0 / 44100):
+    """notes: [(start s, end s, pitch)] -> [(start, end, voice index, end of 'alive')].
+    One voice of the graph per pitch (the track has 14 pitches), plus pitch 73 a second time (role 's').
+    Prism itself has 6 voices and takes the oldest: a note is cut when the 6th note after it starts, and the note that takes a
+    voice still ringing comes out louder (the voice's resonators are not cleared). So: 'alive' ends where that later note starts
+    (else after alive_max_s), and the taking note plays on the 's' voice of its pitch when there is one; the voices of pitches
+    74, 75, 76 are only ever played as taking notes on this track and carry the boost themselves."""
+    names = [(v['pitch'], v['role']) for v in P['voices']]
+    notes = sorted(notes); out = []
+    for i, (a, b, p) in enumerate(notes):
+        takes = i >= P['prism_voices'] and a - notes[i - P['prism_voices']][0] < P['ringing_s']
+        v = names.index((p, 's')) if takes and (p, 's') in names else names.index((p, ''))
+        end = a + P['alive_max_s']
+        if i + P['prism_voices'] < len(notes) and notes[i + P['prism_voices']][0] < end: end = notes[i + P['prism_voices']][0]
+        out.append([a, b, v, end])
+    for k, n in enumerate(out):                      # a voice played again while still 'alive': close it two blocks before
+        nxt = [m[0] for m in out[k + 1:] if m[2] == n[2]]
+        if nxt and nxt[0] - 2 * blk < n[3]: n[3] = nxt[0] - 2 * blk
+        if nxt and nxt[0] - 2 * blk < n[1]: n[1] = nxt[0] - 2 * blk
+    return out
+
+
+def prism_graph(mc, canvas, tr, x0, y0, nums, idx=11, P=PRISM):
+    """Adds the graph to the track's macro canvas `mc`. nums: first free instance number per node type (as quadfx_graph).
+    Returns (last node key, columns used, timeline track, lanes). The caller cables `last`'s Out onwards and sets the strip."""
+    DX, DY = 460.0, 430.0; pos = lambda c, r: (x0 + DX * c, y0 + DY * r)
+    def add(typ, params, xy):
+        n = nums.setdefault(typ, 1); nums[typ] = n + 1; return mc.add(typ, n, dict(params, expanded=True), xy)
+    V = len(P['voices']); NP = P['partials']; vec = lambda x: [float(x)] * V; NV = str(V)
+    e = P['exciter']; al = P['alive_env']
+    # --- exciter: an envelope per voice (a burst: 25 ms time constant, cut by its gate after 28..38 ms) x (white noise + a constant)
+    env = add('SC EventADSR*', {"N_Chan": NV, "Trigger": [0] * V, "Gate": [0] * V, "Attack": vec(e['attack']), "Decay": vec(e['decay']),
+                                "Sustain": vec(e['sustain']), "Release": vec(e['release']), "Peak": vec(e['peak'])}, pos(0, 0))
+    noi = add('SC Noise*', {"N_Chan": NV, "Type": 0, "Density": vec(0.5), "Levels": vec(0)}, pos(1, 0))          # Type 0 = White; Levels comes from the cable
+    imp = add('SC LinearGain*', {"N_Chan": NV, "Gain": vec(P['impulse_gain'])}, pos(1, 1))                         # the envelope itself: the "impulse" part
+    mrg = add('SC AudioMerge*', {"N_Chan": NV, "On": "1", "nInputs": "2"}, pos(2, 0))
+    hp = add('SC HPF*', {"N_Chan": NV, "Freq": [float(x) for x in P['exciter_hp_hz']], "Drywet": vec(1)}, pos(3, 0))  # 0.8 x the voice's fundamental
+    lp = add('SC LPF*', {"N_Chan": NV, "Freq": [float(x) for x in P['exciter_lp_hz']], "Drywet": vec(1)}, pos(4, 0))  # 6 x the voice's fundamental
+    # --- the modal bank: 18 resonators per voice, [voice 1's 18, voice 2's 18, ...]
+    flat = lambda k: [float(x) for v in P['voices'] for x in v[k]]
+    res = add('SC CustomResonatorFreqs*', {"N_Chan": NV, "Partials": str(NP), "Freqarray": flat('freq'), "Decayarray": flat('t60'),
+                                           "Amparray": flat('amp'), "Levels": vec(1), "Mix": vec(1), "Send": vec(1)}, pos(5, 0))
+    # --- a voice Prism takes away is cut: a gain per voice, held open by the 'alive' envelope
+    alv = add('SC EventADSR*', {"N_Chan": NV, "Trigger": [0] * V, "Gate": [0] * V, "Attack": vec(al['attack']), "Decay": vec(al['decay']),
+                                "Sustain": vec(al['sustain']), "Release": vec(al['release']), "Peak": vec(al['peak'])}, pos(5, 1))
+    vca = add('SC LinearGain*', {"N_Chan": NV, "Gain": vec(0)}, pos(6, 0))                                           # Gain comes from the cable
+    mono = add('SC ChannelMapper*', {"N_Chan": NV, "Mapping": [1] * V, "Gaincomp": [0] * V}, pos(7, 0))             # every voice on channel 1
+    dup = add('SC ChannelDuplicator*', {"N_Chan": "2", "Idx": [0, 0]}, pos(8, 0))                                    # Prism's voices are mono: L = R into the reverb
+    r = P['reverb']
+    rev = add('SC MetaVerb*', {"N_Chan": "2", "On": "1", "Size": r['size'], "Locut": r['locut'], "Hicut": r['hicut'], "Mix": r['mix']}, pos(9, 0))
+    # --- Prism's output soft clip: y = x - 4/27 x^3 on x limited to +-1.5
+    c = P['soft_clip']
+    clp = add('SC ClipMinMax*', {"N_Chan": "2", "Min": [-c['limit']] * 2, "Max": [c['limit']] * 2}, pos(10, 0))
+    cub = add('SC UnaryOps*', {"N_Chan": "2", "Operation": 4}, pos(10, 1))                                           # Cube
+    c3 = add('SC LinearGain*', {"N_Chan": "2", "Gain": [c['cubic']] * 2}, pos(11, 1))
+    sub = add('SC Arithmetic*', {"N_Chan": "2", "Operation": 1}, pos(11, 0))                                         # Subtract: In1 - In2
+    for a, ap, b, bp in ((env, 'Out', noi, 'Levels'), (env, 'Out', imp, 'In'), (noi, 'Out', mrg, 'In1'), (imp, 'Out', mrg, 'In2'),
+                         (mrg, 'Out', hp, 'In'), (hp, 'Out', lp, 'In'), (lp, 'Out', res, 'In'), (res, 'Out', vca, 'In'), (alv, 'Out', vca, 'Gain'),
+                         (vca, 'Out', mono, 'In'), (mono, 'Out', dup, 'In'), (dup, 'Out', rev, 'In'), (rev, 'Out', clp, 'In'),
+                         (clp, 'Out', sub, 'In1'), (clp, 'Out', cub, 'In'), (cub, 'Out', c3, 'In'), (c3, 'Out', sub, 'In2')):
+        mc.cable(a, ap, b, bp)
+
+    # --- the timeline: two gate lanes of V rows (row = voice). Gate and Trigger of an envelope are bound to the same lane, so both
+    # change in the same control block (the kernel needs the trigger's edge while the gate is up).
+    ttl = track(STRIPNAMES[idx], idx, channelSource=env, channelCanvas=canvas)
+    bn = [binding('%s::%s/%s' % (canvas, env, par), VI, '0') for par in ('Gate', 'Trigger')]
+    ba = [binding('%s::%s/%s' % (canvas, alv, par), VI, '0') for par in ('Gate', 'Trigger')]
+    ttl['bindings'] += bn + ba
+    BLK = 64.0 / SR
+    notes = [(max(a, T0), min(b, T1), p) for a, b, p, v in tr['notes'] if b - a > 1e-3 and b > T0 and a < T1]
+    assert all(abs((b - a) - P['note_length_s']) < 2e-3 for a, b, p in notes), "the fit is for 93.75 ms notes (every note of the track)"
+    assert all(v == 127 for a, b, p, v in tr['notes'] if b > T0 and a < T1), "the fit is for velocity 127 (every note of the track)"
+    rows_n = [[] for _ in range(V)]; rows_a = [[] for _ in range(V)]
+    for a, b, v, end in prism_plan(notes, P, BLK):
+        # The exciter's gate is the voice's burst length (28..38 ms, Prism's exciter envelope), not the note's length. It ends one
+        # control block early: a control-rate gate's release starts a block after it falls (noise/REPORT.md)
+        rows_n[v].append({"startBeat": beat(a), "durationBeats": max(P['voices'][v]['exciter_gate_s'] - BLK, BLK) / SPB, "velocity": 1.0})
+        rows_a[v].append({"startBeat": beat(a), "durationBeats": (min(end, T1) - a) / SPB, "velocity": 1.0})
+    lanes = [lane('MultiGate', 'notes', bindingIds=[x['id'] for x in bn], multiGateRows=rows_n, multiRowCount=V),
+             lane('MultiGate', 'alive', bindingIds=[x['id'] for x in ba], multiGateRows=rows_a, multiRowCount=V)]
+    return sub, 12, ttl, lanes
+
+
+# ---------- OhmBoyz (track 11) as regular SynthDefs: tools/sandglassdust/ohmboyz/REPORT.md ----------
+# One mono echo of 0.75 beat, feedback 0.5, a resonant low pass in the loop swept by a 32-beat triangle, a pan LFO and the
+# plugin's limiter inside the loop. Against the plugin on Prism's output: -33.4 dB (echo alone), -39.6 dB (whole output).
+OHM_BPM = 80.0
+OHM_BEAT0 = 80.0          # REAPER's beat at the timeline's beat 0 (T0 = 60 s at 80 BPM): the plugin's LFOs follow the host position
+OHM = dict(
+    delay_ms=562.5,       # Delay 1 Tempo 0.75 beat at 80 BPM (measured 24806.25 samples at 44.1 kHz, first echo and every repeat)
+    feedback=0.499,       # Delay 1 Fdbk 0.5 (measured -6.02 dB per repeat in the pass band; 0.499 after the fit of the whole loop)
+    wet=0.446,            # Delay 1 Volume: echo of L + R, shared between the outputs by the pan
+    pan=0.5041,           # Mod 2 (sine, 12 beats) on D1 Stereo Pan: gains (1 -/+ pan sin) / 2, measured
+    pan_beats=12.0,
+    lfo_beats=32.02856688318077,       # Mod 1 Period (triangle) on D1 Filt Freq
+    cut_lo=69.98575, cut_span=43.597,  # the filter's cutoff as MIDI pitch: lo + span * triangle (467 Hz .. 5.80 kHz), fitted
+    q=2.18325,            # 2-pole low pass, Q (resonance peak +6.8 dB), fitted (2.22 from single echoes)
+    lfo_phase=-0.0001416, # cycles; the fit's small timing offset of the cutoff LFO (-3.4 ms)
+    limit=1.067,          # the plugin's limiter on the delay's output, inside the loop: a sine's peak held at +0.56 dB
+)
+
+
+def _svf_targets(u, lo, span, q, sr):
+    """CompensatedSVF settings (Cutp, Res) that give exactly the biquad of a bilinear 2-pole low pass at pitch lo + span (1 - u), Q constant."""
+    fc = 440 * 2 ** ((lo + span * (1 - u) - 69) / 12); w0 = 2 * np.pi * fc / sr; al = np.sin(w0) / (2 * q)
+    w = 2 * np.sin(w0 / 2) / np.sqrt(1 + al); wd = 2 * al / (1 + al) / w
+    d = 2 * wd * (2 - w) / (4 - w * w - 2 * w * wd)
+    return 69 + 12 * np.log2(w * sr / (2 * np.pi) / 440), 1 - d / 2
+
+
+def ohmboyz_params(loop=True, limiter=True, sr=44100.0, block=64, o=OHM):
+    """loop=True: the feedback loop is made of nodes (Delay -> CompensatedSVF -> CompressorPro -> FeedbackNode), with the plugin's
+    limiter inside it, as in the plugin. The loop is the Delay's time plus ONE SERVER BLOCK: `block` and `sr` must be the server's
+    (Block Size 64 and 44.1 kHz by default); a wrong value moves every repeat by the difference.
+    loop=False: FilteredFeedbackDelay keeps the loop inside one UGen (no dependency on the block size); the limiter can then only sit
+    after it. Sound for sound the same while the echo stays under 0 dBFS; 5 dB worse on this track's loudest phrases (REPORT.md)."""
+    u = np.linspace(0, 1, 2001); c, r = _svf_targets(u, o['cut_lo'], o['cut_span'], o['q'], sr); s = (1 - u) ** 2
+    kc = np.linalg.lstsq(np.stack([np.ones_like(u), u, s], 1), c, rcond=None)[0]     # Cutp = a + b u + c (1 - u)^2   (max error 0.10 semitone)
+    kr = np.linalg.lstsq(np.stack([np.ones_like(u), s], 1), r, rcond=None)[0]        # Res  = e + f (1 - u)^2         (max error 0.002)
+    smp = 1000.0 / sr; k = o['limit'] if limiter else 1.0; g2 = o['wet'] / 2 * k
+    extra = block * smp if loop else smp              # what the loop adds to the delay time: a block (FeedbackNode) or a sample (the UGen)
+    p = dict(loop=loop, limiter=limiter, feedback=float(o['feedback']), pregain=1.0 / k, predelay=extra, time=o['delay_ms'] - extra)
+    p['phasor'] = {"Beats": o['lfo_beats'], "Bpm": OHM_BPM, "Min": -1.0, "Max": 1.0, "Reset": 0, "Fixednum": 0, "Loop": 1,
+                   "Phoff": float(2 * ((OHM_BEAT0 / o['lfo_beats'] + o['lfo_phase']) % 1.0)),           # ramp = 2 frac(REAPER beat / period) - 1
+                   "Sync_To_Transport": "1", "Time_Source": "auto"}
+    p['cut'] = {"Mininput": 0.0, "Maxinput": 1.0, "Minoutput": float(kc[0]), "Maxoutput": float(kc[0] + kc[1]), "Iquantize": 0}
+    p['cutcorr'] = {"Mininput": 0.0, "Maxinput": 1.0, "Minoutput": 0.0, "Maxoutput": float(kc[2]), "Iquantize": 0}
+    p['res'] = {"Mininput": 0.0, "Maxinput": 1.0, "Minoutput": float(kr[0]), "Maxoutput": float(kr[0] + kr[1]), "Iquantize": 0}
+    p['res0'] = float(kr[0])
+    b2 = o['pan_beats']
+    p['pan'] = {"Hz": OHM_BPM / 60.0 / b2, "Roundness": 0.5, "Pow": 0.0, "Bipow": 0.0, "Skew": 0.0, "Pw": 0.5, "Quant": 0, "Invert": 0.0, "Reset": 0,
+                "Externalph": 0, "Extphinput": 0.0,
+                "Offset": [float((OHM_BEAT0 / b2 - 0.25) % 1.0), float((OHM_BEAT0 / b2 + 0.25) % 1.0)],   # L = (1 - sin) / 2, R = (1 + sin) / 2 of the REAPER beat
+                "Min": float(g2 * (1 - o['pan'])), "Max": float(g2 * (1 + o['pan'])),                     # wet gain x pan law (x the limiter's scale)
+                "Sync_To_Transport": "1", "Time_Source": "auto"}
+    # the limiter: RMS of 10 ms (one pole), threshold 0 dB on a signal divided by 1.067, ratio 100 = limiting, fastest ballistics
+    p['comp'] = {"Threshold": 0.0, "Ratio": 100.0, "Knee": 0.0, "Attack": 0.1, "Release": 5.0, "Range": 40.0, "Makeup": 0.0, "Automakeup": 0, "Link": 1.0,
+                 "Rms": 1.0, "Schpf": 20.0, "Keysource": 0, "Rmswindow": 0.0, "Sclpf": 20000.0, "Lookahead": 0, "Mix": 1.0}
+    return p
+
+
+def ohmboyz_graph(mc, src, p, x0, y0, nums):
+    """OhmBoyz after the node `src` (its stereo Out). nums: first free instance number per node type. Returns (last node's key, columns used).
+    Audio (row 0), all nodes 2 channels, the echo runs on channel 1:
+        src -> ChannelMapper (L + R) -> LinearGain 1/1.067 -> Delay (one block) -> AudioMerge <- FeedbackNode (x Feedback) <-+
+                                                                                  |                                          |
+                                                                                  +-> Delay -> CompensatedSVF -> CompressorPro (limiter) -+-> ChannelDuplicator -> LinearGain (pan LFO) -+
+        src ------------------------------------------------------------------------------------------------------------------------------------------- dry, unity -> AudioMerge -> out
+    Modulation (row 2): Phasor (32.03 beats, synced) -> |x| -> Mapper = Cutp ; 1 - |x| -> squared -> Mapper = Res, Mapper = Cutp correction (added)."""
+    DX, DY = 460.0, 430.0
+    P = lambda c, r: (x0 + DX * c, y0 + DY * r)
+    two = lambda v: [float(v), float(v)]
+
+    def add(typ, params, xy):
+        n = nums.setdefault(typ, 1); k = mc.add(typ, n, dict(params, N_Chan="2", expanded=True), xy); nums[typ] = n + 1; return k
+
+    # ---- modulation: the cutoff's triangle, shaped into the CompensatedSVF's Cutp and Res
+    ramp = add('SC Phasor*', p['phasor'], P(0, 2))                                   # 2 frac(beat / 32.03) - 1
+    u = add('SC UnaryOps*', {"Operation": 0}, P(1, 2))                               # Abs: u = 1 at the lowest cutoff, 0 at the highest
+    cut = add('SC Mapper*', p['cut'], P(2, 2))                                       # a + b u
+    v = add('SC UnaryOps*', {"Operation": 2}, P(3, 2))                               # Invert: 1 - u
+    s = add('SC UnaryOps*', {"Operation": 3}, P(4, 2))                               # Square: (1 - u)^2
+    res = add('SC Mapper*', p['res'], P(5, 2))                                       # e + f (1 - u)^2
+    corr = add('SC Mapper*', p['cutcorr'], P(6, 2))                                  # c (1 - u)^2
+    cutsum = add('SC Arithmetic*', {"Operation": 0}, P(7, 2))                        # Addition
+    mc.cable(ramp, 'Out', u, 'In'); mc.cable(u, 'Out', cut, 'In'); mc.cable(u, 'Out', v, 'In'); mc.cable(v, 'Out', s, 'In')
+    mc.cable(s, 'Out', res, 'In'); mc.cable(s, 'Out', corr, 'In'); mc.cable(cut, 'Out', cutsum, 'In1'); mc.cable(corr, 'Out', cutsum, 'In2')
+
+    # ---- audio
+    mono = add('SC ChannelMapper*', {"Mapping": [1, 1], "Gaincomp": [0, 0]}, P(0, 0))           # L + R on channel 1 (no gain compensation)
+    last = mono; col = 1
+    mc.cable(src, 'Out', mono, 'In')
+    if p['limiter']:
+        pre = add('SC LinearGain*', {"Gain": two(p['pregain'])}, P(col, 0)); mc.cable(last, 'Out', pre, 'In'); last = pre; col += 1
+    one = add('SC Delay*', {"Delayms": two(p['predelay']), "Mix": two(1.0)}, P(col, 0)); mc.cable(last, 'Out', one, 'In'); last = one; col += 1
+    filt = []
+    if p['loop']:
+        merge = add('SC AudioMerge*', {"On": "1", "nInputs": "2"}, P(col, 0))
+        fbn = add('SC FeedbackNode*', {"Gain": two(p['feedback']), "On": "1"}, P(col, 1))        # reads the loop's end one server block later
+        dly = add('SC Delay*', {"Delayms": two(p['time']), "Mix": two(1.0)}, P(col + 1, 0))
+        svf = add('SC CompensatedSVF*', {"Cutp": two(100.0), "Res": two(p['res0']), "Type": 2}, P(col + 2, 0))
+        mc.cable(last, 'Out', merge, 'In1'); mc.cable(fbn, 'Out', merge, 'In2'); mc.cable(merge, 'Out', dly, 'In'); mc.cable(dly, 'Out', svf, 'In')
+        last = svf; col += 3; filt = [svf]
+        if p['limiter']:
+            comp = add('SC CompressorPro*', p['comp'], P(col, 0)); mc.cable(last, 'Out', comp, 'In'); last = comp; col += 1
+        mc.cable(last, 'Out', fbn, 'In')                                                         # the loop closes after the limiter
+    else:
+        ffd = add('SC FilteredFeedbackDelay*', {"Time": two(p['time']), "Feedback": two(p['feedback']), "Cutp": two(100.0), "Res": two(p['res0']),
+                                                "Type": 2, "Mix": two(1.0)}, P(col, 0))
+        svf = add('SC CompensatedSVF*', {"Cutp": two(100.0), "Res": two(p['res0']), "Type": 2}, P(col + 1, 0))   # the UGen's output is taken before its filter
+        mc.cable(last, 'Out', ffd, 'In'); mc.cable(ffd, 'Out', svf, 'In'); last = svf; col += 2; filt = [ffd, svf]
+        if p['limiter']:
+            comp = add('SC CompressorPro*', p['comp'], P(col, 0)); mc.cable(last, 'Out', comp, 'In'); last = comp; col += 1
+    for f in filt:                                                                               # audio cables: the parameters follow sample by sample
+        mc.cable(cutsum, 'Out', f, 'Cutp'); mc.cable(res, 'Out', f, 'Res')
+    dup = add('SC ChannelDuplicator*', {"Idx": [0, 0]}, P(col, 0)); mc.cable(last, 'Out', dup, 'In')        # the echo on both channels
+    wet = add('SC LinearGain*', {"Gain": two(0.0)}, P(col + 1, 0)); mc.cable(dup, 'Out', wet, 'In')
+    pan = add('SC OceanodeLFO*', p['pan'], P(col + 1, 1)); mc.cable(pan, 'Out', wet, 'Gain')                # per channel: wet gain x pan
+    out = add('SC AudioMerge*', {"On": "1", "nInputs": "2"}, P(col + 2, 0))
+    mc.cable(src, 'Out', out, 'In1'); mc.cable(wet, 'Out', out, 'In2')                                      # dry at unity + echo
+    return out, max(col + 3, 8)
+
+
 HIRA=[0.0,2.0,3.0,7.0,8.0]
 # PolyComb A / B (pcab.py): Reaktor spreads the voices over the hirajoshi scale (measured on its renders and the stems); the converted
 # pitch maps did not, so the node's own maps are set to that. A: saws 27 st under the note upwards, every comb 20 st under the note.
@@ -411,7 +625,8 @@ def wavwrite(path,x):
     open(path,'wb').write(b'RIFF'+struct.pack('<I',36+x.nbytes)+b'WAVEfmt '+struct.pack('<IHHIIHH',16,3,ch,SR,SR*ch*4,ch*4,32)+b'data'+struct.pack('<I',x.nbytes)+x.tobytes())
 def wave_clips(tr,layout):
     """one file + clip per REAPER item, cut from the dry (pre-effect) render. layout: channel indexes of the dry file per output channel, -1 = silence"""
-    dry,_=read(glob.glob(os.path.join(HERE,'dry','sgd_%02d_*.wav'%tr['idx']))[0])
+    found=glob.glob(os.path.join(HERE,'dry','sgd_%02d_*.wav'%tr['idx']))
+    dry=read(found[0])[0] if found else None      # None: the clips are copied from SAMPLES_FROM (an earlier preset of this generator)
     os.makedirs(os.path.join(OUT,'samples'),exist_ok=True); clips=[]
     items=sorted([a for a in tr['audio'] if a['pos']+a['len']>T0 and a['pos']<T1],key=lambda a:a['pos'])
     for k,it in enumerate(items):
@@ -421,9 +636,14 @@ def wave_clips(tr,layout):
         i0=int(round((a-T0)*SR)); i1=int(round((b-T0)*SR))
         if k+1<len(items): i1=min(i1,int(round((max(items[k+1]['pos'],T0)-T0)*SR)))
         if i1<=i0: continue
-        seg=dry[i0:i1]; x=np.stack([sum(seg[:,k] for k in c) if isinstance(c,tuple) else (seg[:,c] if c>=0 else np.zeros(len(seg))) for c in layout],1)
         fn='t%02d_%02d_%s.wav'%(tr['idx'],k+1,os.path.splitext(os.path.basename(it['file']))[0].replace(' ','_')[:24])
-        wavwrite(os.path.join(OUT,'samples',fn),x)
+        if dry is None:
+            src=os.path.join(SAMPLES_FROM,fn)
+            if not os.path.exists(src): raise SystemExit('no dry render for track %d and no %s: render the dry stems in REAPER (README)'%(tr['idx'],src))
+            shutil.copyfile(src,os.path.join(OUT,'samples',fn))
+        else:
+            seg=dry[i0:i1]; x=np.stack([sum(seg[:,k] for k in c) if isinstance(c,tuple) else (seg[:,c] if c>=0 else np.zeros(len(seg))) for c in layout],1)
+            wavwrite(os.path.join(OUT,'samples',fn),x)
         d=(i1-i0)/SR/SPB
         clips.append(clip(os.path.basename(it['file']),i0/SR/SPB,d,[],waveFilePath=REL+'samples/'+fn,waveFileDurationBeats=d,waveGain=1.0,
             waveCrossfadeCurve="Equal power",waveFadeInTension={"inflection":0.5,"steepness":2.0},waveFadeOutTension={"inflection":0.5,"steepness":2.0},
@@ -560,6 +780,15 @@ for tr in [TS[i-1] for i in ACTIVE]:
                 g=np.where((t>=a)&(t<b),1.0,g); rel=(t>=b)&(t<b+12.0); g=np.where(rel,np.maximum(g,10**((-16.0-4.67*(t-b))/20.0)),g)
             return g
         l,l0=level_curve(ttl,idx,ssgate,tr['vol']); lanes.append(l); strip(idx,l0,BLOCKS,hp=112.0)
+    elif NATIVE and idx==11:                      # Arpegi: Prism -> OhmBoyz as SynthDefs, in stereo (the user's choice: REAPER summed it to mono, left only)
+        nums={}; last,ncol,ttl,lanes=prism_graph(mc,canvas,tr,X(0)[0],X(0)[1],nums)
+        x=X(0)[0]+460.0*ncol
+        echo,ecol=ohmboyz_graph(mc,last,ohmboyz_params(),x,X(0)[1],nums)
+        x+=460.0*ecol
+        mc.add('Router ScBus',1,router_out(),(x,X(0)[1])); mc.cable(echo,'Out','Router_ScBus_1','Value')
+        # the stereo comes from Prism's reverb and the echo's pan LFO. Same strip level: the centred part keeps its total power
+        # (-3 dB on each side instead of 0 dB on one), the decorrelated reverb gains up to 3 dB overall
+        strip(idx,tr['vol']*2.2268)
     elif NATIVE and idx==2:                       # KICK: KickBestia's Ensemble model = kick_bestia_espills.ens (tools/sandglassdust/kick/REPORT.md)
         import math
         OCT=12                                    # the node's Pitch runs 24..60 and the track has note 23: an octave up, Fine takes it back

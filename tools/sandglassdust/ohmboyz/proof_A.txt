@@ -1,0 +1,84 @@
+=== graph A, limiter on ===
+
+1. single echo (Feedback 0), pink noise -26 dBFS rms, wet only
+wet, feedback 0        lag +4  residual  -41.1 dB   level diff L +0.01 R +0.01 dB (ref -35.7 / -35.4 dBFS rms)
+      residual per 8 s: -44.5 -44.5 -37.4 -44.5 -44.5 -37.8 -44.5
+      band level diff dB (31-63 .. 8k-16k)  L+R: +0.00 +0.00 +0.00 +0.01 +0.00 +0.02 +0.02 -0.03 +0.03
+         L: -0.00 +0.00 +0.00 +0.01 +0.00 +0.03 +0.03 -0.04 +0.01   R: +0.00 -0.00 +0.00 +0.01 +0.00 +0.02 +0.02 -0.02 +0.03
+      residual per band dB: -69.1 -63.1 -56.8 -48.1 -44.1 -40.6 -37.6 -30.2 -26.4
+1b. echo of an impulse every second, 2..63 s (plugin | graph): cutoff of the fitted 2-pole low pass, Q, wet gain L+R, pan (R-L)/(R+L)
+   t   2.6 s  fc  3391.2 |  3376.4 Hz   Q 2.215 | 2.230   gain 0.4462 | 0.4461   pan -0.154 | -0.152
+   t   8.6 s  fc   961.7 |   963.2 Hz   Q 2.225 | 2.220   gain 0.4479 | 0.4478   pan -0.339 | -0.340
+   t  14.6 s  fc   776.6 |   778.1 Hz   Q 2.220 | 2.220   gain 0.4490 | 0.4488   pan +0.493 | +0.492
+   t  20.6 s  fc  2740.5 |  2730.5 Hz   Q 2.220 | 2.240   gain 0.4462 | 0.4462   pan -0.154 | -0.152
+   t  26.6 s  fc  3404.5 |  3391.2 Hz   Q 2.215 | 2.230   gain 0.4461 | 0.4461   pan -0.339 | -0.340
+   t  32.6 s  fc   966.3 |   967.3 Hz   Q 2.225 | 2.225   gain 0.4477 | 0.4478   pan +0.493 | +0.492
+   t  38.6 s  fc   773.0 |   774.6 Hz   Q 2.225 | 2.220   gain 0.4488 | 0.4488   pan -0.154 | -0.152
+   t  44.6 s  fc  2729.2 |  2720.7 Hz   Q 2.220 | 2.235   gain 0.4462 | 0.4462   pan -0.339 | -0.340
+   t  50.6 s  fc  3421.4 |  3408.1 Hz   Q 2.215 | 2.230   gain 0.4462 | 0.4461   pan +0.493 | +0.492
+   t  56.6 s  fc   970.8 |   972.0 Hz   Q 2.220 | 2.220   gain 0.4478 | 0.4478   pan -0.154 | -0.152
+   t  62.6 s  fc   769.7 |   770.9 Hz   Q 2.220 | 2.220   gain 0.4490 | 0.4489   pan -0.339 | -0.340
+   over all 62 echoes: cutoff ratio graph/plugin mean -1.33 cents (sd 3.30, worst 7.6); Q diff mean +0.0059 (worst 0.020); gain diff -0.000 dB (worst 0.005); pan diff worst 0.0031
+
+2. impulses every 1.125 delay times: level of echo n (L+R, 50..110 Hz) and gain from the echo before, plugin | graph
+   echo 2: gain from echo 1  plugin -5.964 dB (sd 0.063) | graph -5.981 dB (sd 0.063);  level graph - plugin -0.017 dB (worst 0.026)
+   echo 3: gain from echo 2  plugin -5.964 dB (sd 0.063) | graph -5.981 dB (sd 0.063);  level graph - plugin -0.035 dB (worst 0.046)
+   echo 4: gain from echo 3  plugin -5.964 dB (sd 0.063) | graph -5.981 dB (sd 0.063);  level graph - plugin -0.052 dB (worst 0.069)
+   echo 5: gain from echo 4  plugin -5.964 dB (sd 0.063) | graph -5.981 dB (sd 0.064);  level graph - plugin -0.069 dB (worst 0.096)
+   echo 6: gain from echo 5  plugin -5.963 dB (sd 0.067) | graph -5.981 dB (sd 0.064);  level graph - plugin -0.087 dB (worst 0.132)
+   echo 7: gain from echo 6  plugin -5.964 dB (sd 0.065) | graph -5.981 dB (sd 0.065);  level graph - plugin -0.103 dB (worst 0.169)
+   echo 8: gain from echo 7  plugin -6.031 dB (sd 0.279) | graph -5.980 dB (sd 0.065);  level graph - plugin -0.053 dB (worst 1.895)
+   energy centre of echoes 1,2,3 of the impulse at 20.25 s, samples after the dry impulse: plugin [24812.36 49626.56 74439.63] | graph [24812.38 49626.68 74439.8 ]
+impulses, wet          lag +4  residual  -32.8 dB   level diff L +0.01 R -0.02 dB (ref -63.7 / -63.3 dBFS rms)
+      residual per 8 s: -36.2 -36.3 -31.1 -37.5 -36.0 -31.2 -37.8
+      band level diff dB (31-63 .. 8k-16k)  L+R: -0.01 -0.01 -0.01 +0.03 -0.02 +0.04 +0.04 -0.12 +0.03
+         L: -0.00 -0.00 -0.00 +0.03 -0.02 +0.05 +0.05 -0.12 +0.01   R: -0.01 -0.01 -0.01 +0.02 -0.02 +0.03 +0.03 -0.12 +0.04
+      residual per band dB: -56.0 -55.2 -53.0 -37.7 -36.9 -38.6 -33.2 -28.8 -26.2
+
+3. full state, wet only (dry removed on both sides) and whole output
+noise wet              lag +4  residual  -36.2 dB   level diff L +0.01 R +0.00 dB (ref -32.0 / -31.7 dBFS rms)
+      residual per 8 s: -39.1 -37.0 -33.6 -39.1 -37.0 -33.8 -39.2
+      band level diff dB (31-63 .. 8k-16k)  L+R: -0.01 -0.01 -0.00 +0.03 -0.02 +0.04 +0.05 -0.12 +0.03
+         L: -0.01 -0.01 -0.00 +0.03 -0.02 +0.05 +0.05 -0.12 +0.01   R: -0.01 -0.01 -0.01 +0.02 -0.02 +0.03 +0.04 -0.12 +0.03
+      residual per band dB: -56.3 -55.6 -53.5 -38.8 -36.4 -39.1 -33.4 -29.1 -26.3
+noise whole output     lag +4  residual  -34.7 dB   level diff L +0.01 R +0.01 dB (ref -25.0 / -25.0 dBFS rms)
+      residual per 8 s: -34.9 -34.9 -34.2 -34.9 -34.7 -34.3 -34.9
+      band level diff dB (31-63 .. 8k-16k)  L+R: -0.00 -0.00 -0.00 +0.01 -0.01 +0.02 +0.02 -0.02 +0.03
+         L: -0.00 -0.00 -0.00 +0.01 -0.01 +0.02 +0.02 -0.01 +0.03   R: -0.00 -0.00 -0.00 +0.01 -0.01 +0.01 +0.01 -0.02 +0.03
+      residual per band dB: -62.5 -60.6 -56.9 -43.0 -38.8 -39.9 -34.2 -29.6 -27.1
+bursts wet             lag +4  residual  -36.9 dB   level diff L +0.01 R +0.00 dB (ref -40.7 / -40.4 dBFS rms)
+      residual per 8 s: -39.9 -38.8 -33.9 -40.0 -38.4 -34.4 -40.3
+      band level diff dB (31-63 .. 8k-16k)  L+R: -0.01 -0.01 -0.00 +0.01 -0.02 +0.04 +0.04 -0.11 +0.01
+         L: -0.01 -0.01 -0.01 +0.01 -0.02 +0.04 +0.05 -0.11 +0.00   R: -0.01 -0.01 -0.00 +0.01 -0.02 +0.04 +0.04 -0.12 +0.01
+      residual per band dB: -56.3 -55.7 -53.5 -41.5 -37.5 -39.8 -33.6 -29.8 -26.5
+bursts whole output    lag +4  residual  -34.9 dB   level diff L +0.01 R +0.01 dB (ref -35.0 / -35.0 dBFS rms)
+      residual per 8 s: -35.6 -34.9 -34.1 -35.2 -35.1 -34.4 -35.4
+      band level diff dB (31-63 .. 8k-16k)  L+R: -0.00 -0.00 -0.00 +0.00 -0.01 +0.02 +0.02 -0.02 +0.03
+         L: -0.00 -0.00 -0.00 +0.00 -0.01 +0.02 +0.02 -0.01 +0.03   R: -0.00 -0.00 -0.00 +0.00 -0.01 +0.02 +0.02 -0.02 +0.03
+      residual per band dB: -62.3 -60.7 -56.9 -45.5 -40.0 -40.3 -34.2 -29.7 -27.1
+
+4. 110 Hz bursts, L = R, sum of the two = amp: wet of the burst's echo (L+R)/0.446, steady part: peak / amp, plugin | graph
+   fb0  0.05: 1.001|1.001  0.10: 1.001|1.001  0.25: 1.000|1.000  0.50: 1.000|1.000  0.75: 1.000|1.000  1.00: 1.000|1.001  1.25: 0.854|0.841  1.50: 0.711|0.701  2.00: 0.533|0.526  3.00: 0.356|0.350
+        residual over the bursts (wet): -27.9 dB
+   full 0.05: 1.001|1.001  0.10: 1.193|1.193  0.25: 1.154|1.154  0.50: 1.190|1.189  0.75: 1.258|1.258  1.00: 1.067|1.051  1.25: 0.854|0.841  1.50: 0.711|0.701  2.00: 0.534|0.526  3.00: 0.356|0.350
+        residual over the bursts (wet): -11.0 dB
+
+5. the track's instrument (Reaktor Prism, the track's notes, project 60..216 s) through both
+prism wet              lag +4  residual  -27.1 dB   level diff L +0.06 R +0.04 dB (ref -28.4 / -31.1 dBFS rms)
+      residual per 12 s: -37.8 -27.8 -25.7 186.3 -28.3 -35.0 -27.9 -23.2 -20.6 186.7 127.7
+      band level diff dB (31-63 .. 8k-16k)  L+R: -0.24 -0.87 -0.01 +0.02 +0.09 +0.17 +0.14 -0.15 -0.41
+         L: -0.24 -1.05 -0.01 +0.02 +0.09 +0.14 +0.12 -0.18 -0.55   R: -0.22 -0.54 -0.02 +0.01 +0.06 +0.20 +0.14 -0.11 -0.22
+      residual per band dB: -6.9 -8.7 -27.1 -30.0 -25.7 -24.4 -25.8 -26.0 -9.9
+prism whole output     lag +4  residual  -33.5 dB   level diff L +0.02 R +0.01 dB (ref -22.9 / -23.2 dBFS rms)
+      residual per 12 s: -43.0 -34.6 -25.7 186.3 -33.8 -41.9 -33.4 -30.0 -20.6 186.7 127.7
+      band level diff dB (31-63 .. 8k-16k)  L+R: -0.06 -0.20 -0.00 +0.00 +0.02 +0.11 +0.06 -0.00 +0.01
+         L: -0.04 -0.27 -0.00 +0.01 +0.03 +0.09 +0.06 -0.00 +0.01   R: -0.06 -0.07 -0.00 -0.00 +0.01 +0.11 +0.06 +0.00 +0.01
+      residual per band dB: -13.5 -14.7 -33.5 -36.3 -31.4 -26.3 -28.8 -30.8 -27.1
+   phrase at  75 s, 8 s: wet residual -37.8 dB, whole output -43.0 dB; wet level graph - plugin L +0.02 R -0.02 dB; peak plugin 0.798 graph 0.798
+   phrase at  87 s, 8 s: wet residual -27.8 dB, whole output -34.6 dB; wet level graph - plugin L +0.01 R +0.07 dB; peak plugin 1.198 graph 1.198
+   phrase at 123 s, 8 s: wet residual -28.3 dB, whole output -33.8 dB; wet level graph - plugin L +0.02 R +0.11 dB; peak plugin 0.988 graph 0.988
+   phrase at 135 s, 8 s: wet residual -35.0 dB, whole output -41.8 dB; wet level graph - plugin L -0.02 R +0.00 dB; peak plugin 1.048 graph 1.048
+   phrase at 147 s, 8 s: wet residual -27.9 dB, whole output -33.4 dB; wet level graph - plugin L +0.10 R +0.00 dB; peak plugin 0.915 graph 0.916
+   phrase at 159 s, 8 s: wet residual -23.2 dB, whole output -30.0 dB; wet level graph - plugin L +0.14 R +0.31 dB; peak plugin 1.242 graph 1.242
+
+6. tail of the phrase at 87 s, seconds 100..120 of the project: plugin rms -77.3 dBFS, graph -77.6 dBFS; last non-zero sample of the plugin's wet before 120 s: 120.00 s

@@ -1,0 +1,8 @@
+run A 8.0 s apart (every run at the same phase of the graph reverb's LFO) : graph stage - Prism, same voices, dB, windows 0-1 1-2 2-3 3-4 4-6 6-8 s, whole L, whole R
+    mean [0.07 0.39 1.26 1.21 1.15 0.7  0.07 0.27] sd over runs [0.5  0.89 1.05 1.28 1.41 1.51 0.56 0.53]
+run B 8.0 s apart (every run at the same phase of the graph reverb's LFO) : graph stage - Prism, same voices, dB, windows 0-1 1-2 2-3 3-4 4-6 6-8 s, whole L, whole R
+    mean [-0.21  1.2   0.77  0.72  1.06  0.84 -0.32  0.55] sd over runs [0.68 1.33 0.98 1.35 1.43 1.57 0.78 0.67]
+run A 9.14 s apart (all phases) : graph stage - Prism, same voices, dB, windows 0-1 1-2 2-3 3-4 4-6 6-8 s, whole L, whole R
+    mean [-0.02 -0.23  0.08  0.36  0.27 -0.01 -0.04 -0.11] sd over runs [0.59 1.38 1.38 1.57 1.7  1.72 0.78 0.68]
+run B 9.14 s apart (all phases) : graph stage - Prism, same voices, dB, windows 0-1 1-2 2-3 3-4 4-6 6-8 s, whole L, whole R
+    mean [-0.08  0.14  0.27  0.56  0.88  0.42 -0.   -0.02] sd over runs [0.77 1.61 1.17 1.37 1.41 1.36 1.04 0.85]

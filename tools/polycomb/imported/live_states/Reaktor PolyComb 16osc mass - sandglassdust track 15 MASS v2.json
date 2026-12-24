@@ -1,0 +1,1215 @@
+{
+  "snapshotBank": 1,
+  "active": 0,
+  "source": "PolyComb_16osc_mass.ens",
+  "slots": [
+    {
+      "name": "sandglassdust track 15 MASS",
+      "controls": {
+        "Amp_Attack": 0.031623,
+        "Amp_Attack_Curve": 0.0,
+        "Amp_Decay": 0.007,
+        "Amp_Decay_Curve": -7.0,
+        "Amp_Release": 7.0,
+        "Amp_Release_Curve": -7.0,
+        "Amp_Sustain": 1.0,
+        "Blur_Amount": 0.75,
+        "Blur_Density": 0.55,
+        "Blur_High_Cut": 20000.0,
+        "Blur_Low_Cut": 20.0,
+        "Blur_Mix": 0.5,
+        "Blur_On": false,
+        "Blur_Spread": 1.0,
+        "Blur_Time": 8.0,
+        "Comb_Color": 8.0,
+        "Comb_Damp": 0.639672414245445,
+        "Comb_Detune": [
+          0.11
+        ],
+        "Comb_Feedback": [
+          0.99
+        ],
+        "Comb_Glide": 0.0994911,
+        "Comb_Map_Bend": 1.0,
+        "Comb_Map_Comb": 0.0,
+        "Comb_Map_Cycle_Shift": 0,
+        "Comb_Map_Degree_Offset": 0.0,
+        "Comb_Map_Fine_Tune": 0.0,
+        "Comb_Map_First": 1.0,
+        "Comb_Map_Harmonic_Base": 36.0,
+        "Comb_Map_Index_Quantize": 0.0,
+        "Comb_Map_Index_Random": 0.0,
+        "Comb_Map_Interval": 0.0,
+        "Comb_Map_Invert": false,
+        "Comb_Map_Mode": 0,
+        "Comb_Map_New_Seed_On_Gate": false,
+        "Comb_Map_Num_Waves": 1.0,
+        "Comb_Map_Octave_Jump": 1.0,
+        "Comb_Map_On": false,
+        "Comb_Map_PW": 0.5,
+        "Comb_Map_Pow": 0.0,
+        "Comb_Map_Quantize": 0,
+        "Comb_Map_Root": 0.0,
+        "Comb_Map_Roundness": 0.0,
+        "Comb_Map_Scale": 0,
+        "Comb_Map_Seed": 0,
+        "Comb_Map_Shape": 0,
+        "Comb_Map_Skew": -1.0,
+        "Comb_Map_Span": 0.0,
+        "Comb_Map_Symmetry": 0,
+        "Comb_Map_Table": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0,
+          8.0,
+          9.0,
+          10.0,
+          11.0
+        ],
+        "Comb_Map_Tones": [
+          0.0,
+          2.0,
+          4.0,
+          5.0,
+          7.0,
+          9.0,
+          11.0
+        ],
+        "Comb_Map_Transpose": 0.0,
+        "Comb_Map_Version": 2,
+        "Comb_Mix": [
+          1.0
+        ],
+        "Comb_Mode": 0,
+        "Comb_Model": 1,
+        "Comb_On": true,
+        "Comb_Pitch": [
+          -36.07,
+          -39.07,
+          -43.07,
+          -46.07,
+          -36.07,
+          -39.07,
+          -43.07,
+          -46.07,
+          -36.07,
+          -39.07,
+          -43.07,
+          -46.07,
+          -36.07,
+          -39.07,
+          -43.07,
+          -46.07
+        ],
+        "Comb_Sat_Level": 41.979400086720375,
+        "Comb_Saturation": false,
+        "Comb_Shelf": -0.5,
+        "Comb_Tone": 1.0,
+        "Comb_Transpose": [
+          0.0
+        ],
+        "Comb_Vib_Amount": 0.08,
+        "Comb_Vib_Rate": 6.6250046875,
+        "Comb_Vib_Rate_Random": 0.0,
+        "Comp_Attack": 0.91028,
+        "Comp_Auto_Makeup": false,
+        "Comp_Knee": 48.0,
+        "Comp_Makeup": 24.0,
+        "Comp_Mix": 1.0,
+        "Comp_On": true,
+        "Comp_RMS": 0.0,
+        "Comp_Ratio": 2.38095,
+        "Comp_Release": 144.2695,
+        "Comp_SC_HPF": 20.0,
+        "Comp_Threshold": -48.07857023624505,
+        "Cutoff": [
+          84.0
+        ],
+        "Delta_Gain": 5.67,
+        "Delta_LFO_A": 0,
+        "Delta_LFO_B": 1,
+        "Delta_Mix_A": 0.0,
+        "Delta_Mix_B": 0.0,
+        "Delta_Window": 1000.0,
+        "Detune": [
+          0.0
+        ],
+        "Drive": [
+          1.0
+        ],
+        "Drone": false,
+        "Dust": [
+          0.0
+        ],
+        "Dust_Density": 0.0,
+        "EQ_Hi_Mid": 0.0,
+        "EQ_Hi_Mid_Freq": 4000.0,
+        "EQ_Hi_Mid_Q": 1.0,
+        "EQ_High": 0.8785702362450496,
+        "EQ_High_Freq": 20.0,
+        "EQ_High_Slope": 1.0,
+        "EQ_Lo_Mid": 0.0,
+        "EQ_Lo_Mid_Freq": 250.0,
+        "EQ_Lo_Mid_Q": 1.0,
+        "EQ_Low": 0.0,
+        "EQ_Low_Freq": 80.0,
+        "EQ_Low_Slope": 1.0,
+        "EQ_Mid": 0.0,
+        "EQ_Mid_Freq": 1000.0,
+        "EQ_Mid_Q": 1.0,
+        "EQ_On": true,
+        "Echo_Beats": 0.85714,
+        "Echo_Cutoff": 110.36558,
+        "Echo_Delay": 0.64286,
+        "Echo_Feed": 0.8,
+        "Echo_Filter": 0,
+        "Echo_Hi": 4798.90976,
+        "Echo_Lo": 43.78211,
+        "Echo_Mix": 0.25746,
+        "Echo_Model": 1,
+        "Echo_On": true,
+        "Echo_Ping-pong": 0.5,
+        "Echo_Res": -0.22348,
+        "Echo_Resonance": 0.0,
+        "Echo_Spread": 0.16416,
+        "Echo_Sync": true,
+        "Env1_Attack": 1.0,
+        "Env1_Attack_Curve": 0.0,
+        "Env1_Decay": 1.9728659999999998,
+        "Env1_Decay_Curve": -7.0,
+        "Env1_Release": 3.5083090000000006,
+        "Env1_Release_Curve": -7.0,
+        "Env1_Sustain": 1.0,
+        "Env1_Vel": 1.0,
+        "Env2_Attack": 0.01,
+        "Env2_Attack_Curve": -4.0,
+        "Env2_Decay": 0.5,
+        "Env2_Decay_Curve": -4.0,
+        "Env2_Release": 0.5,
+        "Env2_Release_Curve": -4.0,
+        "Env2_Sustain": 0.0,
+        "Env2_Vel": 0.0,
+        "Env3_Attack": 0.01,
+        "Env3_Attack_Curve": -4.0,
+        "Env3_Decay": 0.5,
+        "Env3_Decay_Curve": -4.0,
+        "Env3_Release": 0.5,
+        "Env3_Release_Curve": -4.0,
+        "Env3_Sustain": 0.0,
+        "Env3_Vel": 0.0,
+        "Env4_Attack": 0.01,
+        "Env4_Attack_Curve": -4.0,
+        "Env4_Decay": 0.5,
+        "Env4_Decay_Curve": -4.0,
+        "Env4_Release": 0.5,
+        "Env4_Release_Curve": -4.0,
+        "Env4_Sustain": 0.0,
+        "Env4_Vel": 0.0,
+        "Expand_Pitches": false,
+        "Extra_Voices": false,
+        "FM_Amount": [
+          0.0
+        ],
+        "FM_Feedback": 0.0,
+        "FM_On": false,
+        "FM_Ratio": [
+          1.0
+        ],
+        "FM_Ratio_Snap": false,
+        "Filter_Model": 1,
+        "Filter_On": true,
+        "Filter_Type": 4,
+        "Glide": 0.0994911,
+        "Impulse": [
+          0.0
+        ],
+        "Key_Track": 0.0,
+        "LFO1_Beats": [
+          6.0
+        ],
+        "LFO1_BiPow": [
+          0.0
+        ],
+        "LFO1_Centered": true,
+        "LFO1_Combination": 0.0,
+        "LFO1_Detune": [
+          0.0
+        ],
+        "LFO1_Gain": [
+          1.0
+        ],
+        "LFO1_Hz": [
+          1.0
+        ],
+        "LFO1_Invert": 1.0,
+        "LFO1_Model": 1,
+        "LFO1_Modulo": 16,
+        "LFO1_Noise": false,
+        "LFO1_Noise_Scale": 1.0,
+        "LFO1_Normalize": false,
+        "LFO1_Offset": 0.0,
+        "LFO1_Phase": 0.6025,
+        "LFO1_Pow": [
+          0.0
+        ],
+        "LFO1_Quantize": 16,
+        "LFO1_Random": 0.0,
+        "LFO1_Random_Smooth": 0.0,
+        "LFO1_Random_Type": 0,
+        "LFO1_Round": [
+          0.5
+        ],
+        "LFO1_S&H": [
+          0.0
+        ],
+        "LFO1_S&H_Glide": 0.0,
+        "LFO1_Shuffle": 0.0,
+        "LFO1_Skew": [
+          0.0
+        ],
+        "LFO1_Smooth": 0.005,
+        "LFO1_Spread": 1.0,
+        "LFO1_Steps": 0,
+        "LFO1_Symmetry": 0,
+        "LFO1_Sync": true,
+        "LFO1_Value": 0.0,
+        "LFO1_Width": [
+          0.5
+        ],
+        "LFO2_Beats": [
+          5.0
+        ],
+        "LFO2_BiPow": [
+          0.0
+        ],
+        "LFO2_Centered": true,
+        "LFO2_Combination": 0.0,
+        "LFO2_Detune": [
+          0.625
+        ],
+        "LFO2_Gain": [
+          1.0
+        ],
+        "LFO2_Hz": [
+          1.0
+        ],
+        "LFO2_Invert": 0.0,
+        "LFO2_Model": 3,
+        "LFO2_Modulo": 16,
+        "LFO2_Noise": false,
+        "LFO2_Noise_Scale": 1.0,
+        "LFO2_Normalize": false,
+        "LFO2_Offset": 0.0,
+        "LFO2_Phase": 0.02,
+        "LFO2_Pow": [
+          -0.38
+        ],
+        "LFO2_Quantize": 16,
+        "LFO2_Random": 0.0,
+        "LFO2_Random_Smooth": 0.625,
+        "LFO2_Random_Type": 1,
+        "LFO2_Round": [
+          0.5
+        ],
+        "LFO2_S&H": [
+          0.0
+        ],
+        "LFO2_S&H_Glide": 0.0,
+        "LFO2_Shuffle": 0.0,
+        "LFO2_Skew": [
+          0.0
+        ],
+        "LFO2_Smooth": 1.26326,
+        "LFO2_Spread": 1.0,
+        "LFO2_Steps": 13,
+        "LFO2_Symmetry": 0,
+        "LFO2_Sync": true,
+        "LFO2_Value": 0.0,
+        "LFO2_Width": [
+          0.5
+        ],
+        "LFO3_Beats": [
+          12.0
+        ],
+        "LFO3_BiPow": [
+          0.0
+        ],
+        "LFO3_Centered": true,
+        "LFO3_Combination": 0.0,
+        "LFO3_Detune": [
+          0.0
+        ],
+        "LFO3_Gain": [
+          1.0
+        ],
+        "LFO3_Hz": [
+          1.0
+        ],
+        "LFO3_Invert": 0.0,
+        "LFO3_Model": 1,
+        "LFO3_Modulo": 16,
+        "LFO3_Noise": false,
+        "LFO3_Noise_Scale": 1.0,
+        "LFO3_Normalize": false,
+        "LFO3_Offset": 0.0,
+        "LFO3_Phase": 0.0,
+        "LFO3_Pow": [
+          0.0
+        ],
+        "LFO3_Quantize": 16,
+        "LFO3_Random": 0.0,
+        "LFO3_Random_Smooth": 0.0,
+        "LFO3_Random_Type": 0,
+        "LFO3_Round": [
+          0.5
+        ],
+        "LFO3_S&H": [
+          0.0
+        ],
+        "LFO3_S&H_Glide": 0.0,
+        "LFO3_Shuffle": 0.0,
+        "LFO3_Skew": [
+          0.0
+        ],
+        "LFO3_Smooth": 0.0,
+        "LFO3_Spread": 0.0,
+        "LFO3_Steps": 0,
+        "LFO3_Symmetry": 0,
+        "LFO3_Sync": true,
+        "LFO3_Value": 0.0,
+        "LFO3_Width": [
+          0.5
+        ],
+        "LFO4_Beats": [
+          0.5
+        ],
+        "LFO4_BiPow": [
+          0.0
+        ],
+        "LFO4_Centered": true,
+        "LFO4_Combination": 0.0,
+        "LFO4_Detune": [
+          0.0
+        ],
+        "LFO4_Gain": [
+          1.0
+        ],
+        "LFO4_Hz": [
+          1.0
+        ],
+        "LFO4_Invert": 0.0,
+        "LFO4_Model": 1,
+        "LFO4_Modulo": 16,
+        "LFO4_Noise": false,
+        "LFO4_Noise_Scale": 1.0,
+        "LFO4_Normalize": false,
+        "LFO4_Offset": 0.0,
+        "LFO4_Phase": 0.0,
+        "LFO4_Pow": [
+          0.0
+        ],
+        "LFO4_Quantize": 16,
+        "LFO4_Random": 0.0,
+        "LFO4_Random_Smooth": 0.0,
+        "LFO4_Random_Type": 0,
+        "LFO4_Round": [
+          0.0
+        ],
+        "LFO4_S&H": [
+          0.0
+        ],
+        "LFO4_S&H_Glide": 0.0,
+        "LFO4_Shuffle": 0.0,
+        "LFO4_Skew": [
+          0.0
+        ],
+        "LFO4_Smooth": 0.0,
+        "LFO4_Spread": 0.0,
+        "LFO4_Steps": 0,
+        "LFO4_Symmetry": 0,
+        "LFO4_Sync": true,
+        "LFO4_Value": 0.0,
+        "LFO4_Width": [
+          0.5
+        ],
+        "LFO5_Beats": [
+          16.0
+        ],
+        "LFO5_BiPow": [
+          0.0
+        ],
+        "LFO5_Centered": true,
+        "LFO5_Combination": 0.0,
+        "LFO5_Detune": [
+          0.0
+        ],
+        "LFO5_Gain": [
+          1.0
+        ],
+        "LFO5_Hz": [
+          1.0
+        ],
+        "LFO5_Invert": 0.0,
+        "LFO5_Model": 1,
+        "LFO5_Modulo": 32,
+        "LFO5_Noise": false,
+        "LFO5_Noise_Scale": 1.0,
+        "LFO5_Normalize": false,
+        "LFO5_Offset": 0.0,
+        "LFO5_Phase": 0.0,
+        "LFO5_Pow": [
+          0.0
+        ],
+        "LFO5_Quantize": 32,
+        "LFO5_Random": 0.0,
+        "LFO5_Random_Smooth": 0.0,
+        "LFO5_Random_Type": 0,
+        "LFO5_Round": [
+          0.5
+        ],
+        "LFO5_S&H": [
+          0.0
+        ],
+        "LFO5_S&H_Glide": 0.0,
+        "LFO5_Shuffle": 0.0,
+        "LFO5_Skew": [
+          0.0
+        ],
+        "LFO5_Smooth": 0.0,
+        "LFO5_Spread": 1.0,
+        "LFO5_Steps": 0,
+        "LFO5_Symmetry": 0,
+        "LFO5_Sync": true,
+        "LFO5_Value": 0.0,
+        "LFO5_Width": [
+          0.5
+        ],
+        "LFO6_Beats": [
+          16.0
+        ],
+        "LFO6_BiPow": [
+          0.0
+        ],
+        "LFO6_Centered": true,
+        "LFO6_Combination": 0.0,
+        "LFO6_Detune": [
+          0.0
+        ],
+        "LFO6_Gain": [
+          1.0
+        ],
+        "LFO6_Hz": [
+          1.0
+        ],
+        "LFO6_Invert": 0.0,
+        "LFO6_Model": 1,
+        "LFO6_Modulo": 32,
+        "LFO6_Noise": false,
+        "LFO6_Noise_Scale": 1.0,
+        "LFO6_Normalize": false,
+        "LFO6_Offset": 0.0,
+        "LFO6_Phase": 0.0,
+        "LFO6_Pow": [
+          0.0
+        ],
+        "LFO6_Quantize": 32,
+        "LFO6_Random": 0.0,
+        "LFO6_Random_Smooth": 0.0,
+        "LFO6_Random_Type": 0,
+        "LFO6_Round": [
+          0.5
+        ],
+        "LFO6_S&H": [
+          0.0
+        ],
+        "LFO6_S&H_Glide": 0.0,
+        "LFO6_Shuffle": 0.0,
+        "LFO6_Skew": [
+          0.0
+        ],
+        "LFO6_Smooth": 0.0,
+        "LFO6_Spread": 1.0,
+        "LFO6_Steps": 0,
+        "LFO6_Symmetry": 0,
+        "LFO6_Sync": true,
+        "LFO6_Value": 0.0,
+        "LFO6_Width": [
+          0.5
+        ],
+        "LFO7_Beats": [
+          16.0
+        ],
+        "LFO7_BiPow": [
+          0.0
+        ],
+        "LFO7_Centered": true,
+        "LFO7_Combination": 0.0,
+        "LFO7_Detune": [
+          0.0
+        ],
+        "LFO7_Gain": [
+          1.0
+        ],
+        "LFO7_Hz": [
+          1.0
+        ],
+        "LFO7_Invert": 0.0,
+        "LFO7_Model": 1,
+        "LFO7_Modulo": 32,
+        "LFO7_Noise": false,
+        "LFO7_Noise_Scale": 1.0,
+        "LFO7_Normalize": false,
+        "LFO7_Offset": 0.0,
+        "LFO7_Phase": 0.0,
+        "LFO7_Pow": [
+          0.0
+        ],
+        "LFO7_Quantize": 32,
+        "LFO7_Random": 0.0,
+        "LFO7_Random_Smooth": 0.0,
+        "LFO7_Random_Type": 0,
+        "LFO7_Round": [
+          0.5
+        ],
+        "LFO7_S&H": [
+          0.0
+        ],
+        "LFO7_S&H_Glide": 0.0,
+        "LFO7_Shuffle": 0.0,
+        "LFO7_Skew": [
+          0.0
+        ],
+        "LFO7_Smooth": 0.0,
+        "LFO7_Spread": 1.0,
+        "LFO7_Steps": 0,
+        "LFO7_Symmetry": 0,
+        "LFO7_Sync": true,
+        "LFO7_Value": 0.0,
+        "LFO7_Width": [
+          0.5
+        ],
+        "LFO8_Beats": [
+          16.0
+        ],
+        "LFO8_BiPow": [
+          0.0
+        ],
+        "LFO8_Centered": true,
+        "LFO8_Combination": 0.0,
+        "LFO8_Detune": [
+          0.0
+        ],
+        "LFO8_Gain": [
+          1.0
+        ],
+        "LFO8_Hz": [
+          1.0
+        ],
+        "LFO8_Invert": 0.0,
+        "LFO8_Model": 1,
+        "LFO8_Modulo": 32,
+        "LFO8_Noise": false,
+        "LFO8_Noise_Scale": 1.0,
+        "LFO8_Normalize": false,
+        "LFO8_Offset": 0.0,
+        "LFO8_Phase": 0.0,
+        "LFO8_Pow": [
+          0.0
+        ],
+        "LFO8_Quantize": 32,
+        "LFO8_Random": 0.0,
+        "LFO8_Random_Smooth": 0.0,
+        "LFO8_Random_Type": 0,
+        "LFO8_Round": [
+          0.5
+        ],
+        "LFO8_S&H": [
+          0.0
+        ],
+        "LFO8_S&H_Glide": 0.0,
+        "LFO8_Shuffle": 0.0,
+        "LFO8_Skew": [
+          0.0
+        ],
+        "LFO8_Smooth": 0.0,
+        "LFO8_Spread": 1.0,
+        "LFO8_Steps": 0,
+        "LFO8_Symmetry": 0,
+        "LFO8_Sync": true,
+        "LFO8_Value": 0.0,
+        "LFO8_Width": [
+          0.5
+        ],
+        "Osc_Amp": [
+          0.229557,
+          0.224465,
+          0.217675,
+          0.212583,
+          0.229557,
+          0.224465,
+          0.217675,
+          0.212583,
+          0.229557,
+          0.224465,
+          0.217675,
+          0.212583,
+          0.229557,
+          0.224465,
+          0.217675,
+          0.212583
+        ],
+        "Osc_Map_Bend": 1.0,
+        "Osc_Map_Comb": 0.0,
+        "Osc_Map_Cycle_Shift": 0,
+        "Osc_Map_Degree_Offset": 0.0,
+        "Osc_Map_Fine_Tune": 0.0,
+        "Osc_Map_First": 1.0,
+        "Osc_Map_Harmonic_Base": 36.0,
+        "Osc_Map_Index_Quantize": 0.0,
+        "Osc_Map_Index_Random": 0.0,
+        "Osc_Map_Interval": 0.0,
+        "Osc_Map_Invert": false,
+        "Osc_Map_Mode": 0,
+        "Osc_Map_New_Seed_On_Gate": false,
+        "Osc_Map_Num_Waves": 1.0,
+        "Osc_Map_Octave_Jump": 1.0,
+        "Osc_Map_PW": 0.5,
+        "Osc_Map_Pow": 0.0,
+        "Osc_Map_Quantize": 0,
+        "Osc_Map_Root": 0.0,
+        "Osc_Map_Roundness": 0.0,
+        "Osc_Map_Scale": 0,
+        "Osc_Map_Seed": 0,
+        "Osc_Map_Shape": 0,
+        "Osc_Map_Skew": -1.0,
+        "Osc_Map_Span": 0.0,
+        "Osc_Map_Symmetry": 0,
+        "Osc_Map_Table": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0,
+          8.0,
+          9.0,
+          10.0,
+          11.0
+        ],
+        "Osc_Map_Tones": [
+          0.0,
+          2.0,
+          4.0,
+          5.0,
+          7.0,
+          9.0,
+          11.0
+        ],
+        "Osc_Map_Transpose": 0.0,
+        "Osc_Map_Version": 2,
+        "Pan": [
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "Pink": [
+          0.0
+        ],
+        "Pitch_External": true,
+        "Pitch_Shift": 0,
+        "Placement": 2,
+        "Post_Cutoff": [
+          20.0
+        ],
+        "Post_Filter_Model": 1,
+        "Post_Filter_On": true,
+        "Post_Key_Track": 0.0,
+        "Post_Resonance": [
+          0.0
+        ],
+        "Post_Type": 4,
+        "Pulse": [
+          0.0
+        ],
+        "Pulse_Width": [
+          0.5
+        ],
+        "Resonance": [
+          0.0
+        ],
+        "Resonator_Model": 0,
+        "Reverb_Decay": 5.9,
+        "Reverb_Hi_Damp": 0.0,
+        "Reverb_Late": 0.8,
+        "Reverb_Lo_Damp": 0.0,
+        "Reverb_Lowpass": 20000.0,
+        "Reverb_Mix": 0.0534,
+        "Reverb_Mod_Rate": 0.2,
+        "Reverb_On": true,
+        "Reverb_Predelay": 16.08,
+        "Reverb_Size": 45.5,
+        "Reverb_Spin": 0.0,
+        "Reverb_Spread": 0.0,
+        "Reverb_Wander": 0.0,
+        "Ring_Detune": [
+          0.0
+        ],
+        "Ring_Mix": [
+          0.0
+        ],
+        "Ring_Model": 1,
+        "Ring_On": false,
+        "Ring_Pitch": [
+          72.0
+        ],
+        "Ring_Pitch_Source": 1,
+        "Ring_Ratio": 1.0,
+        "Ring_Transpose": [
+          0.0
+        ],
+        "Ring_Width": 0.0,
+        "SS_Detune": [
+          0.5
+        ],
+        "Saw": [
+          0.0
+        ],
+        "Scramble": false,
+        "Shaper_Mix": [
+          1.0
+        ],
+        "Shaper_On": false,
+        "Sine": [
+          0.0
+        ],
+        "Speaker_Layout": 1,
+        "Spread": 1.0,
+        "Spread_Center": 0.0,
+        "Sub_Attack": 0.031623,
+        "Sub_Attack_Curve": 0.0,
+        "Sub_Decay": 0.007,
+        "Sub_Decay_Curve": -7.0,
+        "Sub_Fine_Tune": 0.18000030517578125,
+        "Sub_Level": 0.1445245981365536,
+        "Sub_On": true,
+        "Sub_Release": 7.0,
+        "Sub_Release_Curve": -7.0,
+        "Sub_Sustain": 1.0,
+        "Sub_Transpose": -39.0,
+        "Sub_Vib_Amount": 0.0,
+        "Sub_Vib_Rate": 5.0,
+        "Sub_Vib_Rate_Random": 0.0,
+        "SuperSaw": [
+          0.0
+        ],
+        "Transpose": [
+          -2.75,
+          0.25,
+          4.25,
+          7.25,
+          -2.75,
+          0.25,
+          4.25,
+          7.25,
+          -2.75,
+          0.25,
+          4.25,
+          7.25,
+          -2.75,
+          0.25,
+          4.25,
+          7.25
+        ],
+        "Trem_Depth": 0.0,
+        "Trem_Rate": 2.5625,
+        "Trem_Rate_Random": 0.0,
+        "Trem_Roundness": 1.0,
+        "Tri": [
+          0.0
+        ],
+        "Vel_Sens": 1.0,
+        "Vib_Amount": 0.08,
+        "Vib_Rate": 6.6250046875,
+        "Vib_Rate_Random": 0.0,
+        "White": [
+          1.0
+        ]
+      },
+      "matrix": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.4185185185185185,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.12962962962962962,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.19555555555555554,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.5,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "params": [
+        {
+          "key": "@routes",
+          "pol": 1,
+          "bipolar": [
+            12
+          ]
+        },
+        {
+          "key": "@span"
+        }
+      ],
+      "lfos": 4,
+      "envs": 1,
+      "exts": 0,
+      "voices": 16,
+      "importNote": "live state of PolyComb_16osc_mass.ens (set: combkeydraw 0), live state; pitches: per voice; not as the ensemble: color_loop, detune_draws, detune_shared, filter_model, fx, level_before_resonator, lfo_random_levels, lfo_rate_random, lfo_sync, panner, pitch_quarter, pitch_random, source_noise, sub_follow, two_vibratos, vibrato_phase"
+    }
+  ]
+}

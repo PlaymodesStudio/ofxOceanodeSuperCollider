@@ -1,0 +1,75 @@
+== track 13, note 57, 4 channels, resonator model: classic; OLD = tools/sandglassdust/polycomb/polycombA_converted.json (the first importer on the same state)
+bank          preset                  ref dB | NEW  level  bands shape pitch | OLD  level  bands shape pitch
+report=tools/polycomb/imported/live_states/import-report v2 sandglassdust track 13.json   0 sandglassdust track 13   -32.4 |       -3.5    4.4   3.1   3/8 |      +22.8   24.1  11.1   2/8
+
+all (1 presets; reference above -80 dB):
+  NEW  |level| median 3.5 dB, within 3 dB: 0/1, within 6 dB: 1/1;  bands median 4.4 dB;  shape median 3.1 dB;  pitches 3/8
+  OLD  |level| median 22.8 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 24.1 dB;  shape median 11.1 dB;  pitches 2/8
+
+with an old import (1 presets; reference above -80 dB):
+  NEW  |level| median 3.5 dB, within 3 dB: 0/1, within 6 dB: 1/1;  bands median 4.4 dB;  shape median 3.1 dB;  pitches 3/8
+  OLD  |level| median 22.8 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 24.1 dB;  shape median 11.1 dB;  pitches 2/8
+  level         new closer in 1, old closer in 0, the same (0.5 dB) in 0
+  octave bands  new closer in 1, old closer in 0, the same (0.5 dB) in 0
+  band shape    new closer in 1, old closer in 0, the same (0.5 dB) in 0
+  pitches       new closer in 1, old closer in 0, the same in 0
+== track 13, note 57, 4 channels, resonator model: ensemble; OLD = tools/sandglassdust/polycomb/polycombA_converted.json (the first importer on the same state)
+bank          preset                  ref dB | NEW  level  bands shape pitch | OLD  level  bands shape pitch
+report=tools/polycomb/imported/live_states/import-report v2 ensemble sandglassdust track 13.json   0 sandglassdust track 13   -32.4 |       -0.9    3.2   3.1   3/8 |      +22.8   24.1  11.1   2/8
+
+all (1 presets; reference above -80 dB):
+  NEW  |level| median 0.9 dB, within 3 dB: 1/1, within 6 dB: 1/1;  bands median 3.2 dB;  shape median 3.1 dB;  pitches 3/8
+  OLD  |level| median 22.8 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 24.1 dB;  shape median 11.1 dB;  pitches 2/8
+
+with an old import (1 presets; reference above -80 dB):
+  NEW  |level| median 0.9 dB, within 3 dB: 1/1, within 6 dB: 1/1;  bands median 3.2 dB;  shape median 3.1 dB;  pitches 3/8
+  OLD  |level| median 22.8 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 24.1 dB;  shape median 11.1 dB;  pitches 2/8
+  level         new closer in 1, old closer in 0, the same (0.5 dB) in 0
+  octave bands  new closer in 1, old closer in 0, the same (0.5 dB) in 0
+  band shape    new closer in 1, old closer in 0, the same (0.5 dB) in 0
+  pitches       new closer in 1, old closer in 0, the same in 0
+== track 14, note 57, 4 channels, resonator model: classic; OLD = tools/sandglassdust/polycomb/polycombB_converted.json (the first importer on the same state)
+bank          preset                  ref dB | NEW  level  bands shape pitch | OLD  level  bands shape pitch
+report=tools/polycomb/imported/live_states/import-report v2 sandglassdust track 14.json   0 sandglassdust track 14   -35.6 |      -10.1    8.0   2.9   5/8 |      +26.4   30.9   6.3   2/8
+
+all (1 presets; reference above -80 dB):
+  NEW  |level| median 10.1 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 8.0 dB;  shape median 2.9 dB;  pitches 5/8
+  OLD  |level| median 26.4 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 30.9 dB;  shape median 6.3 dB;  pitches 2/8
+
+with an old import (1 presets; reference above -80 dB):
+  NEW  |level| median 10.1 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 8.0 dB;  shape median 2.9 dB;  pitches 5/8
+  OLD  |level| median 26.4 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 30.9 dB;  shape median 6.3 dB;  pitches 2/8
+  level         new closer in 1, old closer in 0, the same (0.5 dB) in 0
+  octave bands  new closer in 1, old closer in 0, the same (0.5 dB) in 0
+  band shape    new closer in 1, old closer in 0, the same (0.5 dB) in 0
+  pitches       new closer in 1, old closer in 0, the same in 0
+== track 14, note 57, 4 channels, resonator model: ensemble; OLD = tools/sandglassdust/polycomb/polycombB_converted.json (the first importer on the same state)
+bank          preset                  ref dB | NEW  level  bands shape pitch | OLD  level  bands shape pitch
+report=tools/polycomb/imported/live_states/import-report v2 ensemble sandglassdust track 14.json   0 sandglassdust track 14   -35.6 |       -8.8    6.8   3.0   5/8 |      +26.4   30.9   6.3   2/8
+
+all (1 presets; reference above -80 dB):
+  NEW  |level| median 8.8 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 6.8 dB;  shape median 3.0 dB;  pitches 5/8
+  OLD  |level| median 26.4 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 30.9 dB;  shape median 6.3 dB;  pitches 2/8
+
+with an old import (1 presets; reference above -80 dB):
+  NEW  |level| median 8.8 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 6.8 dB;  shape median 3.0 dB;  pitches 5/8
+  OLD  |level| median 26.4 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 30.9 dB;  shape median 6.3 dB;  pitches 2/8
+  level         new closer in 1, old closer in 0, the same (0.5 dB) in 0
+  octave bands  new closer in 1, old closer in 0, the same (0.5 dB) in 0
+  band shape    new closer in 1, old closer in 0, the same (0.5 dB) in 0
+  pitches       new closer in 1, old closer in 0, the same in 0
+== track 15 MASS, note 64, 4 channels; OLD = tools/sandglassdust/polycomb/mass_converted_v2.json
+bank          preset                  ref dB | NEW  level  bands shape pitch | OLD  level  bands shape pitch
+report=tools/polycomb/imported/live_states/import-report v2 sandglassdust track 15 MASS.json   0 sandglassdust track 15   -17.7 |      +10.7    4.7   4.6   7/8 |      -14.4   11.3   4.2   1/8
+
+all (1 presets; reference above -80 dB):
+  NEW  |level| median 10.7 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 4.7 dB;  shape median 4.6 dB;  pitches 7/8
+  OLD  |level| median 14.4 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 11.3 dB;  shape median 4.2 dB;  pitches 1/8
+
+with an old import (1 presets; reference above -80 dB):
+  NEW  |level| median 10.7 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 4.7 dB;  shape median 4.6 dB;  pitches 7/8
+  OLD  |level| median 14.4 dB, within 3 dB: 0/1, within 6 dB: 0/1;  bands median 11.3 dB;  shape median 4.2 dB;  pitches 1/8
+  level         new closer in 1, old closer in 0, the same (0.5 dB) in 0
+  octave bands  new closer in 1, old closer in 0, the same (0.5 dB) in 0
+  band shape    new closer in 0, old closer in 0, the same (0.5 dB) in 1
+  pitches       new closer in 1, old closer in 0, the same in 0

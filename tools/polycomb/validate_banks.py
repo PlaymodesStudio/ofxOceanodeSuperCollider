@@ -3,6 +3,8 @@
 Optional --render auditions the candidate banks offline through the existing
 PolyComb/Modulation/MixerPro SynthDefs. No app, presets or DSP files are edited.
 This is a load/render check, not a Reaktor equivalence test.
+With no bundled collection (synthdefs/Defaults/PolyComb/ReaktorSnapshots is gone) it checks the folders written
+by today's importer, tools/polycomb/imported/<source> (or --folder): see validate_imported().
 """
 import argparse,hashlib,json,math,pathlib,subprocess,sys
 ROOT=pathlib.Path(__file__).resolve().parents[2]
@@ -12,7 +14,32 @@ P=ROOT/'synthdefs/Defaults/PolyComb/ReaktorSnapshots'
 def filterchoice(t):
     return (t,0) if t<4 else [(0,1),(0,2),(1,1),(1,2),(2,1),(2,2),(2,3),(3,2)][t-4]
 
+def validate_imported(folder):
+    """A folder written by today's import_ensemble.py (tools/polycomb/imported/<source>): every slot of its banks
+    against native-controls.json (types, ranges; the node's Resonator Model keys included when the source has
+    them), the matrix's size and range, and each bank's presets against the import report."""
+    schema=json.loads((folder/'native-controls.json').read_text());slots=[];names=set()
+    for p in sorted(folder.glob('Reaktor*.json')):
+        bank=json.loads(p.read_text());assert 1<=len(bank['slots'])<=128,p
+        slots+=[s for s in bank['slots'] if s]
+    for report in folder.glob('import-report*.json'):
+        for rows in json.loads(report.read_text())['banks'].values():names|={e['name'] for e in rows}
+    for i,slot in enumerate(slots):
+        assert slot['name'] in names,slot['name']
+        assert len(slot['matrix'])==24*14 and all(math.isfinite(x)and -1<=x<=1 for x in slot['matrix'])
+        assert 1<=slot['voices']<=32
+        for key,value in slot['controls'].items():
+            meta=schema.get(key)
+            if meta is None:continue            # (a field the node's migration adds)
+            if meta['type']=='bool':assert type(value)is bool,(slot['name'],key);continue
+            if meta['type']=='vector':assert type(value)is list and 1<=len(value)<=32,(slot['name'],key)
+            for v in value if isinstance(value,list) else [value]:
+                assert math.isfinite(v) and meta['min']-1e-6<=v<=meta['max']+1e-6,(slot['name'],key,v)
+    print(f'PASS: {folder.name}: {len(slots)} slots: control types and ranges, matrix size, names in the import report.')
+    return slots
+
 def validate(folder=P):
+    if not (folder/'bank-manifest.json').exists():return validate_imported(folder)
     schema=json.loads((folder/'native-controls.json').read_text());raw=json.loads((folder/'recovered-snapshots.json').read_text())
     manifest=json.loads((folder/'bank-manifest.json').read_text())
     banks=[folder/f for f in manifest['files']];slots=[]
@@ -120,7 +147,14 @@ def render(slots,n=16,duration=12.0,output="/tmp/polycomb-bank-render",master=.8
     print(f'PASS: {len(slots)} candidates render finite audio at {n} voices; {sum(x["rms"]>1e-7 for x in results)} audible within sustained test; reports in {out}')
     print(f'LEVEL AUDIT: {sum(x["peak"]>1 for x in results)} exceed full scale during the complete note/release window; maximum peak {max(x["peak"] for x in results):.4f}. Finite output does not imply a level-safe bank.')
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--render',action='store_true');p.add_argument('--collection',choices=('1.7','2018','all'),default='1.7');a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--render',action='store_true');p.add_argument('--collection',choices=('1.7','2018','all'),default='1.7')
+    p.add_argument('--folder',type=pathlib.Path,action='append',help='a folder written by import_ensemble.py (tools/polycomb/imported/<source>); default with no bundled collection: every folder there');a=p.parse_args()
+    folders=a.folder or ([] if (P/'bank-manifest.json').exists() else sorted(q for q in (ROOT/'tools/polycomb/imported').glob('*') if (q/'native-controls.json').exists()))
+    if folders:
+        # (their sound is checked by import_render_check.py: box_render.py plays every per-voice control for every
+        # voice; render() below sets some of them for the first voice only)
+        for folder in folders:validate_imported(folder)
+        sys.exit(0)
     for version in (('1.7','2018')if a.collection=='all' else (a.collection,)):
         folder=P if version=='1.7' else P/version
         slots=validate(folder)

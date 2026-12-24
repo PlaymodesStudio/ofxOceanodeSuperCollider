@@ -1,4 +1,12 @@
-"""Explicit, deliberately approximate projections of the later ensembles.
+"""RETIRED (2026-12-24): import_ensemble.py no longer uses this module.
+
+It projected the later ensembles' controls onto PolyComb 1.7's by snapshot id, with the ensemble file's saved
+value for whatever a snapshot did not store. The importer now plays every preset by the version of the ensemble
+that made it (ensemble_played.py: the PolycombBetaBox converter's fader quantisation, neutral values and version
+rules, checked against Reaktor) and maps the result in box_map.py. Kept for reading the first importer's banks
+("Reaktor PolyComb 2018 - 2018.json") against what it did.
+
+Explicit, deliberately approximate projections of the later ensembles.
 
 The user chose frozen pitch vectors instead of new pitch-map/harmony DSP.
 No inferred control is presented as a decoded NI algorithm. Full source states

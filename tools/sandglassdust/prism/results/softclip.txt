@@ -1,0 +1,40 @@
+gain of the low render to the saved one in the linear range: 5.2067 (14.33 dB); residual there -78.7 dB
+peak in 2.008 out 1.000
+  in 0.005  out 0.005  (0.00 dB)  n 2503373  spread 0.0000
+  in 0.072  out 0.072  (-0.01 dB)  n 167558  spread 0.0000
+  in 0.124  out 0.123  (-0.02 dB)  n 103986  spread 0.0001
+  in 0.174  out 0.173  (-0.04 dB)  n 80254  spread 0.0002
+  in 0.224  out 0.222  (-0.07 dB)  n 63483  spread 0.0003
+  in 0.274  out 0.271  (-0.10 dB)  n 51688  spread 0.0005
+  in 0.324  out 0.319  (-0.15 dB)  n 42318  spread 0.0007
+  in 0.374  out 0.366  (-0.19 dB)  n 34297  spread 0.0010
+  in 0.424  out 0.412  (-0.25 dB)  n 29005  spread 0.0012
+  in 0.474  out 0.457  (-0.31 dB)  n 23827  spread 0.0015
+  in 0.524  out 0.502  (-0.39 dB)  n 19394  spread 0.0019
+  in 0.574  out 0.544  (-0.46 dB)  n 16387  spread 0.0022
+  in 0.624  out 0.586  (-0.55 dB)  n 13747  spread 0.0026
+  in 0.674  out 0.626  (-0.64 dB)  n 10629  spread 0.0031
+  in 0.724  out 0.664  (-0.75 dB)  n 8400  spread 0.0035
+  in 0.774  out 0.701  (-0.86 dB)  n 6534  spread 0.0040
+  in 0.824  out 0.737  (-0.97 dB)  n 5027  spread 0.0046
+  in 0.874  out 0.770  (-1.10 dB)  n 4032  spread 0.0051
+  in 0.924  out 0.801  (-1.24 dB)  n 3203  spread 0.0056
+  in 0.973  out 0.830  (-1.38 dB)  n 2523  spread 0.0061
+  in 1.024  out 0.858  (-1.54 dB)  n 1944  spread 0.0069
+  in 1.073  out 0.883  (-1.70 dB)  n 1424  spread 0.0075
+  in 1.124  out 0.906  (-1.87 dB)  n 1133  spread 0.0081
+  in 1.174  out 0.926  (-2.06 dB)  n 793  spread 0.0087
+  in 1.224  out 0.945  (-2.25 dB)  n 657  spread 0.0093
+  in 1.274  out 0.960  (-2.46 dB)  n 483  spread 0.0103
+  in 1.322  out 0.973  (-2.66 dB)  n 370  spread 0.0110
+  in 1.375  out 0.984  (-2.91 dB)  n 254  spread 0.0120
+  in 1.422  out 0.992  (-3.13 dB)  n 184  spread 0.0123
+  in 1.474  out 0.997  (-3.39 dB)  n 128  spread 0.0123
+  in 1.524  out 1.000  (-3.66 dB)  n 93  spread 0.0141
+  in 1.575  out 1.000  (-3.95 dB)  n 65  spread 0.0129
+  in 1.622  out 1.000  (-4.20 dB)  n 68  spread 0.0141
+  in 1.671  out 1.000  (-4.46 dB)  n 40  spread 0.0145
+  in 1.722  out 1.000  (-4.72 dB)  n 24  spread 0.0137
+  sign 1 in>0.6: mean in 0.796 out 0.704
+  sign -1 in>0.6: mean in 0.788 out 0.700
+cubic law against the measured curve: residual -47.6 dB over the samples with |in| > 0.02 (n = 905403), largest error 0.0077

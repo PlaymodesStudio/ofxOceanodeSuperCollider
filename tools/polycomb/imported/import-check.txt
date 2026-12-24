@@ -1,0 +1,679 @@
+1a. PolyComb_1.7.ens: 210 snapshots, 39270 stored values and 420 tables read here against legacy_presets.json: 0 differences
+1b. PolyComb_10_espills_quad_24_cristalls.ens: 352 presets (A 210, B 34, B' 46, C 10, D 52), 63128 played values against the installed polycombBetaBox banks: 0 differences
+
+2. stored -> played -> PolyCombBox (resonator model: classic)
+
+== SELECTED/0 "pendulun"  era A, PolyComb 1.7
+   fader quantisation moves 12 of the stored values: Fader#27326 0.0079 -> 0; Fader#22709 0.0079 -> 0; Fader#24530 0.0079 -> 0; Fader#15399 -13.5 -> -24; Fader#7062 2.6535 -> 2
+   neutral values (not stored by the snapshot): 14: Fader#31693, Fader#35575, Fader#36839, Fader#32580, Fader#36842, Fader#36845 ...
+   the ensemble         plays         PolyCombBox
+   source               1             Saw [1]   Pulse [0]   Tri [0]   Sine [0]   White [0]   Dust [0]   Impulse [0]   FM_On True
+   PWm                  -0.06         Pulse_Width [0.47]
+   FM depth Hz          0             FM_Amount [0]   FM_Ratio [0.25]
+   PRE-CUT pitch        120           Cutoff [128]   Filter_Type 4
+   PRE-CUT res          0             Resonance [0]
+   POST-CUT 0..1        0.45          Post_Cutoff [65]   Post_Type 4
+   POST-CUT res         0.62          Post_Resonance [0.12]
+   resonator            2             Resonator_Model 0   Comb_Damp 0
+   Feed                 0.99          Comb_Feedback [0.99]
+   Comb2 loop gain      0.99          
+   Color                0             Comb_Color 8
+   Mix                  0.52          Comb_Mix [0.516]
+   Sat Lvl dB           48            Comb_Sat_Level 47.4842
+   Level                0.87          Osc_Amp 0.9618 (x24)   EQ_High -3   EQ_Low 0   Comp_Makeup -9.1031
+   Amp curve            1             Amp_Attack_Curve 0
+   attack s             0.001         Amp_Attack 0.001
+   decay tc s           0.001         Amp_Decay 0.007
+   sustain              1             Amp_Sustain 1
+   release tc s         0.001         Amp_Release 0.007
+   voices               24            
+   Stereo               0.52          Placement 2   Speaker_Layout 0
+   osc Tonal Mode       3             Pitch_External False   Osc_Map_Mode 0   Osc_Map_Interval 0   Osc_Map_Transpose -36
+   osc step             0             
+   osc trans            -24           
+   osc scale row        8             
+   reso Tonal Mode      3             Comb_Map_On True   Comb_Mode 1   Comb_Map_Mode 0   Comb_Map_Interval 0   Comb_Map_Transpose -24
+   reso step            0             
+   reso trans           -24           
+   osc det st           0             Detune [0]
+   reso det st          0             Comb_Detune [0]
+   Global Pitch         0             
+   Vib A                0             Vib_Amount 0   Vib_Rate 10.25
+   LFO 1 beats          5             LFO1_Beats [5]   LFO1_Model 1
+   LFO 1 spread         0.5669        LFO1_Spread 0.5669   LFO1_Phase 0
+   LFO 1 smooth s       0.0121        LFO1_Smooth 0.0121
+   LFO 1 exp            2             LFO1_Pow [-0.455]
+   LFO 2 beats          0.5           LFO2_Beats [0.5]   LFO2_Model 1
+   LFO 2 spread         0.9764        LFO2_Spread 0.9764
+   LFO 2 > osc pitch    24.5          
+   LFO 2 > POST-CUT     42            
+   MONO 1 dest / amt    1             LFO3_Beats [0.5]
+   MONO 1 amount        0.5           
+   routes: LFO 2 > Pitch +24.5 st; LFO 2 > Post Cut +42 st; LFO 3 > Post Cut +30 st
+   voices: 24, pitches maps; oscillators 24 (x24) | resonators 36 (x24)
+   furthest voice from the ensemble's pitch at rest: 0.000 st; level after the voice -9.1 dB; Osc Amp 0.962
+   not as the ensemble: filter_model, fx, lfo_fold, lfo_sync, mono_shape, panner
+
+== Bank 2/14 "blades"  era A, PolyComb 1.7
+   fader quantisation moves 7 of the stored values: Fader#27326 0.0079 -> 0; Fader#15399 -9 -> -12; Fader#114 0.1157 -> 0.11; Fader#27478 7.0551 -> 7; Fader#12056 10.2725 -> 10.25
+   neutral values (not stored by the snapshot): 22: Fader#21444, Button#18498, Fader#31693, Fader#35575, Fader#15416, Fader#36839 ...
+   the ensemble         plays         PolyCombBox
+   source               2             Saw [0]   Pulse [1]   Tri [0]   Sine [0]   White [0]   Dust [0]   Impulse [0]   FM_On True
+   PWm                  0.96          Pulse_Width [0.98]
+   FM depth Hz          0             FM_Amount [0]   FM_Ratio [0.5]
+   PRE-CUT pitch        120           Cutoff [128]   Filter_Type 4
+   PRE-CUT res          0             Resonance [0]
+   POST-CUT 0..1        0.8           Post_Cutoff [102]   Post_Type 4
+   POST-CUT res         0.11          Post_Resonance [0]
+   resonator            2             Resonator_Model 0   Comb_Damp 0
+   Feed                 0.92          Comb_Feedback [0.92]
+   Comb2 loop gain      0.99          
+   Color                0             Comb_Color 8
+   Mix                  1             Comb_Mix [1]
+   Sat Lvl dB           48            Comb_Sat_Level 44.4782
+   Level                2             Osc_Amp 0.6667 (x24)   EQ_High -14.918   EQ_Low 0   Comp_Makeup 0
+   Amp curve            1             Amp_Attack_Curve 0
+   attack s             1.5849        Amp_Attack 1.5849
+   decay tc s           0.001         Amp_Decay 0.007
+   sustain              1             Amp_Sustain 1
+   release tc s         0.4467        Amp_Release 3.1268
+   voices               24            
+   Stereo               0             Placement 2   Speaker_Layout 0
+   osc Tonal Mode       3             Pitch_External True   Osc_Map_Mode 0   Osc_Map_Interval 0   Osc_Map_Transpose 0
+   osc step             0.5           
+   osc trans            0             
+   osc scale row        8             
+   reso Tonal Mode      3             Comb_Map_On False   Comb_Mode 0   Comb_Map_Mode 0   Comb_Map_Interval 0   Comb_Map_Transpose 0
+   reso step            1             
+   reso trans           -24           
+   osc det st           0.51          Detune [0.51]
+   reso det st          0.16          Comb_Detune [0]
+   Global Pitch         18            
+   Vib A                0             Vib_Amount 0   Vib_Rate 10.25
+   LFO 1 beats          1             LFO1_Beats [0.5]   LFO1_Model 3
+   LFO 1 spread         0.5669        LFO1_Spread 0.5669   LFO1_Phase 0
+   LFO 1 smooth s       0.0121        LFO1_Smooth 0.0121
+   LFO 1 exp            1             LFO1_Pow [0]
+   LFO 2 beats          14            LFO2_Beats [7]   LFO2_Model 3
+   LFO 2 spread         0.0315        LFO2_Spread 0.0315
+   LFO 2 > osc pitch    24            
+   LFO 2 > POST-CUT     1             
+   MONO 1 dest / amt    0             LFO3_Beats [14]
+   MONO 1 amount        0             
+   routes: LFO 1 > Amp +1 ; LFO 2 > Pitch +24 st; LFO 2 > Comb Pitch +10.5 st; LFO 2 > Post Cut +1 st
+   voices: 24, pitches per voice; oscillators [88, 88.5, 89, 89.5 ...] | resonators [54, 54, 55, 55 ...]
+   furthest voice from the ensemble's pitch at rest: 0.000 st; level after the voice -14.9 dB; Osc Amp 0.667
+   not as the ensemble: detune_draws, detune_shared, filter_model, lfo_fold, lfo_random_levels, panner
+
+== SELECTED/85 "alive2"  era B', PolyComb 6 (1.7 structure, L0)
+   fader quantisation moves 10 of the stored values: Fader#24530 0.0079 -> 0; Fader#15399 -10.125 -> -12; Fader#27326 0.2913 -> 0.28; Fader#22709 0.2283 -> 0.22; Out Gain#31652 3.6 -> 3.5
+   neutral values (not stored by the snapshot): 0
+   the ensemble         plays         PolyCombBox
+   source               4             Saw [0]   Pulse [0]   Tri [0]   Sine [1]   White [0]   Dust [0]   Impulse [0]   FM_On False
+   PWm                  0             Pulse_Width [0.5]
+   FM depth Hz          0             FM_Amount [0]   FM_Ratio [0.5]
+   PRE-CUT pitch        120           Cutoff [128]   Filter_Type 4
+   PRE-CUT res          0             Resonance [0]
+   POST-CUT 0..1        0.42          Post_Cutoff [62]   Post_Type 4
+   POST-CUT res         0.66          Post_Resonance [0.16]
+   resonator            2             Resonator_Model 0   Comb_Damp 0
+   Feed                 0.99          Comb_Feedback [0.99]
+   Comb2 loop gain      0.99          
+   Color                0             Comb_Color 8
+   Mix                  0.88          Comb_Mix [0.84]
+   Sat Lvl dB           48            Comb_Sat_Level 45.8394
+   Level                2             Osc_Amp 0.7798 (x24)   EQ_High 0   EQ_Low 0   Comp_Makeup 13.9169
+   Amp curve            1             Amp_Attack_Curve 0
+   attack s             0.2512        Amp_Attack 0.2512
+   decay tc s           0.001         Amp_Decay 0.007
+   sustain              1             Amp_Sustain 1
+   release tc s         0.5623        Amp_Release 3.9364
+   voices               24            
+   Stereo               0.52          Placement 2   Speaker_Layout 0
+   osc Tonal Mode       3             Pitch_External True   Osc_Map_Mode 0   Osc_Map_Interval 0   Osc_Map_Transpose 0
+   osc step             2             
+   osc trans            -24           
+   osc scale row        21            
+   reso Tonal Mode      3             Comb_Map_On False   Comb_Mode 0   Comb_Map_Mode 0   Comb_Map_Interval 0   Comb_Map_Transpose 0
+   reso step            1             
+   reso trans           -24           
+   osc det st           0             Detune [0]
+   reso det st          0             Comb_Detune [0]
+   Global Pitch         0             
+   Vib A                0             Vib_Amount 0   Vib_Rate 10.25
+   LFO 1 beats          33            LFO1_Beats [33]   LFO1_Model 1
+   LFO 1 spread         1             LFO1_Spread 1   LFO1_Phase 0.75
+   LFO 1 smooth s       0.0121        LFO1_Smooth 0.0121
+   LFO 1 exp            1             LFO1_Pow [0]
+   LFO 2 beats          33            LFO2_Beats [33]   LFO2_Model 1
+   LFO 2 spread         1             LFO2_Spread 1
+   LFO 2 > osc pitch    12            
+   LFO 2 > POST-CUT     71.5          
+   MONO 1 dest / amt    2             LFO3_Beats [4]
+   MONO 1 amount        0             
+   routes: LFO 1 > Amp +1 ; LFO 2 > Pitch +12 st; LFO 2 > Post Cut +71.5 st; Env 1 > Post Cut -0.5 st; Delta > Comb Pitch -2.02 st; Delta > Post Cut +0.79 st
+   voices: 24, pitches per voice; oscillators [37, 41, 41, 44 ...] | resonators [38, 38, 40, 40 ...]
+   furthest voice from the ensemble's pitch at rest: 0.000 st; level after the voice -8.8 dB; Osc Amp 0.780
+   not as the ensemble: filter_model, fx, lfo_sync, panner, ring_detune, ring_place
+
+== SELECTED/124 "261"  era B', PolyComb 6 (1.7 structure, L5 LFO1 share)
+   fader quantisation moves 12 of the stored values: Fader#27326 0.0079 -> 0; Fader#22709 0.0079 -> 0; Fader#24530 0.0079 -> 0; Fader#15399 -10.125 -> -12; Out Gain#31652 1.2 -> 1
+   neutral values (not stored by the snapshot): 0
+   the ensemble         plays         PolyCombBox
+   source               1             Saw [1]   Pulse [0]   Tri [0]   Sine [0]   White [0]   Dust [0]   Impulse [0]   FM_On True
+   PWm                  0             Pulse_Width [0.5]
+   FM depth Hz          0             FM_Amount [0]   FM_Ratio [0.5]
+   PRE-CUT pitch        120           Cutoff [128]   Filter_Type 4
+   PRE-CUT res          0             Resonance [0]
+   POST-CUT 0..1        0.58          Post_Cutoff [78.615]   Post_Type 4
+   POST-CUT res         0.3           Post_Resonance [0.025]
+   resonator            2             Resonator_Model 0   Comb_Damp 0
+   Feed                 1             Comb_Feedback [1]
+   Comb2 loop gain      0.99          
+   Color                0             Comb_Color 8
+   Mix                  1             Comb_Mix [1]
+   Sat Lvl dB           48            Comb_Sat_Level 41.9794
+   Level                0.6636        Osc_Amp 0.5 (x10)   EQ_High -9.3122   EQ_Low 0   Comp_Makeup 0
+   Amp curve            1             Amp_Attack_Curve 0
+   attack s             2.5119        Amp_Attack 2.5119
+   decay tc s           0.0631        Amp_Decay 0.4417
+   sustain              1             Amp_Sustain 1
+   release tc s         0.1778        Amp_Release 1.2448
+   voices               10            
+   Stereo               0             Placement 2   Speaker_Layout 0
+   osc Tonal Mode       3             Pitch_External True   Osc_Map_Mode 0   Osc_Map_Interval 0   Osc_Map_Transpose 0
+   osc step             2             
+   osc trans            0             
+   osc scale row        21            
+   reso Tonal Mode      3             Comb_Map_On False   Comb_Mode 0   Comb_Map_Mode 0   Comb_Map_Interval 0   Comb_Map_Transpose 0
+   reso step            4             
+   reso trans           0             
+   osc det st           0             Detune [0]
+   reso det st          0             Comb_Detune [0]
+   Global Pitch         0             
+   Vib A                0             Vib_Amount 0   Vib_Rate 2.375
+   LFO 1 beats          77            LFO1_Beats [77]   LFO1_Model 1
+   LFO 1 spread         2             LFO1_Spread 2   LFO1_Phase 0
+   LFO 1 smooth s       0.0121        LFO1_Smooth 0.0121
+   LFO 1 exp            1             LFO1_Pow [0]
+   LFO 2 beats          128           LFO2_Beats [128]   LFO2_Model 1
+   LFO 2 spread         2             LFO2_Spread 2
+   LFO 2 > osc pitch    -5            
+   LFO 2 > POST-CUT     17.5          
+   MONO 1 dest / amt    4             LFO3_Beats [15]
+   MONO 1 amount        0             
+   routes: LFO 2 > Pitch -5 st; LFO 2 > Post Cut +17.5 st; Delta > Post Cut +100 st
+   voices: 10, pitches per voice; oscillators [57.14, 61.14, 61.14, 64.14 ...] | resonators [64.07, 69.03, 71.99, 75.94 ...]
+   furthest voice from the ensemble's pitch at rest: 0.110 st; level after the voice -9.3 dB; Osc Amp 0.500
+   not as the ensemble: comb_dc_state, comb_extra_sample, comb_no_post_sat, delta, filter_model, fx, panner, pitch_quarter
+
+== 2018/0 "Science Fiction"  era B, PolyComb 6 (L6 sequencer (2018 bank))
+   fader quantisation moves 10 of the stored values: Fader#27326 0.0079 -> 0; Fader#22709 0.0079 -> 0; Fader#24530 0.0079 -> 0; Fader#15399 -6.75 -> -12; Fader#114 0.4398 -> 0.43
+   neutral values (not stored by the snapshot): 11: Fader#118565, Fader#66343, Fader#122769, Button#70972, Fader#106735, Fader#68452 ...
+   the ensemble         plays         PolyCombBox
+   source               0             Saw [1]   Pulse [0]   Tri [0]   Sine [0]   White [0]   Dust [0]   Impulse [0]   FM_On True
+   PWm                  0             Pulse_Width [0.5]
+   FM depth Hz          1055          FM_Amount [0]   FM_Ratio [0.5]
+   PRE-CUT pitch        120           Cutoff [128]   Filter_Type 4
+   PRE-CUT res          0             Resonance [0]
+   POST-CUT 0..1        0.47          Post_Cutoff [67]   Post_Type 5
+   POST-CUT res         0.43          Post_Resonance [0.187]
+   resonator            2             Resonator_Model 0   Comb_Damp 0
+   Feed                 1             Comb_Feedback [1]
+   Comb2 loop gain      0.9999        
+   Color                0             Comb_Color 8
+   Mix                  0             Comb_Mix [0]
+   Sat Lvl dB           48            Comb_Sat_Level 41.9794
+   Level                2             Osc_Amp 0.5 (x10)   EQ_High -4.5969   EQ_Low 0   Comp_Makeup 0
+   Amp curve            1             Amp_Attack_Curve 0
+   attack s             2.5119        Amp_Attack 2.5119
+   decay tc s           0.0631        Amp_Decay 0.4417
+   sustain              1             Amp_Sustain 1
+   release tc s         0.1778        Amp_Release 1.2448
+   voices               10            
+   Stereo               1             Placement 2   Speaker_Layout 0
+   osc Tonal Mode       5             Pitch_External True   Osc_Map_Mode 0   Osc_Map_Interval 0   Osc_Map_Transpose 0
+   osc step             1             
+   osc trans            0             
+   osc scale row        52            
+   reso Tonal Mode      5             Comb_Map_On False   Comb_Mode 0   Comb_Map_Mode 0   Comb_Map_Interval 0   Comb_Map_Transpose 0
+   reso step            0             
+   reso trans           0             
+   osc det st           0.11          Detune [0.11]
+   reso det st          0.28          Comb_Detune [0.447]
+   Global Pitch         -6            
+   Vib A                0.11          Vib_Amount 0.11   Vib_Rate 4.125
+   LFO 1 beats          10            LFO1_Beats [10]   LFO1_Model 1
+   LFO 1 spread         2             LFO1_Spread 2   LFO1_Phase 0.2
+   LFO 1 smooth s       0.0121        LFO1_Smooth 0.0121
+   LFO 1 exp            1             LFO1_Pow [0]
+   LFO 2 beats          8             LFO2_Beats [4]   LFO2_Model 3
+   LFO 2 spread         0.8346        LFO2_Spread 0.8346
+   LFO 2 > osc pitch    0             
+   LFO 2 > POST-CUT     17.5          
+   MONO 1 dest / amt    1             LFO3_Beats [4]
+   MONO 1 amount        0.76          
+   routes: LFO 1 > Amp +0.782 ; LFO 2 > Post Cut +17.5 st; LFO 3 > Post Cut +45.6 st; LFO 4 > Comb Mix +0.43 ; Delta > Post Cut +100 st
+   voices: 10, pitches per voice; oscillators [32, 35, 39, 42 ...] | resonators 24.99 (x10)
+   furthest voice from the ensemble's pitch at rest: 0.000 st; level after the voice -4.6 dB; Osc Amp 0.500
+   not as the ensemble: comb_extra_sample, comb_no_post_sat, delta, detune_draws, detune_shared, filter_model, fx, lfo_random_levels, lfo_sync, mix_modulated, mono_shape, panner, pitch_moving, sub_follow, vibrato_phase
+
+== 2018/20 "particles of fear 1"  era B, PolyComb 6 (L8 Color / Comb2)
+   fader quantisation moves 14 of the stored values: Fader#27326 0.0079 -> 0; Fader#24530 0.0079 -> 0; Fader#122853 0.3438 -> 0.3125; Fader#64236 0.1181 -> 0.11; Fader#64222 0.126 -> 0.12
+   neutral values (not stored by the snapshot): 5: Fader#118565, Fader#106735, Switch#96712, Fader#76161, Fader#78393
+   the ensemble         plays         PolyCombBox
+   source               6             Saw [0]   Pulse [0]   Tri [0]   Sine [0]   White [0]   Dust [1]   Impulse [0]   FM_On False
+   PWm                  -0.88         Pulse_Width [0.06]
+   FM depth Hz          0             FM_Amount [0]   FM_Ratio [1]
+   PRE-CUT pitch        120           Cutoff [128]   Filter_Type 4
+   PRE-CUT res          0             Resonance [0]
+   POST-CUT 0..1        0.09          Post_Cutoff [46.43]   Post_Type 4
+   POST-CUT res         0.6           Post_Resonance [0.1]
+   resonator            0             Resonator_Model 0   Comb_Damp 0.7728
+   Feed                 0.97          Comb_Feedback [0.945, 0.947, 0.947, 0.948 ...]
+   Comb2 loop gain      0.9999        
+   Color                57            Comb_Color 8
+   Mix                  0.7           Comb_Mix [0.398]
+   Sat Lvl dB           48            Comb_Sat_Level 48
+   Level                0.22          Osc_Amp 0.1719 (x23)   EQ_High 7.4389   EQ_Low 0   Comp_Makeup 24
+   Amp curve            1             Amp_Attack_Curve 0
+   attack s             0.001         Amp_Attack 0.001
+   decay tc s           0.001         Amp_Decay 0.007
+   sustain              1             Amp_Sustain 1
+   release tc s         0.001         Amp_Release 0.007
+   voices               23            
+   Stereo               0.92          Placement 2   Speaker_Layout 0
+   osc Tonal Mode       5             Pitch_External True   Osc_Map_Mode 0   Osc_Map_Interval 0   Osc_Map_Transpose 0
+   osc step             1.03          
+   osc trans            -24           
+   osc scale row        56            
+   reso Tonal Mode      5             Comb_Map_On False   Comb_Mode 0   Comb_Map_Mode 0   Comb_Map_Interval 0   Comb_Map_Transpose 0
+   reso step            1             
+   reso trans           -5            
+   osc det st           0.22          Detune [1]
+   reso det st          0.2           Comb_Detune [0]
+   Global Pitch         -24           
+   Vib A                0             Vib_Amount 0.11   Vib_Rate 0.6875
+   LFO 1 beats          8             LFO1_Beats [4]   LFO1_Model 3
+   LFO 1 spread         0             LFO1_Spread 0   LFO1_Phase 0
+   LFO 1 smooth s       0.0121        LFO1_Smooth 0.0121
+   LFO 1 exp            1.25          LFO1_Pow [-0.16]
+   LFO 2 beats          19            LFO2_Beats [19]   LFO2_Model 1
+   LFO 2 spread         0.9764        LFO2_Spread 0.9764
+   LFO 2 > osc pitch    -61           
+   LFO 2 > POST-CUT     41.5          
+   MONO 1 dest / amt    9             LFO3_Beats [4]
+   MONO 1 amount        1             
+   routes: LFO 1 > Amp +0.445 ; LFO 2 > Pitch -31.1 st; LFO 2 > Cutoff +21.2 st; LFO 2 > Post Cut +21.2 st; LFO 3 > Amp +0.694 ; LFO 4 > Post Cut +42 st; Random > Pitch +23.2 st; Random > Comb Pitch +23.2 st
+   voices: 23, pitches per voice; oscillators [-37.62, -35.62, -35.62, -33.62 ...] | resonators [8, 22, 24, 26 ...]
+   furthest voice from the ensemble's pitch at rest: 49.620 st; level after the voice +7.4 dB; Osc Amp 0.172
+   not as the ensemble: comb2_loop, comb_low, detune_draws, detune_shared, filter_model, fx, lfo_random_levels, lfo_sync, mono_amp_level, mono_shape, osc_range, panner, pitch_random, source_geiger, source_shaper
+   out of range: Comb_Sat_Level 48.9685 (48); Comb_Sat_Level 48.9685 (48)
+
+== 2018/36 "drwho"  era C, PolyComb 7 (C2 gliss)
+   fader quantisation moves 17 of the stored values: Fader#114 0.0077 -> 0; Fader#27326 0.0079 -> 0; Fader#22709 0.0079 -> 0; Fader#24530 0.0079 -> 0; Fader#24606 2.6535 -> 2
+   neutral values (not stored by the snapshot): 8: Fader#118565, Fader#118455, Switch#122892, Switch#122884, Fader#118452, Switch#122897 ...
+   the ensemble         plays         PolyCombBox
+   source               4             Saw [0]   Pulse [0]   Tri [0]   Sine [1]   White [0]   Dust [0]   Impulse [0]   FM_On False
+   PWm                  0             Pulse_Width [0.5]
+   FM depth Hz          0             FM_Amount [0]   FM_Ratio [1]
+   PRE-CUT pitch        96            Cutoff [98]   Filter_Type 4
+   PRE-CUT res          0             Resonance [0]
+   POST-CUT 0..1        1             Post_Cutoff [128]   Post_Type 4
+   POST-CUT res         0             Post_Resonance [0]
+   resonator            0             Resonator_Model 0   Comb_Damp 0.0687
+   Feed                 0.59          Comb_Feedback [0.967, 0.967, 0.969, 0.97 ...]
+   Comb2 loop gain      0.9721        
+   Color                22            Comb_Color 8
+   Mix                  0             Comb_Mix [0]
+   Sat Lvl dB           48            Comb_Sat_Level 41.9794
+   Level                2             Osc_Amp 0.5 (x12)   EQ_High -7.4142   EQ_Low 0   Comp_Makeup 0
+   Amp curve            1             Amp_Attack_Curve 0
+   attack s             0.0316        Amp_Attack 0.0316
+   decay tc s           0.001         Amp_Decay 0.007
+   sustain              1             Amp_Sustain 1
+   release tc s         1             Amp_Release 7
+   voices               12            
+   Stereo               1             Placement 2   Speaker_Layout 0
+   osc Tonal Mode       6             Pitch_External True   Osc_Map_Mode 0   Osc_Map_Interval 0   Osc_Map_Transpose 0
+   osc step             1.03          
+   osc trans            0             
+   osc scale row        9             
+   osc Rndm             23            Osc_Map_Index_Random 0
+   reso Tonal Mode      6             Comb_Map_On False   Comb_Mode 0   Comb_Map_Mode 0   Comb_Map_Interval 0   Comb_Map_Transpose 0
+   reso step            1             
+   reso trans           0             
+   osc det st           0             Detune [0]
+   reso det st          0             Comb_Detune [0]
+   Global Pitch         0             
+   Vib A                0.06          Vib_Amount 0.12   Vib_Rate 0.6875
+   LFO 1 beats          1             LFO1_Beats [1]   LFO1_Model 1
+   LFO 1 spread         1             LFO1_Spread 1   LFO1_Phase 0.0833
+   LFO 1 smooth s       0.005         LFO1_Smooth 0.005
+   LFO 1 exp            42.3127       LFO1_Pow [-0.98]
+   LFO 2 beats          10            LFO2_Beats [10]   LFO2_Model 1
+   LFO 2 spread         1             LFO2_Spread 1
+   LFO 2 > osc pitch    0             
+   LFO 2 > POST-CUT     0             
+   MONO 1 dest / amt    1             LFO3_Beats [4]
+   MONO 1 amount        0             
+   routes: LFO 1 > Amp +1 
+   voices: 12, pitches per voice; oscillators [52, 52, 55, 55 ...] | resonators [67, 68, 72, 74 ...]
+   furthest voice from the ensemble's pitch at rest: 0.000 st; level after the voice -7.4 dB; Osc Amp 0.500
+   not as the ensemble: color_lfo, comb2_loop, filter_model, fx, lfo_sync, panner, pitch_moving, pitch_random, two_vibratos
+
+== 2018/43 "wholetone_diamonds"  era C, PolyComb 7 (C4 Gated)
+   fader quantisation moves 15 of the stored values: Fader#15399 2.25 -> 0; Fader#114 0.0077 -> 0; Fader#27326 0.0079 -> 0; Fader#22709 0.0079 -> 0; Fader#24530 0.0079 -> 0
+   neutral values (not stored by the snapshot): 7: Fader#118565, Fader#118455, Switch#122892, Switch#122884, Fader#118452, Switch#122897 ...
+   the ensemble         plays         PolyCombBox
+   source               0             Saw [1]   Pulse [0]   Tri [0]   Sine [0]   White [0]   Dust [0]   Impulse [0]   FM_On True
+   PWm                  0             Pulse_Width [0.5]
+   FM depth Hz          0             FM_Amount [0]   FM_Ratio [1]
+   PRE-CUT pitch        89            Cutoff [90.462]   Filter_Type 4
+   PRE-CUT res          0.19          Resonance [0]
+   POST-CUT 0..1        0.86          Post_Cutoff [111]   Post_Type 4
+   POST-CUT res         0             Post_Resonance [0]
+   resonator            0             Resonator_Model 0   Comb_Damp 0.8156
+   Feed                 0.98          Comb_Feedback [0.981, 0.984, 0.987, 0.989 ...]
+   Comb2 loop gain      0.9999        
+   Color                113           Comb_Color 8
+   Mix                  0.18          Comb_Mix [0.184]
+   Sat Lvl dB           48            Comb_Sat_Level 45.6062
+   Level                2             Osc_Amp [0.75, 0.748, 0.745, 0.742 ...]   EQ_High 0   EQ_Low 0   Comp_Makeup 16.7074
+   Amp curve            1             Amp_Attack_Curve 0
+   attack s             0.0316        Amp_Attack 0.0316
+   decay tc s           0.001         Amp_Decay 0.007
+   sustain              1             Amp_Sustain 1
+   release tc s         1             Amp_Release 7
+   voices               12            
+   Stereo               1             Placement 2   Speaker_Layout 0
+   osc Tonal Mode       6             Pitch_External True   Osc_Map_Mode 0   Osc_Map_Interval 0   Osc_Map_Transpose 0
+   osc step             1.97          
+   osc trans            0             
+   osc scale row        4             
+   osc Rndm             23            Osc_Map_Index_Random 0
+   reso Tonal Mode      6             Comb_Map_On False   Comb_Mode 0   Comb_Map_Mode 0   Comb_Map_Interval 0   Comb_Map_Transpose 0
+   reso step            1             
+   reso trans           0             
+   osc det st           0             Detune [0]
+   reso det st          0             Comb_Detune [0]
+   Global Pitch         0             
+   Vib A                0             Vib_Amount 0.07   Vib_Rate 0.25
+   LFO 1 beats          11            LFO1_Beats [11]   LFO1_Model 1
+   LFO 1 spread         1             LFO1_Spread 1   LFO1_Phase 0.6233
+   LFO 1 smooth s       0.005         LFO1_Smooth 0.005
+   LFO 1 exp            1.7821        LFO1_Pow [-0.39]
+   LFO 2 beats          35            LFO2_Beats [35]   LFO2_Model 1
+   LFO 2 spread         1             LFO2_Spread 1
+   LFO 2 > osc pitch    0             
+   LFO 2 > POST-CUT     0             
+   MONO 1 dest / amt    1             LFO3_Beats [4]
+   MONO 1 amount        0             
+   routes: LFO 1 > Amp +1 ; LFO 2 > Cutoff +22 st
+   voices: 12, pitches per voice; oscillators [48, 50, 54, 58 ...] | resonators [54, 56, 58, 60 ...]
+   furthest voice from the ensemble's pitch at rest: 0.000 st; level after the voice -7.3 dB; Osc Amp 0.750
+   not as the ensemble: color_lfo, comb2_loop, filter_model, fx, lfo_sync, panner, sub_follow
+
+== 2018/60 "soundtracks 2"  era D, PolyComb 10 (saved with PolyComb 8)
+   fader quantisation moves 13 of the stored values: Fader#27326 0.0079 -> 0; Fader#24530 0.0079 -> 0; Fader#15399 15.75 -> 12; Fader#122853 0.1641 -> 0.125; Fader#64236 0.1181 -> 0.11
+   neutral values (not stored by the snapshot): 4: Switch#122892, Switch#122884, Switch#122897, Switch#122891
+   the ensemble         plays         PolyCombBox
+   source               1             Saw [1]   Pulse [0]   Tri [0]   Sine [0]   White [0]   Dust [0]   Impulse [0]   FM_On True
+   PWm                  -0            Pulse_Width [0.5]
+   FM depth Hz          0             FM_Amount 0 (x24)   FM_Ratio [2]
+   PRE-CUT pitch        120           Cutoff [128]   Filter_Type 4
+   PRE-CUT res          0             Resonance [0]
+   POST-CUT 0..1        0.11          Post_Cutoff [31]   Post_Type 4
+   POST-CUT res         0.42          Post_Resonance [0.055]
+   resonator            0             Resonator_Model 0   Comb_Damp 0.0752
+   Feed                 0.8           Comb_Feedback [0.95, 0.959, 0.966, 0.977 ...]
+   Comb2 loop gain      0.994         
+   Color                91            Comb_Color 8
+   Mix                  0.68          Comb_Mix [0]
+   Sat Lvl dB           48            Comb_Sat_Level 41.9794
+   Level                1             Osc_Amp [0.237, 0.214, 0.197, 0.174 ...]   EQ_High -14.5561   EQ_Low 0   Comp_Makeup 0
+   Amp curve            1             Amp_Attack_Curve 0
+   attack s             0.001         Amp_Attack 0.001
+   decay tc s           0.001         Amp_Decay 0.007
+   sustain              1             Amp_Sustain 1
+   release tc s         0.001         Amp_Release 0.007
+   voices               24            
+   Stereo               1             Placement 2   Speaker_Layout 0
+   osc Tonal Mode       0             Pitch_External False   Osc_Map_Mode 1   Osc_Map_Interval 1   Osc_Map_Transpose 0
+   osc step             1             
+   osc trans            0             
+   osc scale row        11            
+   osc Rndm             0             Osc_Map_Index_Random 0
+   reso Tonal Mode      0             Comb_Map_On True   Comb_Mode 1   Comb_Map_Mode 1   Comb_Map_Interval 2   Comb_Map_Transpose 0
+   reso step            2             
+   reso trans           0             
+   osc det st           0.22          Detune [1]
+   reso det st          0.22          Comb_Detune [1]
+   Global Pitch         0             
+   Vib A                0             Vib_Amount 0.11   Vib_Rate 0.6875
+   LFO 1 beats          128           LFO1_Beats [128]   LFO1_Model 1
+   LFO 1 spread         1             LFO1_Spread 1   LFO1_Phase 0.0417
+   LFO 1 smooth s       0.005         LFO1_Smooth 0.005
+   LFO 1 exp            1             LFO1_Pow [0]
+   LFO 2 beats          128           LFO2_Beats [128]   LFO2_Model 1
+   LFO 2 spread         0.9764        LFO2_Spread 0.9764
+   LFO 2 > osc pitch    0             
+   LFO 2 > POST-CUT     54            
+   MONO 1 dest / amt    9             LFO3_Beats [16]
+   MONO 1 amount        0             
+   routes: LFO 1 > Cutoff +41.5 st; LFO 1 > Comb Mix +0.391 ; LFO 1 > Amp +1 ; LFO 2 > FM Amt +0.356 ; LFO 2 > Post Cut +54 st; LFO 4 > Post Cut +42 st; Random > Pitch +23.2 st; Random > Comb Pitch +47.2 st; Random > Pan +0.5 
+   voices: 24, pitches maps; oscillators [36, 39, 43, 46 ...] | resonators [36, 43, 48, 55 ...]
+   furthest voice from the ensemble's pitch at rest: 0.000 st; level after the voice -14.6 dB; Osc Amp 0.237
+   not as the ensemble: comb2_loop, detune_draws, detune_shared, filter_model, fm_depth, level_before_resonator, lfo_rate_random, lfo_sync, mix_lfo_wet, mix_modulated, mono_shape, panner, pitch_moving, pitch_random
+
+== 2018/80 "planck 1"  era D, PolyComb 10 (saved with PolyComb 9)
+   fader quantisation moves 14 of the stored values: Fader#15399 2.25 -> 0; Fader#27326 0.0079 -> 0; Fader#22709 0.0079 -> 0; Fader#24530 0.0079 -> 0; mult#85038 1.4882 -> 1
+   neutral values (not stored by the snapshot): 0
+   the ensemble         plays         PolyCombBox
+   source               5             Saw [0]   Pulse [0]   Tri [0]   Sine [0]   White [1]   Dust [0]   Impulse [0]   FM_On False
+   PWm                  -0            Pulse_Width [0.5]
+   FM depth Hz          1104          FM_Amount [0]   FM_Ratio [1]
+   PRE-CUT pitch        63            Cutoff [63]   Filter_Type 4
+   PRE-CUT res          0             Resonance [0]
+   POST-CUT 0..1        0.46          Post_Cutoff [66]   Post_Type 4
+   POST-CUT res         0.37          Post_Resonance [0.042]
+   resonator            0             Resonator_Model 0   Comb_Damp 0.5836
+   Feed                 0.29          Comb_Feedback [0.781, 0.781, 0.791, 0.781 ...]
+   Comb2 loop gain      0.7997        
+   Color                52            Comb_Color 8
+   Mix                  1             Comb_Mix [0.444]
+   Sat Lvl dB           48            Comb_Sat_Level 47.0836
+   Level                2             Osc_Amp 0.1959 (x24)   EQ_High 10.8572   EQ_Low 0   Comp_Makeup 0
+   Amp curve            1             Amp_Attack_Curve 0
+   attack s             0.0316        Amp_Attack 0.0316
+   decay tc s           0.001         Amp_Decay 0.007
+   sustain              1             Amp_Sustain 1
+   release tc s         1             Amp_Release 7
+   voices               24            
+   Stereo               1             Placement 2   Speaker_Layout 0
+   osc Tonal Mode       0             Pitch_External True   Osc_Map_Mode 0   Osc_Map_Interval 0   Osc_Map_Transpose 0
+   osc step             1             
+   osc trans            0             
+   osc scale row        11            
+   osc Rndm             0             Osc_Map_Index_Random 0
+   reso Tonal Mode      0             Comb_Map_On False   Comb_Mode 0   Comb_Map_Mode 0   Comb_Map_Interval 0   Comb_Map_Transpose 0
+   reso step            0             
+   reso trans           0             
+   osc det st           0             Detune [0]
+   reso det st          0.11          Comb_Detune [0.11]
+   Global Pitch         0             
+   Vib A                0.08          Vib_Amount 0.08   Vib_Rate 6.625
+   LFO 1 beats          6             LFO1_Beats [6]   LFO1_Model 1
+   LFO 1 spread         1             LFO1_Spread 1   LFO1_Phase 0.5817
+   LFO 1 smooth s       0.005         LFO1_Smooth 0.005
+   LFO 1 exp            1             LFO1_Pow [0]
+   LFO 2 beats          5             LFO2_Beats [5]   LFO2_Model 3
+   LFO 2 spread         1             LFO2_Spread 1
+   LFO 2 > osc pitch    0             
+   LFO 2 > POST-CUT     54            
+   MONO 1 dest / amt    6             LFO3_Beats [1]
+   MONO 1 amount        0             
+   routes: LFO 1 > Cutoff +40 st; LFO 2 > Post Cut +54 st; Random > Pan +0.5 
+   voices: 24, pitches per voice; oscillators [48, 51, 55, 58 ...] | resonators [51, 51, 60, 51 ...]
+   furthest voice from the ensemble's pitch at rest: 0.000 st; level after the voice +10.9 dB; Osc Amp 0.196
+   not as the ensemble: comb2_loop, detune_draws, detune_shared, filter_model, level_before_resonator, lfo_gated, lfo_random_levels, lfo_rate_random, lfo_sync, panner, pitch_moving, pitch_random, pitch_table, source_noise, two_vibratos, vibrato_phase
+
+== 2018/90 "xespills 2"  era D, PolyComb 10
+   fader quantisation moves 12 of the stored values: Fader#27326 0.0079 -> 0; Fader#24530 0.0079 -> 0; Fader#15399 -10.125 -> -12; Fader#64236 0.1181 -> 0.11; Fader#22709 0.3386 -> 0.32
+   neutral values (not stored by the snapshot): 0
+   the ensemble         plays         PolyCombBox
+   source               0             Saw [1]   Pulse [0]   Tri [0]   Sine [0]   White [0]   Dust [0]   Impulse [0]   FM_On True
+   PWm                  -0            Pulse_Width [0.5]
+   FM depth Hz          0             FM_Amount [0]   FM_Ratio [0.5]
+   PRE-CUT pitch        120           Cutoff [128]   Filter_Type 4
+   PRE-CUT res          0             Resonance [0]
+   POST-CUT 0..1        0.11          Post_Cutoff [31]   Post_Type 4
+   POST-CUT res         0.42          Post_Resonance [0.055]
+   resonator            0             Resonator_Model 0   Comb_Damp 0.1642
+   Feed                 0.8           Comb_Feedback [0.942, 0.973, 0.992, 0.965 ...]
+   Comb2 loop gain      0.994         
+   Color                11            Comb_Color 8
+   Mix                  0.68          Comb_Mix [0.324]
+   Sat Lvl dB           48            Comb_Sat_Level 48
+   Level                1.01          Osc_Amp [0.48, 0.448, 0.41, 0.411 ...]   EQ_High -10.6072   EQ_Low 0   Comp_Makeup 0
+   Amp curve            1             Amp_Attack_Curve 0
+   attack s             0.0071        Amp_Attack 0.0071
+   decay tc s           0.001         Amp_Decay 0.007
+   sustain              1             Amp_Sustain 1
+   release tc s         0.5012        Amp_Release 3.5083
+   voices               24            
+   Stereo               1             Placement 2   Speaker_Layout 0
+   osc Tonal Mode       0             Pitch_External True   Osc_Map_Mode 0   Osc_Map_Interval 0   Osc_Map_Transpose 0
+   osc step             0             
+   osc trans            -5            
+   osc scale row        0             
+   osc Rndm             23            Osc_Map_Index_Random 0
+   reso Tonal Mode      0             Comb_Map_On False   Comb_Mode 0   Comb_Map_Mode 0   Comb_Map_Interval 0   Comb_Map_Transpose 0
+   reso step            0             
+   reso trans           -5            
+   osc det st           0.03          Detune [0.03]
+   reso det st          0.11          Comb_Detune [0.106]
+   Global Pitch         -3            
+   Vib A                0             Vib_Amount 0.11   Vib_Rate 0.6875
+   LFO 1 beats          8             LFO1_Beats [8]   LFO1_Model 3
+   LFO 1 spread         0             LFO1_Spread 0   LFO1_Phase 0
+   LFO 1 smooth s       0.005         LFO1_Smooth 0.005
+   LFO 1 exp            3.1483        LFO1_Pow [-0.66]
+   LFO 2 beats          12            LFO2_Beats [12]   LFO2_Model 3
+   LFO 2 spread         0.9764        LFO2_Spread 0.9764
+   LFO 2 > osc pitch    0             
+   LFO 2 > POST-CUT     54            
+   MONO 1 dest / amt    9             LFO3_Beats [16]
+   MONO 1 amount        0             
+   routes: LFO 1 > Cutoff +18.3 st; LFO 1 > Amp +0.282 ; LFO 2 > Comb Mix +0.0672 ; LFO 2 > Post Cut +54 st; LFO 4 > Post Cut +42 st; Random > Pan +0.5 
+   voices: 24, pitches per voice; oscillators [20.98, 35.98, 52.98, 70.98 ...] | resonators [23.98, 51.98, 76.98, 46.98 ...]
+   furthest voice from the ensemble's pitch at rest: 0.020 st; level after the voice -10.6 dB; Osc Amp 0.480
+   not as the ensemble: comb2_loop, detune_draws, detune_shared, filter_model, level_before_resonator, lfo_clipped, lfo_random_levels, lfo_sync, mix_modulated, mono_shape, panner, pitch_quarter, pitch_random, pre_tremolo
+   out of range: Comb_Sat_Level 48.3785 (48); Comb_Sat_Level 48.3785 (48)
+
+== live state "13_fx1"  era live, live state of PolyComb_10_espills_quad_24_cristalls.ens
+   fader quantisation moves 12 of the stored values: Fader#27326 0.0079 -> 0; Fader#24530 0.0079 -> 0; Fader#15399 -10.125 -> -12; Fader#64236 0.1496 -> 0.14; Fader#64222 0.126 -> 0.12
+   neutral values (not stored by the snapshot): 0
+   the ensemble         plays         PolyCombBox
+   source               0             Saw [1]   Pulse [0]   Tri [0]   Sine [0]   White [0]   Dust [0]   Impulse [0]   FM_On True
+   PWm                  -0            Pulse_Width [0.5]
+   FM depth Hz          0             FM_Amount [0]   FM_Ratio [0.5]
+   PRE-CUT pitch        107           Cutoff [113]   Filter_Type 4
+   PRE-CUT res          0             Resonance [0]
+   POST-CUT 0..1        0.17          Post_Cutoff [37]   Post_Type 4
+   POST-CUT res         0.42          Post_Resonance [0.055]
+   resonator            0             Resonator_Model 0   Comb_Damp 0.1405
+   Feed                 0.8           Comb_Feedback [0.942, 0.973, 0.992, 0.965 ...]
+   Comb2 loop gain      0.994         
+   Color                8             Comb_Color 8
+   Mix                  0.68          Comb_Mix [0.324]
+   Sat Lvl dB           48            Comb_Sat_Level 48
+   Level                0.99          Osc_Amp [0.29, 0.194, 0.115, 0.178 ...]   EQ_High -14.6434   EQ_Low 0   Comp_Makeup 0
+   Amp curve            1             Amp_Attack_Curve 0
+   attack s             0.001         Amp_Attack 0.001
+   decay tc s           0.001         Amp_Decay 0.007
+   sustain              1             Amp_Sustain 1
+   release tc s         0.3548        Amp_Release 2.4837
+   voices               24            
+   Stereo               1             Placement 2   Speaker_Layout 0
+   osc Tonal Mode       0             Pitch_External True   Osc_Map_Mode 0   Osc_Map_Interval 0   Osc_Map_Transpose 0
+   osc step             0             
+   osc trans            -5            
+   osc scale row        0             
+   osc Rndm             23            Osc_Map_Index_Random 0
+   reso Tonal Mode      0             Comb_Map_On False   Comb_Mode 0   Comb_Map_Mode 0   Comb_Map_Interval 0   Comb_Map_Transpose 0
+   reso step            0             
+   reso trans           -5            
+   osc det st           0.16          Detune [0.16]
+   reso det st          0.14          Comb_Detune [0]
+   Global Pitch         -15           
+   Vib A                0             Vib_Amount 0.14   Vib_Rate 0.6875
+   LFO 1 beats          8             LFO1_Beats [8]   LFO1_Model 3
+   LFO 1 spread         0             LFO1_Spread 0   LFO1_Phase 0
+   LFO 1 smooth s       0.005         LFO1_Smooth 0.005
+   LFO 1 exp            0.8327        LFO1_Pow [0.135]
+   LFO 2 beats          12            LFO2_Beats [12]   LFO2_Model 3
+   LFO 2 spread         0.9764        LFO2_Spread 0.9764
+   LFO 2 > osc pitch    0             
+   LFO 2 > POST-CUT     54            
+   MONO 1 dest / amt    9             LFO3_Beats [16]
+   MONO 1 amount        0             
+   routes: LFO 1 > Cutoff +41.5 st; LFO 1 > Amp +1 ; LFO 2 > Comb Mix +0.0672 ; LFO 2 > Post Cut +54 st; LFO 4 > Post Cut +42 st; Random > Pan +0.5 
+   voices: 24, pitches per voice; oscillators [21, 36, 53, 71 ...] | resonators [24, 52, 77, 47 ...]
+   furthest voice from the ensemble's pitch at rest: 0.000 st; level after the voice -14.6 dB; Osc Amp 0.290
+   not as the ensemble: comb2_loop, detune_draws, detune_shared, filter_model, level_before_resonator, lfo_random_levels, lfo_sync, mix_modulated, mono_shape, panner, pitch_random, pre_tremolo
+   out of range: Comb_Sat_Level 48.3785 (48); Comb_Sat_Level 48.3785 (48)
+
+== live state "14_fx1"  era live, live state of PolyComb_10_espills_quad_24_cristalls.ens
+   fader quantisation moves 15 of the stored values: Fader#15399 2.25 -> 0; Fader#27326 0.0079 -> 0; Fader#22709 0.0079 -> 0; Fader#24530 0.0079 -> 0; mult#85038 1.4882 -> 1
+   neutral values (not stored by the snapshot): 0
+   the ensemble         plays         PolyCombBox
+   source               0             Saw [1]   Pulse [0]   Tri [0]   Sine [0]   White [0]   Dust [0]   Impulse [0]   FM_On True
+   PWm                  -0            Pulse_Width [0.5]
+   FM depth Hz          1104          FM_Amount [0]   FM_Ratio [1]
+   PRE-CUT pitch        60            Cutoff [60]   Filter_Type 4
+   PRE-CUT res          0             Resonance [0]
+   POST-CUT 0..1        0.17          Post_Cutoff [37]   Post_Type 4
+   POST-CUT res         0.22          Post_Resonance [0.005]
+   resonator            1             Resonator_Model 0   Comb_Damp 0.6397
+   Feed                 0.99          Comb_Feedback [0.99]
+   Comb2 loop gain      0.9999        
+   Color                18            Comb_Color 8
+   Mix                  0.28          Comb_Mix [0]
+   Sat Lvl dB           48            Comb_Sat_Level 41.9794
+   Level                2             Osc_Amp [0.18, 0.178, 0.177, 0.172 ...]   EQ_High -10.2705   EQ_Low 0   Comp_Makeup 0
+   Amp curve            1             Amp_Attack_Curve 0
+   attack s             0.0316        Amp_Attack 0.0316
+   decay tc s           0.001         Amp_Decay 0.007
+   sustain              1             Amp_Sustain 1
+   release tc s         1             Amp_Release 7
+   voices               24            
+   Stereo               1             Placement 2   Speaker_Layout 0
+   osc Tonal Mode       0             Pitch_External True   Osc_Map_Mode 0   Osc_Map_Interval 0   Osc_Map_Transpose 0
+   osc step             1             
+   osc trans            0             
+   osc scale row        0             
+   osc Rndm             0             Osc_Map_Index_Random 0
+   reso Tonal Mode      0             Comb_Map_On False   Comb_Mode 0   Comb_Map_Mode 0   Comb_Map_Interval 0   Comb_Map_Transpose 0
+   reso step            1             
+   reso trans           0             
+   osc det st           0             Detune [0]
+   reso det st          0             Comb_Detune [0]
+   Global Pitch         -3            
+   Vib A                0             Vib_Amount 0.05   Vib_Rate 0.6875
+   LFO 1 beats          9             LFO1_Beats [9]   LFO1_Model 1
+   LFO 1 spread         1             LFO1_Spread 1   LFO1_Phase 0.5817
+   LFO 1 smooth s       0.005         LFO1_Smooth 0.005
+   LFO 1 exp            1             LFO1_Pow [0]
+   LFO 2 beats          5             LFO2_Beats [5]   LFO2_Model 3
+   LFO 2 spread         1             LFO2_Spread 1
+   LFO 2 > osc pitch    0             
+   LFO 2 > POST-CUT     57            
+   MONO 1 dest / amt    6             LFO3_Beats [1]
+   MONO 1 amount        0             
+   routes: LFO 1 > Amp +1 ; LFO 2 > Cutoff +56.5 st; LFO 2 > Comb Mix +0.32 ; LFO 2 > Post Cut +57 st; Random > Pan +0.5 
+   voices: 24, pitches per voice; oscillators [57, 59, 60, 64 ...] | resonators [48, 52, 53, 57 ...]
+   furthest voice from the ensemble's pitch at rest: 0.000 st; level after the voice -10.3 dB; Osc Amp 0.180
+   not as the ensemble: color_loop, filter_model, level_before_resonator, lfo_random_levels, lfo_rate_random, lfo_sync, mix_modulated, panner, pitch_random
+
+PASS: the importer plays what the PolycombBetaBox converter plays

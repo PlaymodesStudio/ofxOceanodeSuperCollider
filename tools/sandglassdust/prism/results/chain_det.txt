@@ -1,0 +1,31 @@
+reverb + soft clip on Prism's own dry passage (LFO start 0.085 s after Prism's load) | Prism | graph stage | diff
+   rms L            -20.31   -20.04   +0.27
+   rms R            -20.02   -19.23   +0.79
+   peak              -0.29    -0.35   -0.06
+   band 125         -72.29   -73.06   -0.77
+   band 250         -34.44   -34.61   -0.17
+   band 500         -22.92   -22.07   +0.86
+   band 1000        -43.75   -43.95   -0.20
+   band 2000        -51.38   -51.65   -0.27
+   band 4000        -62.29   -61.93   +0.36
+   band 8000        -74.69   -74.78   -0.08
+   env 0.00-0.75    -12.43   -12.22   +0.21
+   env 0.75-2.00    -15.77   -14.86   +0.90
+   env 2.00-4.00    -32.55   -30.83   +1.72
+   env 4.00-8.00    -59.72   -57.34   +2.38
+   corr 0.0-0.2       0.91     0.87   -0.04
+   corr 0.2-1.0       0.64     0.60   -0.04
+   corr 1.0-3.0       0.20     0.07   -0.12
+   corr 3.0-6.0      -0.03    -0.08   -0.05
+   run 1 rms        -22.43   -21.11   +1.31
+   run 2 rms        -21.12   -20.73   +0.39
+   run 3 rms        -17.81   -17.58   +0.23
+   run 4 rms        -21.14   -20.61   +0.52
+   run 5 rms        -19.17   -18.43   +0.74
+   run 6 rms        -20.95   -20.52   +0.44
+   run at 15.499 s: residual of the first 250 ms -4.9 dB, first 1 s -2.0 dB
+   run at 27.499 s: residual of the first 250 ms -6.9 dB, first 1 s -2.1 dB
+   run at 63.499 s: residual of the first 250 ms -4.7 dB, first 1 s -1.8 dB
+   run at 75.411 s: residual of the first 250 ms -4.9 dB, first 1 s -1.2 dB
+   run at 87.408 s: residual of the first 250 ms -9.0 dB, first 1 s -2.7 dB
+   run at 99.413 s: residual of the first 250 ms -9.5 dB, first 1 s -7.1 dB

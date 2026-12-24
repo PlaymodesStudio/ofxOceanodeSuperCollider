@@ -380,6 +380,11 @@ private:
                                     ringMix, drive, shaperMix;
     ofParameter<float> combTone;
     ofParameter<float> combDamp;                               // one-pole low-pass in the comb's loop (0: none)
+    // Resonator Model: 0 Classic (PCCombR, the comb as it always was), 1 Comb2 (PCCombTwo), 2 Color (PCCombColor):
+    // the later Reaktor ensembles' resonators, as PolycombBetaBox has them. Older patches and snapshots: Classic.
+    ofParameter<int> resonatorModel;
+    ofParameter<float> combColor;                              // Comb2 / Color: the loop's low-pass, the ensemble's Color knob (0 open .. 127)
+    ofParameter<float> combShelf;                              // Comb2: dB of the low shelf in the loop
     ofParameter<float> combGlide, combVibRate, combVibRand, combVibAmt;
     // parts switched on / off (the oscillators: by their level)
     ofParameter<bool> fmOn, filterOn, combOn, ringOn, postOn, shaperOn;

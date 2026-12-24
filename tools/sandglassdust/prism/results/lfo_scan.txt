@@ -1,0 +1,10 @@
+ping at 0.5 s (note 48): best null -23.6 dB with the LFO started 0.427 s before the ping (mod 1.3331 s); worst 2.6 dB
+    => LFO phase zero at 0.073 s after Prism's load (mod period)
+ping at 16.5 s (note 73): best null -17.2 dB with the LFO started 1.176 s before the ping (mod 1.3331 s); worst 3.0 dB
+    => LFO phase zero at 0.660 s after Prism's load (mod period)
+ping at 8.5 s (note 61): best null -20.4 dB with the LFO started 0.815 s before the ping (mod 1.3331 s); worst 3.2 dB
+    => LFO phase zero at 1.019 s after Prism's load (mod period)
+ping at 24.5 s (note 85): best null -8.8 dB with the LFO started 0.204 s before the ping (mod 1.3331 s); worst 3.3 dB
+    => LFO phase zero at 0.301 s after Prism's load (mod period)
+ping at 32.5 s (note 97): best null -4.8 dB with the LFO started 0.593 s before the ping (mod 1.3331 s); worst 3.0 dB
+    => LFO phase zero at 1.246 s after Prism's load (mod period)

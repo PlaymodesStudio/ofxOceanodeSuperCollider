@@ -1,0 +1,13 @@
+level at 90 ms minus level at 40 ms, per strike (48 strikes): mean and sd, dB
+  pitch 61 partial 1: Prism -0.14 sd 0.02 | graph -0.48 sd 0.26 | release decay over 50 ms -0.77 dB
+  pitch 61 partial 2: Prism -0.16 sd 0.07 | graph -0.97 sd 0.46 | release decay over 50 ms -0.92 dB
+  pitch 61 partial 5: Prism -0.31 sd 0.59 | graph -1.34 sd 0.73 | release decay over 50 ms -1.60 dB
+  pitch 61 partial 9: Prism -0.47 sd 0.03 | graph -3.67 sd 2.81 | release decay over 50 ms -3.37 dB
+  pitch 69 partial 1: Prism -0.18 sd 0.00 | graph -0.99 sd 0.11 | release decay over 50 ms -0.99 dB
+  pitch 69 partial 2: Prism -0.21 sd 0.02 | graph -1.18 sd 0.18 | release decay over 50 ms -1.19 dB
+  pitch 69 partial 5: Prism -0.34 sd 0.69 | graph -2.01 sd 0.25 | release decay over 50 ms -2.07 dB
+  pitch 69 partial 9: Prism -0.75 sd 0.09 | graph -4.32 sd 0.14 | release decay over 50 ms -4.36 dB
+  pitch 73 partial 1: Prism -0.21 sd 0.01 | graph -1.13 sd 0.02 | release decay over 50 ms -1.13 dB
+  pitch 73 partial 2: Prism -0.24 sd 0.06 | graph -1.37 sd 0.09 | release decay over 50 ms -1.35 dB
+  pitch 73 partial 5: Prism -0.55 sd 1.05 | graph -2.38 sd 0.07 | release decay over 50 ms -2.36 dB
+  pitch 73 partial 9: Prism -0.91 sd 0.04 | graph -4.95 sd 0.04 | release decay over 50 ms -4.96 dB

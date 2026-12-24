@@ -1,0 +1,8 @@
+run A dry: Prism half 2 - half 1: level features mean |diff| 0.44 dB, max 1.15 dB (env 6.00-8.00); |z| mean 1.0, max 1.9
+     rms L +0.20, band 250 +0.81, band 500 +0.25, band 2000 +0.57, env 1.0-1.5 +0.43, env 3-4 +0.83
+run A with reverb: Prism half 2 - half 1: level features mean |diff| 0.43 dB, max 0.94 dB (env 6.00-8.00); |z| mean 0.9, max 2.3
+     rms L -0.41, band 250 -0.11, band 500 -0.56, band 2000 +0.15, env 1.0-1.5 -0.83, env 3-4 -0.80
+run B dry: Prism half 2 - half 1: level features mean |diff| 0.22 dB, max 0.76 dB (env 0.00-0.05); |z| mean 0.5, max 1.6
+     rms L -0.18, band 250 +0.28, band 500 -0.13, band 2000 +0.10, env 1.0-1.5 -0.11, env 3-4 -0.14
+run B with reverb: Prism half 2 - half 1: level features mean |diff| 0.28 dB, max 0.65 dB (env 6.00-8.00); |z| mean 0.6, max 1.7
+     rms L +0.00, band 250 -0.16, band 500 +0.16, band 2000 -0.03, env 1.0-1.5 +0.28, env 3-4 +0.46

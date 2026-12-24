@@ -1,56 +1,79 @@
 #!/usr/bin/env python3
-"""Check imported waveform choices against the real shared LFO SynthDef."""
-import json,math,pathlib,subprocess,sys
-ROOT=pathlib.Path(__file__).resolve().parents[2]
-from import_ensemble import lfo_span,LFO_RANDOM
-ROUND={2:1.0,3:0.0,4:.5}   # the Lists' pulse / triangle / sine
-sys.path.insert(0,str(ROOT/'tools/aliasingbox'))
-from render_test import message,bundle,read_wav
+"""The importer's laws, checked without Reaktor or a render (import_check.py compares with the PolycombBetaBox
+banks, import_render_check.py with renders).
 
-out=pathlib.Path('/tmp/polycomb-translation-test');out.mkdir(exist_ok=True)
-source=out/'probe.scd'
-source.write_text('Archive.archiveDir="/tmp/polycomb-translation-test";\nSynthDef(\\PCLfoProbe,{Out.ar(0,K2A.ar(In.kr(\\in.kr(100))))}).writeDefFile("/tmp/polycomb-translation-test");\n0.exit;\n')
-config=out/'config.yaml'
-config.write_text(f'includePaths:\n    - {ROOT}/sclang/SCClassLibrary\nexcludePaths: []\npostInlineWarnings: false\nexcludeDefaultPaths: true\n')
-r=subprocess.run([str(ROOT/'sclang/osx/sclang'),'-l',str(config),str(source)],capture_output=True,text=True)
-assert r.returncode==0,r.stdout+r.stderr
-paths=[out/'PCLfoProbe.scsyndef',ROOT/'synthdefs/Defaults/Modulation/CompiledSynthdefs/Modulation/ModLfo1.scsyndef']
-score=bundle(0,[message('/d_recv',p.read_bytes())for p in paths]+[message('/g_new',1,0,0)])
-waves=[2,3,4];length=.1
-for i,wave in enumerate(waves):
-    # Freeze the LFO at phase 1/8: square=0, triangle=1/4, cosine≈.14645.
-    score+=bundle(i*length+.01,[message('/s_new','ModLfo1',100,1,1,'out',100,'freq',0.0,'initphase',.125,'round',ROUND[wave],'skew',0.0,'pw',.5),message('/s_new','PCLfoProbe',101,1,1,'in',100)])
-    score+=bundle((i+1)*length-.01,[message('/g_freeAll',1)])
-score+=bundle(.31,[message('/c_set',0,0.0)])
-osc=out/'test.osc';osc.write_bytes(score);wav=out/'test.wav'
-r=subprocess.run(['/Applications/SuperCollider.app/Contents/Resources/scsynth','-N',str(osc),'_',str(wav),'48000','WAV','float','-o','1','-i','0','-a','128','-c','4096','-D','0'],capture_output=True,text=True)
-assert r.returncode==0 and 'FAILURE' not in r.stdout+r.stderr,r.stdout+r.stderr
-audio,ch,rate=read_wav(wav)
-expected=[0,.25,(1-math.cos(math.pi/4))/2]
-for i,target in enumerate(expected):
-    values=audio[int((i*length+.04)*rate):int((i*length+.07)*rate)]
-    assert all(abs(x-target)<1e-4 for x in values),(waves[i],target,values[:5])
+1. fader quantisation and the played values of known cases
+2. box_map: the dry / wet translation, the pitch laws against the node's map engine (pitchmap.py)
+3. the banks in tools/polycomb/imported (when they are there): every slot against its own report
+"""
+import json, math, pathlib, sys
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import ensemble_played            # noqa: E402  (the PolycombBetaBox converter on the path)
+import box_map, ensemble_pitch, pitchmap, import_ensemble      # noqa: E402
+import quant, conv_legacy17       # noqa: E402
 
-# In particular, offset=1 produces a constant, and a negative offset reduces
-# the available excursion instead of introducing a spurious negative pitch.
-assert lfo_span(1,1)==(1,0)
-assert lfo_span(1,-1)==(0,0)
-assert lfo_span(1,0)==(.5,.5)
-assert lfo_span(.5,.25)==(.5,.25)
-P=ROOT/'synthdefs/Defaults/PolyComb/ReaktorSnapshots'
-raw=json.loads((P/'recovered-snapshots.json').read_text())['snapshots']
-slots=[]
-for p in sorted(P.glob('Reaktor PolyComb*.json')):slots+=json.loads(p.read_text())['slots']
-for original,slot in zip(raw,slots):
-    v=original['effective_values'];c=slot['controls']
-    for li,sid,count in ((1,'193',7),(2,'209',7),(3,'361',8),(4,'386',8)):
-        wf=min(max(int(v.get(sid,5))-1,0),count-1)  # the row from 1 (5: Sin) -> the List's value; past the end: its last entry
-        assert c[f'LFO{li}_Random_Type']==(1 if wf in LFO_RANDOM else 0),(slot['name'],li,wf)
-        if wf in ROUND:assert c[f'LFO{li}_Round']==[ROUND[wf]]
-        if wf in (0,1):assert c[f'LFO{li}_Skew']==[-1.0 if wf==0 else 1.0] and c[f'LFO{li}_Round']==[0.0]
-    mean,depth=lfo_span(v['181'],v['182'])
-    assert abs(slot['matrix'][12]-depth/max(.0001,mean))<1e-6
-# 256: both poly LFOs on row 5 (Sin), no random; mono LFO1 on its last row (jumps)
-s256=next(s for s in slots if s['name']=='256')['controls']
-assert s256['LFO1_Random_Type']==0 and s256['LFO1_Round']==[.5] and s256['LFO2_Random_Type']==0 and s256['LFO3_Random_Type']==1 and s256['LFO3_Model']==3,s256['LFO1_Random_Type']
-print('PASS: pulse/triangle/sine (List values 2/3/4) match the rendered native LFO; saws and random types follow the decoded Lists (rows from 1: 5 is Sin); all 210 amplitude routes respect clipped endpoints.')
+# 1 ── Reaktor's fader quantisation: older faders floor the grid-snapped value to the step, newer ones round
+assert quant.quantize(dict(lo=0, hi=100, step=1, grid=127, flag=0), 71.65 / 100) == 71       # a Size fader at 71.65 plays 71
+assert quant.quantize(dict(lo=-60, hi=0, step=1, grid=120, flag=0), (60 - 44.5) / 60) == -45  # a threshold of -44.5 plays -45
+assert quant.quantize(dict(lo=0, hi=100, step=1, flag=10), 0.7165) == 72                      # a newer fader rounds
+neutral = conv_legacy17.convert({}, None, None)                # a 1.7 snapshot that stores nothing: every control neutral
+assert neutral['combtype'] == 2 and neutral['presatlfo1'] == 1.0 and neutral['pretrem'] == 0.0 and neutral['voices'] == 24
+assert neutral['fmamp'] == 0.0 and neutral['ringamt'] == 0.0 and neutral['sublevel'] == 0.0 and neutral['oscmapbend'] == 1.0
+
+# 2 ── the dry / wet position: the ensemble's equal power as the Box's linear one, for any dry x and wet d
+for m in (0.0, 0.1, 0.33, 0.5, 0.8, 1.0):
+    lin, k = box_map.mix_linear(m)
+    for x, d in ((1.0, 0.0), (0.0, 1.0), (0.3, -0.7)):
+        want = math.cos(m * math.pi / 2) * x + math.sin(m * math.pi / 2) * d
+        assert abs(k * ((1 - lin) * x + lin * d) - want) < 1e-12, m
+    lin, k = box_map.mix_linear(m, 0.994)          # Comb2: its wet is the loop sum x + g d
+    want = math.cos(m * math.pi / 2) * 0.3 + math.sin(m * math.pi / 2) * (0.3 + 0.994 * -0.7)
+    assert abs(k * ((1 - lin) * 0.3 + lin * -0.7) - want) < 1e-12, m
+assert box_map.pulse_duty(0.0) == 0.5 and box_map.lfo_span(1, 0) == (0, 1) and box_map.lfo_span(1, 1) == (1, 1)
+# the 1.7 pitch laws: a chromatic set of whole steps is a map of the node, exactly; a Scale Fitter row too when one of
+# the node's quantizers gives it; a harmonic set; everything else is written out per voice
+P = dict(box_map.synthdef_defaults(), **neutral)
+for over, mode in ((dict(oscmode=3, oscscale=8, oscstep=3.0, osctrans=-12.0), pitchmap.OFF),
+                   (dict(oscmode=4, oscstep=1.0, oscbase=36.0), pitchmap.HARMONIC),
+                   (dict(oscmode=3, oscscale=conv_legacy17.rows()['Fit Whole Tone'], oscstep=1.0, osctrans=0.0), pitchmap.TONES)):
+    Q = dict(P, **over)
+    ref = ensemble_pitch.notes(Q, 24)['osc']
+    fit = box_map.fit_map(Q, 'osc', 24, ref, 0.0)
+    assert fit is not None and fit['mode'] == mode, over
+    assert max(abs(a - b) for a, b in zip(pitchmap.generate(fit, 24), ref)) < 0.005
+assert box_map.fit_map(dict(P, oscmode=3, oscscale=8, oscstep=0.07), 'osc', 24, ensemble_pitch.notes(dict(P, oscmode=3, oscscale=8, oscstep=0.07), 24)['osc'], 0.0) is None
+ionian = ensemble_pitch.notes(dict(P, oscmode=3, oscscale=conv_legacy17.rows()['Fit Ionian'], oscstep=1.0, osctrans=0.0, voices=12), 12)['osc']
+assert [p - 60 for p in ionian] == [2, 2, 4, 4, 5, 7, 7, 9, 9, 11, 11, 12], ionian      # the Scale Fitter's own choices (C# -> D, D# -> E ...)
+schema = import_ensemble.controls_from_source()
+slot, rep = box_map.to_box(dict(name='t', params=dict(neutral, combfb=0.9, combmix=0.5, oscdet=0.1), fx={}, gain_dB=0.0, era='A', source='test'), schema)
+c = slot['controls']
+assert c['Resonator_Model'] == 0 if 'Resonator_Model' in c else True
+assert abs(c['Comb_Mix'][0] - 0.5) < 1e-6 and abs(rep['k_mix'] - math.sqrt(2)) < 1e-3 and c['Comb_Feedback'] == [0.9]
+assert c['Post_Filter_Model'] == 1 and c['Filter_Model'] == 1 and c['Amp_Decay_Curve'] == -7.0 and c['Vel_Sens'] == 1.0
+assert any(e.get('key') == '@span' for e in slot['params']) and len(slot['matrix']) == 24 * 14
+print('PASS: quantisation, neutral values, dry / wet translation, pitch laws against the map engine, a neutral 1.7 voice')
+
+# 3 ── the imported banks against their reports
+count = 0
+for report in sorted((HERE / 'imported').glob('*/import-report*.json')):
+    data = json.loads(report.read_text())
+    slots = {}
+    for bank in report.parent.glob('Reaktor*.json'):
+        for s in json.loads(bank.read_text())['slots']:
+            if s:
+                slots.setdefault(s['name'], []).append(s)
+    for rows in data['banks'].values():
+        for e in rows:
+            P = dict(box_map.synthdef_defaults(), **e['played'])
+            hit = [s for s in slots.get(e['name'], []) if s['voices'] == e['voices']]
+            assert hit, (report.name, e['name'])
+            assert 1 <= e['voices'] <= 32 and len(e['osc']) == e['voices'] == len(e['comb'])
+            if e['pitch_mode'] == 'maps':
+                assert max(abs(a - b) for a, b in zip(e['osc'] + e['comb'], e['osc_box'] + e['comb_box'])) < 0.005, e['name']
+            for s in hit[:1]:
+                c = s['controls']
+                assert c['Filter_Model'] == 1 and c['Post_Filter_Model'] == 1 and any(p.get('key') == '@span' for p in s['params'])
+                assert all(abs(x) <= 1 for x in s['matrix'])
+            count += 1
+print('PASS: %d imported presets agree with their reports (voices, map pitches within 0.005 st, filter models, routes)' % count if count else 'no banks in tools/polycomb/imported: part 3 skipped')

@@ -1,0 +1,2 @@
+LFO x1.0000, zero at 0.073 s: residual first 250 ms per ping [-23.6   2.2   2.5   2.4   2.6] | first 1 s [-12.9   2.4   2.7   3.1   2.7]
+LFO x1.0460, zero at 0.090 s: residual first 250 ms per ping [-20.2 -23.7 -15.  -10.2  -0.6] | first 1 s [-10.4  -8.7  -4.8  -2.    0.5]

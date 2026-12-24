@@ -312,6 +312,14 @@ void scPolyComb::setup() {
     combDamp.set("Comb Damp", 0.0f, 0.0f, 0.99f); reg(combDamp, toIns(IComb));
     // Older patches and snapshots have no damping.
     for(const auto& c : controls) if(c.key == "Comb_Damp") pitchDefaults[c.key]=c.save();
+    // The later ensembles' resonators (PolycombBetaBox's Comb2 and Color) as models of this one; Classic is
+    // the comb as it always was (PCCombR). Older patches and snapshots have none of these: Classic.
+    resonatorModel.set("Resonator Model", 0, 0, 2); reg(resonatorModel, toParts);
+    combColor.set("Comb Color", 8.0f, 0.0f, 127.0f); reg(combColor, toIns(IComb));
+    combShelf.set("Comb Shelf", -0.5f, -6.0f, 6.0f); reg(combShelf, toIns(IComb));
+    for(const auto& c : controls)
+        if(c.key == "Resonator_Model" || c.key == "Comb_Color" || c.key == "Comb_Shelf") deltaDefaults[c.key] = c.save();
+    dropdowns.set(resonatorModel.getEscapedName(), {"Classic", "Comb2", "Color"});
     vec(combMix, "Comb Mix", 1, 0, 1);        reg(combMix, toIns(IComb));
     ringOn.set("Ring On", false);             reg(ringOn, toParts);
     ringPitchSource.set("Ring Pitch Source", 1, 0, 2); reg(ringPitchSource, toIns(IRing));
@@ -479,7 +487,7 @@ void scPolyComb::setup() {
         modulation.maxVoices = MAX_VOICES;
         modulation.unifiedLfoModels = true;
         modulation.setup(h, targets, true, true, true);
-        for(auto* p : {&ampA, &ampD, &ampS, &ampR, &ampCA, &ampCD, &ampCR, &velSens, &glide, &vibRate, &vibRand, &vibAmt, &tremRate, &tremRand, &tremDepth, &tremRound, &oscDustDensity, &fmFb, &combSatLevel, &keyTrack, &postKeyTrack, &combTone, &combDamp, &combGlide, &combVibRate, &combVibRand, &combVibAmt, &ringWidth, &ringRatio, &subA, &subD, &subS, &subR, &subCA, &subCD, &subCR}) modulation.addVoiceParam(*p);
+        for(auto* p : {&ampA, &ampD, &ampS, &ampR, &ampCA, &ampCD, &ampCR, &velSens, &glide, &vibRate, &vibRand, &vibAmt, &tremRate, &tremRand, &tremDepth, &tremRound, &oscDustDensity, &fmFb, &combSatLevel, &keyTrack, &postKeyTrack, &combTone, &combDamp, &combColor, &combShelf, &combGlide, &combVibRate, &combVibRand, &combVibAmt, &ringWidth, &ringRatio, &subA, &subD, &subS, &subR, &subCA, &subCD, &subCR}) modulation.addVoiceParam(*p);
         for(int i=1;i<=NUM_LFOS;++i) dropdowns.set("LFO"+ofToString(i)+"_Model", {"Off", "Classic", "Noise", "Random"});
         modulation.lfoCount = 2;
         modulation.envCount = 1;
@@ -826,6 +834,10 @@ void scPolyComb::sendIns(ServerState& st, int i) {
             vec("combfeed", combFeed.get());
             c.set("combtone", modulation.voiceValues(combTone));
             c.set("combdamp", modulation.voiceValues(combDamp));
+            if(resonatorModel.get() != 0){   // PCCombTwo / PCCombColor (PCCombR has no such controls)
+                c.set("combcolor", modulation.voiceValues(combColor));
+                c.set("combshelf", modulation.voiceValues(combShelf));
+            }
             vec("combmix", combMix.get());
             c.set("mcpitch", mod(st, 5)); c.set("mcfb", mod(st, 6)); c.set("mcmix", mod(st, 7));
             break;
@@ -968,6 +980,8 @@ void scPolyComb::updateParts(ofxSCServer* server, ServerState& st) {
         const char* name=insDefs[i];
         if((i==IFilter && fType.get()>=4) || (i==IPost && postType.get()>=4)) name="PCFilterSlopes";
         if((i==IFilter && filterModel.get()==1) || (i==IPost && postFilterModel.get()==1)) name="PCFilterR";
+        if(i==IComb && resonatorModel.get()==1) name="PCCombTwo";     // Resonator Model: Comb2
+        if(i==IComb && resonatorModel.get()==2) name="PCCombColor";   //                  Color
         bring(st.ins[i],insWanted(i),def(name),insSlots[i],i==IComb ? 2.0f : 0.1f,[&,i](){sendIns(st,i);});
     }
     for(int o = 0; o < NumOsc; o++) sendOsc(st, o);   // FM on / off
@@ -2473,18 +2487,36 @@ void scPolyComb::drawResonatorTab(float w) {
     const float cw = colW(w, 3);
     ImGui::BeginGroup();
     ui.sectionHeader("Comb", cw, &combOn);
+    ui.combo(resonatorModel, "Model", cw);
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Classic: the comb as it always was (PolyComb 1.7's loop)\nComb2: the later ensembles' long-ringing loop (a low-pass and a low shelf in it, no saturator)\nColor: the later ensembles' loop through the Color low-pass, held by its saturator");
+    const int model = resonatorModel.get();   // 0 Classic, 1 Comb2, 2 Color
     const bool follow = combMode.get() == 0;
     if(!internalPitch()){
         ui.combo(combMode, "Pitch", cw);
         sliderVec(combPitch, follow ? "Interval" : "Note", cw, follow ? "%+.2f st" : "%.2f");
     }
-    slider(combSatLevel,"Sat Level",cw,"%.1f dB");
-    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Level at which the feedback loop saturates. Lower: stronger saturation.\nHigher levels allow louder resonant peaks.");
+    if(model != 1){
+        slider(combSatLevel,"Sat Level",cw,"%.1f dB");
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Level at which the feedback loop saturates. Lower: stronger saturation.\nHigher levels allow louder resonant peaks.");
+    }
     sliderVec(combFeed, "Feedback", cw, "%+.3f");
-    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Negative: odd harmonics only (hollow, an octave lower)");
-    slider(combTone, "Tone", cw, "%.2f");
-    slider(combDamp, "Damp", cw, "%.2f");
-    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Low-pass inside the feedback loop: each turn loses more of the high partials.\n0: none (the comb as it always was).");
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip(model == 1
+        ? "The ensemble's Feed knob: the loop gain through its table\n(0.8: 0.994; from 0.875 up: 0.9999, ringing for many seconds).\nNegative: odd harmonics only (hollow, an octave lower)"
+        : "Negative: odd harmonics only (hollow, an octave lower)");
+    if(model == 0){
+        slider(combTone, "Tone", cw, "%.2f");
+        slider(combDamp, "Damp", cw, "%.2f");
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Low-pass inside the feedback loop: each turn loses more of the high partials.\n0: none (the comb as it always was).");
+    }else{
+        slider(combColor, "Color", cw, "%.1f");
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip(model == 1
+            ? "The ensemble's Color knob: the low-pass inside the loop.\n0: open; higher: darker, the high teeth die sooner (it follows the note)."
+            : "The ensemble's Color knob: the low-pass inside the loop, at 127 - Color semitones.\n0: open; higher: darker and shorter.");
+    }
+    if(model == 1){
+        slider(combShelf, "Low Shelf", cw, "%+.2f dB");
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("A shelf below 132 Hz inside the loop: negative, the low teeth ring less (the ensemble: -0.5 dB).");
+    }
     sliderVec(combMix, "Mix", cw, "%.2f");
     {   // the comb's response at middle C (or its fixed note)
         ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -2493,18 +2525,35 @@ void scPolyComb::drawResonatorTab(float w) {
         canvas(dl, a, b);
         const float note = (follow ? 60.0f + first(combPitch.get()) : first(combPitch.get(), 60.0f)) + first(combTranspose.get());
         const float f0 = 440.0f * std::pow(2.0f, (note - 69.0f) / 12.0f);
-        const float g = ofClamp(first(combFeed.get(), 0.7f), -0.999f, 0.999f);   // past 1: drawn at the edge
+        float g = ofClamp(first(combFeed.get(), 0.7f), -0.999f, 0.999f);   // past 1: drawn at the edge
+        // the models' loop low-pass (2 poles, Q 0.5) and, Comb2, its Feed table and low shelf
+        float loopLp = 0.0f, shelfGain = 1.0f;
+        if(model == 1){
+            static const float points[8] = {0, 0.25f, 0.6f, 0.81f, 0.88f, 0.98f, 0.99f, 1.012f};
+            const float pos = ofClamp(std::abs(first(combFeed.get(), 0.7f)) * 8.0f, 0.0f, 7.0f);
+            const int k = std::min(6, (int)pos);
+            const float x = 0.989f * (points[k] + (pos - k) * (points[k + 1] - points[k]));
+            g = std::min(0.9999f, (1.0f - std::pow(10.0f, -7.0f * x / 20.0f) * (1.0f - x)) * 0.9995f) * (first(combFeed.get(), 0.7f) < 0 ? -1.0f : 1.0f);
+            loopLp = 440.0f * std::pow(2.0f, (ofClamp(0.8f * note + 36.0f + 60.0f * (127.0f - combColor.get()) / 127.0f, 0.0f, 140.0f) - 69.0f) / 12.0f);
+            shelfGain = std::pow(10.0f, combShelf.get() / 20.0f);
+        }else if(model == 2){
+            loopLp = 440.0f * std::pow(2.0f, (ofClamp(127.0f - combColor.get(), 0.0f, 140.0f) - 69.0f) / 12.0f);
+        }
         std::vector<ImVec2> pts;
         for(int i = 0; i <= 160; i++){
             const float f = 20.0f * std::pow(1000.0f, i / 160.0f);
             const std::complex<float> e = std::polar(1.0f, -TWO_PI * f / f0);
-            const float mag = 1.0f / std::max(1e-3f, std::abs(1.0f - g * e));
-            const float db = 20.0f * std::log10(mag * (1.0f - std::abs(g) * 0.9f));
+            float loop = 1.0f;       // what a turn of the loop loses at f, besides the feedback
+            if(loopLp > 0.0f) loop = 1.0f / (1.0f + (f / loopLp) * (f / loopLp));
+            if(model == 1) loop *= 1.0f + (shelfGain - 1.0f) / std::sqrt(1.0f + (f / 131.7f) * (f / 131.7f));
+            float mag = 1.0f / std::max(1e-4f, std::abs(1.0f - g * loop * e));
+            if(model == 2) mag *= loop;                          // Color: the wet signal is the filtered, delayed one
+            const float db = 20.0f * std::log10(std::max(1e-6f, mag * (1.0f - std::min(std::abs(g), 0.999f) * 0.9f)));
             pts.push_back(ImVec2(a.x + cw * i / 160.0f, ofClamp(b.y - 6 * z - (db + 12.0f) * h / 40.0f, a.y + 1, b.y - 1)));
         }
         dl->AddPolyline(pts.data(), (int)pts.size(), pal::accent, 0, 1.5f * z);
-        char t[32];
-        std::snprintf(t, sizeof(t), "%.1f Hz%s / saturated", f0, follow ? " at C4" : "");
+        char t[48];
+        std::snprintf(t, sizeof(t), "%.1f Hz%s%s", f0, follow ? " at C4" : "", model == 0 ? " / saturated" : model == 1 ? " / Comb2" : " / Color");
         dl->AddText(ImVec2(a.x + 4 * z, a.y + 2 * z), pal::textDim, t);
         ImGui::Dummy(ImVec2(cw, h));
     }

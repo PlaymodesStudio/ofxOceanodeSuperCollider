@@ -122,6 +122,73 @@ File.mkdir(root); File.mkdir(dir);
         Out.ar(\out.kr(0), LinXFade2.ar(sig, wet, \on.kr(1, 0.03) * 2 - 1));
     }).oceanodeShare(true).writeDefFile(dir);
 };
+// PCCombTwo<N> / PCCombColor<N>: the resonators of the later Reaktor PolyComb ensembles (7 .. 10), as PolycombBetaBox
+// has them (Source/Special/polycombbetabox.scd: ReaktorComb2 / ReaktorColorComb, OceanodeAnalog), for the node's
+// Resonator Model (Classic: PCCombR above, untouched). The note is PCCombR's (follows the note or fixed, transpose,
+// detune, glide, vibrato, \mcpitch), and so are \combfeed (+ \mcfb), \combmix (+ \mcmix), \satlevel and \on.
+//   PCCombTwo    "Comb2": y = x1 + gain * shelf(LP2(delay(y))), no saturator in the loop. gain: |\combfeed| through
+//                the ensemble's Feed table (0.8 -> 0.994; 0.875 and above -> 0.9999, the comb rings for many
+//                seconds), a negative feedback inverts the loop (odd harmonics). The loop's low-pass sits at
+//                0.8 x note + 36 + 60 x (127 - \combcolor) / 127 semitones, with a low shelf of \combshelf dB below
+//                131.7 Hz (the low teeth ring less). The input goes through the ensemble's 1-pole low-pass (set to
+//                3464 Hz) and its 8 Hz high-pass; wet = the loop sum. The delay carries the ensemble's corrections
+//                and its approximate pitch-to-frequency conversion (up to 5 cents, by pitch class).
+//   PCCombColor  "Color": y = x + fb * sat(d), the line fed through a 2-pole low-pass at 127 - \combcolor
+//                semitones; wet = the delayed signal d. sat: the loop's parabolic saturator at \satlevel dB, which is
+//                what holds the loop once the feedback reaches 1 (it then howls at its pitch or sticks at a constant).
+// Both: dry and wet through the ensemble's Crossfade (equal power: cos / sin of \combmix's quarter turn), then the
+// ensemble's voice Saturator (+-2 out at +-4 in), which is what bounds a loop gain this close to 1.
+(1..32).do { |n|
+    var kv = { |name, def| NamedControl.kr(name, def ! n) };
+    var modIn = { |name| In.kr(NamedControl.kr(name, 0), n) };
+    var raw = { In.kr(\note.kr(0) + (2 * n), n) };
+    // the resonators' note in semitones (audio rate), exactly as PCCombR works it out
+    var combNote = {
+        var cnote = Lag.ar(K2A.ar(kv.(\combpitch, 0) + kv.(\combtranspose, 0) + (raw.() * (1 - \combmode.kr(0).clip(0, 1)))), kv.(\combglide, 0).max(0.02)) +
+            K2A.ar((({ Rand(-1, 1) } ! n) * kv.(\combdetune, 0)) + modIn.(\mcpitch));
+        var rate = Lag.kr(kv.(\combvibrate, 5), 0.03) * (1 + (({ Rand(-1, 1) } ! n) * Lag.kr(kv.(\combvibrand, 0), 0.03).clip(0, 1)));
+        var vibrato = SinOsc.kr(rate, { Rand(0, 2pi) } ! n) * Lag.kr(kv.(\combvibamt, 0), 0.03);
+        (cnote + K2A.ar(vibrato)).clip(0, 135)
+    };
+    var feedback = { (kv.(\combfeed, 0.7) + modIn.(\mcfb)).clip(-1.2, 1.2) };
+    var color = { Lag.kr(kv.(\combcolor, 8), 0.03).clip(0, 127) };
+    // dry / wet (equal power), the voice Saturator, \on
+    var finish = { |sig, wet|
+        var m = (kv.(\combmix, 1) + modIn.(\mcmix)).clip(0, 1) * 0.5pi;
+        var x = (sig * K2A.ar(m.cos)) + (wet * K2A.ar(m.sin));
+        x = x.clip(-4, 4);
+        x = x * (1 - (x.abs / 8));
+        Out.ar(\out.kr(0), LinXFade2.ar(sig, Sanitize.ar(x), \on.kr(1, 0.03) * 2 - 1));
+    };
+    SynthDef(("PCCombTwo" ++ n).asSymbol, {
+        var sig = In.ar(\in.kr(0), n);
+        var note = combNote.(), pk = A2K.kr(note);
+        // Reaktor's approximate pitch-to-frequency conversion (Core "Exp Approx"): its error in semitones, by pitch class
+        var th = pk * (2pi / 12);
+        var err = (0.092 + (5.039 * th.sin) - (0.588 * th.cos) - (0.716 * (2 * th).sin) + (0.463 * (2 * th).cos)) * 0.01;
+        var fc = (note.midicps * K2A.ar(err.midiratio)).clip(20, 20000);
+        var fb = feedback.();
+        // the ensemble's Feed table (its Scanner and "Scale convex" macro), then the loop's own loss per turn (0.9995)
+        var points = [0, 0.25, 0.6, 0.81, 0.88, 0.98, 0.99, 1.012];
+        var p = (fb.abs * 8).clip(0, 7), k = p.floor.min(6);
+        var lo = Select.kr(k, points), hi = Select.kr(k + 1, points);
+        var x = 0.989 * (lo + ((p - k) * (hi - lo)));
+        var gain = ((1 - ((10 ** (-7 * x / 20)) * (1 - x))) * 0.9995).clip(0, 0.9999) * fb.sign;
+        var lp = ((0.8 * pk) + 36 + (60 * (127 - color.()) / 127)).clip(0, 140).midicps;
+        var shelf = Lag.kr(kv.(\combshelf, -0.5), 0.03).clip(-12, 12);
+        var xin = OnePole.ar(sig, 1 - (2pi * 3464 * SampleDur.ir));
+        var y;
+        xin = xin - OnePole.ar(xin, exp(-2pi * 8.18 * SampleDur.ir));
+        y = ReaktorComb2.arExact(xin, fc, gain, lp, 131.7, shelf);
+        finish.(sig, y - OnePole.ar(y, exp(-2pi * 8.18 * SampleDur.ir)));
+    }).oceanodeShare(true).writeDefFile(dir);
+    SynthDef(("PCCombColor" ++ n).asSymbol, {
+        var sig = In.ar(\in.kr(0), n);
+        var fc = combNote.().midicps.clip(20, 20000);
+        var level = Lag.kr(kv.(\satlevel, 48), 0.03).clip(0, 48).dbamp;
+        finish.(sig, ReaktorColorComb.arSat(sig, fc, feedback.(), (127 - color.()).clip(0, 140).midicps, 0, level));
+    }).oceanodeShare(true).writeDefFile(dir);
+};
 // PCFilterR<N>: the original PolyComb's filters (ReaktorMulti4, OceanodeAnalog: a
 // 4-pole ladder, its outputs mixed from the stages). \type: the node's filter type
 // (0 .. 11, as its menu); the controls as PCFilter's.
