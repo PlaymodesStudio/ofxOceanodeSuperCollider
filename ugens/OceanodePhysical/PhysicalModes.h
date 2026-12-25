@@ -24,8 +24,8 @@
 
 namespace physical {
 
-constexpr int MAXM = 48;
-constexpr int NMODELS = 18;
+constexpr int MAXM = 160;      // (a cymbal's dense bank; every other model stops at 48 by its own count or B Modes)
+constexpr int NMODELS = 19;
 constexpr int NFAMILIES = 6;
 constexpr double kTilt0 = 0.64;   // the brightness tilt at the default B Brightness (0.6)
 
@@ -61,7 +61,7 @@ enum Model {
     M_WINEGLASS, M_BOWL, M_HANDBELL, M_CHURCHBELL, M_GONG,
     M_HANDPAN, M_STEELPAN,
     M_TABLA, M_TIMPANI, M_MEMBRANE,
-    M_PLATE, M_WOODBLOCK
+    M_PLATE, M_CYMBAL, M_WOODBLOCK
 };
 inline const char* familyName(int f) {
     static const char* n[NFAMILIES] = {"Harmonic", "Bars", "Shells & Bells", "Tonefields", "Membranes", "Plates & Blocks"};
@@ -70,10 +70,10 @@ inline const char* familyName(int f) {
 inline const char* modelName(int m) {
     static const char* n[NMODELS] = {"Harmonic", "Free bar", "Xylophone", "Gamelan", "Marimba", "Kalimba",
         "Wine glass", "Singing bowl", "Hand bell", "Church bell", "Gong", "Handpan", "Steel pan",
-        "Tabla", "Timpani", "Membrane", "Plate", "Wood block"};
+        "Tabla", "Timpani", "Membrane", "Plate", "Cymbal", "Wood block"};
     return n[std::clamp(m, 0, NMODELS - 1)];
 }
-inline int familyStart(int f) { static const int s[NFAMILIES + 1] = {0, 1, 6, 11, 13, 16, 18}; return s[std::clamp(f, 0, NFAMILIES)]; }
+inline int familyStart(int f) { static const int s[NFAMILIES + 1] = {0, 1, 6, 11, 13, 16, 19}; return s[std::clamp(f, 0, NFAMILIES)]; }
 inline int familySize(int f) { return familyStart(f + 1) - familyStart(f); }
 
 // J_m(x): Bessel's integral over a full period, where the trapezoid rule
@@ -274,16 +274,42 @@ struct Tables {
             int c = 0;
             for (int m = 1; m <= 12; ++m)
                 for (int n = 1; n <= 12; ++n) { cand[c] = m * m + n * n * 0.381966; cm[c] = m; cn[c] = n; ++c; }
-            for (int k = 0; k < MAXM; ++k) {
+            count[M_PLATE] = 48;   // (as before MAXM grew: the plate keeps its 48)
+            for (int k = 0; k < count[M_PLATE]; ++k) {
                 int best = 0;
                 for (int j = 1; j < c; ++j) if (cand[j] < cand[best]) best = j;
                 ratio[M_PLATE][k] = cand[best]; mi[M_PLATE][k] = int(cm[best]); ni[M_PLATE][k] = int(cn[best]);
                 cand[best] = 1e6;
             }
             const double p0 = ratio[M_PLATE][0];
-            for (int k = 0; k < MAXM; ++k) ratio[M_PLATE][k] /= p0;
+            for (int k = 0; k < count[M_PLATE]; ++k) ratio[M_PLATE][k] /= p0;
             computedAmps(M_PLATE);
             kind[M_PLATE] = K_PLATE;
+        }
+        {   // cymbal: a thin bronze dish. Its modes crowd together going up (the
+            // reference cymbals, CymbalBank / cymbalB: hundreds of resonances from a few
+            // hundred Hz to 20 kHz), each one a little off any series: up to 80 x the note.
+            // Measured on real rides (Freesound 132279 / 132405, 2026-12-25): the low bending
+            // modes (a few hundred Hz) hum on longest, the 8..12 kHz sizzle is strong and lasts
+            // about half as long, the middle in between. Decays are its own on bronze (native metal).
+            const int N = MAXM;
+            count[M_CYMBAL] = N; native[M_CYMBAL] = 1;
+            auto hash = [](int k, double s) { const double x = std::sin(k * 12.9898 + s) * 43758.5453; return x - std::floor(x); };
+            const double c = (std::pow(80.0, 1 / 1.4) - 1) / (N - 1);
+            for (int k = 0; k < N; ++k) {
+                const double r0 = std::pow(1 + c * k, 1.4);
+                const double gap = k + 1 < N ? std::pow(1 + c * (k + 1), 1.4) - r0 : 0.0;
+                const double r = k == 0 ? 1.0 : r0 + (hash(k, 3.1) - 0.5) * 0.7 * gap;
+                ratio[M_CYMBAL][k] = r;
+                amp[M_CYMBAL][k] = (0.5 + 0.5 * std::pow(r / 8, 0.3)) * (1 + 2.5 * std::exp(-(r - 1) / 1.5)) / (1 + std::pow(r / 60, 4)) * (0.6 + 0.8 * hash(k, 7.7));   // (the few lowest: the hum)
+                // the lows ring longest, about twice as long as the 10 kHz sizzle
+                dec[M_CYMBAL][k] = 1 / (1 + std::pow(r / 16, 0.6)) * (0.75 + 0.5 * hash(k, 5.3));
+                // touched and heard where the hash puts it: every spot excites its own mix
+                q[M_CYMBAL][k] = 1 + 9 * hash(k, 1.9); ph[M_CYMBAL][k] = 2 * M_PI * hash(k, 9.4);
+            }
+            double am = 0, dm = 0;
+            for (int k = 0; k < N; ++k) { am = std::max(am, amp[M_CYMBAL][k]); dm = std::max(dm, dec[M_CYMBAL][k]); }
+            for (int k = 0; k < N; ++k) { amp[M_CYMBAL][k] /= am; dec[M_CYMBAL][k] /= dm; }
         }
         {   // wood / temple block: the old WoodBlock ratios, TempleBlock spectrum
             const double r[] = {1, 1.47, 2.09, 2.56, 3.39, 4.08, 4.87, 5.62, 6.15, 7.23, 8.17, 9.32};

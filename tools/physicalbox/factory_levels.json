@@ -46,11 +46,11 @@
  "Frame drum": 19.0,
  "Frame drum centre": 8.5,
  "Wood block": 5.5,
- "Crash cymbal": -4.0,
- "Ride cymbal": 1.5,
- "Brushed cymbal": -8.5,
- "Hi-hat": -1.0,
- "Sizzle cymbal": -2.5,
+ "Crash cymbal": 3.5,
+ "Ride cymbal": 1.0,
+ "Brushed cymbal": 7.5,
+ "Hi-hat": -1.5,
+ "Sizzle cymbal": 2.5,
  "Metal shimmer pad": -7.5,
  "Tam-tam bloom": -2.0,
  "Thunder sheet": 9.5,
@@ -60,6 +60,8 @@
  "Gamelan clock": 1.0,
  "Bowl circle": -4.5,
  "Taraf rain": -0.5,
- "Geiger hats": -1.0,
- "Drum circle": 15.5
+ "Geiger hats": -1.5,
+ "Drum circle": 15.5,
+ "Brushed snare": 11.0,
+ "Brush tap": 18.0
 }

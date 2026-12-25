@@ -597,7 +597,12 @@ static void PhysicalVoice_next(PhysicalVoice* u, int n) {
         const double sspd = v[P_scrapespeed] * u->envf;
         const double dens = sspd * (30 + 4000 * v[P_rough]);
         const double prob = dens / sr * (1 + v[P_chatter] * std::fabs(vr) * 20);
-        const double imp = rnd1() < prob ? rnd2() * (0.3 + 0.7 * rnd1()) : 0;
+        // Once the gate is let go the impacts get smaller as well as fewer (the envelope
+        // below 0.25), or the tail crackles at full size; below -60 dB none (the envelope
+        // only nears 0). While the gate is up nothing changes. The draws stay in order.
+        // (a branch, not a gain of 1: under fast-math a product would round the held stroke differently)
+        double imp = rnd1() < prob ? rnd2() * (0.3 + 0.7 * rnd1()) : 0;
+        if (lvl <= 0) imp *= u->envf > 0.001 ? std::min(1.0, 4 * u->envf) : 0.0;
         u->sclp = (1 - u->scgc) * imp + u->scgc * u->sclp;
         const double fscrape = v[P_scrape] * (u->sclp * (1 + 4 * v[P_grit]) + rnd2() * 0.02 * sspd);
         const double fimp = v[P_strike] * fstrike;

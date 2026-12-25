@@ -267,6 +267,16 @@ inline void drawModel(ImDrawList* dl, ImVec2 a, ImVec2 b, int model, float mater
         k.line(-0.66f, -0.02f, -0.36f, 0.38f, m.edge, 0.016f);
         break;
     }
+    case 17: {  // Cymbal: a tilted dish on its stand, the bell, the lathe grooves
+        k.line(0.0f, 0.0f, 0.0f, 0.5f, steel, 0.02f);
+        k.line(-0.22f, 0.5f, 0.22f, 0.5f, steel, 0.02f);
+        k.ell(0, 0, 0.7f, 0.2f, m.body);
+        k.ellO(0, 0, 0.5f, 0.14f, shade(m.body, 0.75f), 0.008f);
+        k.ellO(0, 0, 0.32f, 0.09f, shade(m.body, 0.75f), 0.008f);
+        k.ell(0, -0.04f, 0.15f, 0.07f, m.hi);
+        k.ellO(0, 0, 0.7f, 0.2f, m.edge, 0.016f);
+        break;
+    }
     default: {  // Wood block: faces and its slit
         k.ell(0.05f, 0.3f, 0.6f, 0.05f, shadow);
         k.quad(-0.5f, -0.16f, 0.42f, -0.16f, 0.6f, -0.3f, -0.32f, -0.3f, m.hi);
