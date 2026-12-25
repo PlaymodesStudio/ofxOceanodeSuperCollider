@@ -97,12 +97,12 @@ struct scBoxWidgets {
         ImGui::PopID();
     }
 
-    void sliderInt(ofParameter<int>& p, const char* label, float w) const {
+    void sliderInt(ofParameter<int>& p, const char* label, float w, const char* fmt = "%d") const {
         const std::string key = p.getEscapedName();
         ImGui::PushID(key.c_str());
         labelled(label, key, w);
         int v = p.get();
-        if(ImGui::SliderInt("##v", &v, p.getMin(), p.getMax())) p.set(v);
+        if(ImGui::SliderInt("##v", &v, p.getMin(), p.getMax(), fmt)) p.set(v);
         if(menu) menu(key);
         ImGui::PopID();
     }

@@ -300,6 +300,9 @@ private:
     ofParameter<bool> showWindow;
     ofParameter<int> voices, outChannels;
     ofParameter<int> spreadMode, spreadLayout;
+    // Channel Detune: how many detuned copies of the voice chain (0: one per
+    // output channel, as before it existed: older presets recall 0)
+    ofParameter<int> detuneCopies;
     ofParameter<float> spreadWidth, spreadCenter;
     ofParameter<std::vector<float>> panP;
     ofParameter<std::vector<float>> gate, pitch;

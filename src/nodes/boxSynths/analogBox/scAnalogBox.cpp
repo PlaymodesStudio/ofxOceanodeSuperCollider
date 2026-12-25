@@ -209,6 +209,7 @@ void scAnalogBox::setup() {
     spreadCenter.set("Spread Center", 0.0f, -1.0f, 1.0f); reg(spreadCenter, toSpread);
     panP.set("Pan", {0.5f}, {0.0f}, {1.0f});             reg(panP, toSpread);
     spreadLayout.set("Speaker Layout", 0, 0, 1);         reg(spreadLayout, toSpread);
+    detuneCopies.set("Detune Copies", 3, 0, MAX_VOICES); reg(detuneCopies, toParts);
 
     // ── Gate, amp envelope, pitch ────────────────────────────────────────────
     drone.set("Drone", false);                      reg(drone, [this]() { sendEnvMode(true); });
@@ -736,7 +737,11 @@ void scAnalogBox::sendAmp(ServerState& st, VoiceBank& bank) {
     updates.set("gate", st.gateBus ? st.gateBus->index : 0);
     updates.set("vel", src(st, SRC_VEL));
     updates.set("velsens", modulation.voiceValues(velSens));
-    updates.set("level", master.get());
+    // fewer detuned copies than channels: each louder, so the sum keeps the
+    // power of one copy per channel (the copies are detuned: their powers add)
+    const int copies = (int)st.banks.size();
+    const float copyGain = copies > 1 && copies < outChannels.get() ? std::sqrt((float)outChannels.get() / copies) : 1.0f;
+    updates.set("level", master.get() * copyGain);
     updates.set("mamp", mod(st, TAmp));
     updates.send();
     // silent voices may sleep only when this ABAmp's level is the Amp envelope
@@ -781,8 +786,10 @@ void scAnalogBox::sendSpread(ServerState& st, VoiceBank& bank) {
     auto pan = panPositions();
     if(st.banks.size() > 1){
         // The circular layout wraps at one. A line includes both endpoints.
+        // the copies evenly around the ring (one per channel: a channel apart)
         const bool ring = outChannels.get() > 2 && spreadLayout.get() == 0;
-        const float shift = ring ? (bank.offset + 0.5f) * (outChannels.get()-1) / outChannels.get() - 0.5f : bank.offset;
+        const float copies = (float)st.banks.size();
+        const float shift = ring ? (bank.offset + 0.5f) * (copies - 1) / copies - 0.5f : bank.offset;
         for(auto& pos : pan) pos += shift;
     }
     updates.set("pan", expand(pan, W, 0.5f));
@@ -803,10 +810,14 @@ bool scAnalogBox::ringWanted() const {
 
 // The oscillators in use (each in its own slot, in order), the noise and the
 // ring while their levels are up: created / freed to match
+// Channel Detune: Detune Copies chains (0: one per output channel; at least
+// 2, at most the channels), each turned around the speakers (sendSpread)
 int scAnalogBox::bankCount() const {
-    if(outChannels.get() > 1)
+    const int c = outChannels.get();
+    if(c > 1)
         for(int k = 0; k < oscs(); ++k)
-            if(std::abs(osc[k].channelDetune.get()) > 1e-4f) return outChannels.get();
+            if(std::abs(osc[k].channelDetune.get()) > 1e-4f)
+                return detuneCopies.get() <= 0 ? c : std::clamp(detuneCopies.get(), 2, c);
     return 1;
 }
 
@@ -877,6 +888,7 @@ void scAnalogBox::syncBanks(ServerState& st) {
                    [&](){ sendSpread(st, bank); });
             route = true;
         }else if(changed) sendSpread(st, bank);
+        if(changed) sendAmp(st, bank);   // (its copy gain)
     }
     if(route) routeChain(st);
 }
@@ -1480,6 +1492,7 @@ void scAnalogBox::presetRecallAfterSettingParameters(ofJson& j) {
         for(const auto& control : controls){
             if(j["analogBox"].contains(control.key)) control.load(j["analogBox"][control.key]);
             else if(control.key.find("_Channel_Detune") != std::string::npos) control.load(ofJson(0.0f));
+            else if(control.key == detuneCopies.getEscapedName()) control.load(ofJson(0));   // older: one copy per channel
             else if(control.key.rfind("Env",0)==0 &&
                     ((control.key.size()>=6 && control.key.compare(control.key.size()-6,6,"_Delay")==0) ||
                      (control.key.size()>=5 && control.key.compare(control.key.size()-5,5,"_Hold")==0)) &&
@@ -1800,7 +1813,7 @@ void scAnalogBox::drawPanTab(float w) {
 
 bool scAnalogBox::snapExcluded(const std::string& key) const {
     return key.rfind("Snapshot", 0) == 0 || key.rfind("Morph", 0) == 0 || key.rfind("Ext_", 0) == 0
-        || key == spreadLayout.getEscapedName();
+        || key == spreadLayout.getEscapedName() || key == detuneCopies.getEscapedName();
 }
 
 // a connection drives it: a recall leaves it alone
@@ -2009,6 +2022,17 @@ void scAnalogBox::drawWindow() {
                               "Voices stays the number of Gate / Pitch inputs. Now: %d voices.", n());
         ImGui::SameLine(0, 12 * z);
         ImGui::BeginGroup(); ui.sliderInt(outChannels, "Channels", 170 * z); ImGui::EndGroup();
+        ImGui::SameLine(0, 6 * z);
+        ImGui::BeginGroup();
+        ui.labelW = 44.0f;
+        ui.sliderInt(detuneCopies, "Copies", 110 * z, detuneCopies.get() <= 0 ? "all" : "%d");
+        ui.labelW = 54.0f;
+        ImGui::EndGroup();
+        if(ImGui::IsItemHovered())
+            ImGui::SetTooltip("Detune Copies: with Ch Detune on an oscillator and more than one channel, the voices run\n"
+                              "this many times, each copy detuned and turned around the speakers (2 at least, the\n"
+                              "channels at most; 0 = one per channel). Each copy costs a full voice: fewer copies, less CPU.\n"
+                              "Running now: %d.", std::max(1, bankCount()));
         ImGui::SameLine(0, 12 * z);
         ImGui::BeginGroup(); ui.slider(master, "Master", 170 * z, "%.2f"); ImGui::EndGroup();
         ImGui::SameLine(0, 12 * z);
@@ -2102,7 +2126,7 @@ void scAnalogBox::drawOscCard(int k, float w) {
         publishedUnderline(O.fine.getEscapedName()); publishMenu(O.fine.getEscapedName());
     }
     ui.slider(O.channelDetune, "Ch Detune", w, "%+.1f ct");
-    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Total cents from first to last output, centered on Fine. Negative reverses the order. Zero on all oscillators shares one bank.");
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Total cents from the first detuned copy to the last (Copies in the header), centered on Fine. Negative reverses the order. Zero on all oscillators: one copy.");
     ui.slider(O.ratio, "Ratio", w, "x%.3f", true);
     ui.slider(O.skew, "Skew", w, "%+.2f");
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("-1 / +1: saw (down / up), 0: symmetric");
