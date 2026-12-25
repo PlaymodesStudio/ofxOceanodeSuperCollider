@@ -38,7 +38,8 @@ SLOTS = 128                  # scSnapshots::SLOTS: what a bank may hold
 RESERVED = {"factory"}       # banks/Factory.json is rewritten by the node on every start
 MOD_PREFIX = "polycombBetaMod"   # the shared modulation's state (optional in a slot)
 # Controls of the node itself that a snapshot also holds (not SynthDef controls)
-NODE_KEYS = {"Tempo_Sync": bool}
+TABLE_NAMES = "Pitch_Table_Names"   # (scPolycombBetaBox::capture: the global bank tables' names; their notes are map settings)
+NODE_KEYS = {"Tempo_Sync": bool, "Drone": bool, "Engine": int, "Mod_Voices": int}   # (Engine: 0 PolyComb, 1 PolycombBox; Mod Voices: 0 24 across, 1 one per voice)
 
 
 
@@ -207,6 +208,9 @@ def _sound(slot, index, problems):
         if key == marker:
             out[key] = int(value)
             continue
+        if key == TABLE_NAMES:    # the names of the tables picked from the global scale / chord bank (labels only)
+            out[key] = {str(k): str(v) for k, v in dict(value).items()}
+            continue
         if key in pitch_map:      # a pitch map setting (since 2026-12-25)
             kind, lo, hi = pitch_map[key]
             if kind == 2: out[key] = bool(value)
@@ -311,6 +315,10 @@ def check_bank(path):
                 if not isinstance(value, int) or isinstance(value, bool):
                     problems.append("slot %d: %s = %s is not a whole number" % (index + 1, key, value))
                 continue
+            if key == TABLE_NAMES:    # {table prefix: name}: the label of a table picked from the global bank
+                if not isinstance(value, dict) or not all(isinstance(v, str) for v in value.values()):
+                    problems.append("slot %d: %s is not an object of names" % (index + 1, key))
+                continue
             if key in pitch_map:      # a pitch map setting (since 2026-12-25): the node reads booleans as JSON booleans
                 kind, lo, hi = pitch_map[key]
                 if kind == 2:
@@ -324,7 +332,7 @@ def check_bank(path):
             c = by_key.get(key)
             if c is None:
                 # the shared modulation's own parameters (LFO1_..., Env1_...) are fine; others are ignored by the node
-                if not re.match(r"^(LFO|Env|Ext)\d", key):
+                if not re.match(r"^(LFO|Env|Ext)_?\d", key):
                     problems.append("slot %d: unknown key %s (ignored by the node)" % (index + 1, key))
             elif c["mode"] == "bool":
                 if not isinstance(value, bool):

@@ -367,3 +367,56 @@ Classic LP as always-running branches) at +2.7 % CPU for every preset; not recom
 4. 24 voices maximum.
 5. For random-LFO PolycombBox presets, "matching" = the report's §5.2 statistical tolerances (frame correlation where seeds allow).
 6. Drone is offered for every polycombBetaBox preset.
+
+---
+
+## 8. Implemented (2026-12-25): steps 1 to 7
+
+Installed in the app step by step, each after its proofs (backups `Supercollider/_backups/PolycombBetaBox-santi1-<n>/`,
+`OceanodeAnalog-santi1-5`, `-santi1-7`). Not run in the app (the node needs a rebuild).
+
+| Step | What | Where |
+|---|---|---|
+| 1 | `\modon 3` (voice V reads channel V - 1); node: **Drone** (gate held open on the synth and ModGate24), **Mod Voices** "One per voice" (the modulation runs Voices voices, rebuilt when that changes) | .scd modCh; scPolycombBetaBox.h |
+| 2 | `combpostsat` "Classic" (+-1 out at +-2 in); Pre / Post Type "Off"; `shaper` Saturator / Sine shaper / Off, `drive`, `shapermix` | .scd |
+| 3 | `\mbox` (default -1: reads nothing) = targets **FM, Pan, Trem Depth, Trem Rate** (node Target appended); `fmindex` (+ 8 x index x Hz); `panlaw` 3 "Box spread" (fixed places, Pan2 / PanAz gains at control rate, 1 / sqrt(max(n / outputs, 1)), LeakDC 0.995 as x - OnePole(x, 0.995) over 0.995) | .scd, node |
+| 4 | `tremlaw` / `tremrand` / `tremround` (PolycombBox's tremolo from the same two draws per voice the ensemble's law uses: no draw order changed) | .scd |
+| 5 | OceanodeAnalog: PolyCombOsc waves 9 SuperSaw / 10 White / 11 Dust (start phases drawn lazily), **PolyCombBoxFilter** (types -1 copy, 0..11 Classic, 12..23 1.7: bit-identical to PCFilter / PCFilterSlopes / PCFilterR), ReaktorSVF4 idles at type -1; Pre / Post Type entries "Box ..." (7..18) and "Box 1.7 ..." (19..30) | ugens/OceanodeAnalog, .scd |
+| 6 | `\pmot`: per-voice glide of each set (Lag, 60 dB, >= 0.02 s, added as lagged - unlagged so 0 is exact), detune drawn once (also replaces the 1.7 laws' draw sequence), vibrato law 1 (same draws); map fields `Osc/Comb_Map_Voice_Glide`, `Osc/Comb_Map_Vib_Random`, `Pitch_Vibrato_Law`, `Pitch_Detune_Once`, `Pitch_Extra_Voices` (Repeat / Last note / Octave up, node's \ext) | .scd, scPolycombBetaPitch.h, node |
+| 7 | CPU pass (shared terms hoisted out of the 24-voice loops, Drive / Comb Fb targets dropped, **PolyCombShaper** UGen so the sine shaper idles); converter `pb_to_beta.py` -> `banks/Santi.json`; `beta_render.py` | all |
+
+GUI: **Engine** chip and **Drone** in the header (the chip sets Osc Wave, Pre / Post Type, Comb Type, Comb Post
+Saturator, Mix Law, Shaper, Trem Law, Pan Law, Vibrato Law, Detune Once, Mod Voices together; each stays editable in its
+popover); Sound tab shows Shaper / Drive / Shaper Mix, Trem Law / Random / Roundness, FM Index only when the engine or
+their stage uses them; Pitch tab: Extra voices under Incoming pitches, a "Voice glide" Motion card.
+
+Proofs (final, the original pre-step-1 build and plugin against the final ones, every slot of the installed banks
+2018 / Classic / Factory / Selected, 359 presets, seeded): default, as the node with an empty matrix, and with clock
+ticks + a second note: **0 difference**. pvmod_test: one value for all voices old vs new 0, per-voice pitch / level /
+cut as designed. Existing OceanodeAnalog UGens (94 cases) old plugin vs new: 0. PolyCombShaper vs XFade2(x, sin(x d)): 0
+(static drive), -118 dB while the drive moves.
+
+CPU per instance (NRT, 2 outputs, one synth; existing preset Selected/0, 8 instances per render): original 8.80 %,
+final 9.24 % of a core (+0.44: the per-voice control-rate parts of the new laws; the new audio parts idle). Converted
+SANTI_1 presets, single instance: Grisey 8.7, MOVING SAWS 8.7, CRUSTACIS 7.5, MOVING SAWS2 8.7, MASS 9.3, TREMOLO 8.7 %
+(PolycombBox ran these as 10-20 small synths).
+
+The six presets on polycombBetaBox against PolycombBox (`beta_render.py`, dry, 3 seeds, 3-24 s; compare.json):
+
+| Preset | Level diff dB | Worst band dB | Pitches | Chroma corr | Env std diff | AM worst | Centroid mean / std | Frame corr centroid (PB vs PB) |
+|---|---|---|---|---|---|---|---|---|
+| Grisey | -0.02 | 0.5 | equal (36 48 55 60 67 69.7 72 79) | 0.998 | +0.03 | 0.024 | +0.31 st / -2 % | 0.52 (0.57) |
+| MOVING SAWS | +0.10 | 0.3 | equal | 1.000 | +0.03 | 0.048 | +0.08 / +7 % | 0.63 (0.73) |
+| CRUSTACIS | +0.06 | 1.0 | random index (statistics) | (0.31) | -0.10 | 0.030 | -0.14 / -8 % | (random) |
+| MOVING SAWS2 | -0.07 | 0.2 | equal | 0.999 | +0.12 | 0.074 | +0.13 / +8 % | 0.75 (0.76) |
+| MASS | -0.02 | 0.3 | equal (36.35 48.2 55.2 60.2 ...) | 0.999 | 0.00 | 0.043 | +0.18 / -1 % | 0.97 (0.96) |
+| TREMOLO | -0.01 | 0.2 | equal | 1.000 | 0.00 | 0.048 | +0.05 / -2 % | 0.73 (0.80) |
+
+All within §5.2's tolerances except MOVING SAWS2's AM fractions (0.074 against 0.05: the 0.5-8 Hz split of beating
+between voices of random detune) and the centroid frame correlation, which is below 0.8 wherever PolycombBox's own
+renders with two seeds are too (in-synth draws: SuperSaw phases, detune, vibrato and tremolo rates): beta reaches that
+ceiling (MASS, no such draws: 0.97). CRUSTACIS: Index Random as "each voice a random step over the range" (PolycombBox's
+scatter is drawn by its node; Beta draws again when the pitch changes).
+
+Left out: comb's own extra detune (Comb Detune), Comb Damp, mixed sources (one slot), amp curves and Vel Sens of gated
+sounds (step 8); PolycombBox map geometry beyond Interval / Cycle Shift / Table / Harmonic base (the converter notes it).

@@ -32,6 +32,14 @@
 // Modulators: the ensemble's POLY LFO 1 / 2 (one value per voice, 0..1) and MONO LFO 1 / 2 (one value for all voices,
 //   each sent to one destination): see the MODULATORS block below.
 // Vib A / Vib F / Fine / Bend / Detune are the ensemble's Global Pitch knobs in their own 0..1 ranges.
+// PolycombBox's engine (tools/polycombbeta/santi1/REPORT.md; the node's Engine chip sets these switches together, each
+//   at the ensemble's behaviour by default, so every older sound plays as before): sources SuperSaw / White (each voice
+//   its own) / Dust (Osc Wave 9 / 10 / 11, PolyCombOsc), FM Index (+ 8 x index x the voice's Hz of FM depth),
+//   PolycombBox's Classic and 1.7 filters at PRE-CUT / POST-CUT or none (Pre / Post Type "Off", "Box ...":
+//   PolyCombBoxFilter), the Classic comb's output saturator (Comb Post Saturator "Classic" on Loop 1.7), the sine
+//   shaper or no saturator (Shaper), PolycombBox's tremolo law (Trem Law), its fixed equal-power spread with LeakDC
+//   (Pan Law "Box spread"), its pitch motion (\pmot: per-voice glide, detune drawn once, its vibrato law), per-voice
+//   targets FM / Pan / Trem Depth / Trem Rate (\mbox) and \modon 3 (voice V reads channel V - 1).
 // Defaults: the ensemble's state "A" of the sandglassdust project.
 ~synthCreator.value("PolycombBetaBox", {|n|
 	var nv = 24;
@@ -61,6 +69,9 @@
 	var monoRing, monoAm1, monoAm2, legacyComb, gpAll, subSine, oscDetDraw;
 	var started, gateRise, redrawL, gatetrns, oscLaw17, combLaw17;
 	var deltapow, deltalp, comblfo1to, subrelease, outgain, monoSub, lfo1Mix, lfo1Wet, lfo1Col;
+	var shaper, drive, shapermix, preOff, postOff, xs;
+	var tremlaw, tremrand, tremround, preF, postF;
+	var fmindex, mBox, mFm, mPan, mTD, mTR, boxPan, boxGains, hpCoef, shaperOn, trR, trInv, preSvfT, preBoxT, postBoxT;
 	var probe = (~pitchProbe == true), probeU = List[], probeOct = List[], probeRest;   // the probe build (tools/polycombbeta/pitchdesign/probe.py)
 
 	pitch = OceanodeParameter.kr(\pitch, 57, 1, 0, 127, "vf").asArray[0];
@@ -94,11 +105,11 @@
 	combmixmod = f.(\combmixmod, 0.3, 0, 1);         // share of the mix that follows LFO2
 	combkey = f.(\combkey, 0.6, 0, 1);               // "Damp2": the voice (dry and wet) falls with the resonator's place in its pitch set (36 .. 96)
 	mixlaw = OceanodeParameterDropdown.kr(\mixlaw, 1, 1, "Linear:Equal power").asArray[0];
-	combpostsat = OceanodeParameterDropdown.kr(\combpostsat, 1, 1, "Off:On").asArray[0];   // Loop 1.7: the saturator after the dry / wet mix (PolyComb 1.7 has it, 6 / 7 do not)
+	combpostsat = OceanodeParameterDropdown.kr(\combpostsat, 1, 1, "Off:On:Classic").asArray[0];   // Loop 1.7: the saturator after the dry / wet mix (PolyComb 1.7 has it, 6 / 7 do not; Classic: PolycombBox's Classic comb, +-1 out at +-2 in)
 	combextra = f.(\combextra, 0, 0, 2);            // Loop 1.7 and Color: samples added to the loop (PolyComb 6 / 7 / 8: 1, their loops are one sample longer than the period)
 	combdc = f.(\combdc, 0, 0, 20);                 // Loop 1.7: Hz of a high-pass on what goes round the loop (0: none, as the ensemble; 0.05 keeps a voice from sticking at a constant level when the feedback is above 1)
 
-	oscwave = OceanodeParameterDropdown.kr(\oscwave, 0, 1, "Saw:SawFM:Pulse:Triangle:Sine:Noise:Geiger:Impulse:2 Saws").asArray[0];
+	oscwave = OceanodeParameterDropdown.kr(\oscwave, 0, 1, "Saw:SawFM:Pulse:Triangle:Sine:Noise:Geiger:Impulse:2 Saws:SuperSaw:White:Dust").asArray[0];
 	oscshape = OceanodeParameterDropdown.kr(\oscshape, 1, 1, "Direct:Shaped").asArray[0];
 	oscpw = f.(\oscpw, 0, -1, 1);                   // "PWm": the shaper's exponent (below 0: 1 + pw, above: 1 + 15 pw), the Pulse's width, the Geiger's regularity
 	fmratio = f.(\fmratio, -12, -72, 72);           // FM (SawFM, Pulse, Triangle, Sine): the modulating sine, semitones from the voice's pitch
@@ -108,12 +119,12 @@
 	osckey = f.(\osckey, 0.46, 0, 1);                // source level 1 - osckey * pitch / 127
 	osclevel = f.(\osclevel, 1, 0, 4);               // source level into the chain (1 = the ensemble's; the saturator after the post filter depends on it)
 
-	pretype = OceanodeParameterDropdown.kr(\pretype, 2, 1, "HP2:BP2:LP2:BP4:BL4:LP4").asArray[0];
+	pretype = OceanodeParameterDropdown.kr(\pretype, 2, 1, "HP2:BP2:LP2:BP4:BL4:LP4:Off:Box LP:Box HP:Box BP:Box Notch:Box LP12:Box LP24:Box HP12:Box HP24:Box BP2:Box BP4:Box BL4:Box Notch4:Box 1.7 LP:Box 1.7 HP:Box 1.7 BP:Box 1.7 Notch:Box 1.7 LP12:Box 1.7 LP24:Box 1.7 HP12:Box 1.7 HP24:Box 1.7 BP2:Box 1.7 BP4:Box 1.7 BL4:Box 1.7 Notch4").asArray[0];   // the filter's output (HP2 .. LP4); Off: no filter; Box ...: PolycombBox's filters (Classic, then its 1.7 model), PolyCombBoxFilter
 	precut = f.(\precut, 107, 0, 135);
 	preres = f.(\preres, 0, 0, 0.98);
 	premod1 = f.(\premod1, 41.5, -100, 100);         // semitones x LFO1
 	premod2 = f.(\premod2, 0, -100, 100);            // semitones x LFO2
-	posttype = OceanodeParameterDropdown.kr(\posttype, 2, 1, "HP2:BP2:LP2:BP4:BL4:LP4").asArray[0];
+	posttype = OceanodeParameterDropdown.kr(\posttype, 2, 1, "HP2:BP2:LP2:BP4:BL4:LP4:Off:Box LP:Box HP:Box BP:Box Notch:Box LP12:Box LP24:Box HP12:Box HP24:Box BP2:Box BP4:Box BL4:Box Notch4:Box 1.7 LP:Box 1.7 HP:Box 1.7 BP:Box 1.7 Notch:Box 1.7 LP12:Box 1.7 LP24:Box 1.7 HP12:Box 1.7 HP24:Box 1.7 BP2:Box 1.7 BP4:Box 1.7 BL4:Box 1.7 Notch4").asArray[0];
 	postrnd = OceanodeParameterDropdown.kr(\postrnd, 0, 1, "Off:On").asArray[0];   // "rndm": each voice its own place between the six filter types, drawn again on every note
 	postres = f.(\postres, 0.42, 0, 1);
 	postmod1 = f.(\postmod1, 0, -100, 100);          // semitones x LFO1
@@ -141,7 +152,7 @@
 	sublevel = f.(\sublevel, 0, 0, 4);               // SubOSC: a sine on each output, as loud as this times that output's peak level
 	suboct = f.(\suboct, 1, 0, 4);                   //   its pitch: the Global Pitch (the note counted from 60 + its knobs) + 12 + 12 x this
 	subsemi = f.(\subsemi, 0, 0, 12);                //   + this
-	panlaw = OceanodeParameterDropdown.kr(\panlaw, 0, 1, "Outputs:Stereo 1.7:Stereo 1.7 Notes").asArray[0];   // Stereo 1.7: voice V at V / Voices between the first two outputs, moved by a random -Stereo .. Stereo, drawn when Stereo moves (Notes: and on every note)
+	panlaw = OceanodeParameterDropdown.kr(\panlaw, 0, 1, "Outputs:Stereo 1.7:Stereo 1.7 Notes:Box spread").asArray[0];   // Stereo 1.7: voice V at V / Voices between the first two outputs, moved by a random -Stereo .. Stereo, drawn when Stereo moves (Notes: and on every note)
 	lfo1index = OceanodeParameterDropdown.kr(\lfo1index, 0, 1, "From 1:From 0").asArray[0];   // LFO 1 counts the voices from 1 (today) or from 0 (1.7)
 	lfo1rndlp = f.(\lfo1rndlp, 0, 0, 9999);          // LFO 1's Random wave through a low-pass at 1000 / this Hz before Pow (0: none)
 	lfo2rndlp = f.(\lfo2rndlp, 0, 0, 9999);
@@ -175,7 +186,15 @@
 	// ── PolyComb 6 / 7 / 8 (see the LEGACY block): what those versions had beyond 1.7; all off by default ──
 	comblfo1to = OceanodeParameterDropdown.kr(\comblfo1to, 0, 1, "Mix:Wet:Color").asArray[0];   // what Comb Mix LFO 1 moves. Mix: the dry / wet position (today, since PolyComb 9). Wet: the wet signal's level (PolyComb 8). Color: the loops' low-pass, opened by 127 semitones x the share x LFO 1 (PolyComb 7)
 	subrelease = f.(\subrelease, 1, 0.001, 10);      // SubOSC: time constant, seconds, of the fall of the level it follows (1.7: 1 s; PolyComb 6's "release" R: 0.001 x 10^(R / 20))
-	outgain = f.(\outgain, 0, -60, 48);              // dB on the output, after Amp (PolyComb 6 / 7's Volume; what a preset's effects ask of the level beyond Level's range)
+	outgain = f.(\outgain, 0, -60, 48);
+	// ── PolycombBox's engine (the node's Engine chip sets these together; each defaults to the ensemble's) ──
+	shaper = OceanodeParameterDropdown.kr(\shaper, 0, 1, "Saturator:Sine shaper:Off").asArray[0];   // after POST-CUT: the ensemble's Saturator (+-2 out at +-4 in), PolycombBox's sine shaper, or nothing
+	drive = f.(\drive, 1, 0, 30);                  // sine shaper: sin(x x drive)
+	shapermix = f.(\shapermix, 1, 0, 1);           //   dry / shaped (equal power, as PolycombBox)
+	tremlaw = OceanodeParameterDropdown.kr(\tremlaw, 0, 1, "Ensemble:PolycombBox").asArray[0];   // the post tremolo: the ensemble's (a random rate up to Rate, 8.18 Hz smoothing) or PolycombBox's (Rate x (1 +- random), Roundness, no smoothing)
+	tremrand = f.(\tremrand, 0, 0, 1);             //   PolycombBox: each voice's rate Rate x (1 + a random -this .. this)
+	tremround = f.(\tremround, 1, 0, 1);           //   PolycombBox: 1 a sine, towards 0 a square (the sine / this, clipped)
+	fmindex = f.(\fmindex, 0, 0, 2);               // FM, PolycombBox's law: + 8 x this x the voice's own frequency in Hz of depth (added to FM Depth)              // dB on the output, after Amp (PolyComb 6 / 7's Volume; what a preset's effects ask of the level beyond Level's range)
 
 	// ── POLY LFO 1 / 2 and MONO LFO 1 / 2 (see the MODULATORS block): each a list of
 	//    [wave, beats, rate random, phase, sync, spread, phase random, symmetry, wrap, invert, width, exponent, steps, scale, offset, smooth] ──
@@ -249,7 +268,10 @@
 	//      2  each voice its own (the polycombBetaBox node): the sounding voice V (1 .. Voices) reads channel floor((V - 1) x 24 / Voices), so the
 	//         node's 24 modulation voices always span the voices that sound (Voices 24: voice V reads channel V - 1;
 	//         Voices 8: every third channel). An LFO's phase spread, the Voice source's ramp and so on cover what is heard.
-	//    (The mode shares \modon because the SynthDef is at sclang's limit of 255 control names.)
+	//      3  each voice its own, voice V reading channel V - 1 (the node's modulation then runs as many voices as
+	//         sound: PolycombBox's engine, whose LFO phase spreads, Quantize / Modulo and noise fields count the
+	//         voices that sound, so a converted PolycombBox sound gets exactly its LFO values).
+	//    (The mode shares \modon because the SynthDef was at sclang's limit of 255 control names.)
 	//    Every voice does the old sums with its own value, so with the same value on every channel (or \modon 1) the
 	//    samples are what they were. What is one thing for all voices takes the first voice's value: the SubOSC's pitch
 	//    and the Global Pitch itself (the other voices add their difference to it). Level and Amp: see modGain.
@@ -259,8 +281,8 @@
 	modon = \modon.kr(0);
 	modOn = modon.clip(0, 1);
 	modCh = {
-		var each = modon > 1.5, count = voices.round.clip(1, nv);
-		vnum.collect { |v, i| (i * nv / count).floor.min(nv - 1) * each }
+		var each = modon > 1.5, count = voices.round.clip(1, nv), own = modon > 2.5;
+		vnum.collect { |v, i| Select.kr(own, [(i * nv / count).floor.min(nv - 1) * each, i]) }
 	}.value;
 	mIn = { |name| modCh.collect { |ch| In.kr(NamedControl.kr(name, 0) + ch, 1).asArray[0] * modOn } };
 	mOne = { |name| In.kr(NamedControl.kr(name, 0), 1).asArray[0] * modOn };     // the first channel, read again for one sum
@@ -268,8 +290,15 @@
 	mPre = mIn.(\mprecut).collect { |m| Select.kr(modOn, [0, m]) };     // (all voices shared it: not folded into the sum)
 	mRes = mIn.(\mres); mMix = mIn.(\mmix);
 	mComb = mIn.(\mcombpitch); mDet = mIn.(\mdetune); mVib = mIn.(\mviba); mLevel = mIn.(\mlevel); mAmp = mIn.(\mamp);
+	// the targets added for PolycombBox's engine: one block from \mbox, 24 channels each (the node's target buses are
+	// contiguous): FM (index), Pan, Trem Depth, Trem Rate (Hz)
+	// (\mbox -1, its default: none; a node that does not send it reads nothing, not bus 0)
+	mBox = { var on = modOn * (\mbox.kr(-1) >= 0), b = \mbox.kr(-1).max(0);
+		{ |k| var base = b + (k * nv); modCh.collect { |ch| In.kr(base + ch, 1).asArray[0] * on } } }.value;
+	mFm = mBox.(0); mPan = mBox.(1); mTD = mBox.(2); mTR = mBox.(3);
 	// the modulated controls, one value per voice
-	cutV = mCut.collect { |m| (cut + m).clip(0, 1) }; detV = mDet.collect { |m| (detune + m).clip(0, 1) };
+	// (a Box filter after the comb reaches PolycombBox's range of Cut: 0 .. 135 semitones)
+	cutV = { var box = posttype > 6.5; mCut.collect { |m| (cut + m).clip(Select.kr(box, [0, -0.2]), Select.kr(box, [1, 1.15])) } }.value; detV = mDet.collect { |m| (detune + m).clip(0, 1) };
 	vibaV = mVib.collect { |m| (viba + m).clip(0, 2) };
 	resV = mRes.collect { |m| (postres + m).clip(0, 1) }; mixV = mMix.collect { |m| (combmix + m).clip(0, 1) };
 
@@ -529,6 +558,7 @@
 		var oscM, combM, oscOct, combOct, oscKey, oscTr, combKey, oscSeq, combSeq, oscTM, combTM;
 		var detDraw, oscDetTrig, combDetTrig, oscDetAmt, combDetAmt, oscVib, combVib, oscAdd, combAdd, oscDet;
 		var noteRel, gtr, law17, det17, draws17, events17, osc17, comb17, quant, combDet;
+		var pmot, glideOn, settled, oscGT, combGT, detOnce, onceTrig, oscQ, combQ, oscS, combS, staticOf, glided;
 		var vibSin, modPitch, modComb, legIdx, oscIdx, combIdx, oscLen, oscStep, oscWrap;
 		var oscLegSeq, combLegSeq, osc5, comb5, noteRaw, noteDrawO, noteDrawC, tab17;
 		var oAddr, oSize, oKey, oTr, cAddr, cSize, cKey, cTr, oBuf, cBuf, o17, c17;
@@ -615,6 +645,12 @@
 		pseq = \pseq.kr([16, 16, 0, 0, 0, 0] ++ [0, 5, 0, 0, 0, 5, 0, 0, 144, 4, 0, 0, 144, 4, 0, -1] ++ ([144, 4, 0, 0] ! 4).flat
 			++ ([0, 5, 0, 0] ! 8).flat ++ (0 ! 10));
 		ptab = \ptab.kr(0 ! 396);
+		//   \pmot  PolycombBox's pitch motion (the node's pitch map, Motion): [0] the oscillators' glide, seconds (0: none),
+		//          [1] the resonators' own glide (they do not follow the oscillators'), [2] vibrato law (0 the ensemble's
+		//          Tr-Poly: a random rate up to Rate, 8.18 Hz smoothing; 1 PolycombBox's: Rate x (1 +- random), no
+		//          smoothing), [3] / [4] the oscillators' / resonators' vibrato random (law 1), [5] detune drawn once (at
+		//          the synth's start, as PolycombBox) instead of on every note, [6 .. 7] spare
+		pmot = \pmot.kr(0 ! 8);
 		dtab = LocalBuf(1, 396);
 		ClearBuf(dtab);
 		BufWr.kr(ptab, dtab, 0);
@@ -824,17 +860,42 @@
 		combDetTrig = redrawL + (oscTick * cs.(24));
 		oscDetAmt = detV.collect { |d| oscdet + os.(26) + d };      // (+ Detune Wide)
 		combDetAmt = detV.collect { |d| combdet + cs.(26) + d };
-		vibs = { |amt, rate| vnum.collect { onepole.(amt * SinOsc.kr(Rand(0, 1) * rate, Rand(0, 2pi)), 8.18) } };
-		oscVib = vibs.(oscvib, oscvibrate);
-		combVib = vibs.(combvib, combvibrate);
+		// (both laws from the same two draws per voice, made in the order they always were)
+		vibs = { |amt, rate, rnd| vnum.collect {
+			var r = Rand(0, 1), ens = r * rate, ph = Rand(0, 2pi);
+			var s = amt * SinOsc.kr(Select.kr(pmot[2], [ens, rate * (1 + (((2 * r) - 1) * rnd))]), ph);
+			Select.kr(pmot[2], [onepole.(s, 8.18), s])
+		} };
+		oscVib = vibs.(oscvib, oscvibrate, pmot[3].clip(0, 1));
+		combVib = vibs.(combvib, combvibrate, pmot[4].clip(0, 1));
+		// detune drawn once: the draw latched on the synth's first block only
+		detOnce = pmot[5] > 0.5;
+		onceTrig = Trig1.kr(started, ControlDur.ir);
+		oscDetTrig = Select.kr(detOnce, [oscDetTrig, onceTrig]);
+		combDetTrig = Select.kr(detOnce, [combDetTrig, onceTrig]);
 		oscAdd = gp + oscpitch + (12 * oscoct8) + oscfine + (oscsinevib * SinOsc.kr(oscsinevibrate));   // (the sine: PolyComb 1.7's oscillator vibrato)
 		combAdd = gp + combpitch + (12 * comboct8) + combfine + mOne.(\mcombpitch);
-		oscDet = vnum.collect { |v, i| Select.kr(osc17, [Latch.kr(detDraw[i], oscDetTrig), det17[i]]) };      // the oscillators' detune draw (1.7's RingMod detunes by the same one)
-		combDet = vnum.collect { |v, i| Select.kr(comb17, [Latch.kr(detDraw[i], combDetTrig), det17[i]]) };
+		// (detune drawn once replaces the 1.7 laws' draw sequence too: PolycombBox's harmonic series plays the 1.7 law)
+		t = osc17 * (1 - detOnce);
+		oscDet = vnum.collect { |v, i| Select.kr(t, [Latch.kr(detDraw[i], oscDetTrig), det17[i]]) };      // the oscillators' detune draw (1.7's RingMod detunes by the same one)
+		t = comb17 * (1 - detOnce);
+		combDet = vnum.collect { |v, i| Select.kr(t, [Latch.kr(detDraw[i], combDetTrig), det17[i]]) };
 		if(probe) { probeRest = [oscKey, combKey, oscTr, oscStep, combStep] };
+		oscQ = vnum.collect { |v, i| quant.(oscTM[i] + (oscDetAmt[i] * oscDet[i]), os.(10)) };
+		combQ = vnum.collect { |v, i| quant.(combTM[i] + (combDetAmt[i] * combDet[i]), cs.(10)) };
+		// PolycombBox's glide per voice (Lag, 60 dB time, at least 0.02 s): on what stays put between notes, the law + detune +
+		// the played note + the pitch knobs, not on vibrato, LFO 2, DELTA or modulation. Added as (lagged - unlagged): with
+		// the glide off the lag time is 0 and that is exactly 0. (No glide in the first blocks: a voice starts on its note.)
+		settled = Sweep.kr(0, 1) > (2.5 * ControlDur.ir);
+		oscGT = Select.kr((pmot[0] > 0) * settled, [0, pmot[0].max(0.02)]);
+		combGT = Select.kr((pmot[1] > 0) * settled, [0, pmot[1].max(0.02)]);
+		staticOf = { |p, oct, fn| (noteRel * (1 - gatetrns)) + transpose + gpitch + ((fine - 0.5) * 2) + ((bend - 0.5) * 24) + p + (12 * oct) + fn };
+		oscS = staticOf.(oscpitch, oscoct8, oscfine);
+		combS = staticOf.(combpitch, comboct8, combfine);
+		glided = { |q, st, time| var x = q + st; Lag.kr(x, time) - x };
 		[
-			vnum.collect { |v, i| quant.(oscTM[i] + (oscDetAmt[i] * oscDet[i]), os.(10)) + oscAdd + (osclfo2 * u2[i]) + oscVib[i] + (oscdelta * delta[i]) + modPitch[i] },
-			vnum.collect { |v, i| quant.(combTM[i] + (combDetAmt[i] * combDet[i]), cs.(10)) + combAdd + (comblfo2 * u2[i]) + combVib[i] + (combdelta * delta[i]) + modPitch[i] + modComb[i] },
+			vnum.collect { |v, i| (oscQ[i] + oscAdd + (osclfo2 * u2[i]) + oscVib[i] + (oscdelta * delta[i]) + modPitch[i]) + glided.(oscQ[i], oscS, oscGT) },
+			vnum.collect { |v, i| (combQ[i] + combAdd + (comblfo2 * u2[i]) + combVib[i] + (combdelta * delta[i]) + modPitch[i] + modComb[i]) + glided.(combQ[i], combS, combGT) },
 			combTM,      // Damp2 reads the Resonator Pitch Set's own pitch: its Tonal Mode output
 			gp,          // the Global Pitch (the note counted from 60 + the knobs; the first voice's modulation): the SubOSC's pitch
 			oscDet,
@@ -919,7 +980,12 @@
 	legacyComb = combtype > 1.5;
 	// Comb Mix LFO 1 by what it moves (Comb LFO 1 To)
 	lfo1Mix = combmixlfo1 * (comblfo1to < 0.5); lfo1Wet = combmixlfo1 * InRange.kr(comblfo1to, 0.5, 1.5); lfo1Col = combmixlfo1 * (comblfo1to > 1.5);
-	combOutL = Select.kr(combpostsat, [DC.kr(1e9), DC.kr(2)]);       // the Saturator's level: +-2 out at +-4 in; off: far away
+	combOutL = Select.kr(combpostsat, [DC.kr(1e9), DC.kr(2), DC.kr(1)]);       // the Saturator's level: +-2 out at +-4 in (Classic: +-1 at +-2); off: far away
+	// Off (PolycombBox sounds without a filter there): the filter is passed by, and told to rest (type -1)
+	preOff = pretype > 5.5; postOff = posttype > 5.5;
+	preSvfT = Select.kr(preOff, [pretype, -1]); preBoxT = Select.kr(preOff, [-1, pretype - 7]); postBoxT = Select.kr(postOff, [-1, posttype - 7]);
+	shaperOn = InRange.kr(shaper, 0.5, 1.5);      // (the sine shaper computes only while chosen)
+	trR = tremrand.clip(0, 1); trInv = 1 / tremround.clip(0.01, 1);
 	panTrig = first + Changed.kr(stereo) + (redraw * (panlaw > 1.5));  // the 1.7 panner draws when Stereo moves
 
 	// ── per-voice Level and Amp (modulation). Each is a factor per voice, (1 + Level).max(0) and (1 + Amp).clip(0, 2).
@@ -938,10 +1004,20 @@
 		// the ensemble's eight sources and its shaper sign(x) |x|^y (PolyCombOsc), amplitude 1
 		var of = oscFreq[i] * (p2fErr.(oscPitch[i]) * oscErrOn).midiratio;
 		var x = PolyCombOsc.ar(of, oscwave, pw, shapeExp, of * fmFreqRatio,
-			fmamp + monoFm + (fmlfo2 * u2[i]), (oscpw + 1) * 0.5);
+			fmamp + monoFm + (fmlfo2 * u2[i]) + (8 * of * (fmindex + mFm[i]).clip(0, 2)), (oscpw + 1) * 0.5);
 		// the tremolos: a sine per voice at a random rate up to `rate`, through the ensemble's 8.18 Hz one-pole, times the LFO1 share
 		var tre = { |depth, rate, share|
 			onepole.((1 - depth) + (depth * (SinOsc.kr(Rand(0, 1) * rate, Rand(0, 2pi)) + 1) * 0.5), 8.18)
+				* ((1 - share) + (share * u1[i]))
+		};
+		// the post tremolo: the ensemble's law or PolycombBox's (its depth and rate also follow the Trem Depth / Trem
+		// Rate targets); both from the same two random draws per voice, made in the order the ensemble's always were
+		var trePost = { |depth, rate, share|
+			var r = Rand(0, 1), ens = r * rate, ph = Rand(0, 2pi);
+			var box = rate * (1 + (((2 * r) - 1) * trR));
+			var s = SinOsc.kr(Select.kr(tremlaw, [ens, box]), ph);
+			var w = (s * trInv).clip(-1, 1);
+			Select.kr(tremlaw, [onepole.((1 - depth) + (depth * (s + 1) * 0.5), 8.18), 1 - (((w + 1) * 0.5) * depth.clip(0, 1))])
 				* ((1 - share) + (share * u1[i]))
 		};
 		var pr = combPitch[i];
@@ -952,7 +1028,8 @@
 		// (1.7) RingMod, before PRE-CUT
 		x = PolyCombRing.ar(x, oscFreq[i], ringratio, ringdet * oscDetDraw[i], ringExp, ringamt);
 		// PRE-CUT: no key tracking; the type is the filter's output (HP2 BP2 LP2 BP4 BL4 LP4)
-		x = ReaktorSVF4.ar(x, (precut + mPre[i] + monoPre + (premod1 * u1[i]) + (premod2 * u2[i])).clip(0, 136).midicps, preres, pretype);
+		preF = (precut + mPre[i] + monoPre + (premod1 * u1[i]) + (premod2 * u2[i])).clip(0, 136).midicps;
+		x = Select.ar(preOff, [ReaktorSVF4.ar(x, preF, preres, preSvfT), PolyCombBoxFilter.ar(x, preF.clip(20, 20000), preres, preBoxT)]);
 		x = x * tre.(pretrem, pretremrate, pretremlfo1);
 		// Comb2 (its input low-pass is Reaktor's HP/LP 1-Pole at 3464 Hz: y += w (x - y) with w = 2 pi f / SR, which is 4775 Hz in effect)
 		xin = OnePole.ar(x, 1 - (2pi * 3464 * SampleDur.ir));
@@ -973,23 +1050,50 @@
 		x = Select.ar(legacyComb, [x, wC]);
 		x = x * (1 - (combkey * (combPt[i].clip(36, 96) - 36) / 60));
 		// POST-CUT: cutoff + LFO2 + LFO1 + envelope + mono LFO; "rndm": the voice's own place between the six outputs
-		x = ReaktorSVF4.arMix(x,
-			(20 + (100 * cutV[i]) + (postmod2 * u2[i]) + (postmod1 * u1[i]) + (postenv * penv) + monoCut + (postdelta * delta[i])).clip(0, 136).midicps,
-			resV[i], Select.kr(postrnd, [posttype, TRand.kr(0, 5, redraw)]));
+		xs = x;
+		postF = (20 + (100 * cutV[i]) + (postmod2 * u2[i]) + (postmod1 * u1[i]) + (postenv * penv) + monoCut + (postdelta * delta[i])).clip(0, 136).midicps;
+		x = ReaktorSVF4.arMix(x, postF, resV[i], Select.kr(postOff, [Select.kr(postrnd, [posttype, TRand.kr(0, 5, redraw)]), -1]));
+		x = Select.ar(postOff, [x, PolyCombBoxFilter.ar(xs, postF.clip(20, 20000), resV[i], postBoxT)]);
 		x = x * ((1 - presatlfo1) + (presatlfo1 * u1[i]));     // (1.7) LFO 1 into the saturator
-		x = x.clip(-4, 4);
-		x = x * (1 - (x.abs / 8));                      // the ensemble's Saturator: +-2 out at +-4 in
-		x * tre.(posttrem, posttremrate, posttremlfo1) * ((v <= nvoices) * modLvl[i]) / nvoices   // (modLvl: the voice's Level / Amp modulation)
+		xs = x.clip(-4, 4);
+		xs = xs * (1 - (xs.abs / 8));                   // the ensemble's Saturator: +-2 out at +-4 in
+		// or PolycombBox's sine shaper (dry / sin(x drive), equal power), or nothing
+		x = Select.ar(shaper, [xs, PolyCombShaper.ar(x, drive.clip(0, 30), (shapermix.clip(0, 1) * 2) - 1, shaperOn), x]);
+		x * trePost.(posttrem + mTD[i], posttremrate + mTR[i], posttremlfo1) * ((v <= nvoices) * modLvl[i]) / nvoices   // (modLvl: the voice's Level / Amp modulation)
 	};
 
 	// ── each voice at a random place along the outputs (from the first, as far as `stereo`), drawn again on every
 	//    note; linear between the two outputs it falls between, as the ensemble's panner ──
+	// (Box spread, PolycombBox's: voice V at a fixed place, Stereo wide, + the Pan target; equal power (Pan2's law) on
+	// two outputs, PanAz's (width 2) around the ring on more; the voices at 1 / sqrt(max(Voices / outputs, 1))
+	// instead of 1 / Voices. The gains at control rate.)
+	boxPan = panlaw > 2.5;
+	boxGains = {
+	var comp = nvoices / (nvoices / n).max(1).sqrt;      // (the voice is already / Voices)
+	var den = (nvoices - 1).max(1), half = 0.5 * (nvoices < 1.5);   // (one voice: in the middle)
+	vnum.collect { |v, i|
+		var t = ((v - 1) + half) / den;
+		case
+		{ n == 1 } { [comp] }
+		{ n == 2 } {
+			var a = (0.5 + ((t - 0.5) * stereo) + mPan[i]).clip(0, 1) * 0.5pi;
+			[a.cos * comp, a.sin * comp]
+		}
+		{ true } {
+			var pos = (((v - 1) / nvoices * stereo) + mPan[i]) * n + 1;    // PanAz: pos x 2 x 0.5 x outputs + width / 2
+			n.collect { |c|
+				var cp = (pos - c) * 0.5;
+				cp = cp - ((n / 2) * (cp / (n / 2)).floor);
+				(cp < 1) * (cp * pi).sin * comp
+			}
+		}
+	} }.value;
 	outs = Mix(vnum.collect { |v, i|
 		var p = TRand.kr(0, 1, redraw) * (n - 1).max(0) * stereo;
 		// (1.7) the stereo panner: V / Voices along the first two outputs, moved by a draw -Stereo .. Stereo; a place
 		// beyond either output comes back by as much (measured: no voice ever sits on an output because of it)
 		if(n > 1) { p = Select.kr(panlaw, [p, ((v / nvoices) + (TRand.kr(-1, 1, panTrig) * stereo)).fold(0, 1)]) };
-		n.collect { |c| sig[i] * if(n > 1) { (1 - (p - c).abs).max(0) } { 1 } }
+		n.collect { |c| sig[i] * Select.kr(boxPan, [if(n > 1) { (1 - (p - c).abs).max(0) } { 1 }, boxGains[i][c]]) }
 	});
 	// ── Amp: (envelope x velocity x level) ^ curve ──
 	// ── (1.7) SubOSC: on each output a sine as loud as Sub Level x that output's peak (the ensemble's Peak Detector:
@@ -1001,7 +1105,9 @@
 	env = (adsr.(attack, decay, sustain, release) * vel * (level + monoAmp).max(0)).pow(ampcurve)
 		* modGain[0][0] * modGain[1][0];
 	outs = outs * (env * outgain.dbamp);
-	outs = outs - OnePole.ar(outs, exp(-2pi * 8.18 * SampleDur.ir));
+	// the outputs' 8.18 Hz high-pass; Box spread: PolycombBox's LeakDC (0.995), which is x - OnePole(x, 0.995) over 0.995
+	hpCoef = Select.kr(boxPan, [exp(-2pi * 8.18 * SampleDur.ir), 0.995]);
+	outs = (outs - OnePole.ar(outs, hpCoef)) * Select.kr(boxPan, [1, 1 / 0.995]);
 	Out.ar(OceanodeOutput.kr(\out), outs.asArray);
 }, description: "The Reaktor PolyComb 10 ensemble's voice chain: 24 voices (eight sources) and resonators on a scale, two comb circuits", category: "Source/Special");
 )

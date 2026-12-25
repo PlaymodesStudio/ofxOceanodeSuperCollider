@@ -174,3 +174,10 @@ it loads it, and adds Global Pitch Knob to Transpose (`scPolycombBetaBox::migrat
 `pitchdesign/mapbanks.py migrate_slot`). `bank.py write_bank` takes map settings by their keys (booleans as JSON
 booleans); `convert/convert.py` migrates the converters' older pitch controls before writing. Old bank files:
 `bin/data/Supercollider/_backups/PolycombBetaBox-pitch-step3/banks`.
+
+Tables from the global bank (`bin/data/Supercollider/Pitchclass/scales.txt`, `chords.txt`, the files ChordBox and
+PolycombBox read): a map's or step's `..._Scale` = 63 (`BANK_TABLE`; 0 .. 61 are PolyComb's own tables, now under
+"Legacy" in the menu, 62 User) and `..._Bank` = its notes as a bit set (bit k: k semitones above the root, 0 .. 23;
+m9 `0 3 7 10 14` = 17545). The notes are what plays, so editing the .txt files never changes a slot. Optional
+`"Pitch_Table_Names": {"Osc_Map_": "Chord: m9", "Pitch_Step_3_": ...}` keeps the entry's name for the menu label; a
+slot without it is labelled by the first entry with the same notes, or "Custom: ..." when none has them.

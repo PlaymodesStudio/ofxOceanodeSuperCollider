@@ -15,7 +15,8 @@
 //   draws <24 u osc> <24 u comb> <24 oct osc> <24 oct comb> <key osc> <key comb> <transpose> <step osc> <step comb>
 //   m <key> <value>              a map parameter (scPolycombBetaPitch.h fields()): the record is a sound saved with the
 //                                pitch map (missing map parameters: the migrated defaults); its Transpose holds the
-//                                older Global Pitch Knob: whole part to \gpitch, the rest to \transpose (as the node)
+//                                older Global Pitch Knob: whole part to \gpitch, the rest to \transpose (as the node).
+//                                A global-bank table: m Osc_Map_Scale 63 + m Osc_Map_Bank <bits> (BANK_TABLE, bankBits)
 //   params                       -> "params <id>" then "<key> <value>" lines: migrate() of the old controls as parameters
 //   fields                       -> one line per map parameter: key kind min max default label
 //   end

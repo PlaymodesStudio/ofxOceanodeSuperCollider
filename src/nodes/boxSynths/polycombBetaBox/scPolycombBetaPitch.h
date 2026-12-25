@@ -44,7 +44,8 @@
 //    \pseq  80   the clocks, Gate Trans, and per step and set the table's
 //                address and size, the step's inversion and root (SeqSlot).
 //    \ptab  396  12 tables x (size, 32 values): tables that are not rows of the
-//                SynthDef's constant library (user tables). A table's address:
+//                SynthDef's constant library (user tables, the global bank's scales
+//                and chords: at most 9 at once, see pitchArrays). A table's address:
 //                a library row r at 12 r, a \ptab table t at 744 + 33 t + 1.
 //    \ext   42   per note (the node, with the note's timetag): [0] Played notes
 //                (1 the oscillators, 2 the resonators, 3 both), [16..39] each
@@ -141,18 +142,44 @@ enum Notes { ScaleSteps, Harmonics, KeyMap, PlayedNotes };
 enum Shape { Ramp, Triangle, Sine, Circle };
 enum Law { PolyComb10, PolyComb17, PolyComb6, PolyComb7 };
 
-// a table: a row of the library, or a user table (bit k: semitone k)
+// The global bank's scales and chords (Supercollider/Pitchclass scales.txt / chords.txt, the files ChordBox and
+// PolycombBox read) reach past the octave (m9: 0 3 7 10 14): a bank table keeps its notes as a set of semitones
+// 0 .. 23, bit k = k semitones above the root (an exact whole number in a float and in the saved JSON). The table
+// holds the notes themselves, not the line of the file: editing the files never changes a saved sound.
+constexpr int BANK_BITS = 24, BANK_MAX = (1 << BANK_BITS) - 1;
+inline std::vector<float> bankNotes(int bits) {
+    std::vector<float> n;
+    for(int k = 0; k < BANK_BITS; ++k) if((bits >> k) & 1) n.push_back(float(k));
+    if(n.empty()) n.push_back(0.0f);
+    return n;
+}
+// a bank entry's notes as such a set: 0 when they cannot be one (a fraction, below 0, above 23)
+inline int bankBits(const std::vector<float>& notes) {
+    int bits = 0;
+    for(float n : notes) {
+        if(n != std::floor(n) || n < 0 || n >= float(BANK_BITS)) return 0;
+        bits |= 1 << int(n);
+    }
+    return bits;
+}
+
+// a table: a row of the library, a user table (bit k: semitone k), or a scale / chord of the global bank (its notes)
 struct Table {
+    enum { USER_ROW = -1, BANK_ROW = -2 };
     int row = 0;
     int mask = 0;
-    bool user() const { return row < 0; }
+    int bank = 0;                          // BANK_ROW: the notes (bankNotes)
+    bool user() const { return row == USER_ROW; }
+    bool isBank() const { return row == BANK_ROW; }
+    bool dynamic() const { return row < 0; }   // not a row of the SynthDef's library: travels in \ptab
     std::vector<float> notes() const {
+        if(isBank()) return bankNotes(bank);
         std::vector<float> n;
         for(int k = 0; k < 12; ++k) if((mask >> k) & 1) n.push_back(float(k));
         if(n.empty()) n.push_back(0.0f);
         return n;
     }
-    bool operator==(const Table& o) const { return row == o.row && (row >= 0 || mask == o.mask); }
+    bool operator==(const Table& o) const { return row == o.row && (row >= 0 || (isBank() ? bank == o.bank : mask == o.mask)); }
 };
 
 struct Set {
@@ -175,6 +202,9 @@ struct Set {
     bool detuneOnClock = true;
     float detuneWide = 0;     // (the set's Detune control holds the rest; the SynthDef adds them in its own order)
     bool follows = false;     // walks the Harmony steps
+    // PolycombBox's motion (\pmot; 0: the ensemble's behaviour)
+    float voiceGlide = 0;     // seconds: each voice glides to a new note (Lag, 60 dB time, at least 0.02 s); 0 none
+    float vibRandom = 0;      // PolycombBox's vibrato law: each voice's rate Vib Rate x (1 + a random -this .. this)
 };
 struct Step { Table table; float inversion = 0, root = 0, oscRoot = 0; };   // oscRoot: the oscillators' root offset
 struct Map {
@@ -186,7 +216,22 @@ struct Map {
     float stepBeats = 16;     // the resonators' clock: their steps and draws
     float redrawBeats = 16;   // the oscillators' clock: their steps and draws, the random index and detune redraws
     std::array<Step, MAX_STEPS> step;   // [1 .. 7]: steps 2 .. 8 ([0] unused: step 1 is each map's own)
+    int vibLaw = 0;           // 0 the ensemble's Tr-Poly vibrato (a random rate up to Vib Rate, smoothed), 1 PolycombBox's
+    bool detuneOnce = false;  // the detune drawn once, when the synth starts (PolycombBox), not on every note
+    int extraVoices = 0;      // Incoming pitches with more voices than notes: 0 repeat the notes, 1 the last note, 2 an octave up each round
 };
+// \pmot (the SynthDef's PolycombBox motion): [osc glide, comb glide, vibrato law, osc vib random, comb vib random, detune once, 0, 0]
+inline std::array<float, 8> motionArray(const Map& m) {
+    return {m.set[0].voiceGlide, m.set[1].voiceGlide, float(m.vibLaw), m.set[0].vibRandom, m.set[1].vibRandom, m.detuneOnce ? 1.0f : 0.0f, 0.0f, 0.0f};
+}
+// the played notes shared out over the voices by the Extra voices rule (Incoming pitches)
+inline float voiceNote(const std::vector<float>& notes, int v, int rule) {
+    if(notes.empty()) return 60.0f;
+    const int n = (int)notes.size();
+    if(rule == 1) return notes[std::min(v, n - 1)];
+    if(rule == 2) return notes[v % n] + 12.0f * float(v / n);
+    return notes[v % n];
+}
 
 // the SynthDef's law of a set
 inline int modeOf(const Map& m, int s) {
@@ -283,6 +328,13 @@ inline Map migrate(const std::function<float(const char*)>& old, int incoming = 
 constexpr int MAP_VERSION = 1;
 constexpr const char* MAP_MARKER = "Pitch_Map_Version";
 constexpr int USER_TABLE = LIB_ROWS;     // the Scale choice "User": the map's own notes (its User mask)
+constexpr int BANK_TABLE = LIB_ROWS + 1; // the Scale choice "a scale or chord of the global bank": the notes in its _Bank field
+// the Scale field's value of a table, and back (the bank's notes and the User mask are fields of their own)
+inline float scaleValue(const Table& t) { return float(t.user() ? USER_TABLE : t.isBank() ? BANK_TABLE : t.row); }
+inline void putScale(Table& t, float v) {
+    const int r = int(std::lround(v));
+    t.row = r == USER_TABLE ? Table::USER_ROW : r >= BANK_TABLE ? Table::BANK_ROW : std::clamp(r, 0, LIB_ROWS - 1);
+}
 enum FieldKind { KFloat, KInt, KBool };
 struct Field {
     std::string key, label, tip;
@@ -309,11 +361,12 @@ inline const std::vector<Field>& fields() {
 #define PCB_B(member) [s](const Map& m) { return m.set[s].member ? 1.0f : 0.0f; }, [s, onoff](Map& m, float v) { m.set[s].member = onoff(v); }
         add(p + "Notes", who + " Map", KInt, 0, 3, s, "What a voice's step means: a scale degree, a harmonic number, a key of the 12 (key map), or the notes played on the Pitch input", PCB_I(notes));
         add(p + "Rules", who + " Rules", KInt, 0, 2, s, "Which PolyComb version's rules the law follows (Law chip)", PCB_I(flavour));
-        add(p + "Scale", who + " Scale", KInt, 0, USER_TABLE, s, "The scale, chord or table; User: the notes drawn on the keyboard",
-            [s](const Map& m) { return float(m.set[s].table.user() ? USER_TABLE : m.set[s].table.row); },
-            [s](Map& m, float v) { const int r = int(std::lround(v)); m.set[s].table.row = r >= USER_TABLE ? -1 : std::clamp(r, 0, LIB_ROWS - 1); });
+        add(p + "Scale", who + " Scale", KInt, 0, BANK_TABLE, s, "The scale or chord: User (the notes drawn on the keyboard), one of the global bank's scales and chords, or PolyComb's own tables",
+            [s](const Map& m) { return scaleValue(m.set[s].table); }, [s](Map& m, float v) { putScale(m.set[s].table, v); });
         add(p + "User", who + " User Notes", KInt, 1, 4095, s, "The User scale's notes (bit k: k semitones above the root)",
             [s](const Map& m) { return float(std::max(1, m.set[s].table.mask)); }, [s](Map& m, float v) { m.set[s].table.mask = std::clamp(int(std::lround(v)), 1, 4095); });
+        add(p + "Bank", who + " Bank Notes", KInt, 0, BANK_MAX, s, "The notes of the scale or chord picked from the global bank (bit k: k semitones above the root, up to 23)",
+            [s](const Map& m) { return float(m.set[s].table.bank); }, [s](Map& m, float v) { m.set[s].table.bank = std::clamp(int(std::lround(v)), 0, BANK_MAX); });
         add(p + "Root", who + " Root", KFloat, -12, 12, s, "Semitones added after the scale: its key", PCB_F(root));
         add(p + "Shift", who + " Shift", KFloat, -48, 48, s, "Moves every voice along the map: scale degrees (Scale), semitones (Harmonic series, Key map)", PCB_F(shift));
         add(p + "Inversion", who + " Step 1 Inversion", KFloat, -12, 12, s, "Degrees added while the Harmony steps play step 1", PCB_F(inversion));
@@ -344,6 +397,8 @@ inline const std::vector<Field>& fields() {
         add(p + "Detune_Clock", who + " Detune On Clock", KBool, 0, 1, s, "The detune is drawn again on every tick of the redraw clock", PCB_B(detuneOnClock));
         add(p + "Detune_Wide", who + " Detune Wide", KFloat, 0, 48, s, "Semitones added to Detune (the window shows the sum)", PCB_F(detuneWide));
         add(p + "Follows", who + " Follow Steps", KBool, 0, 1, s, "The map walks the Harmony steps", PCB_B(follows));
+        add(p + "Voice_Glide", who + " Voice Glide", KFloat, 0, 10, s, "PolycombBox: seconds each voice takes to glide to a new note (0: none)", PCB_F(voiceGlide));
+        add(p + "Vib_Random", who + " Vib Random", KFloat, 0, 1, s, "PolycombBox vibrato: each voice's rate Vib Rate x (1 +- a random part up to this)", PCB_F(vibRandom));
 #undef PCB_F
 #undef PCB_I
 #undef PCB_B
@@ -360,14 +415,21 @@ inline const std::vector<Field>& fields() {
         [](const Map& m) { return m.stepBeats; }, [](Map& m, float v) { m.stepBeats = v; });
     add("Pitch_Redraw_Beats", "Redraw Every", KFloat, 0.04f, 64, -1, "Beats per tick of the oscillators' clock: their steps, random draws, random index and detune redraws",
         [](const Map& m) { return m.redrawBeats; }, [](Map& m, float v) { m.redrawBeats = v; });
+    add("Pitch_Vibrato_Law", "Vibrato Law", KInt, 0, 1, -1, "The voices' own vibrato: the ensemble's (a random rate up to Vib Rate, smoothed) or PolycombBox's (Vib Rate x (1 +- Vib Random))",
+        [](const Map& m) { return float(m.vibLaw); }, [](Map& m, float v) { m.vibLaw = std::clamp(int(std::lround(v)), 0, 1); });
+    add("Pitch_Detune_Once", "Detune Once", KBool, 0, 1, -1, "The voices' detune is drawn once, when the synth starts (PolycombBox), instead of on every note",
+        [](const Map& m) { return m.detuneOnce ? 1.0f : 0.0f; }, [](Map& m, float v) { m.detuneOnce = v > 0.5f; });
+    add("Pitch_Extra_Voices", "Extra Voices", KInt, 0, 2, -1, "Incoming pitches with more voices than notes: repeat the notes, the last note (PolycombBox), or an octave up each round",
+        [](const Map& m) { return float(m.extraVoices); }, [](Map& m, float v) { m.extraVoices = std::clamp(int(std::lround(v)), 0, 2); });
     for(int k = 1; k < MAX_STEPS; ++k) {
         const std::string p = "Pitch_Step_" + std::to_string(k + 1) + "_";
         const std::string n = "Step " + std::to_string(k + 1);
-        add(p + "Scale", n + " Scale", KInt, 0, USER_TABLE, -1, "The scale or chord of this step; User: its own notes",
-            [k](const Map& m) { return float(m.step[k].table.user() ? USER_TABLE : m.step[k].table.row); },
-            [k](Map& m, float v) { const int r = int(std::lround(v)); m.step[k].table.row = r >= USER_TABLE ? -1 : std::clamp(r, 0, LIB_ROWS - 1); });
+        add(p + "Scale", n + " Scale", KInt, 0, BANK_TABLE, -1, "The scale or chord of this step; User: its own notes",
+            [k](const Map& m) { return scaleValue(m.step[k].table); }, [k](Map& m, float v) { putScale(m.step[k].table, v); });
         add(p + "User", n + " User Notes", KInt, 1, 4095, -1, "This step's User notes (bit k: k semitones)",
             [k](const Map& m) { return float(std::max(1, m.step[k].table.mask)); }, [k](Map& m, float v) { m.step[k].table.mask = std::clamp(int(std::lround(v)), 1, 4095); });
+        add(p + "Bank", n + " Bank Notes", KInt, 0, BANK_MAX, -1, "The notes of this step's scale or chord from the global bank (bit k: k semitones, up to 23)",
+            [k](const Map& m) { return float(m.step[k].table.bank); }, [k](Map& m, float v) { m.step[k].table.bank = std::clamp(int(std::lround(v)), 0, BANK_MAX); });
         add(p + "Inversion", n + " Inversion", KFloat, -12, 12, -1, "Degrees added on this step",
             [k](const Map& m) { return m.step[k].inversion; }, [k](Map& m, float v) { m.step[k].inversion = v; });
         add(p + "Root", n + " Root", KFloat, -12, 12, -1, "Semitones added on this step",
@@ -431,7 +493,7 @@ inline Arrays pitchArrays(const Map& m, float voices, const Library& lib) {
     Arrays a;
     int dynamic = 0;
     auto place = [&](const Table& t, float& address, float& size) {
-        if(!t.user()) { address = float(12 * std::clamp(t.row, 0, LIB_ROWS - 1)); size = float(lib.size(t.row)); return; }
+        if(!t.dynamic()) { address = float(12 * std::clamp(t.row, 0, LIB_ROWS - 1)); size = float(lib.size(t.row)); return; }
         const int slot = std::min(dynamic++, DYN_TABLES - 1);
         const auto notes = t.notes();
         a.tab[DYN_STRIDE * slot] = float(notes.size());
@@ -460,12 +522,13 @@ inline Arrays pitchArrays(const Map& m, float voices, const Library& lib) {
     a.seq[Q_STEP_BEATS] = m.stepBeats;
     a.seq[Q_REDRAW_BEATS] = m.redrawBeats;
     a.seq[Q_GATE_TRANS] = m.gateTrans ? 1.0f : 0.0f;
-    // the steps' tables: a user table gets a \ptab slot (each map's own first, then the steps')
+    // the steps' tables: a user or bank table gets a \ptab slot (each map's own first, then the steps'). A step's table
+    // is one slot for both sets, so at most 2 + 7 = 9 of the 12 slots are ever used: \ptab cannot overflow.
     for(int k = 0; k < MAX_STEPS; ++k)
         for(int s = 0; s < 2; ++s) {
             float* q = a.seq.data();
             const Table& t = k == 0 ? m.set[s].table : m.step[k].table;
-            if(k > 0 && s == 1 && t == m.step[k].table && t.user()) {   // a user step table: one slot for both sets
+            if(k > 0 && s == 1 && t == m.step[k].table && t.dynamic()) {   // a user / bank step table: one slot for both sets
                 q[seqAt(k, 1, F_ADDRESS)] = q[seqAt(k, 0, F_ADDRESS)]; q[seqAt(k, 1, F_SIZE)] = q[seqAt(k, 0, F_SIZE)];
             } else place(t, q[seqAt(k, s, F_ADDRESS)], q[seqAt(k, s, F_SIZE)]);
             q[seqAt(k, s, F_INVERSION)] = k == 0 ? m.set[s].inversion : m.step[k].inversion;

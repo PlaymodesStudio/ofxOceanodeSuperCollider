@@ -190,6 +190,14 @@ EXACT = {
     "posttrem":     ("Post Tremolo", "Tremolo", "Post", {}),
     "posttremrate": ("Post Tremolo Rate", "Tremolo", "Post Rate", {"fmt": "%.2f Hz"}),
     "posttremlfo1": ("Post Tremolo LFO 1", "Tremolo", "Post LFO 1", {}),
+    # PolycombBox's engine (the node's Engine chip): each at the ensemble's behaviour by default
+    "tremlaw":      ("Trem Law", "Tremolo", "Post Law", {}),
+    "tremrand":     ("Trem Random", "Tremolo", "Rate Random", {}),
+    "tremround":    ("Trem Roundness", "Tremolo", "Roundness", {}),
+    "shaper":       ("Shaper", "Post filter", "Shaper", {}),
+    "drive":        ("Drive", "Post filter", "Drive", {"fmt": "%.2f"}),
+    "shapermix":    ("Shaper Mix", "Post filter", "Shaper Mix", {}),
+    "fmindex":      ("FM Index", "Oscillator", "FM Index", {"fmt": "%.3f"}),
     # The ensemble's own modulators (not the Box's shared ones, which are "LFO1 ..."): POLY LFO 1 / 2 per voice,
     # MONO LFO 1 / 2 for all voices with one destination each
     "lfo1wave":     ("LFO 1 Wave", "LFO 1", "Wave", {}),
