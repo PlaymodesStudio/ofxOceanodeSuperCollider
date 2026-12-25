@@ -89,10 +89,27 @@ SETS = (('osc', 'osc', dict(mode=7201, scale=7192, step=294, trans=315, bend=316
 
 
 def data():
+    """legacy67_presets.json, with the added presets of added_presets.json (keys "2018/96" ..: bank 2018 slots 97 ..,
+    which today's file does not have) merged in: their B / C entries, era D files and older-module values."""
     global _DATA
     if _DATA is None:
         _DATA = json.load(open(os.path.join(HERE, 'legacy67_presets.json')))
+        _DATA.setdefault('older', {})
+        p = os.path.join(HERE, 'added_presets.json')
+        if os.path.exists(p):
+            added = json.load(open(p))
+            for part in ('presets', 'era_d', 'older'):
+                clash = set(_DATA[part]) & set(added['legacy67'][part])
+                if clash:
+                    raise KeyError('added_presets.json repeats keys of legacy67_presets.json: %s' % sorted(clash))
+                _DATA[part].update(added['legacy67'][part])
     return _DATA
+
+
+def older():
+    """{"2018/<slot>": {version, polyphony, values {module id: value}}}: added presets made with a today-structure
+    version that still had PolyComb 6 .. 9's own modules (older_modules)."""
+    return data()['older']
 
 
 def presets():
@@ -368,18 +385,20 @@ def convert(key, reader, bpm=80.0):
 #   pc8      (29: 2018 32, 42, 46-72)  one sample longer Color loop, LFO 1 on the wet, no LFO 2 on the mix, slots advance
 #   pc9, pc10q (14: 2018 73-86)        the oscillator's slots advance
 #   pc10q24  (9: 2018 87-95)           today's ensemble: nothing
+#   pc16     (added presets, 2018 104-111: PolyComb_16osc_sonificator.ens) the oscillator's slots advance (no Relay
+#            #131340 in that file), and older_modules()
 def era_d(key, reader, params):
     """An era D preset's controls (from conv_pitch / conv_mod / conv_audio) by the file it is first seen in.
     Returns (params, notes)."""
     import conv_pitch as cp
     file = structure_d().get(key, 'pc10q24')
     params, notes = dict(params), []
-    if file in ('pc8', 'pc9', 'pc10q'):
+    if file in ('pc8', 'pc9', 'pc10q', 'pc16'):
         stepped, problems = cp._convert(reader, osc_slots=True)
         if stepped != {k: params.get(k) for k in stepped}:
             params.update(stepped)
             notes.append('saved with %s: the oscillator\'s sequencer steps through %d tables' % (
-                {'pc8': 'PolyComb 8', 'pc9': 'PolyComb 9', 'pc10q': 'PolyComb 10 quad'}[file], stepped.get('oscslots', 1)))
+                {'pc8': 'PolyComb 8', 'pc9': 'PolyComb 9', 'pc10q': 'PolyComb 10 quad', 'pc16': 'PolyComb 16osc'}[file], stepped.get('oscslots', 1)))
             notes.extend(q for q in problems if q.startswith('step '))
     if file == 'pc8':
         params['combextra'] = 1
@@ -387,3 +406,51 @@ def era_d(key, reader, params):
         params['combmixmod'] = 0.0
         notes.append('saved with PolyComb 8: Color loop one sample longer, LFO 1 share on the wet signal, no LFO 2 share on the mix')
     return params, notes
+
+
+# ── added presets of PolyComb_16osc (2018 104-111): the modules PolyComb 10 dropped ─────────────────────────────────────
+# PolyComb_16osc (July 2018, between 10 "quad" and "quad 24") is today's structure plus, inside the instrument, the
+# DELTA, SubOSC, Compressor, Delay, Micro Space and Volume of PolyComb 6 .. 9 (9_32OSC has them too; its presets in
+# today's file were saved again without them). Its own presets use them, so they are converted by the laws convert()
+# gives the same modules for eras B / C. Its polyphony is 16: the voice count is Quantize(16 x Fader#47742) there.
+def older_modules(key, params, bpm=80.0):
+    """-> (params, fx, gain_dB, notes) for an added preset with older modules: older()[key]["values"] are its file's
+    controls by module id, quantized as that file's faders (as legacy67_presets.json's values)."""
+    o = older()[key]
+    v = o['values']
+    g = lambda i, default=None: default if v.get(str(i)) is None else v[str(i)]
+    params, notes = dict(params), []
+    poly = int(o.get('polyphony', 24))
+    params['voices'] = int(clip(math.floor(poly * g(47742, 1.0) + 0.5), 1, poly))
+    if poly != 24:
+        notes.append('made with %d voices: Voices %d of the Box\'s 24 (%s plays Quantize(%d x the Voices fader))'
+                     % (poly, params['voices'], o['version'], poly))
+    # DELTA (and the D>O / D>C / D>P shares, live in this version: its DELTA macro sends)
+    params.update(deltalfo1=g(36846, 0.0), deltalfo2=g(36845, 0.0), deltatime=round(clip(g(35483, 1000.0) / 1000.0, 0.0, 1.0), 6),
+                  deltagain=g(35495, 0.0), deltapow=g(51426, 1.0), oscdelta=g(35575, 0.0), combdelta=g(36842, 0.0),
+                  postdelta=g(36839, 0.0),
+                  deltalp=round(clip(10.0 - g(52966), 0.01, 10.0), 4) if g(52966) is not None else 0.0)
+    # SubOSC
+    params.update(sublevel=round(clip(g(40067, 0.0), 0.0, 4.0), 5), suboct=g(40070, 1.0), subsemi=g(40086, 0.0),
+                  subrelease=round(clip(0.001 * 10.0 ** (g(56062, 60.0) / 20.0), 0.001, 10.0), 6))
+    # Compressor and Delay (1.7's: conv_fx17), Micro Space, Volume
+    fx = conv_fx17.convert({'x#%s' % i: x for i, x in v.items() if x is not None and 25959 <= int(i) <= 31700}, bpm=bpm)
+    gain = fx.pop('_gain_dB')
+    notes = list(fx.pop('_notes')) + notes
+    if g(63612, 0) == 1 and g(63604, 0.0) > 0:
+        rev, dry = micro_space(g(63604))
+        fx.update(rev)
+        gain += dry
+        if any(abs(g(i, x) - x) > 0.6 for i, x in MICRO_SPACE_SETTING.items()):
+            notes.append('Micro Space: settings other than the ones the Box\'s reverb was fitted to')
+        notes.append('Micro Space (mix %g): the Box\'s reverb fitted to it' % g(63604))
+    vol = volume_db(g(50130, 7.0))
+    params['outgain'] = round(vol, 3)
+    if fx.get('Comp_On') and vol:
+        fx['Comp_Threshold'] = round(clip(fx['Comp_Threshold'] + vol, -60.0, 0.0), 3)
+    scan = g(131315)
+    if scan is not None and scan > 0:
+        notes.append('Osc Fader#131315 (%s only) at %g: the oscillator\'s level scans to a Receive whose Send is not '
+                     'decoded: not converted (played as 1)' % (o['version'], scan))
+    params = {k: (x + 0.0 if isinstance(x, float) else x) for k, x in params.items()}
+    return params, fx, round(gain, 3), notes

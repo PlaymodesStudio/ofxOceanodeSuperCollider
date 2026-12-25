@@ -133,12 +133,19 @@ VOLUME = (0.0, 0.05, 0.1, 0.2, 0.4, 0.7, 1.0, 1.0)
 
 
 def rows():
-    """{row name: index} of the SynthDef's Scale dropdown (read from the .scd: its option list is the table's rows)."""
+    """{row name: index} of the SynthDef's Scale dropdown (read from the .scd: its option list is the table's rows).
+    Since the pitch map (2026-12-25) the .scd has no \\oscscale dropdown: the same rows, in the same order, are the
+    node's scaleNames (scPolycombBetaBoxData.h)."""
     global _ROWS
     if _ROWS is None:
         import re
         m = re.search(r'\\oscscale\s*,\s*\d+\s*,\s*1\s*,\s*"([^"]*)"', open(SCD).read())
-        _ROWS = {name: i for i, name in enumerate(m.group(1).split(':'))}
+        if m:
+            names = m.group(1).split(':')
+        else:
+            data = os.path.join(os.path.dirname(SCD), '..', '..', '..', 'src', 'nodes', 'boxSynths', 'polycombBetaBox', 'scPolycombBetaBoxData.h')
+            names = json.loads(re.search(r'scaleNames\s*=\s*R"PCBETA\((.*?)\)PCBETA"', open(data).read(), re.S).group(1))
+        _ROWS = {name: i for i, name in enumerate(names)}
     return _ROWS
 
 
@@ -459,8 +466,15 @@ def presets():
         dcp = os.path.join(HERE, 'comb_dc17.json')
         dc = json.load(open(dcp))['presets'] if os.path.exists(dcp) else {}
         _PRESETS = {}
+        eras_ = dict(d['eras'])
+        added = _added()
+        if added:     # the added presets (added_presets.json: bank 2018 slots 97 ..) made with the 1.7 structure
+            if set(added['legacy']['presets']) & set(d['presets']):
+                raise KeyError('added_presets.json repeats keys of legacy_presets.json')
+            d['presets'].update(added['legacy']['presets'])
+            eras_.update(added['legacy']['eras'])
         for key, p in d['presets'].items():
-            _PRESETS[key] = dict(name=p['name'], source=p['source'], era=d['eras'][key], level=p.get('level'),
+            _PRESETS[key] = dict(name=p['name'], source=p['source'], era=eras_[key], level=p.get('level'),
                                  values={paths[i]: x for i, x in p['values'].items() if i in paths},
                                  tables=p['tables'], extras=p.get('extras'),
                                  combdc=dc[key]['combdc'] if key in dc else None, comb_state=dc.get(key))
@@ -468,8 +482,18 @@ def presets():
 
 
 def eras():
-    """{"<bank>/<slot>": "A" | "B'" | "B" | "C" | "D"} for the 352 presets."""
-    return json.load(open(os.path.join(HERE, 'legacy_presets.json')))['eras']
+    """{"<bank>/<slot>": "A" | "B'" | "B" | "C" | "D"} for the 352 presets, and the added ones (added_presets.json)."""
+    out = json.load(open(os.path.join(HERE, 'legacy_presets.json')))['eras']
+    added = _added()
+    if added:
+        out.update(added['eras'])
+    return out
+
+
+def _added():
+    """added_presets.json (None without it): presets added to bank 2018 from other ensemble files (keys "2018/96" ..)."""
+    p = os.path.join(HERE, 'added_presets.json')
+    return json.load(open(p)) if os.path.exists(p) else None
 
 
 def uncovered(values):

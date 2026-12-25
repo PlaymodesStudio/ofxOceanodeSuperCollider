@@ -15,7 +15,7 @@ bin/data/nodeSnapshots/PolycombBetaBox/
     banks/Factory.json      written by the node on every start (one snapshot, "Init"): reserved
 ```
 
-A file `banks/SELECTED.json` appears as **SELECTED** in the window's **Bank**
+A file `banks/Selected.json` appears as **Selected** in the window's **Bank**
 chooser (header row) and in the snapshot bar's **Banks > Load bank**. The
 folder is read while the menu is open: a new file shows up without a restart.
 
@@ -111,7 +111,7 @@ slots = [
     {"name": "A", "controls": {key_of("cut"): 0.17, key_of("combtype"): 0}},
     {"name": "B", "controls": {key_of("combmix"): 0.9}, "importNote": "bank 2, program 14"},
 ]
-path, problems = write_bank("SELECTED", slots,
+path, problems = write_bank("Selected", slots,
                             "<app>/bin/data/nodeSnapshots/PolycombBetaBox/banks")
 ```
 
@@ -131,8 +131,38 @@ every control into every slot, the effect stages' too. `python3
 tools/polycombbeta/bank.py --check FILE` reads a bank back and reports what
 the node would not take.
 
-Three banks of the ensemble (SELECTED 128, Bank 2 128, 2018 96) fit as three
-files, one bank each.
+## The installed banks (layout of 2026-12-25)
+
+The layout the user approved from the snapshot inventory (`inventory/REPORT.md` sections 6 and 9, table T5). Only the
+banks whose presets the Box can already play exist so far:
+
+| bank file | from | presets | slots |
+| --- | --- | --- | --- |
+| `Selected.json` | PolyComb 10's bank SELECTED (was `SELECTED.json`) | 127 | 1-128, slot 57 (mallet = horney, slot 19) empty |
+| `Classic.json` | PolyComb 10's Bank 2 (was `Bank 2.json`) | 120 | 1-127; slots 6, 14, 72, 80, 109, 118, 123 empty (and 128): the same presets as Selected 50, 45, 39, 42, 31, 41, 29 (and 7) |
+| `2018.json` | PolyComb 10's bank 2018 (1-96) + 15 presets added from other files (97-111) | 111 | 1-111 |
+
+Every other slot keeps its number and its contents. The nine emptied slots are inventory table T6 (the same preset as an
+earlier slot in the ensemble files; the first occurrence stays). Slots 97-111 of 2018, each converted from its own file
+and slot by the rules of the version that made it (`convert/added_presets.json`, built by `convert/extract_added.py`):
+
+| slot | name | source | made by | path |
+| --- | --- | --- | --- | --- |
+| 97 | ELECTRIC MOON 2018 | PolyComb_6_beta_Espills, Bank 1 3 | between 1.7 and 6 | B' (1.7 structure, as SELECTED 83-128) |
+| 98 | VENT 1 | PolyComb_6_beta_Espills, Bank 3 2 | between 1.7 and 6 | B' |
+| 99 | WIND | PolyComb_6_beta_Espills, Bank 3 3 | between 1.7 and 6 | B' |
+| 100 | 256 2018 | PolyComb_6_beta_Espills, Bank 3 4 | between 1.7 and 6 | B' |
+| 101 | mmin9 | PolyComb_6_beta_Espills, Bank 3 5 | between 1.7 and 6 | B' |
+| 102 | Espills-atonal3 3 | PolyComb_6_beta_Espills, 2018 33 | PolyComb 6 | B (L11) |
+| 103 | drama 2 | PolyComb_7_beta_Espills, 2018 43 | PolyComb 7 | C (C3) |
+| 104-111 | analog, sonifica1-5, epic, artemisa | PolyComb_16osc_sonificator, 2018 87-94 | PolyComb 16osc | D, "pc16": 16 voices, its own DELTA / SubOSC / Compressor / Delay / Micro Space / Volume |
+
+The other nine banks of the layout (Espills, Sonificator, 2019, Artilleria, Cyclo, 2020, Whoosh, 2021, 2022) come
+as their versions are ported. `convert/convert.py` writes the three files of this layout (it needs the PolyComb 10
+snapshot pickle: `POLYCOMB_SNAPSHOTS`, rebuilt from the extractor's decode of
+`PolyComb_10_espills_quad_24_cristalls.ens`). On macOS's case-insensitive disk `SELECTED.json` and `Selected.json`
+are one file. Files before the layout: `bin/data/Supercollider/_backups/PolycombBetaBox-layout-20261225/` (banks and
+the library: `library.json` now names `Classic.json`, its slot files hold Classic's slots).
 
 ## The pitch map (since 2026-12-25)
 

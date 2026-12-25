@@ -65,3 +65,21 @@ class Reader:
         if v is None or lo is None or hi is None or hi == lo:
             return default
         return (v - lo) / (hi - lo)
+
+
+def added():
+    """added_presets.json: the presets added to bank 2018 (slots 97 ..) from other ensemble files ({} without it)."""
+    p = os.path.join(HERE, 'added_presets.json')
+    return json.load(open(p)) if os.path.exists(p) else {}
+
+
+def added_snapshots():
+    """{"2018/<slot>": snapshot in snapshots()'s format} of the added presets (their readers, expanded)."""
+    out = {}
+    for key, c in (added().get('snapshots') or {}).items():
+        params = {p: (v[0], v[1], v[2] if len(v) > 2 else None, None) for p, v in c['params'].items()}
+        effective = [dict(hierarchy_path=p, value=e[0], control_properties=dict(range_endpoint_1=e[1], range_endpoint_2=e[2],
+                                                                                 step_or_resolution=e[3]))
+                     for p, e in c['effective'].items()]
+        out[key] = dict(name=c['name'], bank=c['bank'], slot=c['slot'], params=params, effective=effective)
+    return out

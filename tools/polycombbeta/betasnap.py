@@ -50,7 +50,13 @@ def convert_full(index, policy='neutral', bpm=BPM):
     B / C; else {}), gain_dB (the level the effect stages' mix laws ask of the instrument: conv_fx17's "_gain_dB"; 0
     with all stages off), era, source (text), notes [what has no counterpart], pending (None: every era has its
     pass), reader, used [converter parts])."""
-    reader = common.Reader(common.snapshots()[index], policy)
+    return convert_snapshot(common.snapshots()[index], policy, bpm)
+
+
+def convert_snapshot(snapshot, policy='neutral', bpm=BPM):
+    """convert_full() of a snapshot dict in common.py's format (today's file's, or an added preset's reader:
+    common.added_snapshots()); its era and inputs are looked up by "<bank>/<slot>" as for today's file."""
+    reader = common.Reader(snapshot, policy)
     s = reader.s
     key = '%s/%s' % (s['bank'], s['slot'])
     import conv_legacy17
@@ -93,11 +99,18 @@ def convert_full(index, policy='neutral', bpm=BPM):
     # era D: by the version the preset was saved with (the rule: conv_legacy67.era_d). ERA_D=today in the environment
     # leaves it out: the preset as today's ensemble plays it, which is what a render of today's ensemble (rksnap.py)
     # can be compared with
-    notes, saved = [], None
+    notes, saved, fx, gain, source = [], None, {}, 0.0, 'PolyComb 10'
     if os.environ.get('ERA_D', 'rule') != 'today':
         params, notes = conv_legacy67.era_d(key, reader, params)
         saved = {'pc8': 'PolyComb 8', 'pc9': 'PolyComb 9', 'pc10q': 'PolyComb 10 quad'}.get(conv_legacy67.structure_d().get(key))
-    return dict(params=params, fx={}, gain_dB=0.0, era=era, source='PolyComb 10' + (' (saved with %s)' % saved if saved else ''),
+    if key in conv_legacy67.older():
+        # an added preset made with a today-structure version that still had PolyComb 6 .. 9's own modules
+        # (PolyComb_16osc): those modules and its voice count, read from its own file (conv_legacy67.older_modules)
+        params, fx, gain, more = conv_legacy67.older_modules(key, params, bpm=bpm)
+        notes = notes + more
+        source, saved = conv_legacy67.older()[key]['version'], None
+        used = used + ['conv_legacy67.older_modules', 'conv_fx17']
+    return dict(params=params, fx=fx, gain_dB=gain, era=era, source=source + (' (saved with %s)' % saved if saved else ''),
                 notes=notes, pending=PENDING.get(era), reader=reader, used=used + (['conv_legacy67.era_d'] if notes else []))
 
 

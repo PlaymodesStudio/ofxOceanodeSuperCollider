@@ -295,6 +295,7 @@ def check_bank(path):
     if len(slots) > SLOTS:
         problems.append("%d slots: the node reads the first %d" % (len(slots), SLOTS))
     by_key = {c["key"]: c for c in controls()}
+    pitch_map, marker = map_fields()
     for index, slot in enumerate(slots[:SLOTS]):
         if slot is None:
             continue
@@ -305,6 +306,20 @@ def check_bank(path):
             problems.append("slot %d has no name" % (index + 1))
         for key, value in slot.items():
             if key in ("name", "importNote", "_morphAudio") or key in NODE_KEYS or key.startswith(MOD_PREFIX) or key.startswith("@"):
+                continue
+            if key == marker:
+                if not isinstance(value, int) or isinstance(value, bool):
+                    problems.append("slot %d: %s = %s is not a whole number" % (index + 1, key, value))
+                continue
+            if key in pitch_map:      # a pitch map setting (since 2026-12-25): the node reads booleans as JSON booleans
+                kind, lo, hi = pitch_map[key]
+                if kind == 2:
+                    if not isinstance(value, bool):
+                        problems.append("slot %d: %s = %s is not true / false" % (index + 1, key, value))
+                elif isinstance(value, bool) or not isinstance(value, (int, float)):
+                    problems.append("slot %d: %s = %s is not a number" % (index + 1, key, value))
+                elif not (lo <= value <= hi):
+                    problems.append("slot %d: %s = %s outside %s .. %s" % (index + 1, key, value, lo, hi))
                 continue
             c = by_key.get(key)
             if c is None:
