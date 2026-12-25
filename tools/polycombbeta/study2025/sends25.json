@@ -1,0 +1,23 @@
+{
+ "_doc": "Receive records list the instrument's Sends by a numeric id (13 ids in the Synth: 191 .. 241). Ids are given\nin creation order, as object ids are, so the k-th smallest id is the Send with the k-th smallest object id.\nChecked on the receives that can only take one source (nvoices, chsize, root).",
+ "synth": {
+  "191": "PolyLFO1",
+  "192": "PolyLFO2",
+  "199": "chsize",
+  "200": "root",
+  "204": "chpoly",
+  "231": "LFO1",
+  "233": "LFO2",
+  "235": "LFO3",
+  "237": "delta",
+  "238": "nvoices",
+  "239": "PolyLFO3",
+  "240": "Tremolo",
+  "241": "ADSR"
+ },
+ "check": {
+  "nvoices <- nvoices": 396,
+  "chsize <- chsize": 72,
+  "root <- root": 72
+ }
+}

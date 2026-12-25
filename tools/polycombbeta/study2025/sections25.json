@@ -1,0 +1,633 @@
+{
+ "Synth/Pre-Resonators Filter": {
+  "controls": 8,
+  "receives": 2,
+  "same_sid": 4,
+  "same_sid_changed": [],
+  "carries": 0,
+  "new": 4,
+  "new_list": [
+   "Filter Type(2092)",
+   "6dB(2094)",
+   "6dB(2095)",
+   "12dB(2096)"
+  ],
+  "cells_same": [],
+  "cells_new": [
+   "Shape 409667",
+   "Audio old 409983"
+  ]
+ },
+ "Synth/Oscillator Bank": {
+  "controls": 21,
+  "receives": 5,
+  "same_sid": 5,
+  "same_sid_changed": [],
+  "carries": 6,
+  "new": 10,
+  "new_list": [
+   "Samp(1724)",
+   "Ls(1725)",
+   "LL(1726)",
+   "gain(1727)",
+   "fine(1729)",
+   "fine(1730)",
+   "LFO2(1731)",
+   "gain(2435)",
+   "gain(2437)",
+   "gain(2566)"
+  ],
+  "cells_same": [
+   "4-Wave Slv 143609 = p10 15394",
+   "4-Wave Slv 143614 = p10 15414",
+   "Digital Noise 143627 = p10 15419",
+   "Impulse 143649 = p10 38413",
+   "Impulse 172915 = p10 38413",
+   "Saw 532592 = p10 54356"
+  ],
+  "cells_new": [
+   "BLIT Saw 523671"
+  ]
+ },
+ "Synth/Post Resonators Filter": {
+  "controls": 13,
+  "receives": 2,
+  "same_sid": 4,
+  "same_sid_changed": [],
+  "carries": 4,
+  "new": 5,
+  "new_list": [
+   "env(2021)",
+   "Filter Type(2101)",
+   "6dB(2102)",
+   "6dB(2103)",
+   "12dB(2104)"
+  ],
+  "cells_same": [],
+  "cells_new": [
+   "Shape 409989",
+   "Audio old 410283"
+  ]
+ },
+ "Synth/Oscillator Pitch Modifiers": {
+  "controls": 9,
+  "receives": 1,
+  "same_sid": 6,
+  "same_sid_changed": [
+   "Fader \"Pitch\" sid 128: [-12..12/1] -> [-36..36/1]"
+  ],
+  "carries": 2,
+  "new": 1,
+  "new_list": [
+   "polyVib(1830)"
+  ],
+  "cells_same": [
+   "cell 144219 = p10 114518"
+  ],
+  "cells_new": []
+ },
+ "Post-AMP": {
+  "controls": 7,
+  "receives": 1,
+  "same_sid": 5,
+  "same_sid_changed": [
+   "Fader \"Amp\" sid 240: [0..2/0.009999999776482582] -> [0..4/0.009999999776482582]"
+  ],
+  "carries": 0,
+  "new": 2,
+  "new_list": [
+   "gain(1999)",
+   "G(2080)"
+  ],
+  "cells_same": [],
+  "cells_new": []
+ },
+ "Synth/PolyTremolo": {
+  "controls": 4,
+  "receives": 1,
+  "same_sid": 2,
+  "same_sid_changed": [],
+  "carries": 0,
+  "new": 2,
+  "new_list": [
+   "gain(1326)",
+   "rnd(1701)"
+  ],
+  "cells_same": [],
+  "cells_new": []
+ },
+ "Global Pitch": {
+  "controls": 11,
+  "receives": 3,
+  "same_sid": 3,
+  "same_sid_changed": [],
+  "carries": 3,
+  "new": 5,
+  "new_list": [
+   "rndm(1703)",
+   "gain(1987)",
+   "gain(2431)",
+   "gain(2433)",
+   "bend(2650)"
+  ],
+  "cells_same": [
+   "cell 386059 = p10 114518"
+  ],
+  "cells_new": []
+ },
+ "POLY LFO1": {
+  "controls": 44,
+  "receives": 2,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 2,
+  "new": 42,
+  "new_list": [
+   "Scale(1444)",
+   "off(1445)",
+   "smooth(1446)",
+   "A(1447)",
+   "D(1448)",
+   "S(1449)",
+   "R(1450)",
+   "ADSR(1451)",
+   "Inv(1835)",
+   "%(1836)",
+   "Sym(1837)",
+   "Rndm(1838)",
+   "Len(1840)",
+   "Q(1842)",
+   "Scale(1843)",
+   "off(1844)",
+   "BPM*(1846)",
+   "BPM/(1847)",
+   "sync(1849)",
+   "ease(1853)",
+   "Frn(1854)",
+   "T(1857)",
+   "A(1858)",
+   "D(1859)",
+   "S(1860)",
+   "R(1861)",
+   "On(1863)",
+   "None(1864)",
+   "None(1865)",
+   "MODE(1866)",
+   "sync(1994)",
+   "G(2033)",
+   "ph+(2036)",
+   "loop(2040)",
+   "skew(2113)",
+   "round(2115)",
+   "pwm(2116)",
+   "None(2118)",
+   "iQ(2120)",
+   "E(2272)",
+   "Vibf(2427)",
+   "pow(2570)"
+  ],
+  "cells_same": [],
+  "cells_new": [
+   "clip 295346",
+   "MultiWave LFO 317257",
+   "Line (control rate) 513281",
+   "cell 415278",
+   "tri 415279",
+   "cell 415312",
+   "clip 415339",
+   "clip 415340"
+  ]
+ },
+ "Synth/Resonator Pitch Modifiers": {
+  "controls": 10,
+  "receives": 1,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 8,
+  "new": 2,
+  "new_list": [
+   "poly(1827)",
+   "OscP(2078)"
+  ],
+  "cells_same": [
+   "cell 285939 = p10 114518",
+   "clipper 291275 = p10 72792"
+  ],
+  "cells_new": []
+ },
+ "Synth/RingMod": {
+  "controls": 5,
+  "receives": 1,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 0,
+  "new": 5,
+  "new_list": [
+   "W(1976)",
+   "Ratio(1977)",
+   "A(1978)",
+   "det(1981)",
+   "gain(1985)"
+  ],
+  "cells_same": [
+   "cell 362448 = p10 114518"
+  ],
+  "cells_new": []
+ },
+ "subOSC": {
+  "controls": 11,
+  "receives": 3,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 2,
+  "new": 9,
+  "new_list": [
+   "8(2008)",
+   "note(2009)",
+   "Rel(2010)",
+   "amp(2011)",
+   "gain(2633)",
+   "fine(2706)",
+   "P gain(2708)",
+   "dist(2711)",
+   "A gain(2740)"
+  ],
+  "cells_same": [],
+  "cells_new": [
+   "cell 495441",
+   "Sine Shaper 538023"
+  ]
+ },
+ "Synth/Oscillators Pitch Map": {
+  "controls": 17,
+  "receives": 5,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 0,
+  "new": 17,
+  "new_list": [
+   "Step(2332)",
+   "Length(2333)",
+   "ph(2334)",
+   "rept(2335)",
+   "/(2336)",
+   "comb(2337)",
+   "Invert(2338)",
+   "Symm(2339)",
+   "Rndm(2340)",
+   "Q(2341)",
+   "skew(2343)",
+   "round(2344)",
+   "pwm(2345)",
+   "H(2381)",
+   "offs(2565)",
+   "pow(2574)",
+   "None(2648)"
+  ],
+  "cells_same": [],
+  "cells_new": [
+   "cell 427523",
+   "tri 427524",
+   "cell 427561"
+  ]
+ },
+ "Synth/Resonators": {
+  "controls": 6,
+  "receives": 1,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 0,
+  "new": 6,
+  "new_list": [
+   "GainC(2408)",
+   "d/w(2409)",
+   "On(2410)",
+   "gain(2442)",
+   "Feed(2539)",
+   "carbon(2540)"
+  ],
+  "cells_same": [
+   "cell 464047 = p10 70929"
+  ],
+  "cells_new": [
+   "cell 464025"
+  ]
+ },
+ "LFO1": {
+  "controls": 10,
+  "receives": 0,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 1,
+  "new": 9,
+  "new_list": [
+   "pow(2453)",
+   "Saw(2454)",
+   "gate(2456)",
+   "ph(2457)",
+   "Q(2458)",
+   "Easing(2459)",
+   "BPM*(2461)",
+   "BPM/(2462)",
+   "Vibf(2542)"
+  ],
+  "cells_same": [
+   "MultiWave LFO 455497 = p10 22710"
+  ],
+  "cells_new": []
+ },
+ "POLY LFO2": {
+  "controls": 44,
+  "receives": 2,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 2,
+  "new": 42,
+  "new_list": [
+   "Scale(2482)",
+   "off(2483)",
+   "smooth(2484)",
+   "A(2485)",
+   "D(2486)",
+   "S(2487)",
+   "R(2488)",
+   "ADSR(2489)",
+   "Inv(2490)",
+   "%(2491)",
+   "Sym(2492)",
+   "Rndm(2493)",
+   "iQ(2494)",
+   "Len(2495)",
+   "Q(2497)",
+   "Scale(2498)",
+   "off(2499)",
+   "BPM*(2500)",
+   "BPM/(2501)",
+   "sync(2502)",
+   "ease(2503)",
+   "Frn(2504)",
+   "sync(2505)",
+   "G(2506)",
+   "ph+(2507)",
+   "loop(2508)",
+   "skew(2509)",
+   "round(2510)",
+   "pwm(2511)",
+   "None(2512)",
+   "Vibf(2514)",
+   "T(2515)",
+   "A(2516)",
+   "D(2517)",
+   "S(2518)",
+   "R(2519)",
+   "On(2520)",
+   "None(2521)",
+   "None(2522)",
+   "MODE(2523)",
+   "X(2524)",
+   "pow(2571)"
+  ],
+  "cells_same": [],
+  "cells_new": [
+   "clip 455762",
+   "MultiWave LFO 455832",
+   "cell 455901",
+   "tri 455902",
+   "cell 455935",
+   "clip 455944",
+   "clip 455945",
+   "Line (control rate) 513295"
+  ]
+ },
+ "Delta: LFO sum Derivative": {
+  "controls": 5,
+  "receives": 3,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 0,
+  "new": 5,
+  "new_list": [
+   "diff T(2530)",
+   "Gain(2531)",
+   "W(2532)",
+   "poly2(2535)",
+   "poly1(2536)"
+  ],
+  "cells_same": [],
+  "cells_new": []
+ },
+ "LFO2": {
+  "controls": 10,
+  "receives": 0,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 1,
+  "new": 9,
+  "new_list": [
+   "pow(2577)",
+   "Saw(2578)",
+   "gate(2579)",
+   "ph(2580)",
+   "Q(2581)",
+   "Easing(2582)",
+   "BPM*(2583)",
+   "BPM/(2584)",
+   "Vibf(2586)"
+  ],
+  "cells_same": [
+   "MultiWave LFO 491011 = p10 22710"
+  ],
+  "cells_new": []
+ },
+ "LFO3": {
+  "controls": 10,
+  "receives": 0,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 1,
+  "new": 9,
+  "new_list": [
+   "pow(2587)",
+   "Saw(2588)",
+   "gate(2589)",
+   "ph(2590)",
+   "Q(2591)",
+   "Easing(2592)",
+   "BPM*(2593)",
+   "BPM/(2594)",
+   "Vibf(2596)"
+  ],
+  "cells_same": [
+   "MultiWave LFO 491100 = p10 22710"
+  ],
+  "cells_new": []
+ },
+ "(top level)": {
+  "controls": 2,
+  "receives": 0,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 0,
+  "new": 2,
+  "new_list": [
+   "Voices(2597)",
+   "Amp(2653)"
+  ],
+  "cells_same": [],
+  "cells_new": []
+ },
+ "Synth/Resonators Pitch Map": {
+  "controls": 17,
+  "receives": 5,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 0,
+  "new": 17,
+  "new_list": [
+   "Step(2604)",
+   "Length(2605)",
+   "ph(2606)",
+   "rept(2607)",
+   "/(2608)",
+   "comb(2609)",
+   "Invert(2610)",
+   "Symm(2611)",
+   "Rndm(2612)",
+   "Q(2613)",
+   "pow(2614)",
+   "skew(2615)",
+   "round(2616)",
+   "pwm(2617)",
+   "H(2623)",
+   "offs(2624)",
+   "None(2649)"
+  ],
+  "cells_same": [],
+  "cells_new": [
+   "cell 495361",
+   "tri 495362",
+   "cell 495399"
+  ]
+ },
+ "Synth/Sine Shaper": {
+  "controls": 4,
+  "receives": 1,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 0,
+  "new": 4,
+  "new_list": [
+   "Out Gain(2655)",
+   "amt(2657)",
+   "Mult(2658)",
+   "On(2659)"
+  ],
+  "cells_same": [],
+  "cells_new": [
+   "Sine Shaper 528759"
+  ]
+ },
+ "POLY LFO3": {
+  "controls": 44,
+  "receives": 2,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 2,
+  "new": 42,
+  "new_list": [
+   "Scale(2661)",
+   "off(2662)",
+   "smooth(2663)",
+   "A(2664)",
+   "D(2665)",
+   "S(2666)",
+   "R(2667)",
+   "ADSR(2668)",
+   "Inv(2669)",
+   "%(2670)",
+   "Sym(2671)",
+   "Rndm(2672)",
+   "iQ(2673)",
+   "Len(2674)",
+   "Q(2675)",
+   "Scale(2676)",
+   "off(2677)",
+   "BPM*(2678)",
+   "BPM/(2679)",
+   "sync(2680)",
+   "ease(2681)",
+   "Frn(2682)",
+   "sync(2683)",
+   "G(2684)",
+   "ph+(2685)",
+   "loop(2686)",
+   "skew(2687)",
+   "round(2688)",
+   "pwm(2689)",
+   "None(2690)",
+   "Vibf(2692)",
+   "pow(2693)",
+   "T(2694)",
+   "A(2695)",
+   "D(2696)",
+   "S(2697)",
+   "R(2698)",
+   "On(2699)",
+   "None(2701)",
+   "None(2702)",
+   "MODE(2703)",
+   "X(2704)"
+  ],
+  "cells_same": [],
+  "cells_new": [
+   "clip 532625",
+   "MultiWave LFO 532698",
+   "cell 532753",
+   "tri 532754",
+   "cell 532787",
+   "clip 532796",
+   "clip 532797",
+   "Line (control rate) 532866"
+  ]
+ },
+ "Tremolo": {
+  "controls": 4,
+  "receives": 3,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 2,
+  "new": 2,
+  "new_list": [
+   "gain(2715)",
+   "A(2717)"
+  ],
+  "cells_same": [],
+  "cells_new": []
+ },
+ "ADSR": {
+  "controls": 6,
+  "receives": 0,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 5,
+  "new": 1,
+  "new_list": [
+   "H(2738)"
+  ],
+  "cells_same": [],
+  "cells_new": []
+ },
+ "Stereo": {
+  "controls": 1,
+  "receives": 0,
+  "same_sid": 0,
+  "same_sid_changed": [],
+  "carries": 0,
+  "new": 1,
+  "new_list": [
+   "Stereo(2741)"
+  ],
+  "cells_same": [],
+  "cells_new": []
+ }
+}

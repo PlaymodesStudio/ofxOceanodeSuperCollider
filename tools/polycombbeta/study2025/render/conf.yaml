@@ -1,0 +1,8 @@
+includePaths:
+    - /Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/addons/ofxOceanodeSuperCollider/sclang/SCClassLibrary
+    - /Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/addons/ofxOceanodeSuperCollider/synthdefs/Oceanode
+    - /Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider/Extensions/VSTPlugin/classes
+excludePaths:
+    []
+postInlineWarnings: false
+excludeDefaultPaths: true

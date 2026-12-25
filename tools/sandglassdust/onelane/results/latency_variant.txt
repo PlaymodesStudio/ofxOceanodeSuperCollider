@@ -1,0 +1,6 @@
+track 3 latency +0.000 ms: per note residual against the exact drive, no alignment: mean -25.7 dB, worst -17.1 dB
+track 3 latency -0.726 ms: per note residual against the exact drive, no alignment: mean -33.3 dB, worst -28.6 dB
+track 4 latency +0.000 ms: per note residual against the exact drive, no alignment: mean -16.7 dB, worst -10.0 dB
+track 4 latency -0.726 ms: per note residual against the exact drive, no alignment: mean -24.9 dB, worst -16.3 dB
+track 5 latency +0.000 ms: per note residual against the exact drive, no alignment: mean -17.5 dB, worst -10.4 dB
+track 5 latency -0.726 ms: per note residual against the exact drive, no alignment: mean -23.7 dB, worst -16.6 dB

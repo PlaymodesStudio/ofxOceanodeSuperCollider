@@ -1,0 +1,25 @@
+== track 4 notes 55
+L = R: True
+level (dB re full scale, whole passage): {'today': np.float64(-17.417), 'today_gp': np.float64(-17.417), 'one': np.float64(-17.447), 'one_gp': np.float64(-17.447), 'one_live': np.float64(-17.447), 'one_live_gp': np.float64(-17.447), 'exact': np.float64(-17.447)}
+today_gp        vs today: level +0.000 dB, residual no alignment -300.0 dB; bands +0.00 +0.00 +0.00 +0.00 +0.00   -     -     -     -     -  
+one             vs today: level -0.030 dB, residual no alignment  -10.2 dB; bands -0.03 -0.03 +0.02 -0.00 -0.00   -     -     -     -     -  
+one_gp          vs today: level -0.030 dB, residual no alignment  -10.2 dB; bands -0.03 -0.03 +0.02 -0.00 -0.00   -     -     -     -     -  
+one_live        vs today: level -0.030 dB, residual no alignment  -10.2 dB; bands -0.03 -0.03 +0.02 -0.00 -0.00   -     -     -     -     -  
+one_live_gp     vs today: level -0.030 dB, residual no alignment  -10.2 dB; bands -0.03 -0.03 +0.02 -0.00 -0.00   -     -     -     -     -  
+exact           vs today: level -0.030 dB, residual no alignment  -15.9 dB; bands -0.03 -0.03 +0.03 -0.01 -0.00   -     -     -     -     -  
+bands (Hz): [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] today levels [ -3.1 -25.  -35.1 -45.5 -53.4 -65.2 -74.8 -84.9 -93.2 -99.5]
+today  vs exact: level +0.030 dB, residual no alignment  -15.9 dB
+one    vs exact: level +0.000 dB, residual no alignment  -14.1 dB
+per note today    -> one         : aligned residual mean  -40.9 dB worst  -40.9 | unaligned mean  -10.2 | shift min/med/max 63/63/63 | level mean -0.030 worst -0.030 dB
+per note today    -> one_live    : aligned residual mean  -40.9 dB worst  -40.9 | unaligned mean  -10.2 | shift min/med/max 63/63/63 | level mean -0.030 worst -0.030 dB
+per note today    -> one_gp      : aligned residual mean  -40.9 dB worst  -40.9 | unaligned mean  -10.2 | shift min/med/max 63/63/63 | level mean -0.030 worst -0.030 dB
+per note today_gp -> one_gp      : aligned residual mean  -40.9 dB worst  -40.9 | unaligned mean  -10.2 | shift min/med/max 63/63/63 | level mean -0.030 worst -0.030 dB
+per note exact    -> today       : aligned residual mean  -41.7 dB worst  -36.4 | unaligned mean  -21.1 | shift min/med/max -62/-27/1 | level mean +0.030 worst +0.050 dB
+per note exact    -> one         : aligned residual mean  -47.9 dB worst  -44.4 | unaligned mean  -16.7 | shift min/med/max 1/36/64 | level mean +0.000 worst +0.020 dB
+per note exact    -> today_gp    : aligned residual mean  -41.7 dB worst  -36.4 | unaligned mean  -21.1 | shift min/med/max -62/-27/1 | level mean +0.030 worst +0.050 dB
+per note exact    -> one_gp      : aligned residual mean  -47.9 dB worst  -44.4 | unaligned mean  -16.7 | shift min/med/max 1/36/64 | level mean +0.000 worst +0.020 dB
+per note exact    -> one_live_gp : aligned residual mean  -47.9 dB worst  -44.4 | unaligned mean  -16.7 | shift min/med/max 1/36/64 | level mean +0.000 worst +0.020 dB
+envelope today     onset re note-on: min -62 med -27 max 1 | release re note-off: min 1 med 38 max 63 | sounding length - written: mean +63.7 samples | peaks [0.75591]
+envelope one       onset re note-on: min 1 med 36 max 64 | release re note-off: min 1 med 38 max 63 | sounding length - written: mean +0.7 samples | peaks [0.75591]
+envelope one_live  onset re note-on: min 1 med 36 max 64 | release re note-off: min 1 med 38 max 63 | sounding length - written: mean +0.7 samples | peaks [0.75591]
+envelope exact     onset re note-on: min 0 med 0 max 0 | release re note-off: min 0 med 0 max 0 | sounding length - written: mean +0.0 samples | peaks [0.75591]

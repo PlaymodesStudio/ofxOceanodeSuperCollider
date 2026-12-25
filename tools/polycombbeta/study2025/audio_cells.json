@@ -1,0 +1,3624 @@
+[
+ {
+  "id": 409667,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Core Cell",
+  "name": "Shape",
+  "modules": 280,
+  "strict": "c93f0969f304",
+  "loose": "8adac7aff133",
+  "same_as": [
+   [
+    "p25_8ch",
+    409667
+   ],
+   [
+    "p25_8ch",
+    409989
+   ]
+  ]
+ },
+ {
+  "id": 409729,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/[/] gui/Core Cell",
+  "name": null,
+  "modules": 30,
+  "strict": "9ffa1ed8d1ee",
+  "loose": "2cda57ca6fa0",
+  "same_as": [
+   [
+    "p25_8ch",
+    409729
+   ],
+   [
+    "p25_8ch",
+    410027
+   ],
+   [
+    "p25_8ch",
+    414026
+   ]
+  ]
+ },
+ {
+  "id": 409751,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl plane/mpx 16/Core Cell",
+  "name": null,
+  "modules": 134,
+  "strict": "8b58761c0014",
+  "loose": "63661b841278",
+  "same_as": [
+   [
+    "p25_8ch",
+    409751
+   ],
+   [
+    "p25_8ch",
+    409852
+   ],
+   [
+    "p25_8ch",
+    410049
+   ],
+   [
+    "p25_8ch",
+    410150
+   ],
+   [
+    "p25_8ch",
+    413849
+   ],
+   [
+    "p25_8ch",
+    413950
+   ],
+   [
+    "p25_8ch",
+    414062
+   ]
+  ]
+ },
+ {
+  "id": 409755,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl plane/mpx 16/Core Cell",
+  "name": null,
+  "modules": 115,
+  "strict": "3f866eacd29c",
+  "loose": "c02066b0f32c",
+  "same_as": [
+   [
+    "p25_8ch",
+    409755
+   ],
+   [
+    "p25_8ch",
+    409856
+   ],
+   [
+    "p25_8ch",
+    410053
+   ],
+   [
+    "p25_8ch",
+    410154
+   ],
+   [
+    "p25_8ch",
+    413853
+   ],
+   [
+    "p25_8ch",
+    413954
+   ]
+  ]
+ },
+ {
+  "id": 409816,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl plane/Core Cell",
+  "name": null,
+  "modules": 163,
+  "strict": "31f056776050",
+  "loose": "fda7b5beead1",
+  "same_as": [
+   [
+    "p25_8ch",
+    409816
+   ],
+   [
+    "p25_8ch",
+    410114
+   ]
+  ]
+ },
+ {
+  "id": 409832,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl plane/iterator/trg limit/Core Cell",
+  "name": "trg lim",
+  "modules": 45,
+  "strict": "74e2e48f0780",
+  "loose": "e00074fb5f40",
+  "same_as": [
+   [
+    "p25_8ch",
+    409832
+   ],
+   [
+    "p25_8ch",
+    409933
+   ],
+   [
+    "p25_8ch",
+    410130
+   ],
+   [
+    "p25_8ch",
+    410231
+   ],
+   [
+    "p25_8ch",
+    413930
+   ]
+  ]
+ },
+ {
+  "id": 409833,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl plane/iterator/trg limit/Core Cell",
+  "name": "trig lim F",
+  "modules": 168,
+  "strict": "a17f992c632f",
+  "loose": "c0266e8266ea",
+  "same_as": [
+   [
+    "p25_8ch",
+    409833
+   ],
+   [
+    "p25_8ch",
+    409934
+   ],
+   [
+    "p25_8ch",
+    410131
+   ],
+   [
+    "p25_8ch",
+    410232
+   ],
+   [
+    "p25_8ch",
+    413931
+   ]
+  ]
+ },
+ {
+  "id": 409839,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/Core Cell",
+  "name": null,
+  "modules": 220,
+  "strict": "a7b56c9b96ef",
+  "loose": "f360f235f919",
+  "same_as": [
+   [
+    "p25_8ch",
+    409839
+   ],
+   [
+    "p25_8ch",
+    410137
+   ],
+   [
+    "p25_8ch",
+    413937
+   ]
+  ]
+ },
+ {
+  "id": 409852,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl line/mpx 16/Core Cell",
+  "name": null,
+  "modules": 134,
+  "strict": "8b58761c0014",
+  "loose": "63661b841278",
+  "same_as": [
+   [
+    "p25_8ch",
+    409751
+   ],
+   [
+    "p25_8ch",
+    409852
+   ],
+   [
+    "p25_8ch",
+    410049
+   ],
+   [
+    "p25_8ch",
+    410150
+   ],
+   [
+    "p25_8ch",
+    413849
+   ],
+   [
+    "p25_8ch",
+    413950
+   ],
+   [
+    "p25_8ch",
+    414062
+   ]
+  ]
+ },
+ {
+  "id": 409856,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl line/mpx 16/Core Cell",
+  "name": null,
+  "modules": 115,
+  "strict": "3f866eacd29c",
+  "loose": "c02066b0f32c",
+  "same_as": [
+   [
+    "p25_8ch",
+    409755
+   ],
+   [
+    "p25_8ch",
+    409856
+   ],
+   [
+    "p25_8ch",
+    410053
+   ],
+   [
+    "p25_8ch",
+    410154
+   ],
+   [
+    "p25_8ch",
+    413853
+   ],
+   [
+    "p25_8ch",
+    413954
+   ]
+  ]
+ },
+ {
+  "id": 409917,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl line/Core Cell",
+  "name": null,
+  "modules": 476,
+  "strict": "622d0a3f021e",
+  "loose": "bc112cee4160",
+  "same_as": [
+   [
+    "p25_8ch",
+    409917
+   ],
+   [
+    "p25_8ch",
+    410215
+   ]
+  ]
+ },
+ {
+  "id": 409933,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl line/iterator/trg limit/Core Cell",
+  "name": "trg lim",
+  "modules": 45,
+  "strict": "74e2e48f0780",
+  "loose": "e00074fb5f40",
+  "same_as": [
+   [
+    "p25_8ch",
+    409832
+   ],
+   [
+    "p25_8ch",
+    409933
+   ],
+   [
+    "p25_8ch",
+    410130
+   ],
+   [
+    "p25_8ch",
+    410231
+   ],
+   [
+    "p25_8ch",
+    413930
+   ]
+  ]
+ },
+ {
+  "id": 409934,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl line/iterator/trg limit/Core Cell",
+  "name": "trig lim F",
+  "modules": 168,
+  "strict": "a17f992c632f",
+  "loose": "c0266e8266ea",
+  "same_as": [
+   [
+    "p25_8ch",
+    409833
+   ],
+   [
+    "p25_8ch",
+    409934
+   ],
+   [
+    "p25_8ch",
+    410131
+   ],
+   [
+    "p25_8ch",
+    410232
+   ],
+   [
+    "p25_8ch",
+    413931
+   ]
+  ]
+ },
+ {
+  "id": 409949,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/MsArea+MDispl/hide/MS Area/Core Cell",
+  "name": null,
+  "modules": 103,
+  "strict": "21347dd61418",
+  "loose": "384b32e2bbf2",
+  "same_as": [
+   [
+    "p25_8ch",
+    409949
+   ],
+   [
+    "p25_8ch",
+    410247
+   ]
+  ]
+ },
+ {
+  "id": 409950,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/MsArea+MDispl/hide/MS Area/Core Cell",
+  "name": null,
+  "modules": 156,
+  "strict": "1db2ce030be0",
+  "loose": "043a1472423e",
+  "same_as": [
+   [
+    "p25_8ch",
+    409950
+   ],
+   [
+    "p25_8ch",
+    410248
+   ]
+  ]
+ },
+ {
+  "id": 409978,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/Core Cell",
+  "name": "Display values",
+  "modules": 3604,
+  "strict": "b0f1dbd0e911",
+  "loose": "92f067423177",
+  "same_as": [
+   [
+    "p25_8ch",
+    409978
+   ],
+   [
+    "p25_8ch",
+    410276
+   ]
+  ]
+ },
+ {
+  "id": 409983,
+  "path": "/Instrument/Synth/Pre-Resonators Filter/Core Cell",
+  "name": "Audio old",
+  "modules": 5225,
+  "strict": "6db25499e6f1",
+  "loose": "9ed59a8789b3",
+  "same_as": [
+   [
+    "p25_8ch",
+    409983
+   ],
+   [
+    "p25_8ch",
+    410283
+   ]
+  ]
+ },
+ {
+  "id": 143609,
+  "path": "/Instrument/Synth/Oscillator Bank/Core Cell",
+  "name": "4-Wave Slv",
+  "modules": 1102,
+  "strict": "f11aa2c3ce6f",
+  "loose": "f37d7fe05dee",
+  "same_as": [
+   [
+    "p10",
+    15394
+   ],
+   [
+    "p9",
+    15394
+   ],
+   [
+    "p8",
+    15394
+   ],
+   [
+    "p7",
+    15394
+   ],
+   [
+    "p6",
+    15394
+   ],
+   [
+    "p17",
+    15394
+   ],
+   [
+    "p25_8ch",
+    143609
+   ]
+  ]
+ },
+ {
+  "id": 143614,
+  "path": "/Instrument/Synth/Oscillator Bank/FM/Core Cell",
+  "name": "4-Wave Slv",
+  "modules": 323,
+  "strict": "9107bce36af0",
+  "loose": "2163bfffb3fc",
+  "same_as": [
+   [
+    "p10",
+    15414
+   ],
+   [
+    "p9",
+    15414
+   ],
+   [
+    "p8",
+    15414
+   ],
+   [
+    "p7",
+    15414
+   ],
+   [
+    "p6",
+    15414
+   ],
+   [
+    "p17",
+    15414
+   ],
+   [
+    "p25_8ch",
+    143614
+   ]
+  ]
+ },
+ {
+  "id": 143627,
+  "path": "/Instrument/Synth/Oscillator Bank/Core Cell",
+  "name": "Digital Noise",
+  "modules": 15,
+  "strict": "0d7b1721e527",
+  "loose": "dffed2f321f1",
+  "same_as": [
+   [
+    "p10",
+    15419
+   ],
+   [
+    "p9",
+    15419
+   ],
+   [
+    "p8",
+    15419
+   ],
+   [
+    "p7",
+    15419
+   ],
+   [
+    "p6",
+    15419
+   ],
+   [
+    "p17",
+    15419
+   ],
+   [
+    "p25_8ch",
+    143627
+   ]
+  ]
+ },
+ {
+  "id": 143649,
+  "path": "/Instrument/Synth/Oscillator Bank/Core Cell",
+  "name": "Impulse",
+  "modules": 21,
+  "strict": "2bd74a6092bc",
+  "loose": "0778f0de3f5f",
+  "same_as": [
+   [
+    "p10",
+    38413
+   ],
+   [
+    "p9",
+    38413
+   ],
+   [
+    "p8",
+    38413
+   ],
+   [
+    "p7",
+    38413
+   ],
+   [
+    "p6",
+    38413
+   ],
+   [
+    "p17",
+    38413
+   ],
+   [
+    "p25_8ch",
+    143649
+   ],
+   [
+    "p25_8ch",
+    172915
+   ]
+  ]
+ },
+ {
+  "id": 172915,
+  "path": "/Instrument/Synth/Oscillator Bank/Core Cell",
+  "name": "Impulse",
+  "modules": 21,
+  "strict": "2bd74a6092bc",
+  "loose": "0778f0de3f5f",
+  "same_as": [
+   [
+    "p10",
+    38413
+   ],
+   [
+    "p9",
+    38413
+   ],
+   [
+    "p8",
+    38413
+   ],
+   [
+    "p7",
+    38413
+   ],
+   [
+    "p6",
+    38413
+   ],
+   [
+    "p17",
+    38413
+   ],
+   [
+    "p25_8ch",
+    143649
+   ],
+   [
+    "p25_8ch",
+    172915
+   ]
+  ]
+ },
+ {
+  "id": 523671,
+  "path": "/Instrument/Synth/Oscillator Bank/Core Cell",
+  "name": "BLIT Saw",
+  "modules": 246,
+  "strict": "ec5ff6acbd36",
+  "loose": "d5de394e769f",
+  "same_as": [
+   [
+    "p25_8ch",
+    523671
+   ]
+  ]
+ },
+ {
+  "id": 532592,
+  "path": "/Instrument/Synth/Oscillator Bank/Core Cell",
+  "name": "Saw",
+  "modules": 144,
+  "strict": "7dd1f8243142",
+  "loose": "327f6ce09620",
+  "same_as": [
+   [
+    "p10",
+    54356
+   ],
+   [
+    "p9",
+    54356
+   ],
+   [
+    "p8",
+    54356
+   ],
+   [
+    "p7",
+    54356
+   ],
+   [
+    "p6",
+    54356
+   ],
+   [
+    "p25_8ch",
+    532592
+   ]
+  ]
+ },
+ {
+  "id": 409989,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Core Cell",
+  "name": "Shape",
+  "modules": 280,
+  "strict": "c93f0969f304",
+  "loose": "8adac7aff133",
+  "same_as": [
+   [
+    "p25_8ch",
+    409667
+   ],
+   [
+    "p25_8ch",
+    409989
+   ]
+  ]
+ },
+ {
+  "id": 410027,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/[/] gui/Core Cell",
+  "name": null,
+  "modules": 30,
+  "strict": "9ffa1ed8d1ee",
+  "loose": "2cda57ca6fa0",
+  "same_as": [
+   [
+    "p25_8ch",
+    409729
+   ],
+   [
+    "p25_8ch",
+    410027
+   ],
+   [
+    "p25_8ch",
+    414026
+   ]
+  ]
+ },
+ {
+  "id": 410049,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl plane/mpx 16/Core Cell",
+  "name": null,
+  "modules": 134,
+  "strict": "8b58761c0014",
+  "loose": "63661b841278",
+  "same_as": [
+   [
+    "p25_8ch",
+    409751
+   ],
+   [
+    "p25_8ch",
+    409852
+   ],
+   [
+    "p25_8ch",
+    410049
+   ],
+   [
+    "p25_8ch",
+    410150
+   ],
+   [
+    "p25_8ch",
+    413849
+   ],
+   [
+    "p25_8ch",
+    413950
+   ],
+   [
+    "p25_8ch",
+    414062
+   ]
+  ]
+ },
+ {
+  "id": 410053,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl plane/mpx 16/Core Cell",
+  "name": null,
+  "modules": 115,
+  "strict": "3f866eacd29c",
+  "loose": "c02066b0f32c",
+  "same_as": [
+   [
+    "p25_8ch",
+    409755
+   ],
+   [
+    "p25_8ch",
+    409856
+   ],
+   [
+    "p25_8ch",
+    410053
+   ],
+   [
+    "p25_8ch",
+    410154
+   ],
+   [
+    "p25_8ch",
+    413853
+   ],
+   [
+    "p25_8ch",
+    413954
+   ]
+  ]
+ },
+ {
+  "id": 410114,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl plane/Core Cell",
+  "name": null,
+  "modules": 163,
+  "strict": "31f056776050",
+  "loose": "fda7b5beead1",
+  "same_as": [
+   [
+    "p25_8ch",
+    409816
+   ],
+   [
+    "p25_8ch",
+    410114
+   ]
+  ]
+ },
+ {
+  "id": 410130,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl plane/iterator/trg limit/Core Cell",
+  "name": "trg lim",
+  "modules": 45,
+  "strict": "74e2e48f0780",
+  "loose": "e00074fb5f40",
+  "same_as": [
+   [
+    "p25_8ch",
+    409832
+   ],
+   [
+    "p25_8ch",
+    409933
+   ],
+   [
+    "p25_8ch",
+    410130
+   ],
+   [
+    "p25_8ch",
+    410231
+   ],
+   [
+    "p25_8ch",
+    413930
+   ]
+  ]
+ },
+ {
+  "id": 410131,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl plane/iterator/trg limit/Core Cell",
+  "name": "trig lim F",
+  "modules": 168,
+  "strict": "a17f992c632f",
+  "loose": "c0266e8266ea",
+  "same_as": [
+   [
+    "p25_8ch",
+    409833
+   ],
+   [
+    "p25_8ch",
+    409934
+   ],
+   [
+    "p25_8ch",
+    410131
+   ],
+   [
+    "p25_8ch",
+    410232
+   ],
+   [
+    "p25_8ch",
+    413931
+   ]
+  ]
+ },
+ {
+  "id": 410137,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/Core Cell",
+  "name": null,
+  "modules": 220,
+  "strict": "a7b56c9b96ef",
+  "loose": "f360f235f919",
+  "same_as": [
+   [
+    "p25_8ch",
+    409839
+   ],
+   [
+    "p25_8ch",
+    410137
+   ],
+   [
+    "p25_8ch",
+    413937
+   ]
+  ]
+ },
+ {
+  "id": 410150,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl line/mpx 16/Core Cell",
+  "name": null,
+  "modules": 134,
+  "strict": "8b58761c0014",
+  "loose": "63661b841278",
+  "same_as": [
+   [
+    "p25_8ch",
+    409751
+   ],
+   [
+    "p25_8ch",
+    409852
+   ],
+   [
+    "p25_8ch",
+    410049
+   ],
+   [
+    "p25_8ch",
+    410150
+   ],
+   [
+    "p25_8ch",
+    413849
+   ],
+   [
+    "p25_8ch",
+    413950
+   ],
+   [
+    "p25_8ch",
+    414062
+   ]
+  ]
+ },
+ {
+  "id": 410154,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl line/mpx 16/Core Cell",
+  "name": null,
+  "modules": 115,
+  "strict": "3f866eacd29c",
+  "loose": "c02066b0f32c",
+  "same_as": [
+   [
+    "p25_8ch",
+    409755
+   ],
+   [
+    "p25_8ch",
+    409856
+   ],
+   [
+    "p25_8ch",
+    410053
+   ],
+   [
+    "p25_8ch",
+    410154
+   ],
+   [
+    "p25_8ch",
+    413853
+   ],
+   [
+    "p25_8ch",
+    413954
+   ]
+  ]
+ },
+ {
+  "id": 410215,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl line/Core Cell",
+  "name": null,
+  "modules": 476,
+  "strict": "622d0a3f021e",
+  "loose": "bc112cee4160",
+  "same_as": [
+   [
+    "p25_8ch",
+    409917
+   ],
+   [
+    "p25_8ch",
+    410215
+   ]
+  ]
+ },
+ {
+  "id": 410231,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl line/iterator/trg limit/Core Cell",
+  "name": "trg lim",
+  "modules": 45,
+  "strict": "74e2e48f0780",
+  "loose": "e00074fb5f40",
+  "same_as": [
+   [
+    "p25_8ch",
+    409832
+   ],
+   [
+    "p25_8ch",
+    409933
+   ],
+   [
+    "p25_8ch",
+    410130
+   ],
+   [
+    "p25_8ch",
+    410231
+   ],
+   [
+    "p25_8ch",
+    413930
+   ]
+  ]
+ },
+ {
+  "id": 410232,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/MsArea+MDispl/MDisplay Elements/MDspl line/iterator/trg limit/Core Cell",
+  "name": "trig lim F",
+  "modules": 168,
+  "strict": "a17f992c632f",
+  "loose": "c0266e8266ea",
+  "same_as": [
+   [
+    "p25_8ch",
+    409833
+   ],
+   [
+    "p25_8ch",
+    409934
+   ],
+   [
+    "p25_8ch",
+    410131
+   ],
+   [
+    "p25_8ch",
+    410232
+   ],
+   [
+    "p25_8ch",
+    413931
+   ]
+  ]
+ },
+ {
+  "id": 410247,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/MsArea+MDispl/hide/MS Area/Core Cell",
+  "name": null,
+  "modules": 103,
+  "strict": "21347dd61418",
+  "loose": "384b32e2bbf2",
+  "same_as": [
+   [
+    "p25_8ch",
+    409949
+   ],
+   [
+    "p25_8ch",
+    410247
+   ]
+  ]
+ },
+ {
+  "id": 410248,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/MsArea+MDispl/hide/MS Area/Core Cell",
+  "name": null,
+  "modules": 156,
+  "strict": "1db2ce030be0",
+  "loose": "043a1472423e",
+  "same_as": [
+   [
+    "p25_8ch",
+    409950
+   ],
+   [
+    "p25_8ch",
+    410248
+   ]
+  ]
+ },
+ {
+  "id": 410276,
+  "path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/Core Cell",
+  "name": "Display values",
+  "modules": 3604,
+  "strict": "b0f1dbd0e911",
+  "loose": "92f067423177",
+  "same_as": [
+   [
+    "p25_8ch",
+    409978
+   ],
+   [
+    "p25_8ch",
+    410276
+   ]
+  ]
+ },
+ {
+  "id": 410283,
+  "path": "/Instrument/Synth/Post Resonators Filter/Core Cell",
+  "name": "Audio old",
+  "modules": 5225,
+  "strict": "6db25499e6f1",
+  "loose": "9ed59a8789b3",
+  "same_as": [
+   [
+    "p25_8ch",
+    409983
+   ],
+   [
+    "p25_8ch",
+    410283
+   ]
+  ]
+ },
+ {
+  "id": 144219,
+  "path": "/Instrument/Synth/Oscillator Pitch Modifiers/Core Cell",
+  "name": null,
+  "modules": 42,
+  "strict": "0ea052ffcbdc",
+  "loose": "8f6a76b4d820",
+  "same_as": [
+   [
+    "p10",
+    114518
+   ],
+   [
+    "p10",
+    114539
+   ],
+   [
+    "p10",
+    40087
+   ],
+   [
+    "p9",
+    114518
+   ],
+   [
+    "p9",
+    114539
+   ],
+   [
+    "p9",
+    40087
+   ],
+   [
+    "p8",
+    114518
+   ],
+   [
+    "p8",
+    114539
+   ],
+   [
+    "p8",
+    40087
+   ],
+   [
+    "p7",
+    248
+   ],
+   [
+    "p7",
+    325
+   ],
+   [
+    "p7",
+    40087
+   ],
+   [
+    "p6",
+    248
+   ],
+   [
+    "p6",
+    325
+   ],
+   [
+    "p6",
+    40087
+   ],
+   [
+    "p17",
+    248
+   ],
+   [
+    "p17",
+    325
+   ],
+   [
+    "p17",
+    40087
+   ],
+   [
+    "p25_8ch",
+    144219
+   ],
+   [
+    "p25_8ch",
+    285939
+   ],
+   [
+    "p25_8ch",
+    362448
+   ],
+   [
+    "p25_8ch",
+    386059
+   ]
+  ]
+ },
+ {
+  "id": 285939,
+  "path": "/Instrument/Synth/Resonator Pitch Modifiers/Core Cell",
+  "name": null,
+  "modules": 42,
+  "strict": "0ea052ffcbdc",
+  "loose": "8f6a76b4d820",
+  "same_as": [
+   [
+    "p10",
+    114518
+   ],
+   [
+    "p10",
+    114539
+   ],
+   [
+    "p10",
+    40087
+   ],
+   [
+    "p9",
+    114518
+   ],
+   [
+    "p9",
+    114539
+   ],
+   [
+    "p9",
+    40087
+   ],
+   [
+    "p8",
+    114518
+   ],
+   [
+    "p8",
+    114539
+   ],
+   [
+    "p8",
+    40087
+   ],
+   [
+    "p7",
+    248
+   ],
+   [
+    "p7",
+    325
+   ],
+   [
+    "p7",
+    40087
+   ],
+   [
+    "p6",
+    248
+   ],
+   [
+    "p6",
+    325
+   ],
+   [
+    "p6",
+    40087
+   ],
+   [
+    "p17",
+    248
+   ],
+   [
+    "p17",
+    325
+   ],
+   [
+    "p17",
+    40087
+   ],
+   [
+    "p25_8ch",
+    144219
+   ],
+   [
+    "p25_8ch",
+    285939
+   ],
+   [
+    "p25_8ch",
+    362448
+   ],
+   [
+    "p25_8ch",
+    386059
+   ]
+  ]
+ },
+ {
+  "id": 291275,
+  "path": "/Instrument/Synth/Resonator Pitch Modifiers/Core Cell",
+  "name": "clipper",
+  "modules": 24,
+  "strict": "c34822ee0d92",
+  "loose": "9bb0124a44b0",
+  "same_as": [
+   [
+    "p10",
+    72792
+   ],
+   [
+    "p9",
+    72792
+   ],
+   [
+    "p8",
+    72792
+   ],
+   [
+    "p7",
+    72792
+   ],
+   [
+    "p6",
+    72792
+   ],
+   [
+    "p25_8ch",
+    291275
+   ]
+  ]
+ },
+ {
+  "id": 362448,
+  "path": "/Instrument/Synth/RingMod/Core Cell",
+  "name": null,
+  "modules": 42,
+  "strict": "0ea052ffcbdc",
+  "loose": "8f6a76b4d820",
+  "same_as": [
+   [
+    "p10",
+    114518
+   ],
+   [
+    "p10",
+    114539
+   ],
+   [
+    "p10",
+    40087
+   ],
+   [
+    "p9",
+    114518
+   ],
+   [
+    "p9",
+    114539
+   ],
+   [
+    "p9",
+    40087
+   ],
+   [
+    "p8",
+    114518
+   ],
+   [
+    "p8",
+    114539
+   ],
+   [
+    "p8",
+    40087
+   ],
+   [
+    "p7",
+    248
+   ],
+   [
+    "p7",
+    325
+   ],
+   [
+    "p7",
+    40087
+   ],
+   [
+    "p6",
+    248
+   ],
+   [
+    "p6",
+    325
+   ],
+   [
+    "p6",
+    40087
+   ],
+   [
+    "p17",
+    248
+   ],
+   [
+    "p17",
+    325
+   ],
+   [
+    "p17",
+    40087
+   ],
+   [
+    "p25_8ch",
+    144219
+   ],
+   [
+    "p25_8ch",
+    285939
+   ],
+   [
+    "p25_8ch",
+    362448
+   ],
+   [
+    "p25_8ch",
+    386059
+   ]
+  ]
+ },
+ {
+  "id": 427523,
+  "path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/deterministic/Core Cell",
+  "name": null,
+  "modules": 24,
+  "strict": "b065bfe42e8e",
+  "loose": "e32ea0c33824",
+  "same_as": [
+   [
+    "p25_8ch",
+    427523
+   ],
+   [
+    "p25_8ch",
+    495361
+   ],
+   [
+    "p25_8ch",
+    415278
+   ],
+   [
+    "p25_8ch",
+    455901
+   ],
+   [
+    "p25_8ch",
+    532753
+   ]
+  ]
+ },
+ {
+  "id": 427524,
+  "path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/deterministic/Core Cell",
+  "name": "tri",
+  "modules": 9,
+  "strict": "4742b5cfc9a0",
+  "loose": "9de141d9f8fb",
+  "same_as": [
+   [
+    "p25_8ch",
+    427524
+   ],
+   [
+    "p25_8ch",
+    495362
+   ],
+   [
+    "p25_8ch",
+    415279
+   ],
+   [
+    "p25_8ch",
+    455902
+   ],
+   [
+    "p25_8ch",
+    532754
+   ]
+  ]
+ },
+ {
+  "id": 427561,
+  "path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/deterministic/Core Cell",
+  "name": null,
+  "modules": 30,
+  "strict": "19eebe94d248",
+  "loose": "20f6e9874746",
+  "same_as": [
+   [
+    "p25_8ch",
+    427561
+   ],
+   [
+    "p25_8ch",
+    495399
+   ],
+   [
+    "p25_8ch",
+    415312
+   ],
+   [
+    "p25_8ch",
+    455935
+   ],
+   [
+    "p25_8ch",
+    532787
+   ]
+  ]
+ },
+ {
+  "id": 464025,
+  "path": "/Instrument/Synth/Resonators/Comb2/Delay/Core Cell",
+  "name": null,
+  "modules": 252,
+  "strict": "6014fc70cf16",
+  "loose": "484d44ae7ee3",
+  "same_as": [
+   [
+    "p25_8ch",
+    464025
+   ]
+  ]
+ },
+ {
+  "id": 464047,
+  "path": "/Instrument/Synth/Resonators/Comb2/Core Cell",
+  "name": null,
+  "modules": 8,
+  "strict": "4e51929aeedc",
+  "loose": "a17f5dfc23f4",
+  "same_as": [
+   [
+    "p10",
+    70929
+   ],
+   [
+    "p9",
+    70929
+   ],
+   [
+    "p8",
+    70929
+   ],
+   [
+    "p7",
+    70929
+   ],
+   [
+    "p6",
+    70929
+   ],
+   [
+    "p25_8ch",
+    464047
+   ]
+  ]
+ },
+ {
+  "id": 495361,
+  "path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/deterministic/Core Cell",
+  "name": null,
+  "modules": 24,
+  "strict": "b065bfe42e8e",
+  "loose": "e32ea0c33824",
+  "same_as": [
+   [
+    "p25_8ch",
+    427523
+   ],
+   [
+    "p25_8ch",
+    495361
+   ],
+   [
+    "p25_8ch",
+    415278
+   ],
+   [
+    "p25_8ch",
+    455901
+   ],
+   [
+    "p25_8ch",
+    532753
+   ]
+  ]
+ },
+ {
+  "id": 495362,
+  "path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/deterministic/Core Cell",
+  "name": "tri",
+  "modules": 9,
+  "strict": "4742b5cfc9a0",
+  "loose": "9de141d9f8fb",
+  "same_as": [
+   [
+    "p25_8ch",
+    427524
+   ],
+   [
+    "p25_8ch",
+    495362
+   ],
+   [
+    "p25_8ch",
+    415279
+   ],
+   [
+    "p25_8ch",
+    455902
+   ],
+   [
+    "p25_8ch",
+    532754
+   ]
+  ]
+ },
+ {
+  "id": 495399,
+  "path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/deterministic/Core Cell",
+  "name": null,
+  "modules": 30,
+  "strict": "19eebe94d248",
+  "loose": "20f6e9874746",
+  "same_as": [
+   [
+    "p25_8ch",
+    427561
+   ],
+   [
+    "p25_8ch",
+    495399
+   ],
+   [
+    "p25_8ch",
+    415312
+   ],
+   [
+    "p25_8ch",
+    455935
+   ],
+   [
+    "p25_8ch",
+    532787
+   ]
+  ]
+ },
+ {
+  "id": 528759,
+  "path": "/Instrument/Synth/Sine Shaper/Core Cell",
+  "name": "Sine Shaper",
+  "modules": 31,
+  "strict": "a6da08b3db6a",
+  "loose": "306687e15e44",
+  "same_as": [
+   [
+    "p25_8ch",
+    528759
+   ],
+   [
+    "p25_8ch",
+    538023
+   ],
+   [
+    "p25_8ch",
+    528747
+   ]
+  ]
+ },
+ {
+  "id": 295346,
+  "path": "/Instrument/POLY LFO1/LFO1/Laser Opacity/Core Cell",
+  "name": "clip",
+  "modules": 24,
+  "strict": "5cdbef444486",
+  "loose": "9bb0124a44b0",
+  "same_as": [
+   [
+    "p25_8ch",
+    295346
+   ],
+   [
+    "p25_8ch",
+    455762
+   ],
+   [
+    "p25_8ch",
+    532625
+   ]
+  ]
+ },
+ {
+  "id": 317257,
+  "path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Core Cell",
+  "name": "MultiWave LFO",
+  "modules": 137,
+  "strict": "58328c705afa",
+  "loose": "984c0696d061",
+  "same_as": [
+   [
+    "p25_8ch",
+    317257
+   ],
+   [
+    "p25_8ch",
+    455832
+   ],
+   [
+    "p25_8ch",
+    532698
+   ]
+  ]
+ },
+ {
+  "id": 513281,
+  "path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Line/Core Cell",
+  "name": "Line (control rate)",
+  "modules": 103,
+  "strict": "7409530ee050",
+  "loose": "9b47afefbf67",
+  "same_as": [
+   [
+    "p25_8ch",
+    513281
+   ],
+   [
+    "p25_8ch",
+    513295
+   ],
+   [
+    "p25_8ch",
+    532866
+   ]
+  ]
+ },
+ {
+  "id": 415278,
+  "path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/deterministic/Core Cell",
+  "name": null,
+  "modules": 24,
+  "strict": "b065bfe42e8e",
+  "loose": "e32ea0c33824",
+  "same_as": [
+   [
+    "p25_8ch",
+    427523
+   ],
+   [
+    "p25_8ch",
+    495361
+   ],
+   [
+    "p25_8ch",
+    415278
+   ],
+   [
+    "p25_8ch",
+    455901
+   ],
+   [
+    "p25_8ch",
+    532753
+   ]
+  ]
+ },
+ {
+  "id": 415279,
+  "path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/deterministic/Core Cell",
+  "name": "tri",
+  "modules": 9,
+  "strict": "4742b5cfc9a0",
+  "loose": "9de141d9f8fb",
+  "same_as": [
+   [
+    "p25_8ch",
+    427524
+   ],
+   [
+    "p25_8ch",
+    495362
+   ],
+   [
+    "p25_8ch",
+    415279
+   ],
+   [
+    "p25_8ch",
+    455902
+   ],
+   [
+    "p25_8ch",
+    532754
+   ]
+  ]
+ },
+ {
+  "id": 415312,
+  "path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/deterministic/Core Cell",
+  "name": null,
+  "modules": 30,
+  "strict": "19eebe94d248",
+  "loose": "20f6e9874746",
+  "same_as": [
+   [
+    "p25_8ch",
+    427561
+   ],
+   [
+    "p25_8ch",
+    495399
+   ],
+   [
+    "p25_8ch",
+    415312
+   ],
+   [
+    "p25_8ch",
+    455935
+   ],
+   [
+    "p25_8ch",
+    532787
+   ]
+  ]
+ },
+ {
+  "id": 415339,
+  "path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Core Cell",
+  "name": "clip",
+  "modules": 24,
+  "strict": "3c15dbd4dfd8",
+  "loose": "9bb0124a44b0",
+  "same_as": [
+   [
+    "p25_8ch",
+    415339
+   ],
+   [
+    "p25_8ch",
+    455944
+   ],
+   [
+    "p25_8ch",
+    532796
+   ]
+  ]
+ },
+ {
+  "id": 415340,
+  "path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Core Cell",
+  "name": "clip",
+  "modules": 24,
+  "strict": "436df900bb24",
+  "loose": "9bb0124a44b0",
+  "same_as": [
+   [
+    "p25_8ch",
+    415340
+   ],
+   [
+    "p25_8ch",
+    455945
+   ],
+   [
+    "p25_8ch",
+    532797
+   ]
+  ]
+ },
+ {
+  "id": 386059,
+  "path": "/Instrument/Global Pitch/polydetune/Core Cell",
+  "name": null,
+  "modules": 42,
+  "strict": "0ea052ffcbdc",
+  "loose": "8f6a76b4d820",
+  "same_as": [
+   [
+    "p10",
+    114518
+   ],
+   [
+    "p10",
+    114539
+   ],
+   [
+    "p10",
+    40087
+   ],
+   [
+    "p9",
+    114518
+   ],
+   [
+    "p9",
+    114539
+   ],
+   [
+    "p9",
+    40087
+   ],
+   [
+    "p8",
+    114518
+   ],
+   [
+    "p8",
+    114539
+   ],
+   [
+    "p8",
+    40087
+   ],
+   [
+    "p7",
+    248
+   ],
+   [
+    "p7",
+    325
+   ],
+   [
+    "p7",
+    40087
+   ],
+   [
+    "p6",
+    248
+   ],
+   [
+    "p6",
+    325
+   ],
+   [
+    "p6",
+    40087
+   ],
+   [
+    "p17",
+    248
+   ],
+   [
+    "p17",
+    325
+   ],
+   [
+    "p17",
+    40087
+   ],
+   [
+    "p25_8ch",
+    144219
+   ],
+   [
+    "p25_8ch",
+    285939
+   ],
+   [
+    "p25_8ch",
+    362448
+   ],
+   [
+    "p25_8ch",
+    386059
+   ]
+  ]
+ },
+ {
+  "id": 495441,
+  "path": "/Instrument/subOSC/Core Cell",
+  "name": null,
+  "modules": 294,
+  "strict": "dc3ee8946f18",
+  "loose": "e10a3deb2634",
+  "same_as": [
+   [
+    "p25_8ch",
+    495441
+   ]
+  ]
+ },
+ {
+  "id": 538023,
+  "path": "/Instrument/subOSC/Sine Shaper/Core Cell",
+  "name": "Sine Shaper",
+  "modules": 31,
+  "strict": "a6da08b3db6a",
+  "loose": "306687e15e44",
+  "same_as": [
+   [
+    "p25_8ch",
+    528759
+   ],
+   [
+    "p25_8ch",
+    538023
+   ],
+   [
+    "p25_8ch",
+    528747
+   ]
+  ]
+ },
+ {
+  "id": 455497,
+  "path": "/Instrument/LFO1/Core Cell",
+  "name": "MultiWave LFO",
+  "modules": 285,
+  "strict": "4bef49f9ecd5",
+  "loose": "a5c678ebd539",
+  "same_as": [
+   [
+    "p10",
+    22710
+   ],
+   [
+    "p9",
+    22710
+   ],
+   [
+    "p8",
+    22710
+   ],
+   [
+    "p7",
+    22710
+   ],
+   [
+    "p6",
+    22710
+   ],
+   [
+    "p17",
+    22710
+   ],
+   [
+    "p25_8ch",
+    455497
+   ],
+   [
+    "p25_8ch",
+    491011
+   ],
+   [
+    "p25_8ch",
+    491100
+   ]
+  ]
+ },
+ {
+  "id": 455762,
+  "path": "/Instrument/POLY LFO2/LFO1/Laser Opacity/Core Cell",
+  "name": "clip",
+  "modules": 24,
+  "strict": "5cdbef444486",
+  "loose": "9bb0124a44b0",
+  "same_as": [
+   [
+    "p25_8ch",
+    295346
+   ],
+   [
+    "p25_8ch",
+    455762
+   ],
+   [
+    "p25_8ch",
+    532625
+   ]
+  ]
+ },
+ {
+  "id": 455832,
+  "path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Core Cell",
+  "name": "MultiWave LFO",
+  "modules": 137,
+  "strict": "58328c705afa",
+  "loose": "984c0696d061",
+  "same_as": [
+   [
+    "p25_8ch",
+    317257
+   ],
+   [
+    "p25_8ch",
+    455832
+   ],
+   [
+    "p25_8ch",
+    532698
+   ]
+  ]
+ },
+ {
+  "id": 455901,
+  "path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/deterministic/Core Cell",
+  "name": null,
+  "modules": 24,
+  "strict": "b065bfe42e8e",
+  "loose": "e32ea0c33824",
+  "same_as": [
+   [
+    "p25_8ch",
+    427523
+   ],
+   [
+    "p25_8ch",
+    495361
+   ],
+   [
+    "p25_8ch",
+    415278
+   ],
+   [
+    "p25_8ch",
+    455901
+   ],
+   [
+    "p25_8ch",
+    532753
+   ]
+  ]
+ },
+ {
+  "id": 455902,
+  "path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/deterministic/Core Cell",
+  "name": "tri",
+  "modules": 9,
+  "strict": "4742b5cfc9a0",
+  "loose": "9de141d9f8fb",
+  "same_as": [
+   [
+    "p25_8ch",
+    427524
+   ],
+   [
+    "p25_8ch",
+    495362
+   ],
+   [
+    "p25_8ch",
+    415279
+   ],
+   [
+    "p25_8ch",
+    455902
+   ],
+   [
+    "p25_8ch",
+    532754
+   ]
+  ]
+ },
+ {
+  "id": 455935,
+  "path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/deterministic/Core Cell",
+  "name": null,
+  "modules": 30,
+  "strict": "19eebe94d248",
+  "loose": "20f6e9874746",
+  "same_as": [
+   [
+    "p25_8ch",
+    427561
+   ],
+   [
+    "p25_8ch",
+    495399
+   ],
+   [
+    "p25_8ch",
+    415312
+   ],
+   [
+    "p25_8ch",
+    455935
+   ],
+   [
+    "p25_8ch",
+    532787
+   ]
+  ]
+ },
+ {
+  "id": 455944,
+  "path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Core Cell",
+  "name": "clip",
+  "modules": 24,
+  "strict": "3c15dbd4dfd8",
+  "loose": "9bb0124a44b0",
+  "same_as": [
+   [
+    "p25_8ch",
+    415339
+   ],
+   [
+    "p25_8ch",
+    455944
+   ],
+   [
+    "p25_8ch",
+    532796
+   ]
+  ]
+ },
+ {
+  "id": 455945,
+  "path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Core Cell",
+  "name": "clip",
+  "modules": 24,
+  "strict": "436df900bb24",
+  "loose": "9bb0124a44b0",
+  "same_as": [
+   [
+    "p25_8ch",
+    415340
+   ],
+   [
+    "p25_8ch",
+    455945
+   ],
+   [
+    "p25_8ch",
+    532797
+   ]
+  ]
+ },
+ {
+  "id": 513295,
+  "path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Line/Core Cell",
+  "name": "Line (control rate)",
+  "modules": 103,
+  "strict": "7409530ee050",
+  "loose": "9b47afefbf67",
+  "same_as": [
+   [
+    "p25_8ch",
+    513281
+   ],
+   [
+    "p25_8ch",
+    513295
+   ],
+   [
+    "p25_8ch",
+    532866
+   ]
+  ]
+ },
+ {
+  "id": 491011,
+  "path": "/Instrument/LFO2/Core Cell",
+  "name": "MultiWave LFO",
+  "modules": 285,
+  "strict": "4bef49f9ecd5",
+  "loose": "a5c678ebd539",
+  "same_as": [
+   [
+    "p10",
+    22710
+   ],
+   [
+    "p9",
+    22710
+   ],
+   [
+    "p8",
+    22710
+   ],
+   [
+    "p7",
+    22710
+   ],
+   [
+    "p6",
+    22710
+   ],
+   [
+    "p17",
+    22710
+   ],
+   [
+    "p25_8ch",
+    455497
+   ],
+   [
+    "p25_8ch",
+    491011
+   ],
+   [
+    "p25_8ch",
+    491100
+   ]
+  ]
+ },
+ {
+  "id": 491100,
+  "path": "/Instrument/LFO3/Core Cell",
+  "name": "MultiWave LFO",
+  "modules": 285,
+  "strict": "4bef49f9ecd5",
+  "loose": "a5c678ebd539",
+  "same_as": [
+   [
+    "p10",
+    22710
+   ],
+   [
+    "p9",
+    22710
+   ],
+   [
+    "p8",
+    22710
+   ],
+   [
+    "p7",
+    22710
+   ],
+   [
+    "p6",
+    22710
+   ],
+   [
+    "p17",
+    22710
+   ],
+   [
+    "p25_8ch",
+    455497
+   ],
+   [
+    "p25_8ch",
+    491011
+   ],
+   [
+    "p25_8ch",
+    491100
+   ]
+  ]
+ },
+ {
+  "id": 532625,
+  "path": "/Instrument/POLY LFO3/LFO1/Laser Opacity/Core Cell",
+  "name": "clip",
+  "modules": 24,
+  "strict": "5cdbef444486",
+  "loose": "9bb0124a44b0",
+  "same_as": [
+   [
+    "p25_8ch",
+    295346
+   ],
+   [
+    "p25_8ch",
+    455762
+   ],
+   [
+    "p25_8ch",
+    532625
+   ]
+  ]
+ },
+ {
+  "id": 532698,
+  "path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Core Cell",
+  "name": "MultiWave LFO",
+  "modules": 137,
+  "strict": "58328c705afa",
+  "loose": "984c0696d061",
+  "same_as": [
+   [
+    "p25_8ch",
+    317257
+   ],
+   [
+    "p25_8ch",
+    455832
+   ],
+   [
+    "p25_8ch",
+    532698
+   ]
+  ]
+ },
+ {
+  "id": 532753,
+  "path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/deterministic/Core Cell",
+  "name": null,
+  "modules": 24,
+  "strict": "b065bfe42e8e",
+  "loose": "e32ea0c33824",
+  "same_as": [
+   [
+    "p25_8ch",
+    427523
+   ],
+   [
+    "p25_8ch",
+    495361
+   ],
+   [
+    "p25_8ch",
+    415278
+   ],
+   [
+    "p25_8ch",
+    455901
+   ],
+   [
+    "p25_8ch",
+    532753
+   ]
+  ]
+ },
+ {
+  "id": 532754,
+  "path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/deterministic/Core Cell",
+  "name": "tri",
+  "modules": 9,
+  "strict": "4742b5cfc9a0",
+  "loose": "9de141d9f8fb",
+  "same_as": [
+   [
+    "p25_8ch",
+    427524
+   ],
+   [
+    "p25_8ch",
+    495362
+   ],
+   [
+    "p25_8ch",
+    415279
+   ],
+   [
+    "p25_8ch",
+    455902
+   ],
+   [
+    "p25_8ch",
+    532754
+   ]
+  ]
+ },
+ {
+  "id": 532787,
+  "path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/deterministic/Core Cell",
+  "name": null,
+  "modules": 30,
+  "strict": "19eebe94d248",
+  "loose": "20f6e9874746",
+  "same_as": [
+   [
+    "p25_8ch",
+    427561
+   ],
+   [
+    "p25_8ch",
+    495399
+   ],
+   [
+    "p25_8ch",
+    415312
+   ],
+   [
+    "p25_8ch",
+    455935
+   ],
+   [
+    "p25_8ch",
+    532787
+   ]
+  ]
+ },
+ {
+  "id": 532796,
+  "path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Core Cell",
+  "name": "clip",
+  "modules": 24,
+  "strict": "3c15dbd4dfd8",
+  "loose": "9bb0124a44b0",
+  "same_as": [
+   [
+    "p25_8ch",
+    415339
+   ],
+   [
+    "p25_8ch",
+    455944
+   ],
+   [
+    "p25_8ch",
+    532796
+   ]
+  ]
+ },
+ {
+  "id": 532797,
+  "path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Core Cell",
+  "name": "clip",
+  "modules": 24,
+  "strict": "436df900bb24",
+  "loose": "9bb0124a44b0",
+  "same_as": [
+   [
+    "p25_8ch",
+    415340
+   ],
+   [
+    "p25_8ch",
+    455945
+   ],
+   [
+    "p25_8ch",
+    532797
+   ]
+  ]
+ },
+ {
+  "id": 532866,
+  "path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Line/Core Cell",
+  "name": "Line (control rate)",
+  "modules": 103,
+  "strict": "7409530ee050",
+  "loose": "9b47afefbf67",
+  "same_as": [
+   [
+    "p25_8ch",
+    513281
+   ],
+   [
+    "p25_8ch",
+    513295
+   ],
+   [
+    "p25_8ch",
+    532866
+   ]
+  ]
+ },
+ {
+  "id": 338440,
+  "path": "/Instrument/Compressor/Core Cell",
+  "name": "Compressor",
+  "modules": 295,
+  "strict": "8677097496bf",
+  "loose": "eab889a3eade",
+  "same_as": [
+   [
+    "p9",
+    31668
+   ],
+   [
+    "p9",
+    31669
+   ],
+   [
+    "p8",
+    31668
+   ],
+   [
+    "p8",
+    31669
+   ],
+   [
+    "p7",
+    31668
+   ],
+   [
+    "p7",
+    31669
+   ],
+   [
+    "p6",
+    31668
+   ],
+   [
+    "p6",
+    31669
+   ],
+   [
+    "p17",
+    31668
+   ],
+   [
+    "p17",
+    31669
+   ]
+  ]
+ },
+ {
+  "id": 338474,
+  "path": "/Instrument/Compressor/Core Cell",
+  "name": "Compressor",
+  "modules": 295,
+  "strict": "8677097496bf",
+  "loose": "eab889a3eade",
+  "same_as": [
+   [
+    "p9",
+    31668
+   ],
+   [
+    "p9",
+    31669
+   ],
+   [
+    "p8",
+    31668
+   ],
+   [
+    "p8",
+    31669
+   ],
+   [
+    "p7",
+    31668
+   ],
+   [
+    "p7",
+    31669
+   ],
+   [
+    "p6",
+    31668
+   ],
+   [
+    "p6",
+    31669
+   ],
+   [
+    "p17",
+    31668
+   ],
+   [
+    "p17",
+    31669
+   ]
+  ]
+ },
+ {
+  "id": 357335,
+  "path": "/Instrument/delay2/Core Cell",
+  "name": "Delay 4p",
+  "modules": 266,
+  "strict": "c37d90cf16cb",
+  "loose": "72dc48188c97",
+  "same_as": [
+   [
+    "p25_8ch",
+    357335
+   ]
+  ]
+ },
+ {
+  "id": 414515,
+  "path": "/Instrument/reverb/Metaverb/Core Cell",
+  "name": "Metaverb 2.7b",
+  "modules": 3457,
+  "strict": "ec79c85969e5",
+  "loose": "c06228d7e597",
+  "same_as": [
+   [
+    "p25_8ch",
+    414515
+   ]
+  ]
+ },
+ {
+  "id": 413835,
+  "path": "/Instrument/3-Band EQ/Display/Core Cell",
+  "name": "Display",
+  "modules": 1547,
+  "strict": "9677fe229a94",
+  "loose": "2ab1a9504413",
+  "same_as": [
+   [
+    "p25_8ch",
+    413835
+   ]
+  ]
+ },
+ {
+  "id": 413849,
+  "path": "/Instrument/3-Band EQ/Display/MDisplay Elements/MDspl plane/mpx 16/Core Cell",
+  "name": null,
+  "modules": 134,
+  "strict": "8b58761c0014",
+  "loose": "63661b841278",
+  "same_as": [
+   [
+    "p25_8ch",
+    409751
+   ],
+   [
+    "p25_8ch",
+    409852
+   ],
+   [
+    "p25_8ch",
+    410049
+   ],
+   [
+    "p25_8ch",
+    410150
+   ],
+   [
+    "p25_8ch",
+    413849
+   ],
+   [
+    "p25_8ch",
+    413950
+   ],
+   [
+    "p25_8ch",
+    414062
+   ]
+  ]
+ },
+ {
+  "id": 413853,
+  "path": "/Instrument/3-Band EQ/Display/MDisplay Elements/MDspl plane/mpx 16/Core Cell",
+  "name": null,
+  "modules": 115,
+  "strict": "3f866eacd29c",
+  "loose": "c02066b0f32c",
+  "same_as": [
+   [
+    "p25_8ch",
+    409755
+   ],
+   [
+    "p25_8ch",
+    409856
+   ],
+   [
+    "p25_8ch",
+    410053
+   ],
+   [
+    "p25_8ch",
+    410154
+   ],
+   [
+    "p25_8ch",
+    413853
+   ],
+   [
+    "p25_8ch",
+    413954
+   ]
+  ]
+ },
+ {
+  "id": 413914,
+  "path": "/Instrument/3-Band EQ/Display/MDisplay Elements/MDspl plane/Core Cell",
+  "name": null,
+  "modules": 76,
+  "strict": "47d08262c82c",
+  "loose": "15904aef01ee",
+  "same_as": [
+   [
+    "p25_8ch",
+    413914
+   ]
+  ]
+ },
+ {
+  "id": 413930,
+  "path": "/Instrument/3-Band EQ/Display/MDisplay Elements/MDspl plane/iterator/trg limit/Core Cell",
+  "name": "trg lim",
+  "modules": 45,
+  "strict": "74e2e48f0780",
+  "loose": "e00074fb5f40",
+  "same_as": [
+   [
+    "p25_8ch",
+    409832
+   ],
+   [
+    "p25_8ch",
+    409933
+   ],
+   [
+    "p25_8ch",
+    410130
+   ],
+   [
+    "p25_8ch",
+    410231
+   ],
+   [
+    "p25_8ch",
+    413930
+   ]
+  ]
+ },
+ {
+  "id": 413931,
+  "path": "/Instrument/3-Band EQ/Display/MDisplay Elements/MDspl plane/iterator/trg limit/Core Cell",
+  "name": "trig lim F",
+  "modules": 168,
+  "strict": "a17f992c632f",
+  "loose": "c0266e8266ea",
+  "same_as": [
+   [
+    "p25_8ch",
+    409833
+   ],
+   [
+    "p25_8ch",
+    409934
+   ],
+   [
+    "p25_8ch",
+    410131
+   ],
+   [
+    "p25_8ch",
+    410232
+   ],
+   [
+    "p25_8ch",
+    413931
+   ]
+  ]
+ },
+ {
+  "id": 413937,
+  "path": "/Instrument/3-Band EQ/Display/MDisplay Elements/Core Cell",
+  "name": null,
+  "modules": 220,
+  "strict": "a7b56c9b96ef",
+  "loose": "f360f235f919",
+  "same_as": [
+   [
+    "p25_8ch",
+    409839
+   ],
+   [
+    "p25_8ch",
+    410137
+   ],
+   [
+    "p25_8ch",
+    413937
+   ]
+  ]
+ },
+ {
+  "id": 413950,
+  "path": "/Instrument/3-Band EQ/Display/MDisplay Elements/MDspl line/mpx 16/Core Cell",
+  "name": null,
+  "modules": 134,
+  "strict": "8b58761c0014",
+  "loose": "63661b841278",
+  "same_as": [
+   [
+    "p25_8ch",
+    409751
+   ],
+   [
+    "p25_8ch",
+    409852
+   ],
+   [
+    "p25_8ch",
+    410049
+   ],
+   [
+    "p25_8ch",
+    410150
+   ],
+   [
+    "p25_8ch",
+    413849
+   ],
+   [
+    "p25_8ch",
+    413950
+   ],
+   [
+    "p25_8ch",
+    414062
+   ]
+  ]
+ },
+ {
+  "id": 413954,
+  "path": "/Instrument/3-Band EQ/Display/MDisplay Elements/MDspl line/mpx 16/Core Cell",
+  "name": null,
+  "modules": 115,
+  "strict": "3f866eacd29c",
+  "loose": "c02066b0f32c",
+  "same_as": [
+   [
+    "p25_8ch",
+    409755
+   ],
+   [
+    "p25_8ch",
+    409856
+   ],
+   [
+    "p25_8ch",
+    410053
+   ],
+   [
+    "p25_8ch",
+    410154
+   ],
+   [
+    "p25_8ch",
+    413853
+   ],
+   [
+    "p25_8ch",
+    413954
+   ]
+  ]
+ },
+ {
+  "id": 414015,
+  "path": "/Instrument/3-Band EQ/Display/MDisplay Elements/MDspl line/Core Cell",
+  "name": null,
+  "modules": 381,
+  "strict": "eff987db91dc",
+  "loose": "d980690dda62",
+  "same_as": [
+   [
+    "p25_8ch",
+    414015
+   ]
+  ]
+ },
+ {
+  "id": 414026,
+  "path": "/Instrument/3-Band EQ/Display/[/] gui/Core Cell",
+  "name": null,
+  "modules": 30,
+  "strict": "9ffa1ed8d1ee",
+  "loose": "2cda57ca6fa0",
+  "same_as": [
+   [
+    "p25_8ch",
+    409729
+   ],
+   [
+    "p25_8ch",
+    410027
+   ],
+   [
+    "p25_8ch",
+    414026
+   ]
+  ]
+ },
+ {
+  "id": 414043,
+  "path": "/Instrument/3-Band EQ/Core Cell",
+  "name": "audio",
+  "modules": 2810,
+  "strict": "936940cbb0bd",
+  "loose": "92974fe32b9e",
+  "same_as": [
+   [
+    "p25_8ch",
+    414043
+   ]
+  ]
+ },
+ {
+  "id": 414045,
+  "path": "/Instrument/3-Band EQ/scl/Core Cell",
+  "name": null,
+  "modules": 417,
+  "strict": "efc381950750",
+  "loose": "2a56403d6f39",
+  "same_as": [
+   [
+    "p25_8ch",
+    414045
+   ]
+  ]
+ },
+ {
+  "id": 414062,
+  "path": "/Instrument/3-Band EQ/scl/mpx 16/Core Cell",
+  "name": null,
+  "modules": 134,
+  "strict": "8b58761c0014",
+  "loose": "63661b841278",
+  "same_as": [
+   [
+    "p25_8ch",
+    409751
+   ],
+   [
+    "p25_8ch",
+    409852
+   ],
+   [
+    "p25_8ch",
+    410049
+   ],
+   [
+    "p25_8ch",
+    410150
+   ],
+   [
+    "p25_8ch",
+    413849
+   ],
+   [
+    "p25_8ch",
+    413950
+   ],
+   [
+    "p25_8ch",
+    414062
+   ]
+  ]
+ },
+ {
+  "id": 413359,
+  "path": "/Instrument/Tube 3X/Core Cell",
+  "name": "Tube Overdrive",
+  "modules": 1574,
+  "strict": "377a00c9fc1a",
+  "loose": "d698426e8adf",
+  "same_as": [
+   [
+    "p25_8ch",
+    413359
+   ]
+  ]
+ },
+ {
+  "id": 528747,
+  "path": "/Instrument/SineShaper/Sine Shaper/Core Cell",
+  "name": "Sine Shaper",
+  "modules": 31,
+  "strict": "a6da08b3db6a",
+  "loose": "306687e15e44",
+  "same_as": [
+   [
+    "p25_8ch",
+    528759
+   ],
+   [
+    "p25_8ch",
+    538023
+   ],
+   [
+    "p25_8ch",
+    528747
+   ]
+  ]
+ },
+ {
+  "id": 485165,
+  "path": "/Instrument/Harmony/MIDI IN/event smoother/Core Cell",
+  "name": "event smoother",
+  "modules": 141,
+  "strict": "d2703fcb205a",
+  "loose": "5a84c504be38",
+  "same_as": [
+   [
+    "p25_8ch",
+    485165
+   ],
+   [
+    "p25_8ch",
+    482573
+   ],
+   [
+    "p25_8ch",
+    482586
+   ]
+  ]
+ },
+ {
+  "id": 432730,
+  "path": "/Instrument/Harmony/clock/Global Clock/Core Cell",
+  "name": null,
+  "modules": 49,
+  "strict": "f41b935ca488",
+  "loose": "80093ff707e7",
+  "same_as": [
+   [
+    "p10",
+    83959
+   ],
+   [
+    "p10",
+    85085
+   ],
+   [
+    "p9",
+    83959
+   ],
+   [
+    "p9",
+    85085
+   ],
+   [
+    "p8",
+    83959
+   ],
+   [
+    "p8",
+    85085
+   ],
+   [
+    "p7",
+    83959
+   ],
+   [
+    "p7",
+    85085
+   ],
+   [
+    "p6",
+    59471
+   ],
+   [
+    "p6",
+    59821
+   ],
+   [
+    "p25_8ch",
+    432730
+   ]
+  ]
+ },
+ {
+  "id": 432751,
+  "path": "/Instrument/Harmony/clock/Global Clock/MArkov/Probability Chain/Core Cell",
+  "name": null,
+  "modules": 51,
+  "strict": "bafdce098f77",
+  "loose": "278c4e141ef9",
+  "same_as": [
+   [
+    "p25_8ch",
+    432751
+   ],
+   [
+    "p25_8ch",
+    432811
+   ],
+   [
+    "p25_8ch",
+    432827
+   ],
+   [
+    "p25_8ch",
+    432843
+   ],
+   [
+    "p25_8ch",
+    553133
+   ]
+  ]
+ },
+ {
+  "id": 432757,
+  "path": "/Instrument/Harmony/clock/Global Clock/MArkov/Core Cell",
+  "name": null,
+  "modules": 43,
+  "strict": "bac40b980233",
+  "loose": "09b385ffb606",
+  "same_as": [
+   [
+    "p25_8ch",
+    432757
+   ],
+   [
+    "p25_8ch",
+    432765
+   ],
+   [
+    "p25_8ch",
+    432773
+   ],
+   [
+    "p25_8ch",
+    432781
+   ],
+   [
+    "p25_8ch",
+    553138
+   ]
+  ]
+ },
+ {
+  "id": 432765,
+  "path": "/Instrument/Harmony/clock/Global Clock/MArkov/Core Cell",
+  "name": null,
+  "modules": 43,
+  "strict": "bac40b980233",
+  "loose": "09b385ffb606",
+  "same_as": [
+   [
+    "p25_8ch",
+    432757
+   ],
+   [
+    "p25_8ch",
+    432765
+   ],
+   [
+    "p25_8ch",
+    432773
+   ],
+   [
+    "p25_8ch",
+    432781
+   ],
+   [
+    "p25_8ch",
+    553138
+   ]
+  ]
+ },
+ {
+  "id": 432773,
+  "path": "/Instrument/Harmony/clock/Global Clock/MArkov/Core Cell",
+  "name": null,
+  "modules": 43,
+  "strict": "bac40b980233",
+  "loose": "09b385ffb606",
+  "same_as": [
+   [
+    "p25_8ch",
+    432757
+   ],
+   [
+    "p25_8ch",
+    432765
+   ],
+   [
+    "p25_8ch",
+    432773
+   ],
+   [
+    "p25_8ch",
+    432781
+   ],
+   [
+    "p25_8ch",
+    553138
+   ]
+  ]
+ },
+ {
+  "id": 432781,
+  "path": "/Instrument/Harmony/clock/Global Clock/MArkov/Core Cell",
+  "name": null,
+  "modules": 43,
+  "strict": "bac40b980233",
+  "loose": "09b385ffb606",
+  "same_as": [
+   [
+    "p25_8ch",
+    432757
+   ],
+   [
+    "p25_8ch",
+    432765
+   ],
+   [
+    "p25_8ch",
+    432773
+   ],
+   [
+    "p25_8ch",
+    432781
+   ],
+   [
+    "p25_8ch",
+    553138
+   ]
+  ]
+ },
+ {
+  "id": 432811,
+  "path": "/Instrument/Harmony/clock/Global Clock/MArkov/Probability Chain/Core Cell",
+  "name": null,
+  "modules": 51,
+  "strict": "bafdce098f77",
+  "loose": "278c4e141ef9",
+  "same_as": [
+   [
+    "p25_8ch",
+    432751
+   ],
+   [
+    "p25_8ch",
+    432811
+   ],
+   [
+    "p25_8ch",
+    432827
+   ],
+   [
+    "p25_8ch",
+    432843
+   ],
+   [
+    "p25_8ch",
+    553133
+   ]
+  ]
+ },
+ {
+  "id": 432827,
+  "path": "/Instrument/Harmony/clock/Global Clock/MArkov/Probability Chain/Core Cell",
+  "name": null,
+  "modules": 51,
+  "strict": "bafdce098f77",
+  "loose": "278c4e141ef9",
+  "same_as": [
+   [
+    "p25_8ch",
+    432751
+   ],
+   [
+    "p25_8ch",
+    432811
+   ],
+   [
+    "p25_8ch",
+    432827
+   ],
+   [
+    "p25_8ch",
+    432843
+   ],
+   [
+    "p25_8ch",
+    553133
+   ]
+  ]
+ },
+ {
+  "id": 432843,
+  "path": "/Instrument/Harmony/clock/Global Clock/MArkov/Probability Chain/Core Cell",
+  "name": null,
+  "modules": 51,
+  "strict": "bafdce098f77",
+  "loose": "278c4e141ef9",
+  "same_as": [
+   [
+    "p25_8ch",
+    432751
+   ],
+   [
+    "p25_8ch",
+    432811
+   ],
+   [
+    "p25_8ch",
+    432827
+   ],
+   [
+    "p25_8ch",
+    432843
+   ],
+   [
+    "p25_8ch",
+    553133
+   ]
+  ]
+ },
+ {
+  "id": 482573,
+  "path": "/Instrument/Harmony/Transpose/event smoother/Core Cell",
+  "name": "event smoother",
+  "modules": 141,
+  "strict": "d2703fcb205a",
+  "loose": "5a84c504be38",
+  "same_as": [
+   [
+    "p25_8ch",
+    485165
+   ],
+   [
+    "p25_8ch",
+    482573
+   ],
+   [
+    "p25_8ch",
+    482586
+   ]
+  ]
+ },
+ {
+  "id": 441861,
+  "path": "/Instrument/Harmony/Poly8/Core Cell",
+  "name": null,
+  "modules": 54,
+  "strict": "7d3db9ee7a68",
+  "loose": "30b45af48912",
+  "same_as": [
+   [
+    "p25_8ch",
+    441861
+   ],
+   [
+    "p25_8ch",
+    441867
+   ],
+   [
+    "p25_8ch",
+    477971
+   ]
+  ]
+ },
+ {
+  "id": 441867,
+  "path": "/Instrument/Harmony/Poly8/Core Cell",
+  "name": null,
+  "modules": 54,
+  "strict": "7d3db9ee7a68",
+  "loose": "30b45af48912",
+  "same_as": [
+   [
+    "p25_8ch",
+    441861
+   ],
+   [
+    "p25_8ch",
+    441867
+   ],
+   [
+    "p25_8ch",
+    477971
+   ]
+  ]
+ },
+ {
+  "id": 477971,
+  "path": "/Instrument/Harmony/Poly8/Core Cell",
+  "name": null,
+  "modules": 54,
+  "strict": "7d3db9ee7a68",
+  "loose": "30b45af48912",
+  "same_as": [
+   [
+    "p25_8ch",
+    441861
+   ],
+   [
+    "p25_8ch",
+    441867
+   ],
+   [
+    "p25_8ch",
+    477971
+   ]
+  ]
+ },
+ {
+  "id": 482586,
+  "path": "/Instrument/Harmony/event smoother/Core Cell",
+  "name": "event smoother",
+  "modules": 141,
+  "strict": "d2703fcb205a",
+  "loose": "5a84c504be38",
+  "same_as": [
+   [
+    "p25_8ch",
+    485165
+   ],
+   [
+    "p25_8ch",
+    482573
+   ],
+   [
+    "p25_8ch",
+    482586
+   ]
+  ]
+ },
+ {
+  "id": 505527,
+  "path": "/Instrument/Harmony/Post Q/Core Cell",
+  "name": "Scale Fitter",
+  "modules": 26,
+  "strict": "51fa88ec7057",
+  "loose": "357ffc2cdc2b",
+  "same_as": [
+   [
+    "p7",
+    7292
+   ],
+   [
+    "p7",
+    7191
+   ],
+   [
+    "p6",
+    7292
+   ],
+   [
+    "p6",
+    7191
+   ],
+   [
+    "p17",
+    7292
+   ],
+   [
+    "p17",
+    7191
+   ],
+   [
+    "p25_8ch",
+    505527
+   ]
+  ]
+ },
+ {
+  "id": 553133,
+  "path": "/Instrument/Harmony/trans%/Core Cell",
+  "name": null,
+  "modules": 51,
+  "strict": "bafdce098f77",
+  "loose": "278c4e141ef9",
+  "same_as": [
+   [
+    "p25_8ch",
+    432751
+   ],
+   [
+    "p25_8ch",
+    432811
+   ],
+   [
+    "p25_8ch",
+    432827
+   ],
+   [
+    "p25_8ch",
+    432843
+   ],
+   [
+    "p25_8ch",
+    553133
+   ]
+  ]
+ },
+ {
+  "id": 553138,
+  "path": "/Instrument/Harmony/trans%/Core Cell",
+  "name": null,
+  "modules": 43,
+  "strict": "bac40b980233",
+  "loose": "09b385ffb606",
+  "same_as": [
+   [
+    "p25_8ch",
+    432757
+   ],
+   [
+    "p25_8ch",
+    432765
+   ],
+   [
+    "p25_8ch",
+    432773
+   ],
+   [
+    "p25_8ch",
+    432781
+   ],
+   [
+    "p25_8ch",
+    553138
+   ]
+  ]
+ },
+ {
+  "id": 516971,
+  "path": "/Instrument/Brick 0-51/Core Cell",
+  "name": "Brick",
+  "modules": 5209,
+  "strict": "9f3a3e1c38ab",
+  "loose": "a0e1da5d2af2",
+  "same_as": [
+   [
+    "p25_8ch",
+    516971
+   ]
+  ]
+ }
+]

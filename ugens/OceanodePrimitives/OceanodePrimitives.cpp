@@ -99,8 +99,65 @@ static void ZdfSVF_next(ZdfSVF* unit,int n) {
  unit->ic1=ic1;unit->ic2=ic2;unit->g=g;unit->lastHz=lastHz;
 }
 static void ZdfSVF_Ctor(ZdfSVF* unit) {unit->ic1=unit->ic2=0;unit->lastHz=-1;unit->g=0;SETCALC(ZdfSVF_next);ZdfSVF_next(unit,1);unit->ic1=unit->ic2=0;}
+// RegisterNoise: Reaktor's Noise module, a 32-bit shift register b[n] = b[n-19] ^ b[n-27] ^ b[n-32],
+// out +1 for a set bit, -1 for a clear one. Its state is a function of a POSITION in samples:
+// state(n) = M^n state(0), M the one-step matrix over GF(2), state(0) = the register Reaktor starts
+// from (wnoise_cascade.ens rendered from its start: tools/sandglassdust/extras/README.md). A state
+// holds the next 32 bits b[n..n+31], b[n] in the top bit. Jumps use the precomputed M^(2^k) and
+// M^-(2^k): at most 62 matrix-vector products, never a loop over n.
+// Inputs: position, fine, scale -> p = (position + fine) x scale samples (summed in double, so
+// position can carry the coarse part and fine the rest); resync: on a rising edge jump to round(p);
+// check: on a rising edge jump only if |p - the current position| > tolerance (samples).
+static const uint32_t kRegisterStart=0x4154ABEBu;
+static uint32_t gRegFwd[62][32],gRegBwd[62][32];
+static inline uint32_t regStep(uint32_t s) {return (s<<1)|(((s>>31)^(s>>26)^(s>>18))&1u);}
+static inline uint32_t regUnstep(uint32_t s) {return (s>>1)|((((s)^(s>>27)^(s>>19))&1u)<<31);}
+static inline uint32_t regApply(const uint32_t* cols,uint32_t s) {
+ uint32_t r=0;for(int i=0;s;++i,s>>=1) if(s&1u) r^=cols[i];
+ return r;
+}
+static void regTables() {
+ for(int i=0;i<32;++i) {gRegFwd[0][i]=regStep(1u<<i);gRegBwd[0][i]=regUnstep(1u<<i);}
+ for(int k=1;k<62;++k) for(int i=0;i<32;++i) {
+  gRegFwd[k][i]=regApply(gRegFwd[k-1],gRegFwd[k-1][i]);
+  gRegBwd[k][i]=regApply(gRegBwd[k-1],gRegBwd[k-1][i]);
+ }
+}
+static uint32_t regStateAt(int64_t n) {
+ uint32_t s=kRegisterStart;
+ uint64_t m=n<0?uint64_t(-n):uint64_t(n);
+ for(int k=0;m&&k<62;++k,m>>=1) if(m&1u) s=regApply(n<0?gRegBwd[k]:gRegFwd[k],s);
+ return s;
+}
+struct RegisterNoise:Unit {uint32_t state;int64_t count;float prevResync,prevCheck;};
+static inline double regPosition(Unit* unit,int i) {return (double(get(unit,0,i))+double(get(unit,1,i)))*double(get(unit,2,i));}
+static inline int64_t regRound(double p) {return int64_t(std::llround(std::clamp(p,-4.0e18,4.0e18)));}
+static void RegisterNoise_next(RegisterNoise* unit,int n) {
+ float* out=OUT(0);uint32_t s=unit->state;int64_t count=unit->count;
+ for(int i=0;i<n;++i) {
+  const float resync=get(unit,3,i),check=get(unit,4,i);
+  const bool r=resync>0.f&&unit->prevResync<=0.f,c=check>0.f&&unit->prevCheck<=0.f;
+  unit->prevResync=resync;unit->prevCheck=check;
+  if(r||c) {
+   const double p=regPosition(unit,i);
+   if(std::isfinite(p)&&(r||std::abs(p-double(count))>double(get(unit,5,i)))) {count=regRound(p);s=regStateAt(count);}
+  }
+  out[i]=(s&0x80000000u)?1.f:-1.f;
+  s=regStep(s);++count;
+ }
+ unit->state=s;unit->count=count;
+}
+static void RegisterNoise_Ctor(RegisterNoise* unit) {
+ const bool audio=INRATE(0)==calc_FullRate||INRATE(1)==calc_FullRate||INRATE(2)==calc_FullRate;
+ const double p=audio?0.0:(double(IN0(0))+double(IN0(1)))*double(IN0(2));
+ unit->count=std::isfinite(p)?regRound(p):0;unit->state=regStateAt(unit->count);
+ unit->prevResync=unit->prevCheck=0.f;
+ SETCALC(RegisterNoise_next);OUT0(0)=(unit->state&0x80000000u)?1.f:-1.f;
+}
 PluginLoad(OceanodePrimitives) {
  ft=inTable;
+ regTables();
+ DefineSimpleUnit(RegisterNoise);
  DefineSimpleUnit(CompensatedSVF);
  DefineSimpleUnit(ZdfSVF);
  DefineSimpleUnit(AsymmetricFollower);

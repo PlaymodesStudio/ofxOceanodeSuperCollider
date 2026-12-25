@@ -12,13 +12,19 @@
 //
 // n channels: a RING of n chains (chain k feeds chain k+1, the last the first). With 2 it is
 // exactly the figure-8; chain k's lengths sit between L (k = 0) and R (k = n - 1).
+//
+// Lforate multiplies the LFO's rate (1 = the cell's 0.66 x (sr / 4) / 9700 Hz, as before: old
+// presets sound the same, sample for sample). The cell's rate does not depend on Size (constant
+// F 0.66 into the LFO; its clock is SR / 9700). Reaktor Prism's copy of the cell measures 1.046
+// times faster at 44.1 kHz (tools/sandglassdust/extras/README.md): Lforate 1.046 follows it.
 ~synthCreator.value("MetaVerb", {|n|
-	var input, size, locut, hicut, mix;
+	var input, size, locut, hicut, mix, lforate;
 	input = In.ar(OceanodeInput.kr(\in), n).asArray;
 	size = OceanodeParameter.kr(\size, 0.865, 1, 0, 1, "f");
 	locut = OceanodeParameter.kr(\locut, 0.005, 1, 0, 1, "f");
 	hicut = OceanodeParameter.kr(\hicut, 0.595, 1, 0, 1, "f");
 	mix = OceanodeParameter.kr(\mix, 0.5, 1, 0, 1, "f");
+	lforate = OceanodeParameter.kr(\lforate, 1, 1, 0, 4, "f");
 	Out.ar(OceanodeOutput.kr(\out), {
 		var sr = SampleRate.ir, p2f = { |p| 8.17742 * (2 ** (p / 12)) };
 		var sz = size.clip(0, 1), s = sz * (0.31 + (0.69 * sz));
@@ -27,7 +33,7 @@
 		var g = ((s.max(0.0001) / 24) + 0.5) * (1 - (0.4 * yq)) * -1;
 		var rt = sr / p2f.(-96 * s);
 		var a = (0.5 + (2 * sz * (1.5 - sz))) * 0.0005 * sr;
-		var phi = LFSaw.ar(0.66 * (sr / 4) / 9700) * 0.5;
+		var phi = LFSaw.ar(0.66 * (sr / 4) / 9700 * lforate) * 0.5;
 		var par = { |off| var x = (phi + off).wrap(-0.5, 0.5); x * (8 - (16 * x.abs)) };
 		var hx = 1 - hicut.clip(0, 1), lc = locut.clip(0, 1);
 		var hsF = VarLag.kr(p2f.(120 - (34 * hx)), 0.05, 0), hiDb = VarLag.kr(-12 * hx * (2 - hx), 0.05, 0);

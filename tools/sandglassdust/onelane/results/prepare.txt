@@ -1,0 +1,21 @@
+installed build Synthdefs/Modulation/Envelope/EventADSR/EventADSR1.scsyndef
+installed build Synthdefs/Modulation/Envelope/EventADSR/EventADSR2.scsyndef
+installed build Synthdefs/Source/Noise/Noise/Noise1.scsyndef
+installed build Synthdefs/Effect/Filter/CompensatedSVF/CompensatedSVF1.scsyndef
+installed build Synthdefs/Routing/ChannelDuplicator/ChannelDuplicator2.scsyndef
+installed build Synthdefs/Source/Analog/SinReset/SinReset2.scsyndef
+installed build Synthdefs/Effect/Distortion/ParabolicSaturator/ParabolicSaturator2.scsyndef
+installed build Synthdefs/Routing/ChannelMapper/ChannelMapper2.scsyndef
+installed build Synthdefs/Utilities/Math/Mapper/Mapper1.scsyndef
+installed build Synthdefs/Utilities/Math/Mapper/Mapper2.scsyndef
+installed build Synthdefs/Utilities/Math/Arithmetic/Arithmetic1.scsyndef
+installed build Synthdefs/Utilities/Math/Arithmetic/Arithmetic2.scsyndef
+installed build Synthdefs/Utilities/Conversion/Sig/Sig2.scsyndef
+installed build Synthdefs/Modulation/Sequencer/SampleAndHold/SampleAndHold1.scsyndef
+installed build Synthdefs/Modulation/Sequencer/SampleAndHold/SampleAndHold2.scsyndef
+installed build Synthdefs/Utilities/Math/LogicOps/LogicOps1.scsyndef
+installed build Synthdefs/Utilities/Math/LogicOps/LogicOps2.scsyndef
+installed build Synthdefs/Source/Noise/RegisterNoise/RegisterNoise1.scsyndef
+track 3 10 notes
+track 4 55 notes
+track 5 34 notes

@@ -1,0 +1,95 @@
+== track 3 NOISE: 15 nodes, 18 cables, 3 bindings, 1 lane(s), noteGroup voices [1], strip 3.351435198159538, overlaps none
+   SC_SampleAndHold*_1        at (-320.0, 40.0)   {'N_Chan': '1', 'Input': [0.0], 'Gate': [1], 'Edge': '0'}
+   SC_LogicOps*_1             at (140.0, 40.0)    {'N_Chan': '1', 'Operation': 5, 'Threshold': [0.99]}
+   SC_SampleAndHold*_2        at (-320.0, 470.0)  {'N_Chan': '1', 'Input': [31.0], 'Gate': [1], 'Edge': '0'}
+   SC_Mapper*_1               at (140.0, 470.0)   {'N_Chan': '1', 'Mininput': [64.0], 'Maxinput': [64.001], 'Minoutput': [0.5], 'Maxoutput': [0.25], 'Iquantize': [0]}
+   SC_Mapper*_2               at (600.0, 470.0)   {'N_Chan': '1', 'Mininput': [64.0], 'Maxinput': [128.0], 'Minoutput': [0.0], 'Maxoutput': [127.0], 'Iquantize': [0]}
+   SC_Mapper*_3               at (1060.0, 470.0)  {'N_Chan': '1', 'Mininput': [0.0], 'Maxinput': [64.0], 'Minoutput': [0.0], 'Maxoutput': [127.0], 'Iquantize': [0]}
+   SC_Mapper*_4               at (1520.0, 470.0)  {'N_Chan': '1', 'Mininput': [64.0], 'Maxinput': [64.001], 'Minoutput': [127.0], 'Maxoutput': [120.0], 'Iquantize': [0]}
+   SC_Arithmetic*_1           at (1980.0, 470.0)  {'N_Chan': '1', 'Operation': 6}
+   SC_EventADSR*_1            at (600.0, 40.0)    {'N_Chan': '1', 'Trigger': [0], 'Gate': [0], 'Attack': [2.2387211385683394], 'Decay': [100.0], 'Sustain': [1.0], 'Release': [1.0], 'Peak': [1.0]}
+   SC_Arithmetic*_2           at (1060.0, 40.0)   {'N_Chan': '1', 'Operation': 2}
+   SC_RegisterNoise*_1        at (1520.0, 40.0)   {'N_Chan': '1', 'Levels': [0.0], 'Position': 0.0, 'Sync_To_Transport': '1'}
+   SC_CompensatedSVF*_1       at (1980.0, 40.0)   {'N_Chan': '1', 'Cutp': [0.0], 'Res': [0.73], 'Type': [0]}
+   SC_CompensatedSVF*_2       at (2440.0, 40.0)   {'N_Chan': '1', 'Cutp': [61.5156], 'Res': [0.73], 'Type': [2]}
+   SC_ChannelDuplicator*_1    at (2900.0, 40.0)   {'N_Chan': '2', 'Idx': [0, 0]}
+   Router_ScBus_1             at (3360.0, 40.0)   {'Name': 'Out', 'Exclude_From_Snapshots': '0'}
+   cable SC_SampleAndHold*_1.Output -> SC_LogicOps*_1.In1
+   cable SC_SampleAndHold*_1.Output -> SC_EventADSR*_1.Gate
+   cable SC_SampleAndHold*_2.Output -> SC_Mapper*_1.In
+   cable SC_SampleAndHold*_2.Output -> SC_Mapper*_2.In
+   cable SC_SampleAndHold*_2.Output -> SC_Mapper*_3.In
+   cable SC_SampleAndHold*_2.Output -> SC_Mapper*_4.In
+   cable SC_Mapper*_3.Out -> SC_Arithmetic*_1.In1
+   cable SC_Mapper*_4.Out -> SC_Arithmetic*_1.In2
+   cable SC_LogicOps*_1.Out -> SC_EventADSR*_1.Trigger
+   cable SC_EventADSR*_1.Out -> SC_Arithmetic*_2.In1
+   cable SC_Mapper*_1.Out -> SC_Arithmetic*_2.In2
+   cable SC_Arithmetic*_2.Out -> SC_RegisterNoise*_1.Levels
+   cable SC_Mapper*_2.Out -> SC_CompensatedSVF*_1.Cutp
+   cable SC_Arithmetic*_1.Out -> SC_CompensatedSVF*_2.Cutp
+   cable SC_RegisterNoise*_1.Out -> SC_CompensatedSVF*_1.In
+   cable SC_CompensatedSVF*_1.Out -> SC_CompensatedSVF*_2.In
+   cable SC_CompensatedSVF*_2.Out -> SC_ChannelDuplicator*_1.In
+   cable SC_ChannelDuplicator*_1.Out -> Router_ScBus_1.Value
+   binding Macro 1 / Macro 3::SC_SampleAndHold*_2/Input (pitch)
+   binding Macro 1 / Macro 3::SC_SampleAndHold*_1/Input (gate)
+   binding Macro 1 / Macro 3::SC_EventADSR*_1/Peak (velocity)
+   lane PianoRoll NOISE: 10 notes, pitches [28, 30, 31, 120], velocities x127 [12.0, 115.0, 127.0], lengths (beats) [0.25]
+== track 4 sinus A: 9 nodes, 10 cables, 3 bindings, 1 lane(s), noteGroup voices [2], strip None, overlaps none
+   SC_SampleAndHold*_1        at (-320.0, 40.0)   {'N_Chan': '2', 'Input': [0.0, 0.0], 'Gate': [1, 1], 'Edge': '0'}
+   SC_LogicOps*_1             at (140.0, 40.0)    {'N_Chan': '2', 'Operation': 5, 'Threshold': [0.99, 0.99]}
+   SC_SampleAndHold*_2        at (-320.0, 470.0)  {'N_Chan': '2', 'Input': [25.0, 25.0], 'Gate': [1, 1], 'Edge': '0'}
+   SC_EventADSR*_1            at (600.0, 40.0)    {'N_Chan': '2', 'Trigger': [0, 0], 'Gate': [0, 0], 'Attack': [1.122018, 1.122018], 'Decay': [7.943282, 7.943282], 'Sustain': [1.0, 1.0], 'Release': [56.234133, 56.234133], 'Peak': [0.7559055118110236, 0.7559055118110236]}
+   SC_SinReset*_1             at (1060.0, 40.0)   {'N_Chan': '2', 'Pitch': [25.0, 25.0], 'Phase': [-0.033205, -0.033205], 'Fm_in': [0.0, 0.0], 'Reset': [0, 0], 'Levels': [0.0, 0.0]}
+   SC_ParabolicSaturator*_1   at (1520.0, 40.0)   {'N_Chan': '2'}
+   SC_ChannelMapper*_1        at (1980.0, 40.0)   {'N_Chan': '2', 'Mapping': [1, 1], 'Gaincomp': [0, 0]}
+   SC_ChannelDuplicator*_1    at (2440.0, 40.0)   {'N_Chan': '2', 'Idx': [0, 0]}
+   Router_ScBus_1             at (2900.0, 40.0)   {'Name': 'Out', 'Exclude_From_Snapshots': '0'}
+   cable SC_SampleAndHold*_1.Output -> SC_LogicOps*_1.In1
+   cable SC_SampleAndHold*_1.Output -> SC_EventADSR*_1.Gate
+   cable SC_LogicOps*_1.Out -> SC_EventADSR*_1.Trigger
+   cable SC_LogicOps*_1.Out -> SC_SinReset*_1.Reset
+   cable SC_EventADSR*_1.Out -> SC_SinReset*_1.Levels
+   cable SC_SinReset*_1.Out -> SC_ParabolicSaturator*_1.In
+   cable SC_ParabolicSaturator*_1.Out -> SC_ChannelMapper*_1.In
+   cable SC_ChannelMapper*_1.Out -> SC_ChannelDuplicator*_1.In
+   cable SC_ChannelDuplicator*_1.Out -> Router_ScBus_1.Value
+   cable SC_SampleAndHold*_2.Output -> SC_SinReset*_1.Pitch
+   binding Macro 1 / Macro 4::SC_SampleAndHold*_2/Input (pitch)
+   binding Macro 1 / Macro 4::SC_SampleAndHold*_1/Input (gate)
+   binding Macro 1 / Macro 4::SC_EventADSR*_1/Peak (velocity)
+   lane PianoRoll sinus: 55 notes, pitches [25], velocities x127 [96.0], lengths (beats) [0.2542]
+== track 5 sinus B: 12 nodes, 15 cables, 3 bindings, 1 lane(s), noteGroup voices [2], strip None, overlaps none
+   SC_SampleAndHold*_1        at (-320.0, 40.0)   {'N_Chan': '2', 'Input': [0.0, 0.0], 'Gate': [1, 1], 'Edge': '0'}
+   SC_LogicOps*_1             at (140.0, 40.0)    {'N_Chan': '2', 'Operation': 5, 'Threshold': [0.99, 0.99]}
+   SC_SampleAndHold*_2        at (-320.0, 470.0)  {'N_Chan': '2', 'Input': [25.0, 25.0], 'Gate': [1, 1], 'Edge': '0'}
+   SC_EventADSR*_1            at (600.0, 40.0)    {'N_Chan': '2', 'Trigger': [0, 0], 'Gate': [0, 0], 'Attack': [0.630957, 0.630957], 'Decay': [100000.0, 100000.0], 'Sustain': [0.0, 0.0], 'Release': [865.964323, 865.964323], 'Peak': [1.0, 1.0]}
+   SC_SinReset*_1             at (1060.0, 40.0)   {'N_Chan': '2', 'Pitch': [25.0, 25.0], 'Phase': [-0.034875, -0.034875], 'Fm_in': [0.0, 0.0], 'Reset': [0, 0], 'Levels': [0.0, 0.0]}
+   SC_ParabolicSaturator*_1   at (1520.0, 40.0)   {'N_Chan': '2'}
+   SC_ChannelMapper*_1        at (1980.0, 40.0)   {'N_Chan': '2', 'Mapping': [1, 1], 'Gaincomp': [0, 0]}
+   SC_ChannelDuplicator*_1    at (2440.0, 40.0)   {'N_Chan': '2', 'Idx': [0, 0]}
+   Router_ScBus_1             at (2900.0, 40.0)   {'Name': 'Out', 'Exclude_From_Snapshots': '0'}
+   SC_EventADSR*_2            at (140.0, 470.0)   {'N_Chan': '2', 'Trigger': [0, 0], 'Gate': [0, 0], 'Attack': [0.1, 0.1], 'Decay': [100000.0, 100000.0], 'Sustain': [1.0, 1.0], 'Release': [3651.741273, 3651.741273], 'Peak': [1.0, 1.0]}
+   SC_Mapper*_1               at (600.0, 470.0)   {'N_Chan': '2', 'Mininput': [0.0, 0.0], 'Maxinput': [1.0, 1.0], 'Minoutput': [-3.0, -3.0], 'Maxoutput': [0.0, 0.0], 'Iquantize': [0, 0]}
+   SC_Arithmetic*_1           at (1060.0, 470.0)  {'N_Chan': '2', 'Operation': 0}
+   cable SC_SampleAndHold*_1.Output -> SC_LogicOps*_1.In1
+   cable SC_SampleAndHold*_1.Output -> SC_EventADSR*_1.Gate
+   cable SC_SampleAndHold*_1.Output -> SC_EventADSR*_2.Gate
+   cable SC_LogicOps*_1.Out -> SC_EventADSR*_1.Trigger
+   cable SC_LogicOps*_1.Out -> SC_SinReset*_1.Reset
+   cable SC_LogicOps*_1.Out -> SC_EventADSR*_2.Trigger
+   cable SC_EventADSR*_1.Out -> SC_SinReset*_1.Levels
+   cable SC_SinReset*_1.Out -> SC_ParabolicSaturator*_1.In
+   cable SC_ParabolicSaturator*_1.Out -> SC_ChannelMapper*_1.In
+   cable SC_ChannelMapper*_1.Out -> SC_ChannelDuplicator*_1.In
+   cable SC_ChannelDuplicator*_1.Out -> Router_ScBus_1.Value
+   cable SC_EventADSR*_2.Out -> SC_Mapper*_1.In
+   cable SC_SampleAndHold*_2.Output -> SC_Arithmetic*_1.In1
+   cable SC_Mapper*_1.Out -> SC_Arithmetic*_1.In2
+   cable SC_Arithmetic*_1.Out -> SC_SinReset*_1.Pitch
+   binding Macro 1 / Macro 5::SC_SampleAndHold*_2/Input (pitch)
+   binding Macro 1 / Macro 5::SC_SampleAndHold*_1/Input (gate)
+   binding Macro 1 / Macro 5::SC_EventADSR*_1/Peak (velocity)
+   lane PianoRoll sinus: 25 notes, pitches [21, 23, 25, 26, 33, 35], velocities x127 [4.56, 127.0], lengths (beats) [0.0312, 0.5]
+dump /private/tmp/claude-501/s/082639364471/scratchpad/onelane/work/snippet_dump.json

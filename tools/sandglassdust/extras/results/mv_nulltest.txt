@@ -1,0 +1,18 @@
+preset DEBUG/36 flutepro   MetaVerb1  peak 0.8221  rms  -24.7 dB  max |new - old| 0
+preset DEBUG/36 flutepro   MetaVerb2  peak 0.8317  rms  -24.9 dB  max |new - old| 0
+preset 206 Prism           MetaVerb1  peak 0.5290  rms  -27.6 dB  max |new - old| 0
+preset 206 Prism           MetaVerb2  peak 0.5578  rms  -27.8 dB  max |new - old| 0
+defaults                   MetaVerb1  peak 0.6646  rms  -26.0 dB  max |new - old| 0
+defaults                   MetaVerb2  peak 0.6711  rms  -26.2 dB  max |new - old| 0
+random 0                   MetaVerb1  peak 0.6962  rms  -26.2 dB  max |new - old| 0
+random 0                   MetaVerb2  peak 0.7076  rms  -26.4 dB  max |new - old| 0
+random 1                   MetaVerb1  peak 0.4630  rms  -29.8 dB  max |new - old| 0
+random 1                   MetaVerb2  peak 0.5419  rms  -29.9 dB  max |new - old| 0
+random 2                   MetaVerb1  peak 0.8745  rms  -24.3 dB  max |new - old| 0
+random 2                   MetaVerb2  peak 0.8884  rms  -24.5 dB  max |new - old| 0
+random 3 (moved)           MetaVerb1  peak 0.7296  rms  -26.0 dB  max |new - old| 0
+random 3 (moved)           MetaVerb2  peak 0.7535  rms  -26.2 dB  max |new - old| 0
+random 4 (moved)           MetaVerb1  peak 0.8628  rms  -25.0 dB  max |new - old| 0
+random 4 (moved)           MetaVerb2  peak 0.8760  rms  -25.1 dB  max |new - old| 0
+control check: Lforate 1.046 vs installed, preset 206: residual -4.5 dB (must not be -inf)
+WORST max |new - old| over all sets: 0

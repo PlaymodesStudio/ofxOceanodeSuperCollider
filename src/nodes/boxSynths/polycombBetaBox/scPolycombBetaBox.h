@@ -9,10 +9,22 @@
 //  note, placing its voices on the outputs itself. Around it the Boxes'
 //  shared parts, under one root group per server:
 //
-//      ModGate1 (the note's gate) -> modulation sources (LFOs, envelopes)
-//      -> their routes -> the synth, which reads one bus per target
-//         (\modon 1, \mpitch \mcut \mprecut \mres \mmix \mcombpitch \mdetune
-//          \mviba \mlevel \mamp)
+//      ModGate24 (the note's gate, the same for every voice) -> modulation
+//      sources (LFOs, envelopes) -> their routes -> the synth, which reads
+//      one bus per target (\mpitch \mcut \mprecut \mres \mmix \mcombpitch
+//      \mdetune \mviba \mlevel \mamp), 24 channels: one per voice (\modon 2)
+//
+//  Per-voice modulation, as PolyComb's: the shared modulation runs 24 voices,
+//  always (an LFO's Spread / Random phases, the Random and Voice sources: each
+//  voice its own value; envelopes and Velocity follow the one gate, so every
+//  voice gets the same). The synth maps them onto the voices that sound:
+//  voice V of Voices reads channel floor((V - 1) x 24 / Voices), so a spread
+//  covers what is heard and Voices can move without restarting anything
+//  (Voices 24: voice V reads channel V - 1; Voices 8: every third channel).
+//  The displays (the matrix's source rows, the LFO cards) show the 24
+//  modulation voices. With the same value on every channel the synth plays
+//  sample for sample what it played when it read one value for all voices
+//  (\modon 1, still understood; \modon 0, the generic node: no modulation).
 //
 //  The sound controls are not written here: they come from the .scd through
 //  scPolycombBetaBoxData.h (tools/polycombbeta/gen_controls.py), so a control
@@ -152,10 +164,10 @@ private:
         ofxSCGroup* root = nullptr;
         std::array<ofxSCGroup*, NumSlots> groups{};
         std::array<Fx, NumStages> fx{};
-        ofxSCSynth* gate = nullptr;          // ModGate1: the note's gate for the modulation
+        ofxSCSynth* gate = nullptr;          // ModGate24: the note's gate for the modulation (every voice the same)
         ofxSCSynth* synth = nullptr;         // PolycombBetaBox<Channels>
         scSynthControlBatch::Cache sent;     // what the synth was last sent (cleared with it)
-        ofxSCBus* gates = nullptr;           // audio, 1: the gate the envelopes follow
+        ofxSCBus* gates = nullptr;           // audio, ModVoices: the gate the envelopes follow
         ofxSCBus* meter = nullptr;           // control, 1: the compressor's gain reduction (the window)
         int out = -1, builtChannels = 0;
         ofxSCSynth* extFor = nullptr;        // the synth \ext was last sent to, and what it was sent
@@ -211,6 +223,9 @@ private:
     float bankListAt = -1.0f;
 
     template<class T> void reg(ofParameter<T>& p, std::function<void()> send);
+    // Per-voice modulation (see the top): the shared modulation's voices, one per instrument voice
+    enum { ModVoices = 24 };
+    void mapGateCable(ofxSCServer*, State&);
     enum NoteFields { NoteGate = 1, NotePitch = 2, NoteRouting = 4, NoteAll = 7 };
     void sendNotes(ofxSCServer*, State&, unsigned fields = NoteAll);
     void sendSound(ofxSCServer*, State&);
@@ -385,7 +400,10 @@ inline void scPolycombBetaBox::setup() {
     h.publishedUnderline = [this](const std::string& k){ controls.mark(k); };
     h.unpublish = [this](const std::string& k){ controls.unpublish(k); };
     h.publishedKeys = [this]() -> const std::vector<std::string>& { return controls.publishedKeys; };
-    h.voices = [](){ return 1; };   // one note: the instrument spreads its 24 voices itself
+    // one modulation voice per instrument voice: 24, whatever Voices is (the synth maps them onto the ones that sound)
+    h.voices = [](){ return int(ModVoices); };
+    mod.maxVoices = ModVoices;      // the LFO phase controls' ranges (Spread, Quantize, Modulo ...)
+    mod.busWidth = ModVoices;       // every source and target bus 24 wide: \mpitch ... read 24 channels
     mod.unifiedLfoModels = true;    // the same LFO models and editor as PolyComb
     mod.defaultEnvSustain = 0.8f;
     // amount 1: what the SynthDef reads on the target's bus (its own units)
@@ -500,10 +518,11 @@ inline void scPolycombBetaBox::requireSynthdefs() {
 
 // ── Notes ────────────────────────────────────────────────────────────────────
 // One note: the first Gate and Pitch values. The synth's own \gate opens over
-// 0.5 (polycombbetabox.scd), so it gets 1 for any positive level and ModGate1
-// gets the level itself: the note's velocity reaches the sound through the
-// modulation (Velocity -> Level, an envelope's velocity tracking). A live note
-// is one bundle, so the three controls share a scheduled note's timetag.
+// 0.5 (polycombbetabox.scd), so it gets 1 for any positive level and ModGate24
+// gets the level itself on every modulation voice: the note's velocity reaches
+// the sound through the modulation (Velocity -> Level, an envelope's velocity
+// tracking). A live note is one bundle, so the three controls share a
+// scheduled note's timetag.
 // A Gate / Pitch cable: the synth's \gate and \pitch are control-rate, so the
 // cable is mapped onto them (/n_mapan) and read once per block.
 inline void scPolycombBetaBox::sendNotes(ofxSCServer* server, State& st, unsigned fields) {
@@ -514,6 +533,7 @@ inline void scPolycombBetaBox::sendNotes(ofxSCServer* server, State& st, unsigne
     if(pitchSource.get() != 0) for(float g : gate.get()) level = std::max(level, g);
     const float note = scGateVoices::at(pitch.get(), 0, 60.0f);
     const float open = level > 0.0f ? 1.0f : 0.0f;
+    const std::vector<float> levels(ModVoices, level);   // every modulation voice the one gate
     if(!(fields & NoteRouting) && st.gate->isCreated() && st.synth->isCreated()) {
         ofxOscBundle bundle;
         if(fields & NotePitch) bundle.addMessage(scGateVoices::setn(st.synth, "pitch", {note}));
@@ -526,14 +546,14 @@ inline void scPolycombBetaBox::sendNotes(ofxSCServer* server, State& st, unsigne
         }
         if(fields & NoteGate) {
             bundle.addMessage(scGateVoices::setn(st.synth, "gate", {open}));
-            bundle.addMessage(scGateVoices::setn(st.gate, "gate", {level}));
+            bundle.addMessage(scGateVoices::setn(st.gate, "gate", levels));
         }
         server->sendBundle(bundle);
         return;
     }
     // before the synths exist, or with the routing: through ofxSCSynth (kept as creation arguments)
     if(fields & NoteGate) {
-        st.gate->set("gate", std::vector<float>{level});
+        st.gate->set("gate", levels);
         st.synth->set("gate", std::vector<float>{open});
     }
     if(fields & NotePitch) st.synth->set("pitch", std::vector<float>{note});
@@ -542,10 +562,16 @@ inline void scPolycombBetaBox::sendNotes(ofxSCServer* server, State& st, unsigne
     }
     if(fields & NoteRouting) {
         const int gateBus = gateIn.bus(server), pitchBus = pitchIn.bus(server);
-        ofxSCSynth* voices[1] = {st.synth};
-        const scGateVoices notes{server, st.gate, voices, 1, 0.0f, gate.get(), pitch.get(), 60.0f, -1};
-        notes.sendRouting({st.gates->index, {}, mod.sourceBus(server, scModulation::SRC_VEL),
-                           mod.sourceBus(server, scModulation::SRC_RND), 0.0f, true, gateBus});
+        const int velBus = mod.sourceBus(server, scModulation::SRC_VEL), rndBus = mod.sourceBus(server, scModulation::SRC_RND);
+        // ModGate24: what scGateVoices::sendRouting sends, but the one gate cable goes to every voice (mapGateCable)
+        st.gate->set("velocity", std::vector<float>(ModVoices, 1.0f));   // Gate carries note velocity
+        st.gate->set("out", st.gates->index);
+        st.gate->set("vel", velBus);
+        st.gate->set("rnd", rndBus);
+        st.gate->set("drone", 0.0f);
+        st.gate->set("vel_sel", 0.0f);
+        if(gateBus < 0 || st.gate->isCreationRequested()) mapGateCable(server, st);
+        else st.gate->set("gate_sel", 0.0f);   // mapped once /s_new has gone (createSynth)
         // -1 unmaps (the control's own value again), but only once /s_new has gone:
         // as a creation argument a mapping is written "a<bus>", and scsynth reads "a-1" as bus 0
         auto cable = [&](const char* name, int bus) {
@@ -554,6 +580,26 @@ inline void scPolycombBetaBox::sendNotes(ofxSCServer* server, State& st, unsigne
         cable("gate", gateBus);
         cable("pitch", pitchBus);
     }
+}
+
+// The gate cable into ModGate24: every voice's \gate_ar element mapped to the
+// cable's first channel ("/n_set gate_ar [a<bus> ...]": scsynth maps an
+// array's elements one by one, where /n_mapan would take the next buses), and
+// \gate_sel with it. Only once /s_new has gone: createSynth calls it again
+// after creating ModGate. No cable: \gate_sel 0 (the Oceanode values).
+inline void scPolycombBetaBox::mapGateCable(ofxSCServer* server, State& st) {
+    if(!st.gate) return;
+    const int bus = gateIn.bus(server);
+    if(bus < 0) { st.gate->set("gate_sel", 0.0f); return; }
+    if(!st.gate->isCreationRequested()) return;
+    ofxOscMessage m;
+    m.setAddress("/n_set"); m.addIntArg(st.gate->nodeID); m.addStringArg("gate_ar");
+    m.addCharArg('[');                       // (ofxOsc writes the '[' ']' char args as an OSC array)
+    for(int i = 0; i < ModVoices; ++i) m.addStringArg("a" + ofToString(bus));
+    m.addCharArg(']');
+    m.addStringArg("gate_sel"); m.addFloatArg(1.0f);   // with it (ofxSCSynth would hold it back until /n_go) ...
+    server->sendMsg(m);
+    st.gate->set("gate_sel", 1.0f);          // ... and through it, so a value it holds for /n_go is this one
 }
 
 // ── Sound ────────────────────────────────────────────────────────────────────
@@ -570,7 +616,7 @@ inline void scPolycombBetaBox::sendSound(ofxSCServer* server, State& st) {
         else if(c->sc == "bpm" && tempoSync.get() && !c->discrete) v = ofClamp(bpm, c->f.getMin(), c->f.getMax());
         batch.set(c->sc, v);
     }
-    batch.set("modon", 1.0f);
+    batch.set("modon", 2.0f);   // each voice reads its own channel of the 24 (the .scd's modulation inputs)
     for(int t = 0; t < NUM_TARGETS; ++t) batch.set(targetControls[t], mod.targetBus(server, t));
     batch.send();
     const auto ext = extValues();
@@ -620,19 +666,20 @@ inline void scPolycombBetaBox::createSynth(ofxSCServer* server) {
     auto it = states.find(server); if(it == states.end() || !it->second.root) return;
     auto& st = it->second;
     createRoot(server, st);   // the root in place and its part groups (shared/scRootedBox.h)
-    st.gates = new ofxSCBus(RATE_AUDIO, 1, server);
+    st.gates = new ofxSCBus(RATE_AUDIO, ModVoices, server);
     if(!scLive::bus(server, st.gates)) { release(server, st); return; }
     scLive::ensureBus(server, st.meter, RATE_CONTROL, 1);   // none left: no meter
     st.builtChannels = channels.get();
     st.created = true;
     // the modulation first: its target buses are what the synth is told to read
     mod.create(server, st.groups[SlSrc]->nodeID, st.groups[SlRoute]->nodeID, st.gates->index);
-    st.gate = new ofxSCSynth("ModGate1", server);
+    st.gate = new ofxSCSynth("ModGate" + ofToString(int(ModVoices)), server);
     st.synth = new ofxSCSynth("PolycombBetaBox" + ofToString(st.builtChannels), server);
     // everything as creation arguments: the SynthDef's own defaults are an open gate on bus 0
     sendNotes(server, st); sendSound(server, st);
     updateStages(server, st);   // the stages that are on, and the route through them
     st.gate->createAndRun(1, st.groups[SlGate]->nodeID, true);
+    mapGateCable(server, st);   // (ModGate24: a gate cable goes to every voice once the synth is on its way)
     st.synth->createAndRun(1, st.groups[SlVoice]->nodeID, true);
     if(!runsOn(server)) st.root->run(false);
 }

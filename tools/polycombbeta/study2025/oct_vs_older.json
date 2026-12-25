@@ -1,0 +1,16463 @@
+{
+"/Users/santiagovilanova/Documents/ENSEMBLES_REAKTOR/polycomb_newlfo6.ens": {
+"DESFASES-NOTCH": {
+"Synth": {
+"both": 361,
+"equal": 361,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"EILLISH": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MASS": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 1,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"256": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"REEZE EXCITER": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 1,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"I AM THE MOTHER": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"D E S F A S E S": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"HOLST PLANETS": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"IRIDISCENCE": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 1,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"IRIDISCENCE 1": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 1,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"ADDITIVESAWS": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 1,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MASS-COMPLEX": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 1,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DISTORT": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"BASS": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CLAVINOISE": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"GEIGER": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"GEIGER-TONAL": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"GEIGER_WIDER": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CANIQUES": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"ENGLISH": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"OVERTONES": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CAVE": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MYSTIC CAVE": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"TREMOLO PARTIALS": {
+"Synth": {
+"both": 362,
+"equal": 361,
+"only_2025": [
+2738,
+2741
+],
+"n_only_2025": 2,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": [
+2653
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 90,
+"equal": 85,
+"only_2025": [
+160,
+161,
+166
+],
+"n_only_2025": 3,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MANRESA BELLS": {
+"Synth": {
+"both": 362,
+"equal": 362,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 1,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MANRESA BELLS COMPLEX": {
+"Synth": {
+"both": 363,
+"equal": 362,
+"only_2025": [
+2741
+],
+"n_only_2025": 1,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": [
+2653
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 2,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+19
+]
+},
+"Harmony": {
+"both": 92,
+"equal": 87,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CLAVE CLEAN": {
+"Synth": {
+"both": 363,
+"equal": 362,
+"only_2025": [
+2741
+],
+"n_only_2025": 1,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": [
+2653
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 90,
+"equal": 85,
+"only_2025": [
+160,
+161,
+166
+],
+"n_only_2025": 3,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"NIGHT CLUB": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM FANFARE": {
+"Synth": {
+"both": 363,
+"equal": 362,
+"only_2025": [
+2741
+],
+"n_only_2025": 1,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": [
+2653
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 2,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+19
+]
+},
+"Harmony": {
+"both": 90,
+"equal": 85,
+"only_2025": [
+160,
+161,
+166
+],
+"n_only_2025": 3,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM WHISTLE": {
+"Synth": {
+"both": 363,
+"equal": 362,
+"only_2025": [
+2741
+],
+"n_only_2025": 1,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": [
+2653
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 90,
+"equal": 85,
+"only_2025": [
+160,
+161,
+166
+],
+"n_only_2025": 3,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM ARPEGGIOS": {
+"Synth": {
+"both": 363,
+"equal": 362,
+"only_2025": [
+2741
+],
+"n_only_2025": 1,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": [
+2653
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 92,
+"equal": 87,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM PAD": {
+"Synth": {
+"both": 363,
+"equal": 362,
+"only_2025": [
+2741
+],
+"n_only_2025": 1,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": [
+2653
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 90,
+"equal": 85,
+"only_2025": [
+160,
+161,
+166
+],
+"n_only_2025": 3,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM PAD - FORGIVENESS": {
+"Synth": {
+"both": 363,
+"equal": 362,
+"only_2025": [
+2741
+],
+"n_only_2025": 1,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": [
+2653
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 92,
+"equal": 87,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"PERLIN PARTIAL WAVES": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [
+2741
+],
+"n_only_2025": 1,
+"only_other": [
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 6,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 1,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 92,
+"equal": 87,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 2,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+12
+]
+}
+}
+},
+"/Users/santiagovilanova/Documents/ENSEMBLES_REAKTOR/polycomb_newlfo6_stereo_midi.ens": {
+"DESFASES-NOTCH": {
+"Synth": {
+"both": 361,
+"equal": 361,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"EILLISH": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MASS": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"256": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"REEZE EXCITER": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"I AM THE MOTHER": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"D E S F A S E S": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"HOLST PLANETS": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"IRIDISCENCE": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"IRIDISCENCE 1": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"ADDITIVESAWS": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MASS-COMPLEX": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DISTORT": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"BASS": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CLAVINOISE": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"GEIGER": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"GEIGER-TONAL": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"GEIGER_WIDER": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CANIQUES": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"ENGLISH": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"OVERTONES": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CAVE": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MYSTIC CAVE": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"TREMOLO PARTIALS": {
+"Synth": {
+"both": 364,
+"equal": 364,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MANRESA BELLS": {
+"Synth": {
+"both": 362,
+"equal": 362,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MANRESA BELLS COMPLEX": {
+"Synth": {
+"both": 364,
+"equal": 364,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CLAVE CLEAN": {
+"Synth": {
+"both": 364,
+"equal": 364,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"NIGHT CLUB": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM FANFARE": {
+"Synth": {
+"both": 364,
+"equal": 364,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM WHISTLE": {
+"Synth": {
+"both": 364,
+"equal": 364,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM ARPEGGIOS": {
+"Synth": {
+"both": 364,
+"equal": 364,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM PAD": {
+"Synth": {
+"both": 364,
+"equal": 364,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM PAD - FORGIVENESS": {
+"Synth": {
+"both": 364,
+"equal": 364,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"PERLIN PARTIAL WAVES": {
+"Synth": {
+"both": 364,
+"equal": 364,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2884
+],
+"n_only_other": 1,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 10,
+"equal": 10,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+}
+},
+"/Users/santiagovilanova/Documents/ENSEMBLES_REAKTOR/PolyComb_Morph2.ens": {
+"DESFASES-NOTCH": {
+"Synth": {
+"both": 361,
+"equal": 361,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"EILLISH": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MASS": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 1,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"256": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"REEZE EXCITER": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 1,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"I AM THE MOTHER": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"D E S F A S E S": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"HOLST PLANETS": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"IRIDISCENCE": {
+"Synth": {
+"both": 359,
+"equal": 281,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2741,
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950,
+2714,
+2717,
+2718,
+2738
+],
+"n_only_other": 20,
+"differ": [
+8,
+1345,
+11,
+344,
+1353,
+2435,
+2566,
+12,
+21,
+58,
+158,
+1343,
+2018,
+2019,
+2020,
+2021,
+2105,
+55,
+134,
+1333,
+1342,
+1829,
+901,
+902,
+1701,
+1780,
+1825,
+1826,
+1827,
+1977,
+2332,
+2381,
+2408,
+2409,
+2441,
+2442,
+2539,
+2540,
+2604,
+2605
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 4,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": [
+4,
+5,
+6,
+7,
+10
+]
+},
+"delay2": {
+"both": 8,
+"equal": 2,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+2,
+3,
+5,
+7,
+8,
+9
+]
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 1,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+26,
+27,
+28,
+29
+]
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 1,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+11,
+12
+]
+},
+"SineShaper": {
+"both": 3,
+"equal": 1,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+19,
+20
+]
+},
+"Harmony": {
+"both": 85,
+"equal": 80,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+160,
+161,
+167,
+168,
+169,
+170,
+171,
+172
+],
+"n_only_other": 8,
+"differ": [
+21,
+68,
+61,
+102,
+143
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 1,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+10,
+11
+]
+}
+},
+"IRIDISCENCE 1": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 1,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"ADDITIVESAWS": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 1,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MASS-COMPLEX": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 1,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DISTORT": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"BASS": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CLAVINOISE": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"GEIGER": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"GEIGER-TONAL": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"GEIGER_WIDER": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CANIQUES": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"ENGLISH": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"OVERTONES": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CAVE": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MYSTIC CAVE": {
+"Synth": {
+"both": 359,
+"equal": 359,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 11,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"TREMOLO PARTIALS": {
+"Synth": {
+"both": 363,
+"equal": 361,
+"only_2025": [
+2738
+],
+"n_only_2025": 1,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 15,
+"differ": [
+2653,
+2741
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 90,
+"equal": 85,
+"only_2025": [
+160,
+161,
+166
+],
+"n_only_2025": 3,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MANRESA BELLS": {
+"Synth": {
+"both": 362,
+"equal": 362,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2741,
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 16,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 1,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MANRESA BELLS COMPLEX": {
+"Synth": {
+"both": 364,
+"equal": 362,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 15,
+"differ": [
+2653,
+2741
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 2,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+19
+]
+},
+"Harmony": {
+"both": 92,
+"equal": 87,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CLAVE CLEAN": {
+"Synth": {
+"both": 364,
+"equal": 362,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 15,
+"differ": [
+2653,
+2741
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 90,
+"equal": 85,
+"only_2025": [
+160,
+161,
+166
+],
+"n_only_2025": 3,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"NIGHT CLUB": {
+"Synth": {
+"both": 363,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2741,
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 16,
+"differ": []
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 85,
+"equal": 85,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+167
+],
+"n_only_other": 1,
+"differ": []
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM FANFARE": {
+"Synth": {
+"both": 364,
+"equal": 362,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 15,
+"differ": [
+2653,
+2741
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 2,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+19
+]
+},
+"Harmony": {
+"both": 90,
+"equal": 85,
+"only_2025": [
+160,
+161,
+166
+],
+"n_only_2025": 3,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM WHISTLE": {
+"Synth": {
+"both": 364,
+"equal": 362,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 15,
+"differ": [
+2653,
+2741
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 90,
+"equal": 85,
+"only_2025": [
+160,
+161,
+166
+],
+"n_only_2025": 3,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM ARPEGGIOS": {
+"Synth": {
+"both": 364,
+"equal": 362,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 15,
+"differ": [
+2653,
+2741
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 92,
+"equal": 87,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM PAD": {
+"Synth": {
+"both": 364,
+"equal": 362,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 15,
+"differ": [
+2653,
+2741
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 90,
+"equal": 85,
+"only_2025": [
+160,
+161,
+166
+],
+"n_only_2025": 3,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM PAD - FORGIVENESS": {
+"Synth": {
+"both": 364,
+"equal": 362,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 15,
+"differ": [
+2653,
+2741
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 0,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+38,
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 92,
+"equal": 87,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"PERLIN PARTIAL WAVES": {
+"Synth": {
+"both": 364,
+"equal": 363,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2625,
+2647,
+2651,
+2652,
+1949,
+1950
+],
+"n_only_other": 15,
+"differ": [
+2741
+]
+},
+"Compressor": {
+"both": 9,
+"equal": 9,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [
+43,
+44,
+45,
+46,
+47,
+48
+],
+"n_only_other": 6,
+"differ": []
+},
+"delay2": {
+"both": 8,
+"equal": 8,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"reverb (Metaverb)": {
+"both": 5,
+"equal": 5,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"3-Band EQ": {
+"both": 2,
+"equal": 1,
+"only_2025": [
+40,
+41,
+42,
+43,
+44,
+46,
+47,
+48
+],
+"n_only_2025": 8,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+39
+]
+},
+"Tube 3X": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"SineShaper": {
+"both": 3,
+"equal": 3,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+},
+"Harmony": {
+"both": 92,
+"equal": 87,
+"only_2025": [
+166
+],
+"n_only_2025": 1,
+"only_other": [
+172
+],
+"n_only_other": 1,
+"differ": [
+167,
+168,
+169,
+170,
+171
+]
+},
+"Brick 0-51": {
+"both": 3,
+"equal": 2,
+"only_2025": [],
+"n_only_2025": 0,
+"only_other": [],
+"n_only_other": 0,
+"differ": [
+12
+]
+}
+}
+},
+"/Users/santiagovilanova/Library/CloudStorage/GoogleDrive-santi@playmodes.com/Unitats compartides/PLAYMODES_STUDIO/PROJECTES/2022/WOOSH_DGTLAMS/AUDIO/ENS/PolyComb_Astral.ens": {
+"DESFASES-NOTCH": {
+"Synth": {
+"both": 305,
+"equal": 305,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 56,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"EILLISH": {
+"Synth": {
+"both": 303,
+"equal": 303,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 56,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MASS": {
+"Synth": {
+"both": 303,
+"equal": 303,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 56,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"256": {
+"Synth": {
+"both": 302,
+"equal": 302,
+"only_2025": [
+1986,
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689
+],
+"n_only_2025": 57,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"REEZE EXCITER": {
+"Synth": {
+"both": 303,
+"equal": 303,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 56,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"I AM THE MOTHER": {
+"Synth": {
+"both": 303,
+"equal": 303,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 56,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"D E S F A S E S": {
+"Synth": {
+"both": 304,
+"equal": 304,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 59,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"HOLST PLANETS": {
+"Synth": {
+"both": 302,
+"equal": 302,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 56,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"IRIDISCENCE": {
+"Synth": {
+"both": 303,
+"equal": 231,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 56,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2738,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 39,
+"differ": [
+8,
+1345,
+11,
+344,
+1353,
+2435,
+2566,
+12,
+21,
+58,
+158,
+1343,
+2018,
+2019,
+2020,
+2021,
+2105,
+55,
+134,
+1333,
+1342,
+1829,
+901,
+902,
+1701,
+1780,
+1825,
+1826,
+1827,
+1977,
+2332,
+2381,
+2408,
+2409,
+2441,
+2442,
+2539,
+2540,
+2604,
+2605
+]
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"IRIDISCENCE 1": {
+"Synth": {
+"both": 301,
+"equal": 301,
+"only_2025": [
+1355,
+1986,
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688
+],
+"n_only_2025": 58,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"ADDITIVESAWS": {
+"Synth": {
+"both": 301,
+"equal": 301,
+"only_2025": [
+1355,
+1986,
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688
+],
+"n_only_2025": 58,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MASS-COMPLEX": {
+"Synth": {
+"both": 304,
+"equal": 304,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 59,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DISTORT": {
+"Synth": {
+"both": 303,
+"equal": 303,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 56,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"BASS": {
+"Synth": {
+"both": 304,
+"equal": 304,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 59,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CLAVINOISE": {
+"Synth": {
+"both": 304,
+"equal": 304,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 59,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"GEIGER": {
+"Synth": {
+"both": 303,
+"equal": 303,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 56,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"GEIGER-TONAL": {
+"Synth": {
+"both": 303,
+"equal": 303,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 56,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"GEIGER_WIDER": {
+"Synth": {
+"both": 304,
+"equal": 304,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 59,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CANIQUES": {
+"Synth": {
+"both": 304,
+"equal": 304,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 59,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"ENGLISH": {
+"Synth": {
+"both": 303,
+"equal": 303,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 56,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"OVERTONES": {
+"Synth": {
+"both": 303,
+"equal": 303,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 56,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CAVE": {
+"Synth": {
+"both": 303,
+"equal": 303,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 56,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MYSTIC CAVE": {
+"Synth": {
+"both": 303,
+"equal": 303,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 56,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"TREMOLO PARTIALS": {
+"Synth": {
+"both": 302,
+"equal": 301,
+"only_2025": [
+2436,
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689
+],
+"n_only_2025": 62,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": [
+2653
+]
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 93,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MANRESA BELLS": {
+"Synth": {
+"both": 303,
+"equal": 303,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 59,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"MANRESA BELLS COMPLEX": {
+"Synth": {
+"both": 303,
+"equal": 302,
+"only_2025": [
+1998,
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689
+],
+"n_only_2025": 61,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": [
+2653
+]
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 93,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"CLAVE CLEAN": {
+"Synth": {
+"both": 304,
+"equal": 303,
+"only_2025": [
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689,
+2690
+],
+"n_only_2025": 60,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": [
+2653
+]
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 93,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"NIGHT CLUB": {
+"Synth": {
+"both": 302,
+"equal": 302,
+"only_2025": [
+2436,
+2739,
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688
+],
+"n_only_2025": 61,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 86,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM FANFARE": {
+"Synth": {
+"both": 303,
+"equal": 302,
+"only_2025": [
+1998,
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689
+],
+"n_only_2025": 61,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": [
+2653
+]
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 93,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM WHISTLE": {
+"Synth": {
+"both": 303,
+"equal": 302,
+"only_2025": [
+1998,
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689
+],
+"n_only_2025": 61,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": [
+2653
+]
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 93,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM ARPEGGIOS": {
+"Synth": {
+"both": 303,
+"equal": 302,
+"only_2025": [
+1998,
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689
+],
+"n_only_2025": 61,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": [
+2653
+]
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 93,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM PAD": {
+"Synth": {
+"both": 303,
+"equal": 302,
+"only_2025": [
+1998,
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689
+],
+"n_only_2025": 61,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": [
+2653
+]
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 93,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"DOOM PAD - FORGIVENESS": {
+"Synth": {
+"both": 303,
+"equal": 302,
+"only_2025": [
+1998,
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688,
+2689
+],
+"n_only_2025": 61,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": [
+2653
+]
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 93,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+},
+"PERLIN PARTIAL WAVES": {
+"Synth": {
+"both": 302,
+"equal": 302,
+"only_2025": [
+1355,
+1986,
+2530,
+2531,
+2532,
+2533,
+2534,
+2535,
+2536,
+2626,
+2597,
+2660,
+2661,
+2662,
+2663,
+2664,
+2665,
+2666,
+2667,
+2668,
+2669,
+2670,
+2671,
+2672,
+2673,
+2674,
+2675,
+2676,
+2677,
+2678,
+2679,
+2680,
+2681,
+2682,
+2683,
+2684,
+2685,
+2686,
+2687,
+2688
+],
+"n_only_2025": 62,
+"only_other": [
+2770,
+2772,
+2756,
+2775,
+2776,
+2777,
+2778,
+2779,
+2780,
+2781,
+2782,
+2783,
+2754,
+2861,
+2862,
+2863,
+2806,
+2807,
+2808,
+2809,
+2810,
+2811,
+2812,
+2813,
+2814,
+2815,
+2816,
+2817,
+2818,
+2819,
+2820,
+2821,
+2822,
+2823,
+2824,
+2825,
+2826,
+2827
+],
+"n_only_other": 38,
+"differ": []
+},
+"Harmony": {
+"both": 0,
+"equal": 0,
+"only_2025": [
+0,
+1,
+2,
+3,
+153,
+4,
+5,
+6,
+7,
+11,
+12,
+13,
+14,
+59,
+16,
+17,
+18,
+19,
+20,
+21,
+150,
+22,
+23,
+24,
+25,
+26,
+27,
+28,
+66,
+67,
+68,
+60,
+61,
+62,
+96,
+99,
+101,
+69,
+70,
+95
+],
+"n_only_2025": 93,
+"only_other": [],
+"n_only_other": 0,
+"differ": []
+}
+}
+},
+"/Users/santiagovilanova/PM Dropbox/PLAYMODES_STUDIO/2026/LIQUIDTILES_BIENAL/SOFT/SHARED_DATA/Ensembles/polycomb_midi_simple_c.ens.ens": {
+"DESFASES-NOTCH": {
+"Synth": {
+"both": 360,
+"equal": 360,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"EILLISH": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"MASS": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"256": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"REEZE EXCITER": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"I AM THE MOTHER": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"D E S F A S E S": {
+"Synth": {
+"both": 362,
+"equal": 362,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"HOLST PLANETS": {
+"Synth": {
+"both": 357,
+"equal": 357,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"IRIDISCENCE": {
+"Synth": {
+"both": 358,
+"equal": 281,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2741,
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2714,
+2717,
+2718,
+2738,
+2754
+],
+"n_only_other": 16,
+"differ": [
+8,
+1345,
+11,
+344,
+1353,
+2435,
+2566,
+12,
+21,
+58,
+158,
+1343,
+2018,
+2019,
+2020,
+2021,
+2105,
+55,
+134,
+1333,
+1342,
+1829,
+901,
+902,
+1701,
+1780,
+1825,
+1826,
+1827,
+1977,
+2332,
+2381,
+2408,
+2409,
+2441,
+2442,
+2539,
+2540,
+2604,
+2605
+]
+}
+},
+"IRIDISCENCE 1": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"ADDITIVESAWS": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"MASS-COMPLEX": {
+"Synth": {
+"both": 362,
+"equal": 362,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"DISTORT": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"BASS": {
+"Synth": {
+"both": 362,
+"equal": 362,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"CLAVINOISE": {
+"Synth": {
+"both": 362,
+"equal": 362,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"GEIGER": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"GEIGER-TONAL": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"GEIGER_WIDER": {
+"Synth": {
+"both": 362,
+"equal": 362,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"CANIQUES": {
+"Synth": {
+"both": 362,
+"equal": 362,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"ENGLISH": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"OVERTONES": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"CAVE": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"MYSTIC CAVE": {
+"Synth": {
+"both": 358,
+"equal": 358,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 7,
+"differ": []
+}
+},
+"TREMOLO PARTIALS": {
+"Synth": {
+"both": 362,
+"equal": 360,
+"only_2025": [
+2597,
+2738
+],
+"n_only_2025": 2,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 11,
+"differ": [
+2653,
+2741
+]
+}
+},
+"MANRESA BELLS": {
+"Synth": {
+"both": 361,
+"equal": 361,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2741,
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 12,
+"differ": []
+}
+},
+"MANRESA BELLS COMPLEX": {
+"Synth": {
+"both": 363,
+"equal": 361,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 11,
+"differ": [
+2653,
+2741
+]
+}
+},
+"CLAVE CLEAN": {
+"Synth": {
+"both": 363,
+"equal": 361,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 11,
+"differ": [
+2653,
+2741
+]
+}
+},
+"NIGHT CLUB": {
+"Synth": {
+"both": 362,
+"equal": 362,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2741,
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 12,
+"differ": []
+}
+},
+"DOOM FANFARE": {
+"Synth": {
+"both": 363,
+"equal": 361,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 11,
+"differ": [
+2653,
+2741
+]
+}
+},
+"DOOM WHISTLE": {
+"Synth": {
+"both": 363,
+"equal": 361,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 11,
+"differ": [
+2653,
+2741
+]
+}
+},
+"DOOM ARPEGGIOS": {
+"Synth": {
+"both": 363,
+"equal": 361,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 11,
+"differ": [
+2653,
+2741
+]
+}
+},
+"DOOM PAD": {
+"Synth": {
+"both": 363,
+"equal": 361,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 11,
+"differ": [
+2653,
+2741
+]
+}
+},
+"DOOM PAD - FORGIVENESS": {
+"Synth": {
+"both": 363,
+"equal": 361,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 11,
+"differ": [
+2653,
+2741
+]
+}
+},
+"PERLIN PARTIAL WAVES": {
+"Synth": {
+"both": 363,
+"equal": 362,
+"only_2025": [
+2597
+],
+"n_only_2025": 1,
+"only_other": [
+2742,
+2743,
+2744,
+2745,
+2746,
+2747,
+2748,
+2749,
+2750,
+2756,
+2754
+],
+"n_only_other": 11,
+"differ": [
+2741
+]
+}
+}
+}
+}

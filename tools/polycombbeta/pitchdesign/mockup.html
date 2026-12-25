@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>polycombBetaBox: Pitch tab mockup</title>
+<style>
+  :root { --bg:#16181d; --card:#1e2128; --line:#2e333d; --text:#d8dbe2; --dim:#8a909c; --osc:#96a5ff; --res:#ecb260; --seq:#78c8ff; --mot:#e47a92; --ok:#9fd070; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:18px; background:var(--bg); color:var(--text); font:12px/1.35 -apple-system, "Helvetica Neue", sans-serif; }
+  h1 { font-size:14px; margin:0 0 4px; font-weight:600; }
+  .note { color:var(--dim); margin:0 0 14px; max-width:1100px; }
+  .tabs { display:flex; gap:2px; margin-bottom:10px; }
+  .tabs span { padding:4px 12px; background:#23262e; color:var(--dim); border-radius:4px 4px 0 0; }
+  .tabs span.on { background:var(--card); color:var(--text); }
+  .bar { display:flex; flex-wrap:wrap; gap:14px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:8px 10px; margin-bottom:10px; }
+  .chip { border:1px solid var(--line); border-radius:10px; padding:2px 9px; color:var(--dim); cursor:default; }
+  .chip b { color:var(--text); font-weight:500; }
+  .ctl { display:flex; align-items:center; gap:6px; }
+  .ctl label { color:var(--dim); min-width:54px; }
+  .slider { width:92px; height:14px; background:#2a2e37; border-radius:3px; position:relative; }
+  .slider i { position:absolute; left:0; top:0; bottom:0; background:#3f4656; border-radius:3px; }
+  .slider em { position:absolute; right:4px; top:0; font-style:normal; font-size:10px; color:var(--text); }
+  .combo { min-width:96px; padding:1px 6px; background:#2a2e37; border-radius:3px; }
+  .combo::after { content:" \25BE"; color:var(--dim); }
+  .row { display:flex; gap:10px; align-items:stretch; flex-wrap:wrap; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:8px 10px 10px; flex:1 1 520px; }
+  .card h2 { font-size:11px; letter-spacing:.06em; margin:0 0 6px; display:flex; gap:10px; align-items:center; }
+  .osc h2 { color:var(--osc); } .res h2 { color:var(--res); }
+  .cols { display:flex; gap:12px; }
+  .col { flex:1; display:flex; flex-direction:column; gap:4px; min-width:150px; }
+  .col .cap { font-size:10px; letter-spacing:.05em; color:var(--dim); margin-bottom:2px; }
+  svg { display:block; }
+  .seq { border-left:3px solid var(--seq); }
+  .seq .steps { display:flex; gap:6px; margin:6px 0; }
+  .step { width:112px; border:1px solid var(--line); border-radius:5px; padding:4px 6px; background:#232731; }
+  .step.now { border-color:var(--seq); box-shadow:0 0 0 1px var(--seq) inset; }
+  .step .n { color:var(--dim); font-size:10px; }
+  .step .c { font-weight:600; }
+  .step.add { color:var(--dim); text-align:center; line-height:38px; border-style:dashed; width:44px; }
+  .mot { border-left:3px solid var(--mot); }
+  .mcards { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  .mcard { border:1px solid var(--line); border-radius:5px; padding:5px 7px; background:#232731; min-width:180px; }
+  .mcard .t { color:var(--mot); font-size:11px; margin-bottom:3px; }
+  .info { color:var(--dim); font-size:11px; }
+  .collapsed { color:var(--dim); }
+  .tag { font-size:10px; color:var(--dim); border:1px solid var(--line); border-radius:3px; padding:0 4px; }
+  .legend { margin-top:16px; color:var(--dim); max-width:1100px; }
+  .legend li { margin-bottom:3px; }
+</style>
+</head>
+<body>
+<h1>polycombBetaBox: the Pitch tab, proposed (static mockup)</h1>
+<p class="note">What a person sees first: the two pitch maps (PolycombBox's map view: index shape with voice dots, scale keyboard, generated notes).
+Below them one row of harmony steps, and a Motion strip that lists only what moves. Legacy laws live behind the one <b>Law</b> chip.
+Example values: a PolyComb 10 "Sequence" preset with a 2-step chord progression and a random index on the oscillators.</p>
+
+<div class="tabs"><span>Sound</span><span class="on">Pitch</span><span>Modulation</span><span>Effects</span></div>
+
+<!-- global strip -->
+<div class="bar">
+  <span class="chip" title="The pitch law of the PolyComb version the preset was made with. Changing it changes the sound.">Law: <b>PolyComb 10</b> &#9662;</span>
+  <div class="ctl"><label>Transpose</label><div class="slider"><i style="width:35%"></i><em>-15 st</em></div></div>
+  <div class="ctl"><label>Glide</label><div class="slider"><i style="width:8%"></i><em>2 ms</em></div></div>
+  <div class="ctl"><label>Detune</label><div class="slider"><i style="width:0%"></i><em>0</em></div></div>
+  <div class="ctl"><label>Vibrato</label><div class="slider"><i style="width:0%"></i><em>0 st</em></div></div>
+  <div class="ctl"><label>Rate</label><div class="slider"><i style="width:20%"></i><em>1 Hz</em></div></div>
+  <span class="info">played C3 &middot; 24 voices</span>
+</div>
+
+<div class="row">
+  <!-- OSCILLATORS map -->
+  <div class="card osc">
+    <h2>OSCILLATORS <span class="combo">Scale steps</span></h2>
+    <div class="cols">
+      <div class="col">
+        <div class="cap">1 &nbsp;SCALE</div>
+        <div class="ctl"><label>Scale</label><span class="combo">Hirajoshi</span></div>
+        <svg id="kb1" width="168" height="54"></svg>
+        <div class="ctl"><label>Root</label><span class="combo" style="min-width:40px">C</span></div>
+        <div class="ctl"><label>Shift</label><div class="slider"><i style="width:40%"></i><em>-5 deg</em></div></div>
+        <div class="ctl"><label>Octave</label><div class="slider"><i style="width:37%"></i><em>3</em></div></div>
+      </div>
+      <div class="col">
+        <div class="cap">2 &nbsp;WHICH STEP EACH VOICE PLAYS</div>
+        <svg id="idx1" width="190" height="78"></svg>
+        <div class="ctl"><label>Shape</label><span class="combo">Ramp</span></div>
+        <div class="ctl"><label>Step</label><div class="slider"><i style="width:55%"></i><em>1</em></div></div>
+        <div class="ctl"><label>Start</label><div class="slider"><i style="width:0%"></i><em>0</em></div></div>
+        <span class="info">&#8943; Waves, Reverse, Group (all at rest)</span>
+      </div>
+      <div class="col">
+        <div class="cap">3 &nbsp;EACH VOICE</div>
+        <div class="ctl"><label>Transpose</label><div class="slider"><i style="width:50%"></i><em>0 st</em></div></div>
+        <div class="ctl"><label>Fine</label><div class="slider"><i style="width:50%"></i><em>0.00</em></div></div>
+        <div class="ctl"><label>Detune</label><div class="slider"><i style="width:16%"></i><em>0.16 st</em></div></div>
+        <div class="ctl"><label>Vibrato</label><div class="slider"><i style="width:7%"></i><em>0.14 st</em></div></div>
+        <div class="ctl"><label>Vib rate</label><div class="slider"><i style="width:7%"></i><em>1.4 Hz</em></div></div>
+      </div>
+    </div>
+    <div class="cap" style="margin-top:6px;color:var(--dim);font-size:10px">GENERATED NOTES &nbsp;(bars: the Random index range)</div>
+    <svg id="notes1" width="560" height="96"></svg>
+  </div>
+
+  <!-- RESONATORS map -->
+  <div class="card res">
+    <h2>RESONATORS <span class="combo">Harmonics</span> <span class="tag">&#9744; same as oscillators</span></h2>
+    <div class="cols">
+      <div class="col">
+        <div class="cap">1 &nbsp;HARMONIC SERIES</div>
+        <svg id="harm" width="168" height="54"></svg>
+        <div class="ctl"><label>Shift</label><div class="slider"><i style="width:40%"></i><em>-5 st</em></div></div>
+        <div class="ctl"><label>Octave</label><div class="slider"><i style="width:37%"></i><em>3</em></div></div>
+      </div>
+      <div class="col">
+        <div class="cap">2 &nbsp;WHICH HARMONIC EACH VOICE PLAYS</div>
+        <svg id="idx2" width="190" height="78"></svg>
+        <div class="ctl"><label>Shape</label><span class="combo">Sine</span></div>
+        <div class="ctl"><label>Step</label><div class="slider"><i style="width:55%"></i><em>1</em></div></div>
+        <div class="ctl"><label>Start</label><div class="slider"><i style="width:0%"></i><em>0</em></div></div>
+        <span class="info">&#8943; Waves 1, Reverse, Group</span>
+      </div>
+      <div class="col">
+        <div class="cap">3 &nbsp;EACH VOICE</div>
+        <div class="ctl"><label>Transpose</label><div class="slider"><i style="width:50%"></i><em>0 st</em></div></div>
+        <div class="ctl"><label>Fine</label><div class="slider"><i style="width:50%"></i><em>0.00</em></div></div>
+        <div class="ctl"><label>Detune</label><div class="slider"><i style="width:14%"></i><em>0.14 st</em></div></div>
+        <div class="ctl"><label>Vibrato</label><div class="slider"><i style="width:6%"></i><em>0.12 st</em></div></div>
+        <div class="ctl"><label>Vib rate</label><div class="slider"><i style="width:8%"></i><em>1.6 Hz</em></div></div>
+      </div>
+    </div>
+    <div class="cap" style="margin-top:6px;color:var(--dim);font-size:10px">GENERATED NOTES</div>
+    <svg id="notes2" width="560" height="96"></svg>
+  </div>
+</div>
+
+<!-- harmony sequencer -->
+<div class="card seq" style="margin-top:10px">
+  <h2 style="color:var(--seq)">HARMONY STEPS
+    <span class="ctl"><label style="min-width:0">Advance</label><span class="combo">Clock</span></span>
+    <span class="ctl"><label style="min-width:0">every</label><div class="slider"><i style="width:60%"></i><em>16 beats</em></div></span>
+    <span class="ctl"><label style="min-width:0">order</label><span class="combo">Forward</span></span>
+    <span class="tag">&#9745; oscillators follow</span><span class="tag">&#9744; resonators follow</span>
+  </h2>
+  <div class="steps">
+    <div class="step now"><div class="n">1 &middot; the maps' own</div><div class="c">Hirajoshi</div><div class="n">C &middot; oct +0</div></div>
+    <div class="step"><div class="n">2</div><div class="c">Chord M7</div><div class="n">F &middot; oct +0 &middot; inv 1</div></div>
+    <div class="step add">+</div>
+  </div>
+  <div class="info">A step: a scale, chord, overtone series, user table or <i>Played notes</i> (the notes held on the Pitch input), with its root, octave and inversion. Click a step to edit it in a small popup.
+  With one step the whole strip folds to one line: <span class="collapsed">&#9656; Harmony steps: off</span></div>
+</div>
+
+<!-- motion -->
+<div class="card mot" style="margin-top:10px">
+  <h2 style="color:var(--mot)">MOTION <span class="info" style="letter-spacing:0">only what moves the notes over time</span> <span class="tag">+ Add</span></h2>
+  <div class="mcards">
+    <div class="mcard"><div class="t">Random index &middot; oscillators</div>
+      <div class="ctl"><label>Amount</label><div class="slider"><i style="width:18%"></i><em>0..23</em></div></div>
+      <div class="ctl"><label>Redraw</label><span class="combo">each note</span></div></div>
+    <div class="mcard"><div class="t">Random octave &middot; both</div>
+      <div class="ctl"><label>Range</label><div class="slider"><i style="width:50%"></i><em>0..2</em></div></div>
+      <div class="ctl"><label>Redraw</label><span class="combo">never (at +1)</span></div></div>
+    <div class="mcard"><div class="t">Glide between scale notes</div>
+      <div class="ctl"><label>Time</label><div class="slider"><i style="width:12%"></i><em>0.13 s</em></div></div></div>
+    <div class="mcard"><div class="t">Mono LFO 1 &rarr; Interval</div>
+      <div class="info">0.40 &middot; edit in Modulation &rarr;</div></div>
+  </div>
+  <div class="info" style="margin-top:6px">Nothing used: the strip is one line, <span class="collapsed">&#9656; Motion: none &nbsp;+ Add</span>.
+  <b>+ Add</b> lists: Random index, Random octave, Random key, Random transpose, Detune redraw on the clock, Glide between scale notes, Round pitch, (Law 1.7) detune sequence, (Law 2025) Poly8, Circles, trans%.</div>
+</div>
+
+<ul class="legend">
+  <li><b>Visible by default</b> (no harmony steps, no motion): Law chip + 5 global + 13 per map + 2 folded strips = about 34 controls, against 75 in Beta's Pitch tab today (89 keys, 54-88 shown by preset; median 77).</li>
+  <li><b>Law chip</b>: PolyComb 10 (default for new sounds: 2025 once its parts exist), 7, 6, 1.7. Its popover shows the few legacy details a converted preset uses (Repeat, first voice lower, between-keys rule, round pitch); nothing of it is in the main view.</li>
+  <li><b>Notes</b> (per map): Scale steps / Key map / Harmonics / Played notes. Key map shows the 12 keys with arrows to their target notes (the 1.7 Manual and Scale Fitter tables, PolycombBox's snap to tones); Harmonics shows the series and Base; Played notes shows the extra-voices rule.</li>
+</ul>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+function el(svg, tag, attrs, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; svg.appendChild(e); return e; }
+function keyboard(id, lit, color) {
+  const s = document.getElementById(id), w = 168 / 7;
+  const white = [0,2,4,5,7,9,11], black = {1:0,3:1,6:3,8:4,10:5};
+  white.forEach((pc, i) => el(s, 'rect', {x:i*w, y:0, width:w-1, height:52, rx:2, fill: lit.includes(pc) ? color : '#3a3f4a'}));
+  for (const pc in black) el(s, 'rect', {x:(black[pc]+0.65)*w, y:0, width:w*0.7, height:30, rx:2, fill: lit.includes(+pc) ? color : '#121418', stroke:'#16181d'});
+}
+function index(id, f, color) {
+  const s = document.getElementById(id), W = 190, H = 78, n = 24;
+  el(s, 'rect', {x:0, y:0, width:W, height:H, rx:4, fill:'#191c22', stroke:'#2e333d'});
+  for (let v = 0; v < n; v++) { const y = f(v, n); el(s, 'circle', {cx: 6 + v * (W - 12) / (n - 1), cy: H - 6 - y * (H - 12), r: 2.6, fill: color}); }
+}
+function notes(id, list, color, spread) {
+  const s = document.getElementById(id), W = 560, H = 96, lo = 36, hi = 108;
+  el(s, 'rect', {x:0, y:0, width:W, height:H, rx:4, fill:'#191c22', stroke:'#2e333d'});
+  for (let p = 36; p <= 108; p += 12) { const y = H - 6 - (p - lo) / (hi - lo) * (H - 12); el(s, 'line', {x1:0, x2:W, y1:y, y2:y, stroke:'#262a33'}); el(s, 'text', {x:3, y:y-2, fill:'#5c6270', 'font-size':9}, 'C' + (p/12 - 1)); }
+  list.forEach((p, v) => {
+    const x = 26 + v * (W - 34) / (list.length - 1), y = H - 6 - (p - lo) / (hi - lo) * (H - 12);
+    if (spread) { const y2 = H - 6 - (p + spread[v] - lo) / (hi - lo) * (H - 12); el(s, 'rect', {x:x-2, y:Math.min(y,y2), width:4, height:Math.abs(y-y2), rx:2, fill:color, opacity:.25}); }
+    el(s, 'circle', {cx:x, cy:y, r:3, fill:color});
+  });
+}
+const osc = getComputedStyle(document.body).getPropertyValue('--osc'), res = getComputedStyle(document.body).getPropertyValue('--res');
+keyboard('kb1', [0,2,3,7,8], osc);
+const hs = document.getElementById('harm');
+for (let i = 1; i <= 8; i++) { const h = 12 * Math.log2(i) / 36; el(hs, 'line', {x1: i*19, x2: i*19, y1: 50, y2: 50 - 4 - h * 40, stroke: res, 'stroke-width': 3}); el(hs, 'text', {x: i*19 - 6, y: 10, fill:'#8a909c', 'font-size':9}, 'x' + i); }
+index('idx1', (v, n) => v / (n - 1), osc);
+index('idx2', (v, n) => 0.5 + 0.5 * Math.sin(2 * Math.PI * v / n), res);
+const hira = [0,2,3,7,8];
+const o = []; const sp = [];
+for (let v = 0; v < 24; v++) { const x = v - 5; const oc = Math.floor(x / 5); o.push(12 * oc + hira[((x % 5) + 5) % 5] + 57); sp.push(8); }
+notes('notes1', o, osc, sp);
+const r = [];
+for (let v = 0; v < 24; v++) { const m = Math.round(Math.sin(2 * Math.PI * v / 24) * 0.5 * 12 + 12); r.push(m > 0 ? 40 + 12 * Math.log2(m) : 40); }
+notes('notes2', r, res, null);
+</script>
+</body>
+</html>

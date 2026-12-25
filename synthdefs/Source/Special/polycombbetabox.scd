@@ -54,6 +54,7 @@
 	var monoFm, monoPw, monoMix, monoPre, monoAmp, combPt;
 	var vel, nvoices, adsr, penv, pw, shapeExp, fmFreqRatio, satL, p2fErr, oscErrOn;
 	var modon, mIn, mPitch, mCut, mPre, mRes, mMix, mComb, mDet, mVib, mLevel, mAmp;
+	var modOn, modCh, mOne, cutV, detV, vibaV, resV, mixV, modGain, modLvl;
 	var combpostsat, combextra, combdc, combOutL, presatlfo1, ringamt, ringratio, ringshape, ringdet, ringExp;
 	var oscsinevib, oscsinevibrate, sublevel, suboct, subsemi, panlaw, panTrig, lfo1index, lfo1rndlp, lfo2rndlp;
 	var lfo1am, lfo2am, deltalfo1, deltalfo2, deltatime, deltagain, postdelta, oscdelta, combdelta, delta;
@@ -240,13 +241,36 @@
 	mono2dest = OceanodeParameterDropdown.kr(\mono2dest, 1, 1, "Off:Post Cut:FM:Reso Mix:Transpose:Interval:Pitch:PWM:Pre Cut:Ring Mod:LFO 1 AM Phase:LFO 2 AM Phase:Sub Level").asArray[0];
 
 	// ── modulation inputs (the polycombBetaBox node's shared LFOs / envelopes / matrix): one control bus per target,
-	//    read only while \modon is 1; the values arrive in the target's own units ──
+	//    24 channels wide (one per modulation voice), the values in the target's own units. \modon says how they are read:
+	//      0  not at all (the generic node "SC PolycombBetaBox*");
+	//      1  every voice reads the first channel: one value for all voices (what this input was before the voices had
+	//         their own modulation; still understood, the node no longer sends it);
+	//      2  each voice its own (the polycombBetaBox node): the sounding voice V (1 .. Voices) reads channel floor((V - 1) x 24 / Voices), so the
+	//         node's 24 modulation voices always span the voices that sound (Voices 24: voice V reads channel V - 1;
+	//         Voices 8: every third channel). An LFO's phase spread, the Voice source's ramp and so on cover what is heard.
+	//    (The mode shares \modon because the SynthDef is at sclang's limit of 255 control names.)
+	//    Every voice does the old sums with its own value, so with the same value on every channel (or \modon 1) the
+	//    samples are what they were. What is one thing for all voices takes the first voice's value: the SubOSC's pitch
+	//    and the Global Pitch itself (the other voices add their difference to it). Level and Amp: see modGain.
+	//    Sample for sample: sclang folds a sum with a product used once into MulAdd, which changes how the rest of that
+	//    sum rounds, so every read keeps the shape the sum had: a product used once (mIn, mOne), and Pre Cut, which all
+	//    voices shared, a value that does not fold (Select). ──
 	modon = \modon.kr(0);
-	mIn = { |name| In.kr(NamedControl.kr(name, 0), 1).asArray[0] * modon };
-	mPitch = mIn.(\mpitch); mCut = mIn.(\mcut); mPre = mIn.(\mprecut); mRes = mIn.(\mres); mMix = mIn.(\mmix);
+	modOn = modon.clip(0, 1);
+	modCh = {
+		var each = modon > 1.5, count = voices.round.clip(1, nv);
+		vnum.collect { |v, i| (i * nv / count).floor.min(nv - 1) * each }
+	}.value;
+	mIn = { |name| modCh.collect { |ch| In.kr(NamedControl.kr(name, 0) + ch, 1).asArray[0] * modOn } };
+	mOne = { |name| In.kr(NamedControl.kr(name, 0), 1).asArray[0] * modOn };     // the first channel, read again for one sum
+	mPitch = mIn.(\mpitch); mCut = mIn.(\mcut);
+	mPre = mIn.(\mprecut).collect { |m| Select.kr(modOn, [0, m]) };     // (all voices shared it: not folded into the sum)
+	mRes = mIn.(\mres); mMix = mIn.(\mmix);
 	mComb = mIn.(\mcombpitch); mDet = mIn.(\mdetune); mVib = mIn.(\mviba); mLevel = mIn.(\mlevel); mAmp = mIn.(\mamp);
-	cut = (cut + mCut).clip(0, 1); detune = (detune + mDet).clip(0, 1); viba = (viba + mVib).clip(0, 2);
-	postres = (postres + mRes).clip(0, 1); combmix = (combmix + mMix).clip(0, 1);
+	// the modulated controls, one value per voice
+	cutV = mCut.collect { |m| (cut + m).clip(0, 1) }; detV = mDet.collect { |m| (detune + m).clip(0, 1) };
+	vibaV = mVib.collect { |m| (viba + m).clip(0, 2) };
+	resV = mRes.collect { |m| (postres + m).clip(0, 1) }; mixV = mMix.collect { |m| (combmix + m).clip(0, 1) };
 
 	// ── a note: the gate rising or the pitch changing draws the random things again ──
 	gateK = gate > 0;                              // any level opens it (the Box's gate carries velocity)
@@ -511,6 +535,7 @@
 		var detDraw, oscDetTrig, combDetTrig, oscDetAmt, combDetAmt, oscVib, combVib, oscAdd, combAdd, oscDet;
 		var oscbase, combbase, oscmapbend, combmapbend, oscquant, combquant;
 		var noteRel, gtr, law17, det17, draws17, events17, osc17, comb17, quant, combDet;
+		var vibSin, modPitch, modComb;
 		var maplaw, oscmaprept, oscslots, oscscale2trans, seqscale3, seqscale3key, seqscale3trans, seqscale4, seqscale4key, seqscale4trans;
 		var oscseqsub, combseqsub, seqnotedraw;
 		var legIdx, oscIdx, combIdx, oscLen, oscStep, oscWrap, oTab, oKey, oTr, oscLegSeq, combLegSeq, osc5, comb5, noteRaw, noteDrawO, noteDrawC, tab17;
@@ -691,8 +716,11 @@
 		// ── the played note and the Global Pitch (the note counted from 60) ──
 		noteRel = OnePole.kr(pitch, exp(-1 / (glide.max(0.0002) * ControlRate.ir)) * (1 - first)) - 60;
 		gp = (noteRel * (1 - gatetrns))
-			+ transpose + mPitch + gpitch + monoPitch + ((fine - 0.5) * 2) + ((bend - 0.5) * 24)
-			+ (viba * SinOsc.kr(0.0625 + (15.9375 * vibf)));
+			+ transpose + mOne.(\mpitch) + gpitch + monoPitch + ((fine - 0.5) * 2) + ((bend - 0.5) * 24)
+			+ (vibaV[0] * (vibSin = SinOsc.kr(0.0625 + (15.9375 * vibf))));
+		// per-voice modulation of Pitch and Vib A: what a voice has beyond the first voice's (which is in gp), and of Comb Pitch
+		modPitch = vnum.collect { |v, i| if(i == 0) { 0 } { (mPitch[i] - mPitch[0]) + ((vibaV[i] - vibaV[0]) * vibSin) } };
+		modComb = vnum.collect { |v, i| if(i == 0) { 0 } { mComb[i] - mComb[0] } };
 		gtr = gtrans + (noteRel * gatetrns);            // Global Trans (Gate Trans: with the played note)
 
 		// ── the two clocks ──
@@ -866,20 +894,20 @@
 		detDraw = vnum.collect { TRand.kr(-1, 1, redraw + oscTick) };
 		oscDetTrig = redrawL + (oscTick * oscdettick);
 		combDetTrig = redrawL + (oscTick * combdettick);
-		oscDetAmt = oscdet + oscdetrnd + detune;
-		combDetAmt = combdet + combdetrnd + detune;
+		oscDetAmt = detV.collect { |d| oscdet + oscdetrnd + d };
+		combDetAmt = detV.collect { |d| combdet + combdetrnd + d };
 		vibs = { |amt, rate| vnum.collect { onepole.(amt * SinOsc.kr(Rand(0, 1) * rate, Rand(0, 2pi)), 8.18) } };
 		oscVib = vibs.(oscvib, oscvibrate);
 		combVib = vibs.(combvib, combvibrate);
 		oscAdd = gp + oscpitch + (12 * oscoct8) + oscfine + (oscsinevib * SinOsc.kr(oscsinevibrate));   // (the sine: PolyComb 1.7's oscillator vibrato)
-		combAdd = gp + combpitch + (12 * comboct8) + combfine + mComb;
+		combAdd = gp + combpitch + (12 * comboct8) + combfine + mOne.(\mcombpitch);
 		oscDet = vnum.collect { |v, i| Select.kr(osc17, [Latch.kr(detDraw[i], oscDetTrig), det17[i]]) };      // the oscillators' detune draw (1.7's RingMod detunes by the same one)
 		combDet = vnum.collect { |v, i| Select.kr(comb17, [Latch.kr(detDraw[i], combDetTrig), det17[i]]) };
 		[
-			vnum.collect { |v, i| quant.(oscTM[i] + (oscDetAmt * oscDet[i]), oscquant) + oscAdd + (osclfo2 * u2[i]) + oscVib[i] + (oscdelta * delta[i]) },
-			vnum.collect { |v, i| quant.(combTM[i] + (combDetAmt * combDet[i]), combquant) + combAdd + (comblfo2 * u2[i]) + combVib[i] + (combdelta * delta[i]) },
+			vnum.collect { |v, i| quant.(oscTM[i] + (oscDetAmt[i] * oscDet[i]), oscquant) + oscAdd + (osclfo2 * u2[i]) + oscVib[i] + (oscdelta * delta[i]) + modPitch[i] },
+			vnum.collect { |v, i| quant.(combTM[i] + (combDetAmt[i] * combDet[i]), combquant) + combAdd + (comblfo2 * u2[i]) + combVib[i] + (combdelta * delta[i]) + modPitch[i] + modComb[i] },
 			combTM,      // Damp2 reads the Resonator Pitch Set's own pitch: its Tonal Mode output
-			gp,          // the Global Pitch (the note counted from 60 + the knobs): the SubOSC's pitch
+			gp,          // the Global Pitch (the note counted from 60 + the knobs; the first voice's modulation): the SubOSC's pitch
 			oscDet,
 			osc17, comb17
 		]
@@ -959,6 +987,17 @@
 	combOutL = Select.kr(combpostsat, [DC.kr(1e9), DC.kr(2)]);       // the Saturator's level: +-2 out at +-4 in; off: far away
 	panTrig = first + Changed.kr(stereo) + (redraw * (panlaw > 1.5));  // the 1.7 panner draws when Stereo moves
 
+	// ── per-voice Level and Amp (modulation). Each is a factor per voice, (1 + Level).max(0) and (1 + Amp).clip(0, 2).
+	//    The largest factor among the sounding voices stays where the one factor for all voices was (in Amp, after the
+	//    SubOSC); each voice is scaled by its own factor over that one, before the voices are added. With the same value
+	//    for every voice that is 1 per voice and the old factor in Amp: the same samples. While the largest is 0 the voices
+	//    keep 1 (Amp silences them, as before, and the SubOSC's follower still hears them). modGain: [in Amp, per voice] ──
+	modGain = [mLevel.collect { |m| (1 + m).max(0) }, mAmp.collect { |m| (1 + m).clip(0, 2) }].collect { |g|
+		var top = g.collect { |x, i| if(i == 0) { x } { x * (vnum[i] <= nvoices) } }.reduce(\max);
+		[top, g.collect { |x| Select.kr(top > 0, [1, x / top.max(1e-9)]) }]
+	};
+	modLvl = vnum.collect { |v, i| modGain[0][1][i] * modGain[1][1][i] };
+
 	// ── the voices ──
 	sig = vnum.collect { |v, i|
 		// the ensemble's eight sources and its shaper sign(x) |x|^y (PolyCombOsc), amplitude 1
@@ -978,7 +1017,7 @@
 		// (1.7) RingMod, before PRE-CUT
 		x = PolyCombRing.ar(x, oscFreq[i], ringratio, ringdet * oscDetDraw[i], ringExp, ringamt);
 		// PRE-CUT: no key tracking; the type is the filter's output (HP2 BP2 LP2 BP4 BL4 LP4)
-		x = ReaktorSVF4.ar(x, (precut + mPre + monoPre + (premod1 * u1[i]) + (premod2 * u2[i])).clip(0, 136).midicps, preres, pretype);
+		x = ReaktorSVF4.ar(x, (precut + mPre[i] + monoPre + (premod1 * u1[i]) + (premod2 * u2[i])).clip(0, 136).midicps, preres, pretype);
 		x = x * tre.(pretrem, pretremrate, pretremlfo1);
 		// Comb2 (its input low-pass is Reaktor's HP/LP 1-Pole at 3464 Hz: y += w (x - y) with w = 2 pi f / SR, which is 4775 Hz in effect)
 		xin = OnePole.ar(x, 1 - (2pi * 3464 * SampleDur.ir));
@@ -991,7 +1030,7 @@
 		w = Select.ar(combtype, [wA, wB]);
 		w = w * ((1 - lfo1Wet) + (lfo1Wet * u1[i]));      // (PolyComb 8) LFO 1 on the wet signal
 		// dry / wet: the position times its LFO1 and LFO2 shares; then Damp2 on the whole voice
-		m = ((combmix + monoMix) * ((1 - lfo1Mix) + (lfo1Mix * u1[i])) * ((1 - combmixmod) + (combmixmod * u2[i]))).clip(0, 1);
+		m = ((mixV[i] + monoMix) * ((1 - lfo1Mix) + (lfo1Mix * u1[i])) * ((1 - combmixmod) + (combmixmod * u2[i]))).clip(0, 1);
 		// (1.7) the comb loop with its own dry / wet mix and the Saturator after it
 		wC = ReaktorComb.arLegacy(x, combFreq[i], combfb, satL, m, combOutL, mixlaw, combextra, combdc);
 		// (the ensemble's Crossfade module, measured: dry cos, wet sin of the position's quarter turn)
@@ -1000,12 +1039,12 @@
 		x = x * (1 - (combkey * (combPt[i].clip(36, 96) - 36) / 60));
 		// POST-CUT: cutoff + LFO2 + LFO1 + envelope + mono LFO; "rndm": the voice's own place between the six outputs
 		x = ReaktorSVF4.arMix(x,
-			(20 + (100 * cut) + (postmod2 * u2[i]) + (postmod1 * u1[i]) + (postenv * penv) + monoCut + (postdelta * delta[i])).clip(0, 136).midicps,
-			postres, Select.kr(postrnd, [posttype, TRand.kr(0, 5, redraw)]));
+			(20 + (100 * cutV[i]) + (postmod2 * u2[i]) + (postmod1 * u1[i]) + (postenv * penv) + monoCut + (postdelta * delta[i])).clip(0, 136).midicps,
+			resV[i], Select.kr(postrnd, [posttype, TRand.kr(0, 5, redraw)]));
 		x = x * ((1 - presatlfo1) + (presatlfo1 * u1[i]));     // (1.7) LFO 1 into the saturator
 		x = x.clip(-4, 4);
 		x = x * (1 - (x.abs / 8));                      // the ensemble's Saturator: +-2 out at +-4 in
-		x * tre.(posttrem, posttremrate, posttremlfo1) * (v <= nvoices) / nvoices
+		x * tre.(posttrem, posttremrate, posttremlfo1) * ((v <= nvoices) * modLvl[i]) / nvoices   // (modLvl: the voice's Level / Amp modulation)
 	};
 
 	// ── each voice at a random place along the outputs (from the first, as far as `stereo`), drawn again on every
@@ -1025,7 +1064,7 @@
 		o + (subSine * (sublevel + monoSub) * OnePole.ar(PeakFollower.ar(o, exp(-1 / (subrelease * SampleRate.ir))), exp(-2pi * 8.18 * SampleDur.ir)))
 	};
 	env = (adsr.(attack, decay, sustain, release) * vel * (level + monoAmp).max(0)).pow(ampcurve)
-		* (1 + mLevel).max(0) * (1 + mAmp).clip(0, 2);
+		* modGain[0][0] * modGain[1][0];
 	outs = outs * (env * outgain.dbamp);
 	outs = outs - OnePole.ar(outs, exp(-2pi * 8.18 * SampleDur.ir));
 	Out.ar(OceanodeOutput.kr(\out), outs.asArray);

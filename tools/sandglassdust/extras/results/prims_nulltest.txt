@@ -1,0 +1,21 @@
+block 64  CompensatedSVF HP                rms   -12.2 dB  max |new - old| 0
+block 64  CompensatedSVF BP                rms   -23.9 dB  max |new - old| 0
+block 64  CompensatedSVF LP                rms   -21.4 dB  max |new - old| 0
+block 64  ZdfSVF LP                        rms   -10.7 dB  max |new - old| 0
+block 64  ZdfSVF notch                     rms   -13.1 dB  max |new - old| 0
+block 64  FilteredFeedbackDelay            rms   -12.4 dB  max |new - old| 0
+block 64  EventADSRKernel                  rms    -8.9 dB  max |new - old| 0
+block 64  AsymmetricFollower               rms    -8.9 dB  max |new - old| 0
+block 64  CongruentialRandomKernel trig    rms   -13.9 dB  max |new - old| 0
+block 64  CongruentialRandomKernel sample  rms    -4.8 dB  max |new - old| 0
+block  1  CompensatedSVF HP                rms   -12.2 dB  max |new - old| 0
+block  1  CompensatedSVF BP                rms   -23.9 dB  max |new - old| 0
+block  1  CompensatedSVF LP                rms   -21.4 dB  max |new - old| 0
+block  1  ZdfSVF LP                        rms   -10.7 dB  max |new - old| 0
+block  1  ZdfSVF notch                     rms   -13.1 dB  max |new - old| 0
+block  1  FilteredFeedbackDelay            rms   -12.4 dB  max |new - old| 0
+block  1  EventADSRKernel                  rms    -8.9 dB  max |new - old| 0
+block  1  AsymmetricFollower               rms    -8.9 dB  max |new - old| 0
+block  1  CongruentialRandomKernel trig    rms   -13.9 dB  max |new - old| 0
+block  1  CongruentialRandomKernel sample  rms    -4.8 dB  max |new - old| 0
+WORST: 0

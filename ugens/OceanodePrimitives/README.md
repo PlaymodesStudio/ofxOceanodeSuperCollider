@@ -24,6 +24,17 @@ Install the `.sc` and `.scx` together. Requires no third-party runtime.
   edges reset state. Continuously connecting an audio seed therefore has a
   different result from seeding once and generating white noise.
 
+- `RegisterNoise`: Reaktor's Noise module, binary noise from the 32-bit shift
+  register `b[n] = b[n-19] ^ b[n-27] ^ b[n-32]` (+1 for a set bit, -1 for a
+  clear one) whose state is a function of a position in samples,
+  `p = (position + fine) * scale` (summed in double). It starts at `round(p)`,
+  jumps there on a rising edge of `resync`, and on a rising edge of `check` only
+  if it is more than `tolerance` samples away; between jumps one step per sample.
+  Jumps are GF(2) matrix powers (tables built at plugin load), never a loop over
+  `p`. Position 0 is the register Reaktor starts from (state 0x4154ABEB, the
+  next 32 bits, first on top). Used by the `RegisterNoise` SynthDef with the
+  transport's position; tests in `tools/sandglassdust/extras/`.
+
 The SVF, interpolation, parabolic crossfade, envelope stages and follower were
 reconstructed from the local Reaktor graph/DSP. Their public interfaces use
 physical units and describe their behavior. Provenance is retained here for

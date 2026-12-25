@@ -1,0 +1,6 @@
+pings, new MetaVerb2, Lforate 1.000 (LFO zero at 0.073 s): residual first 250 ms per ping [-23.6   2.2   2.5   2.4   2.6] | first 1 s [-12.9   2.4   2.7   3.1   2.7]
+pings, new MetaVerb2, Lforate 1.046 (LFO zero at 0.090 s): residual first 250 ms per ping [-20.2 -23.7 -15.  -10.2  -0.6] | first 1 s [-10.4  -8.7  -4.8  -2.    0.5]
+new MetaVerb2, Lforate 1 (= installed) : stage - Prism, dB: rms L +0.19 rms R +0.71 env 0.00-0.75 +0.18 env 0.75-2.00 +0.77 env 2.00-4.00 +1.56 env 4.00-8.00 +2.08
+     corr 1-3 s: Prism 0.20 stage 0.07 | first 250 ms residual per run: [-4.  -5.7 -3.4 -4.5 -6.4 -5.8]
+new MetaVerb2, Lforate 1.046 : stage - Prism, dB: rms L +0.22 rms R +0.25 env 0.00-0.75 +0.16 env 0.75-2.00 +0.31 env 2.00-4.00 +0.85 env 4.00-8.00 +1.36
+     corr 1-3 s: Prism 0.20 stage 0.14 | first 250 ms residual per run: [-3.9 -5.1 -4.8 -5.9 -6.5 -4.1]

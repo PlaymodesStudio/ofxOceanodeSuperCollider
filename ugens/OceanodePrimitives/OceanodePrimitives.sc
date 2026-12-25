@@ -36,3 +36,14 @@ AsymmetricFollower : UGen {
     }
     checkInputs { ^this.checkValidInputs }
 }
+
+// Reaktor's Noise module: binary noise +-1 from the 32-bit shift register b[n] = b[n-19] ^ b[n-27] ^ b[n-32],
+// whose state is a function of a position in samples, p = (position + fine) * scale. It jumps to round(p)
+// on a rising edge of resync (and when created), and on a rising edge of check only if it is more than
+// tolerance samples away from p; between jumps it steps once per sample.
+RegisterNoise : UGen {
+    *ar { arg position=0, fine=0, scale=1, resync=0, check=0, tolerance=0, mul=1, add=0;
+        ^this.multiNew('audio', position, fine, scale, resync, check, tolerance).madd(mul, add)
+    }
+    checkInputs { ^this.checkValidInputs }
+}

@@ -1,0 +1,4 @@
+sync off, Position 5000: output = b[5000..]: True
+anchor at beat 2.25 (80 BPM: sample 74419): from its block on = b[74419..]: True
+sync off again, Resync: from its block on = b[5000..]: True
+channel 2 = 0.5 x channel 1 (Levels [1, 0.5]): True

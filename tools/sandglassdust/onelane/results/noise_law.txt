@@ -1,0 +1,13 @@
+pitch   0: HP   0.0000 (law   0.0000)  LP   0.0000 (law   0.0000)  level 0.5000 (law 0.5000)
+pitch  28: HP   0.0000 (law   0.0000)  LP  55.5623 (law  55.5625)  level 0.5000 (law 0.5000)
+pitch  30: HP   0.0000 (law   0.0000)  LP  59.5310 (law  59.5312)  level 0.5000 (law 0.5000)
+pitch  31: HP   0.0000 (law   0.0000)  LP  61.5154 (law  61.5156)  level 0.5000 (law 0.5000)
+pitch  60: HP   0.0000 (law   0.0000)  LP 119.0620 (law 119.0625)  level 0.5000 (law 0.5000)
+pitch  61: HP   0.0000 (law   0.0000)  LP 121.0464 (law 121.0469)  level 0.5000 (law 0.5000)
+pitch  63: HP   0.0000 (law   0.0000)  LP 125.0151 (law 125.0156)  level 0.5000 (law 0.5000)
+pitch  64: HP   0.0000 (law   0.0000)  LP 126.9995 (law 127.0000)  level 0.5000 (law 0.5000)
+pitch  65: HP   1.9844 (law   1.9844)  LP 120.0000 (law 120.0000)  level 0.2500 (law 0.2500)
+pitch 100: HP  71.4372 (law  71.4375)  LP 120.0000 (law 120.0000)  level 0.2500 (law 0.2500)
+pitch 120: HP 111.1246 (law 111.1250)  LP 120.0000 (law 120.0000)  level 0.2500 (law 0.2500)
+pitch 127: HP 125.0151 (law 125.0156)  LP 120.0000 (law 120.0000)  level 0.2500 (law 0.2500)
+every pitch 0..127, largest difference from the law: HP 0.00049, LP 0.00049 semitones, level 0

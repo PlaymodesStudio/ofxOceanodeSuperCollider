@@ -1,0 +1,6 @@
+track 3 render snippet vs measured graph: max |difference| 0, peak 0.38224, rms 0.008519 / 0.008519
+track 3 live   snippet vs measured graph: max |difference| 0, peak 0.38224, rms 0.008524 / 0.008524
+track 4 render snippet vs measured graph: max |difference| 0, peak 0.68451, rms 0.133962 / 0.133962
+track 4 live   snippet vs measured graph: max |difference| 0, peak 0.68451, rms 0.133945 / 0.133945
+track 5 render snippet vs measured graph: max |difference| 0, peak 0.87640, rms 0.169933 / 0.169933
+track 5 live   snippet vs measured graph: max |difference| 0, peak 0.87639, rms 0.169935 / 0.169935

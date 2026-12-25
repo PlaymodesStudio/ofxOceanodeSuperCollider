@@ -1,0 +1,73 @@
+== track 5 notes 14
+L = R: True
+level (dB re full scale, whole passage): {'today': np.float64(-15.374), 'today_gp': np.float64(-15.376), 'one': np.float64(-15.381), 'one_gp': np.float64(-15.382), 'one_live': np.float64(-15.381), 'one_live_gp': np.float64(-15.382), 'exact': np.float64(-15.381), 'one_noghost': np.float64(-15.385), 'ghost-2_0.015625beat': np.float64(-15.381), 'ghost-2_0.0625beat': np.float64(-15.381), 'ghost-2_0.125beat': np.float64(-15.381), 'ghost-3_0.03125beat': np.float64(-15.381), 'exact_noghost': np.float64(-15.385)}
+today_gp        vs today: level -0.001 dB, residual no alignment  -24.1 dB; bands -0.00 -0.00 -0.03 -0.20 -0.18   -     -     -     -     -  
+one             vs today: level -0.007 dB, residual no alignment   -9.7 dB; bands -0.01 -0.01 +0.01 +0.05 +0.20   -     -     -     -     -  
+one_gp          vs today: level -0.008 dB, residual no alignment   -8.3 dB; bands -0.01 -0.01 -0.01 -0.07 +0.06   -     -     -     -     -  
+one_live        vs today: level -0.007 dB, residual no alignment   -9.7 dB; bands -0.01 -0.01 +0.01 +0.05 +0.20   -     -     -     -     -  
+one_live_gp     vs today: level -0.008 dB, residual no alignment   -8.4 dB; bands -0.01 -0.01 -0.01 -0.08 +0.10   -     -     -     -     -  
+exact           vs today: level -0.007 dB, residual no alignment  -14.5 dB; bands -0.01 -0.01 +0.01 +0.05 +0.21   -     -     -     -     -  
+one_noghost     vs today: level -0.011 dB, residual no alignment   -9.7 dB; bands -0.01 -0.01 +0.00 +0.04 +0.17   -     -     -     -     -  
+ghost-2_0.015625beat vs today: level -0.007 dB, residual no alignment   -9.7 dB; bands -0.01 -0.01 +0.01 +0.05 +0.20   -     -     -     -     -  
+ghost-2_0.0625beat vs today: level -0.007 dB, residual no alignment   -9.7 dB; bands -0.01 -0.01 +0.01 +0.05 +0.20   -     -     -     -     -  
+ghost-2_0.125beat vs today: level -0.007 dB, residual no alignment   -9.7 dB; bands -0.01 -0.01 +0.01 +0.05 +0.20   -     -     -     -     -  
+ghost-3_0.03125beat vs today: level -0.007 dB, residual no alignment   -9.6 dB; bands -0.01 -0.01 +0.01 +0.05 +0.20   -     -     -     -     -  
+exact_noghost   vs today: level -0.011 dB, residual no alignment  -14.5 dB; bands -0.01 -0.01 +0.01 +0.04 +0.17   -     -     -     -     -  
+bands (Hz): [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] today levels [ -3.4 -14.4 -36.1 -45.9 -55.8 -63.6 -75.7 -81.9 -86.2 -88.5]
+today  vs exact: level +0.007 dB, residual no alignment  -14.5 dB
+one    vs exact: level -0.000 dB, residual no alignment  -14.5 dB
+per note today    -> one         : aligned residual mean  -45.4 dB worst  -40.8 | unaligned mean  -10.0 | shift min/med/max 64/64/64 | level mean -0.007 worst -0.007 dB
+per note today    -> one_live    : aligned residual mean  -45.4 dB worst  -40.8 | unaligned mean  -10.0 | shift min/med/max 64/64/64 | level mean -0.007 worst -0.007 dB
+per note today    -> one_gp      : aligned residual mean  -49.7 dB worst  -43.7 | unaligned mean   -9.0 | shift min/med/max 48/73/87 | level mean -0.008 worst -0.010 dB
+per note today_gp -> one_gp      : aligned residual mean  -45.2 dB worst  -39.8 | unaligned mean  -10.6 | shift min/med/max 37/61/75 | level mean -0.007 worst -0.009 dB
+per note exact    -> today       : aligned residual mean  -46.2 dB worst  -37.3 | unaligned mean  -19.8 | shift min/med/max -62/-29/-1 | level mean +0.007 worst +0.012 dB
+per note exact    -> one         : aligned residual mean  -50.7 dB worst  -44.1 | unaligned mean  -17.5 | shift min/med/max 2/34/62 | level mean -0.000 worst +0.005 dB
+per note exact    -> today_gp    : aligned residual mean  -41.1 dB worst  -33.5 | unaligned mean  -22.2 | shift min/med/max -51/-16/10 | level mean +0.005 worst +0.010 dB
+per note exact    -> one_gp      : aligned residual mean  -46.2 dB worst  -38.5 | unaligned mean  -13.9 | shift min/med/max -14/45/72 | level mean -0.001 worst +0.006 dB
+per note exact    -> one_live_gp : aligned residual mean  -46.4 dB worst  -38.0 | unaligned mean  -14.0 | shift min/med/max 11/45/72 | level mean -0.001 worst -0.004 dB
+per note exact_noghost -> one_noghost : aligned residual mean  -51.1 dB worst  -44.2 | unaligned mean  -17.5 | shift min/med/max 2/34/62 | level mean -0.000 worst +0.005 dB
+per note exact_noghost -> today       : aligned residual mean  -46.1 dB worst  -37.3 | unaligned mean  -19.7 | shift min/med/max -62/-29/-1 | level mean +0.007 worst +0.012 dB
+envelope today     onset re note-on: min -61 med -29 max -1 | release re note-off: min 4 med 28 max 60 | sounding length - written: mean +60.1 samples | peaks [0.99999 1.     ]
+envelope one       onset re note-on: min 2 med 34 max 62 | release re note-off: min 4 med 28 max 60 | sounding length - written: mean -2.9 samples | peaks [1.]
+envelope one_live  onset re note-on: min 2 med 34 max 62 | release re note-off: min 4 med 28 max 60 | sounding length - written: mean -2.9 samples | peaks [1.]
+envelope exact     onset re note-on: min 0 med 0 max 0 | release re note-off: min 0 med 0 max 0 | sounding length - written: mean +0.0 samples | peaks [1.]
+pitch today    held (cents re note) mean -0.019 | after note-off (0.1, 0.25, 0.5, 1.0, 1.5, 2.0) s: [-0.0818 -0.1982 -0.3807 -0.7191 -1.0055 -1.2608] semitones re note
+pitch one      held (cents re note) mean -0.005 | after note-off (0.1, 0.25, 0.5, 1.0, 1.5, 2.0) s: [-0.0822 -0.2005 -0.3807 -0.7168 -1.0075 -1.2605] semitones re note
+pitch one_gp   held (cents re note) mean -0.005 | after note-off (0.1, 0.25, 0.5, 1.0, 1.5, 2.0) s: [-0.0815 -0.1998 -0.3799 -0.7161 -1.007  -1.26  ] semitones re note
+pitch one_live held (cents re note) mean -0.005 | after note-off (0.1, 0.25, 0.5, 1.0, 1.5, 2.0) s: [-0.0822 -0.2005 -0.3807 -0.7168 -1.0075 -1.2605] semitones re note
+pitch exact    held (cents re note) mean +0.007 | after note-off (0.1, 0.25, 0.5, 1.0, 1.5, 2.0) s: [-0.0837 -0.2003 -0.3819 -0.7176 -1.0074 -1.2617] semitones re note
+  pitch change note 144.000 (25->35) first 100 ms, exact -> today: aligned residual -55.3 dB (shift -49)
+  pitch change note 144.000 (25->35) first 100 ms, exact -> one: aligned residual -60.4 dB (shift 14)
+  pitch change note 144.000 (25->35) first 100 ms, exact -> today_gp: aligned residual -40.8 dB (shift -37)
+  pitch change note 144.000 (25->35) first 100 ms, exact -> one_gp: aligned residual -39.5 dB (shift 37)
+  pitch change note 144.000 (25->35) first 100 ms, exact -> one_live_gp: aligned residual -42.4 dB (shift 24)
+  pitch change note 144.000 (25->35) first 100 ms, today -> one: aligned residual -54.8 dB (shift 63)
+  pitch change note 150.008 (35->23) first 100 ms, exact -> today: aligned residual -56.7 dB (shift -61)
+  pitch change note 150.008 (35->23) first 100 ms, exact -> one: aligned residual -60.2 dB (shift 2)
+  pitch change note 150.008 (35->23) first 100 ms, exact -> today_gp: aligned residual -42.6 dB (shift -49)
+  pitch change note 150.008 (35->23) first 100 ms, exact -> one_gp: aligned residual -42.2 dB (shift -13)
+  pitch change note 150.008 (35->23) first 100 ms, exact -> one_live_gp: aligned residual -44.1 dB (shift 12)
+  pitch change note 150.008 (35->23) first 100 ms, today -> one: aligned residual -56.6 dB (shift 63)
+  pitch change note 168.000 (23->26) first 100 ms, exact -> today: aligned residual -55.6 dB (shift -18)
+  pitch change note 168.000 (23->26) first 100 ms, exact -> one: aligned residual -71.5 dB (shift 45)
+  pitch change note 168.000 (23->26) first 100 ms, exact -> today_gp: aligned residual -42.6 dB (shift -6)
+  pitch change note 168.000 (23->26) first 100 ms, exact -> one_gp: aligned residual -39.7 dB (shift 64)
+  pitch change note 168.000 (23->26) first 100 ms, exact -> one_live_gp: aligned residual -42.7 dB (shift 57)
+  pitch change note 168.000 (23->26) first 100 ms, today -> one: aligned residual -55.7 dB (shift 63)
+ghost windows (2 s from each ghost) today           vs exact: residual mean  -10.6 dB worst   -3.2 | level mean -0.03 dB (min -0.12 max +0.19)
+ghost windows (2 s from each ghost) one             vs exact: residual mean   -9.7 dB worst   -6.9 | level mean +0.03 dB (min -0.09 max +0.36)
+ghost windows (2 s from each ghost) one_noghost     vs exact: residual mean   -5.0 dB worst   -4.4 | level mean -2.08 dB (min -2.39 max -0.88)
+ghost windows (2 s from each ghost) exact_noghost   vs exact: residual mean   -5.6 dB worst   -4.4 | level mean -2.08 dB (min -2.39 max -0.89)
+ghost windows (2 s from each ghost) ghost-2_0.015625beat vs exact: residual mean   -9.7 dB worst   -6.8 | level mean -0.01 dB (min -0.11 max +0.33)
+ghost windows (2 s from each ghost) ghost-2_0.0625beat vs exact: residual mean   -9.6 dB worst   -7.1 | level mean +0.11 dB (min -0.07 max +0.44)
+ghost windows (2 s from each ghost) ghost-2_0.125beat vs exact: residual mean   -9.3 dB worst   -6.6 | level mean +0.28 dB (min -0.02 max +0.55)
+ghost windows (2 s from each ghost) ghost-3_0.03125beat vs exact: residual mean   -2.4 dB worst   -1.3 | level mean -0.15 dB (min -0.33 max +0.49)
+whole passage one             vs today: residual   -9.7 dB, level -0.0070 dB; vs exact: residual  -14.5 dB
+whole passage one_noghost     vs today: residual   -9.7 dB, level -0.0108 dB; vs exact: residual  -14.4 dB
+whole passage exact_noghost   vs today: residual  -14.5 dB, level -0.0105 dB; vs exact: residual  -31.9 dB
+whole passage ghost-2_0.015625beat vs today: residual   -9.7 dB, level -0.0071 dB; vs exact: residual  -14.5 dB
+whole passage ghost-2_0.0625beat vs today: residual   -9.7 dB, level -0.0068 dB; vs exact: residual  -14.5 dB
+whole passage ghost-2_0.125beat vs today: residual   -9.7 dB, level -0.0065 dB; vs exact: residual  -14.5 dB
+whole passage ghost-3_0.03125beat vs today: residual   -9.6 dB, level -0.0074 dB; vs exact: residual  -14.4 dB
+ghost peak 0.0353 (-29.0 dB), main note tail peak just before it 0.0549 (-25.2 dB), main note peak 0.8763
+ghost energy re track: -31.9 dB

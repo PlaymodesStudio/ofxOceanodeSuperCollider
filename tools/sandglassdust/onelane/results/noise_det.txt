@@ -1,0 +1,79 @@
+== NOISE, same noise under both (locked), 10 notes
+L = R: True
+today_law  vs today: level +0.001 dB, residual no alignment  -48.2 dB; bands -0.00 -0.00 -0.01 +0.00 -0.01 -0.01 -0.00 +0.06 -0.01 -0.00
+one        vs today: level +0.001 dB, residual no alignment    2.9 dB; bands +0.00 -0.00 -0.00 +0.00 -0.01 -0.01 -0.00 +0.06 -0.01 -0.00
+one_live   vs today: level +0.001 dB, residual no alignment    2.9 dB; bands +0.00 -0.00 -0.00 +0.00 -0.01 -0.01 -0.00 +0.06 -0.01 -0.00
+exact      vs today: level +0.000 dB, residual no alignment    0.4 dB; bands +0.00 -0.00 -0.00 +0.00 +0.00 -0.01 -0.01 +0.01 +0.01 +0.00
+bands (Hz): [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] today levels re overall [-16.6 -15.2 -10.9  -5.8 -15.9 -26.8 -35.9 -30.2 -22.6 -30.4]
+per note today -> one:
+     77.812 p 31 v127  aligned residual  -48.0 dB (shift  63)  level -0.004 dB  bands +0.00 +0.01 +0.01 -0.00 -0.05 -0.03 -0.03 -0.03 +0.00   -  
+     86.438 p 30 v115  aligned residual  -57.5 dB (shift  63)  level -0.000 dB  bands +0.00 +0.01 -0.00 -0.00 +0.01 +0.01 +0.01 +0.02   -     -  
+     86.812 p120 v 12  aligned residual  -32.1 dB (shift  63)  level +0.006 dB  bands   -     -     -     -   +3.14 +0.27 +0.07 +0.06 -0.01 -0.00
+     90.565 p 28 v127  aligned residual  -44.4 dB (shift  63)  level +0.005 dB  bands -0.00 +0.00 -0.01 +0.02 +0.04 +0.04 +0.05 +0.06   -     -  
+     92.440 p 30 v115  aligned residual  -56.9 dB (shift  63)  level +0.000 dB  bands -0.00 +0.01 -0.00 +0.00 +0.01 +0.01 +0.01 +0.02   -     -  
+    125.812 p 31 v127  aligned residual  -48.0 dB (shift  63)  level -0.004 dB  bands +0.00 +0.01 +0.01 -0.00 -0.05 -0.03 -0.03 -0.03 +0.00   -  
+    134.446 p 30 v115  aligned residual  -57.5 dB (shift  63)  level -0.000 dB  bands +0.00 +0.01 -0.00 +0.00 +0.01 +0.01 +0.01 +0.02   -     -  
+    134.821 p120 v 12  aligned residual  -32.3 dB (shift  63)  level +0.006 dB  bands   -     -     -     -   +3.07 +0.25 +0.07 +0.06 -0.01 -0.00
+    138.562 p 28 v127  aligned residual  -44.4 dB (shift  63)  level +0.005 dB  bands +0.01 -0.00 -0.01 +0.01 +0.05 +0.04 +0.05 +0.06   -     -  
+    140.438 p 30 v115  aligned residual  -56.9 dB (shift  63)  level +0.000 dB  bands -0.00 +0.01 -0.00 +0.00 +0.01 +0.01 +0.01 +0.02   -     -  
+per note today -> today_law:
+     77.812 p 31 v127  aligned residual  -48.1 dB (shift   0)  level -0.003 dB  bands -0.00 +0.00 +0.01 -0.00 -0.04 -0.03 -0.03 -0.03 -0.03   -  
+     86.438 p 30 v115  aligned residual  -57.8 dB (shift   0)  level +0.000 dB  bands -0.00 -0.00 -0.00 +0.00 +0.01 +0.01 +0.01 +0.01   -     -  
+     86.812 p120 v 12  aligned residual  -44.9 dB (shift   0)  level +0.002 dB  bands   -     -     -     -   +0.03 +0.04 +0.05 +0.06 -0.01 -0.00
+     90.565 p 28 v127  aligned residual  -44.3 dB (shift   0)  level +0.005 dB  bands -0.00 -0.00 -0.02 +0.02 +0.05 +0.04 +0.04 +0.04   -     -  
+     92.440 p 30 v115  aligned residual  -57.8 dB (shift   0)  level +0.000 dB  bands -0.00 -0.00 -0.00 +0.00 +0.01 +0.01 +0.01 +0.01   -     -  
+    125.812 p 31 v127  aligned residual  -48.1 dB (shift   0)  level -0.003 dB  bands -0.00 +0.00 +0.01 -0.00 -0.04 -0.03 -0.03 -0.03 -0.03   -  
+    134.446 p 30 v115  aligned residual  -57.8 dB (shift   0)  level +0.000 dB  bands -0.00 -0.00 -0.00 +0.00 +0.01 +0.01 +0.01 +0.01   -     -  
+    134.821 p120 v 12  aligned residual  -44.9 dB (shift   0)  level +0.002 dB  bands   -     -     -     -   +0.03 +0.04 +0.05 +0.06 -0.01 -0.00
+    138.562 p 28 v127  aligned residual  -44.3 dB (shift   0)  level +0.005 dB  bands -0.00 -0.00 -0.02 +0.02 +0.05 +0.04 +0.04 +0.04   -     -  
+    140.438 p 30 v115  aligned residual  -57.8 dB (shift   0)  level +0.000 dB  bands -0.00 -0.00 -0.00 +0.00 +0.01 +0.01 +0.01 +0.01   -     -  
+per note today_law -> one:
+     77.812 p 31 v127  aligned residual  -65.6 dB (shift  63)  level -0.001 dB  bands +0.00 +0.01 +0.00 -0.00 -0.00 -0.00 +0.00 +0.00 +0.03   -  
+     86.438 p 30 v115  aligned residual  -65.8 dB (shift  63)  level -0.000 dB  bands +0.00 +0.01 +0.00 -0.00 -0.00 +0.00 +0.00 +0.01   -     -  
+     86.812 p120 v 12  aligned residual  -32.4 dB (shift  63)  level +0.004 dB  bands   -     -     -     -   +3.11 +0.24 +0.01 +0.00 +0.00 +0.00
+     90.565 p 28 v127  aligned residual  -65.6 dB (shift  63)  level -0.000 dB  bands -0.00 +0.01 +0.00 -0.00 -0.00 +0.00 +0.01 +0.02   -     -  
+     92.440 p 30 v115  aligned residual  -63.4 dB (shift  63)  level -0.000 dB  bands -0.00 +0.01 -0.00 +0.00 -0.00 +0.00 +0.00 +0.01   -     -  
+    125.812 p 31 v127  aligned residual  -65.6 dB (shift  63)  level -0.001 dB  bands +0.00 +0.01 +0.00 -0.00 -0.00 -0.00 +0.00 +0.00 +0.03   -  
+    134.446 p 30 v115  aligned residual  -65.8 dB (shift  63)  level -0.000 dB  bands +0.00 +0.01 +0.00 -0.00 -0.00 +0.00 +0.00 +0.01   -     -  
+    134.821 p120 v 12  aligned residual  -32.5 dB (shift  63)  level +0.004 dB  bands   -     -     -     -   +3.04 +0.22 +0.01 +0.00 +0.00 +0.00
+    138.562 p 28 v127  aligned residual  -66.5 dB (shift  63)  level -0.000 dB  bands +0.01 +0.00 +0.00 -0.00 +0.00 +0.00 +0.01 +0.02   -     -  
+    140.438 p 30 v115  aligned residual  -63.4 dB (shift  63)  level -0.000 dB  bands -0.00 +0.01 -0.00 +0.00 -0.00 +0.00 +0.00 +0.01   -     -  
+per note exact -> today:
+     77.812 p 31 v127  aligned residual  -41.3 dB (shift -28)  level +0.002 dB  bands -0.02 -0.02 -0.01 +0.01 -0.00 -0.01 +0.00 -0.01 -0.03   -  
+     86.438 p 30 v115  aligned residual  -41.9 dB (shift -39)  level +0.002 dB  bands -0.01 -0.02 -0.01 +0.01 -0.00 -0.01 +0.00 -0.02   -     -  
+     86.812 p120 v 12  aligned residual  -30.3 dB (shift   0)  level -0.012 dB  bands -43.36 -37.74 -26.96 -12.15 -2.68 -0.26 -0.01 -0.02 -0.01 -0.00
+     90.565 p 28 v127  aligned residual  -32.8 dB (shift -59)  level -0.002 dB  bands +0.03 +0.02 +0.02 -0.02 +0.02 +0.03 +0.02 -0.00   -     -  
+     92.440 p 30 v115  aligned residual  -31.1 dB (shift -59)  level -0.004 dB  bands +0.03 +0.02 +0.03 -0.02 +0.02 +0.03 +0.02 +0.01   -     -  
+    125.812 p 31 v127  aligned residual  -41.3 dB (shift -28)  level +0.002 dB  bands -0.02 -0.02 -0.01 +0.01 -0.00 -0.01 +0.00 -0.01 -0.03   -  
+    134.446 p 30 v115  aligned residual  -41.4 dB (shift -44)  level +0.002 dB  bands -0.02 -0.02 -0.01 +0.01 -0.00 -0.01 +0.01 -0.01   -     -  
+    134.821 p120 v 12  aligned residual  -30.5 dB (shift  -6)  level -0.011 dB  bands -43.36 -37.74 -26.96 -12.14 -2.68 -0.26 -0.01 -0.01 -0.01 -0.00
+    138.562 p 28 v127  aligned residual  -41.9 dB (shift   1)  level -0.000 dB  bands -0.02 -0.01 -0.01 +0.01 -0.00 -0.00 +0.00 -0.01   -     -  
+    140.438 p 30 v115  aligned residual  -31.1 dB (shift -63)  level -0.004 dB  bands +0.03 +0.02 +0.03 -0.02 +0.02 +0.03 +0.02 +0.01   -     -  
+per note exact -> one:
+     77.812 p 31 v127  aligned residual  -41.1 dB (shift  35)  level -0.001 dB  bands -0.01 -0.01 -0.00 +0.01 -0.05 -0.04 -0.03 -0.03 -0.03   -  
+     86.438 p 30 v115  aligned residual  -42.2 dB (shift  24)  level +0.002 dB  bands -0.01 -0.01 -0.01 +0.01 +0.01 +0.00 +0.01 -0.00   -     -  
+     86.812 p120 v 12  aligned residual  -34.8 dB (shift  63)  level -0.006 dB  bands +1.55 +0.87 -1.87 +0.91 +0.46 +0.01 +0.06 +0.05 -0.02 -0.00
+     90.565 p 28 v127  aligned residual  -32.5 dB (shift   4)  level +0.004 dB  bands +0.03 +0.02 +0.01 -0.00 +0.07 +0.07 +0.07 +0.05   -     -  
+     92.440 p 30 v115  aligned residual  -30.9 dB (shift   4)  level -0.004 dB  bands +0.03 +0.03 +0.03 -0.02 +0.03 +0.04 +0.03 +0.02   -     -  
+    125.812 p 31 v127  aligned residual  -41.1 dB (shift  35)  level -0.001 dB  bands -0.01 -0.01 -0.00 +0.01 -0.05 -0.04 -0.03 -0.03 -0.03   -  
+    134.446 p 30 v115  aligned residual  -41.7 dB (shift  19)  level +0.002 dB  bands -0.01 -0.01 -0.01 +0.01 +0.01 +0.00 +0.02 +0.01   -     -  
+    134.821 p120 v 12  aligned residual  -35.3 dB (shift  57)  level -0.005 dB  bands +1.38 +0.80 -1.61 +0.80 +0.40 -0.01 +0.06 +0.05 -0.02 -0.00
+    138.562 p 28 v127  aligned residual  -39.8 dB (shift  64)  level +0.005 dB  bands -0.01 -0.01 -0.02 +0.02 +0.05 +0.04 +0.05 +0.06   -     -  
+    140.438 p 30 v115  aligned residual  -30.9 dB (shift   0)  level -0.004 dB  bands +0.03 +0.03 +0.03 -0.02 +0.03 +0.04 +0.03 +0.02   -     -  
+   note 120 at 86.812, today  band levels re the note (dB): 31:-82.4 62:-75.1 125:-66.6 250:-57.3 500:-47.5 1000:-38.2 2000:-25.4 4000:-9.0 8000:-1.3 16000:-9.0
+   note 120 at 86.812, one    band levels re the note (dB): 31:-37.5 62:-36.5 125:-41.5 250:-44.3 500:-44.3 1000:-38.0 2000:-25.4 4000:-8.9 8000:-1.3 16000:-9.0
+   note 120 at 86.812, exact  band levels re the note (dB): 31:-39.1 62:-37.4 125:-39.7 250:-45.2 500:-44.8 1000:-38.0 2000:-25.4 4000:-8.9 8000:-1.3 16000:-9.0
+   note 120 at 134.821, today  band levels re the note (dB): 31:-82.4 62:-75.1 125:-66.6 250:-57.3 500:-47.5 1000:-38.2 2000:-25.4 4000:-8.9 8000:-1.3 16000:-9.0
+   note 120 at 134.821, one    band levels re the note (dB): 31:-37.7 62:-36.6 125:-41.3 250:-44.4 500:-44.4 1000:-38.0 2000:-25.4 4000:-8.9 8000:-1.3 16000:-9.0
+   note 120 at 134.821, exact  band levels re the note (dB): 31:-39.1 62:-37.4 125:-39.7 250:-45.2 500:-44.8 1000:-38.0 2000:-25.4 4000:-8.9 8000:-1.3 16000:-9.0
+envelope today    onset re note-on min -63 med -33 max 1 | release re note-off min -58 med -16 max -8 | sounding - written mean +5.6 samples | peaks [0.02362 0.45276 0.5    ]
+envelope one      onset re note-on min 0 med 29 max 64 | release re note-off min 6 med 47 max 56 | sounding - written mean +6.6 samples | peaks [0.02362 0.45276 0.5    ]
+   envelope energy per note re today: [0.001 0.001 0.001 0.001 0.001 0.001 0.001 0.001 0.001 0.001] dB
+envelope one_live onset re note-on min 0 med 29 max 64 | release re note-off min 6 med 47 max 56 | sounding - written mean +6.6 samples | peaks [0.02362 0.45276 0.5    ]
+   envelope energy per note re today: [0.001 0.001 0.001 0.001 0.001 0.001 0.001 0.001 0.001 0.001] dB
+envelope exact    onset re note-on min 0 med 0 max 0 | release re note-off min 0 med 0 max 0 | sounding - written mean +0.0 samples | peaks [0.02362 0.45276 0.5    ]
+   envelope energy per note re today: [ 0.007  0.007  0.007 -0.026 -0.027  0.007  0.007  0.007  0.007 -0.027] dB
+cutoffs pitch 28: today (fitted) HP 0.0035 LP 55.5230 | one-lane (law) HP 0.0000 LP 55.5625 | difference -0.004 / +0.039 semitones
+cutoffs pitch 30: today (fitted) HP 0.0040 LP 59.5216 | one-lane (law) HP 0.0000 LP 59.5312 | difference -0.004 / +0.010 semitones
+cutoffs pitch 31: today (fitted) HP 0.0040 LP 61.5458 | one-lane (law) HP 0.0000 LP 61.5156 | difference -0.004 / -0.030 semitones
+cutoffs pitch 120: today (fitted) HP 111.1714 LP 119.9973 | one-lane (law) HP 111.1250 LP 120.0000 | difference -0.046 / +0.003 semitones

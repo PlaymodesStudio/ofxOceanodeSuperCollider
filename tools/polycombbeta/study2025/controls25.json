@@ -1,0 +1,11904 @@
+{
+"Synth": [
+{
+"sid": 8,
+"id": 143584,
+"path": "/Instrument/Synth/Pre-Resonators Filter/Fader",
+"label": "Cut",
+"type": "Fader",
+"lo": 20,
+"hi": 120,
+"step": 1,
+"saved": 58.58267962932587,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/PRE-CUT/Fader",
+"lo": 20,
+"hi": 120,
+"step": 1,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 8,
+"p10_path": "/Instrument/Comb_oscillator/PRE-CUT/Fader",
+"p10_label": "Cut",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 9,
+"id": 143585,
+"path": "/Instrument/Synth/Pre-Resonators Filter/Fader",
+"label": "Res",
+"type": "Fader",
+"lo": 0,
+"hi": 0.9800000190734863,
+"step": 0.010000000194627412,
+"saved": 0.18519686791136536,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/PRE-CUT/Fader",
+"lo": 0,
+"hi": 0.9800000190734863,
+"step": 0.010000000194627412,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 9,
+"p10_path": "/Instrument/Comb_oscillator/PRE-CUT/Fader",
+"p10_label": "Res",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 11,
+"id": 143605,
+"path": "/Instrument/Synth/Oscillator Bank/Switch",
+"label": "Shape",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"Saw",
+0,
+1
+],
+[
+"SawFM",
+1,
+2
+],
+[
+"Pulse",
+2,
+3
+],
+[
+"Triangle",
+3,
+4
+],
+[
+"Sine",
+4,
+5
+],
+[
+"Noise",
+5,
+6
+],
+[
+"Impulse",
+6,
+7
+],
+[
+"geiger",
+7,
+8
+],
+[
+"click",
+8,
+9
+],
+[
+"sample",
+9,
+10
+],
+[
+"",
+10,
+11
+],
+[
+"off",
+11,
+12
+],
+[
+"BLsaw",
+12,
+13
+]
+],
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Osc/Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 11,
+"p10_path": "/Instrument/Comb_oscillator/Osc/Switch",
+"p10_label": "Shape",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 12,
+"id": 143675,
+"path": "/Instrument/Synth/Post Resonators Filter/Fader",
+"label": "Res",
+"type": "Fader",
+"lo": 0,
+"hi": 0.9800000190734863,
+"step": 0.010000000194627412,
+"saved": 0.1774803214045022,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/POST-CUT/Fader",
+"lo": 0,
+"hi": 0.9800000190734863,
+"step": 0.010000000194627412,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 12,
+"p10_path": "/Instrument/Comb_oscillator/POST-CUT/Fader",
+"p10_label": "Res",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 21,
+"id": 143678,
+"path": "/Instrument/Synth/Post Resonators Filter/Fader",
+"label": "Cut",
+"type": "Fader",
+"lo": 20,
+"hi": 120,
+"step": 1,
+"saved": 64.9999988079071,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/POST-CUT/Fader",
+"lo": 20,
+"hi": 120,
+"step": 1,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 21,
+"p10_path": "/Instrument/Comb_oscillator/POST-CUT/Fader",
+"p10_label": "Cut",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 55,
+"id": 143998,
+"path": "/Instrument/Synth/Oscillator Pitch Modifiers/Fader",
+"label": "LFO2",
+"type": "Fader",
+"lo": -64,
+"hi": 64,
+"step": 0.10000000149011612,
+"saved": 0,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Oscillator Pitch Set/Fader",
+"lo": -64,
+"hi": 64,
+"step": 0.10000000149011612,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 55,
+"p10_path": "/Instrument/Comb_oscillator/Oscillator Pitch Set/Fader",
+"p10_label": "LFO2",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 58,
+"id": 143680,
+"path": "/Instrument/Synth/Post Resonators Filter/Fader",
+"label": "LFO2",
+"type": "Fader",
+"lo": -100,
+"hi": 100,
+"step": 0.5,
+"saved": 62.99999952316284,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/POST-CUT/Fader",
+"lo": -100,
+"hi": 100,
+"step": 0.5,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 58,
+"p10_path": "/Instrument/Comb_oscillator/POST-CUT/Fader",
+"p10_label": "LFO2",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 128,
+"id": 144000,
+"path": "/Instrument/Synth/Oscillator Pitch Modifiers/Fader",
+"label": "Pitch",
+"type": "Fader",
+"lo": -36,
+"hi": 36,
+"step": 1,
+"saved": 0,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Oscillator Pitch Set/Fader",
+"lo": -12,
+"hi": 12,
+"step": 1,
+"range_changed": true,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 128,
+"p10_path": "/Instrument/Comb_oscillator/Oscillator Pitch Set/Fader",
+"p10_label": "Pitch",
+"equal_raw": 355,
+"equal_value": 286,
+"compared": 355
+}
+},
+{
+"sid": 134,
+"id": 144001,
+"path": "/Instrument/Synth/Oscillator Pitch Modifiers/Receive",
+"label": "POLY2",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Oscillator Pitch Set/Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"range_changed": false,
+"step_changed": false
+}
+},
+{
+"sid": 158,
+"id": 143688,
+"path": "/Instrument/Synth/Post Resonators Filter/Receive",
+"label": "poly2",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/POST-CUT/Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"range_changed": false,
+"step_changed": false
+}
+},
+{
+"sid": 226,
+"id": 146934,
+"path": "/Instrument/Post-AMP/Fader",
+"label": "A",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 80,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Amp/Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 226,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "A",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 227,
+"id": 146935,
+"path": "/Instrument/Post-AMP/Fader",
+"label": "D",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 0,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Amp/Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 227,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "D",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 228,
+"id": 146936,
+"path": "/Instrument/Post-AMP/Fader",
+"label": "S",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 1,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Amp/Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 228,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "S",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 229,
+"id": 146937,
+"path": "/Instrument/Post-AMP/Fader",
+"label": "R",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 64.00000095367432,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Amp/Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 229,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "R",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 240,
+"id": 146939,
+"path": "/Instrument/Post-AMP/Fader",
+"label": "Amp",
+"type": "Fader",
+"lo": 0,
+"hi": 4,
+"step": 0.009999999776482582,
+"saved": 1,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Amp/Fader",
+"lo": 0,
+"hi": 2,
+"step": 0.009999999776482582,
+"range_changed": true,
+"step_changed": false
+}
+},
+{
+"sid": 344,
+"id": 143611,
+"path": "/Instrument/Synth/Oscillator Bank/FM/Fader",
+"label": "Ratio",
+"type": "Fader",
+"lo": -72,
+"hi": 72,
+"step": 12,
+"saved": 5.625,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Osc/FM/Fader",
+"lo": -72,
+"hi": 72,
+"step": 12,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 344,
+"p10_path": "/Instrument/Comb_oscillator/Osc/FM/Fader",
+"p10_label": "Ratio",
+"equal_raw": 353,
+"equal_value": 353,
+"compared": 353
+}
+},
+{
+"sid": 347,
+"id": 143616,
+"path": "/Instrument/Synth/Oscillator Bank/FM/Fader",
+"label": "Amp",
+"type": "Fader",
+"lo": 0,
+"hi": 5000,
+"step": 1,
+"saved": 0,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Osc/FM/Fader",
+"lo": 0,
+"hi": 5000,
+"step": 1,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 347,
+"p10_path": "/Instrument/Comb_oscillator/Osc/FM/Fader",
+"p10_label": "Amp",
+"equal_raw": 309,
+"equal_value": 309,
+"compared": 309
+}
+},
+{
+"sid": 348,
+"id": 143629,
+"path": "/Instrument/Synth/Oscillator Bank/Fader",
+"label": "PWm",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Osc/Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 348,
+"p10_path": "/Instrument/Comb_oscillator/Osc/Fader",
+"p10_label": "PWm",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 637,
+"id": 144049,
+"path": "/Instrument/Synth/Oscillator Pitch Modifiers/Fader",
+"label": "fine",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Oscillator Pitch Set/Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 637,
+"p10_path": "/Instrument/Comb_oscillator/Oscillator Pitch Set/Fader",
+"p10_label": "fine",
+"equal_raw": 95,
+"equal_value": 95,
+"compared": 95
+}
+},
+{
+"sid": 901,
+"id": 144506,
+"path": "/Instrument/Synth/PolyTremolo/Fader",
+"label": "A",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"saved": 0.4251968562602997,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Post-trem/Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 901,
+"p10_path": "/Instrument/Comb_oscillator/Post-trem/Fader",
+"p10_label": "A",
+"equal_raw": 77,
+"equal_value": 77,
+"compared": 77
+}
+},
+{
+"sid": 902,
+"id": 144515,
+"path": "/Instrument/Synth/PolyTremolo/Fader",
+"label": "F",
+"type": "Fader",
+"lo": 0,
+"hi": 8,
+"step": 0.0625,
+"saved": 1.4375,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Post-trem/Fader",
+"lo": 0,
+"hi": 8,
+"step": 0.0625,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 902,
+"p10_path": "/Instrument/Comb_oscillator/Post-trem/Fader",
+"p10_label": "F",
+"equal_raw": 77,
+"equal_value": 77,
+"compared": 77
+}
+},
+{
+"sid": 986,
+"id": 143594,
+"path": "/Instrument/Synth/Pre-Resonators Filter/Fader",
+"label": "LFO2",
+"type": "Fader",
+"lo": -100,
+"hi": 100,
+"step": 0.5,
+"saved": 0,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/PRE-CUT/Fader",
+"lo": -100,
+"hi": 100,
+"step": 0.5,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 986,
+"p10_path": "/Instrument/Comb_oscillator/PRE-CUT/Fader",
+"p10_label": "LFO2",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 987,
+"id": 143595,
+"path": "/Instrument/Synth/Pre-Resonators Filter/Receive",
+"label": "poly2",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/PRE-CUT/Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"range_changed": false,
+"step_changed": false
+}
+},
+{
+"sid": 1310,
+"id": 147300,
+"path": "/Instrument/Global Pitch/Fader",
+"label": "Pitch",
+"type": "Fader",
+"lo": -24,
+"hi": 24,
+"step": 1,
+"saved": 0,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Global Pitch/Fader",
+"lo": -24,
+"hi": 24,
+"step": 1,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 1310,
+"p10_path": "/Instrument/Global Pitch/Fader",
+"p10_label": "Pitch",
+"equal_raw": 354,
+"equal_value": 354,
+"compared": 355
+}
+},
+{
+"sid": 1311,
+"id": 147302,
+"path": "/Instrument/Global Pitch/Fader",
+"label": "VibA",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"saved": 0.11023622751235962,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Global Pitch/Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 1311,
+"p10_path": "/Instrument/Global Pitch/Fader",
+"p10_label": "VibA",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 1313,
+"id": 147308,
+"path": "/Instrument/Global Pitch/Fader",
+"label": "Inv",
+"type": "Fader",
+"lo": -12,
+"hi": 12,
+"step": 1,
+"saved": 6,
+"entries": null,
+"carries_p10": {
+"p10_sid": 1313,
+"p10_path": "/Instrument/Global Pitch/Fader",
+"p10_label": "Trans",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 1315,
+"id": 147321,
+"path": "/Instrument/Global Pitch/Fader",
+"label": "fine",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Global Pitch/Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 1315,
+"p10_path": "/Instrument/Global Pitch/Fader",
+"p10_label": "fine",
+"equal_raw": 231,
+"equal_value": 231,
+"compared": 231
+}
+},
+{
+"sid": 1325,
+"id": 144526,
+"path": "/Instrument/Synth/PolyTremolo/Receive",
+"label": "POLY",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Post-trem/Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"range_changed": false,
+"step_changed": false
+}
+},
+{
+"sid": 1326,
+"id": 144529,
+"path": "/Instrument/Synth/PolyTremolo/Fader",
+"label": "gain",
+"type": "Fader",
+"lo": 0,
+"hi": 16,
+"step": 0.10000000149011612,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1333,
+"id": 144221,
+"path": "/Instrument/Synth/Oscillator Pitch Modifiers/Fader",
+"label": "det",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Oscillator Pitch Set/Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 1333,
+"p10_path": "/Instrument/Comb_oscillator/Oscillator Pitch Set/Fader",
+"p10_label": "det",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 1335,
+"id": 144238,
+"path": "/Instrument/Synth/Oscillator Pitch Modifiers/Fader",
+"label": "rndm",
+"type": "Fader",
+"lo": 0,
+"hi": 24,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Oscillator Pitch Set/Fader",
+"lo": 0,
+"hi": 24,
+"step": 0.019999999552965164,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 1335,
+"p10_path": "/Instrument/Comb_oscillator/Oscillator Pitch Set/Fader",
+"p10_label": "rndm",
+"equal_raw": 138,
+"equal_value": 138,
+"compared": 138
+}
+},
+{
+"sid": 1342,
+"id": 144247,
+"path": "/Instrument/Synth/Oscillator Pitch Modifiers/Fader",
+"label": "8",
+"type": "Fader",
+"lo": -3,
+"hi": 3,
+"step": 1,
+"saved": 0,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Oscillator Pitch Set/Fader",
+"lo": -3,
+"hi": 3,
+"step": 1,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 1342,
+"p10_path": "/Instrument/Comb_oscillator/Oscillator Pitch Set/Fader",
+"p10_label": "8",
+"equal_raw": 38,
+"equal_value": 38,
+"compared": 38
+}
+},
+{
+"sid": 1343,
+"id": 143713,
+"path": "/Instrument/Synth/Post Resonators Filter/Fader",
+"label": "LFO1",
+"type": "Fader",
+"lo": -100,
+"hi": 100,
+"step": 0.5,
+"saved": 44.99999284744263,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/POST-CUT/Fader",
+"lo": -100,
+"hi": 100,
+"step": 0.5,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 1343,
+"p10_path": "/Instrument/Comb_oscillator/POST-CUT/Fader",
+"p10_label": "LFO1",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 1344,
+"id": 143714,
+"path": "/Instrument/Synth/Post Resonators Filter/Receive",
+"label": "poly1",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/POST-CUT/Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"range_changed": false,
+"step_changed": false
+}
+},
+{
+"sid": 1345,
+"id": 143599,
+"path": "/Instrument/Synth/Pre-Resonators Filter/Fader",
+"label": "LFO1",
+"type": "Fader",
+"lo": -100,
+"hi": 100,
+"step": 0.5,
+"saved": 51.99999809265137,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/PRE-CUT/Fader",
+"lo": -100,
+"hi": 100,
+"step": 0.5,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 1345,
+"p10_path": "/Instrument/Comb_oscillator/PRE-CUT/Fader",
+"p10_label": "LFO1",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 1346,
+"id": 143600,
+"path": "/Instrument/Synth/Pre-Resonators Filter/Receive",
+"label": "poly1",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/PRE-CUT/Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"range_changed": false,
+"step_changed": false
+}
+},
+{
+"sid": 1353,
+"id": 143666,
+"path": "/Instrument/Synth/Oscillator Bank/Fader",
+"label": "Damp",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Osc/Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"range_changed": false,
+"step_changed": false
+},
+"carries_p10": {
+"p10_sid": 1353,
+"p10_path": "/Instrument/Comb_oscillator/Osc/Fader",
+"p10_label": "Damp",
+"equal_raw": 34,
+"equal_value": 34,
+"compared": 34
+}
+},
+{
+"sid": 1354,
+"id": 143623,
+"path": "/Instrument/Synth/Oscillator Bank/FM/Fader",
+"label": "gain",
+"type": "Fader",
+"lo": 0,
+"hi": 5000,
+"step": 0.10000000149011612,
+"saved": 1093.7999933958054,
+"entries": null,
+"carries_p10": {
+"p10_sid": 1354,
+"p10_path": "/Instrument/Comb_oscillator/Osc/FM/Fader",
+"p10_label": "LFO2",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 1355,
+"id": 143624,
+"path": "/Instrument/Synth/Oscillator Bank/FM/Receive",
+"label": "POLY2",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null,
+"p10_same_sid": {
+"path": "/Instrument/Comb_oscillator/Osc/FM/Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"range_changed": false,
+"step_changed": false
+}
+},
+{
+"sid": 1443,
+"id": 155715,
+"path": "/Instrument/POLY LFO1/LFO1/Laser Opacity/Fader",
+"label": "Q",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 0.125,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 206,
+"p10_path": "/Instrument/POLY LFO2 (oscillators freq)/LFO/Fader",
+"p10_label": "Q",
+"equal_raw": 293,
+"equal_value": 293,
+"compared": 296
+}
+},
+{
+"sid": 1444,
+"id": 155717,
+"path": "/Instrument/POLY LFO1/LFO1/Laser Opacity/Fader",
+"label": "Scale",
+"type": "Fader",
+"lo": 0,
+"hi": 2,
+"step": 0.009999999776482582,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 1445,
+"id": 155719,
+"path": "/Instrument/POLY LFO1/LFO1/Laser Opacity/Fader",
+"label": "off",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1446,
+"id": 155729,
+"path": "/Instrument/POLY LFO1/LFO1/Laser Opacity/Fader",
+"label": "smooth",
+"type": "Fader",
+"lo": 0,
+"hi": 19.899999618530273,
+"step": 0.10000000149011612,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1447,
+"id": 155738,
+"path": "/Instrument/POLY LFO1/LFO1/Laser Opacity/Fader",
+"label": "A",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1448,
+"id": 155739,
+"path": "/Instrument/POLY LFO1/LFO1/Laser Opacity/Fader",
+"label": "D",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 60.999999046325684,
+"entries": null
+},
+{
+"sid": 1449,
+"id": 155740,
+"path": "/Instrument/POLY LFO1/LFO1/Laser Opacity/Fader",
+"label": "S",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1450,
+"id": 155741,
+"path": "/Instrument/POLY LFO1/LFO1/Laser Opacity/Fader",
+"label": "R",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 45.999999046325684,
+"entries": null
+},
+{
+"sid": 1451,
+"id": 155743,
+"path": "/Instrument/POLY LFO1/LFO1/Laser Opacity/Button",
+"label": "ADSR",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1701,
+"id": 261313,
+"path": "/Instrument/Synth/PolyTremolo/Fader",
+"label": "rnd",
+"type": "Fader",
+"lo": 0,
+"hi": 8,
+"step": 0.10000000149011612,
+"saved": 6.700000286102295,
+"entries": null
+},
+{
+"sid": 1702,
+"id": 261315,
+"path": "/Instrument/Global Pitch/Fader",
+"label": "Vibf",
+"type": "Fader",
+"lo": 0,
+"hi": 8,
+"step": 0.0625,
+"saved": 5.25,
+"entries": null,
+"carries_p10": {
+"p10_sid": 902,
+"p10_path": "/Instrument/Comb_oscillator/Post-trem/Fader",
+"p10_label": "F",
+"equal_raw": 77,
+"equal_value": 77,
+"compared": 77
+}
+},
+{
+"sid": 1703,
+"id": 261323,
+"path": "/Instrument/Global Pitch/Fader",
+"label": "rndm",
+"type": "Fader",
+"lo": 0,
+"hi": 8,
+"step": 0.10000000149011612,
+"saved": 2.4000000953674316,
+"entries": null
+},
+{
+"sid": 1724,
+"id": 271344,
+"path": "/Instrument/Synth/Oscillator Bank/Sample/Fader",
+"label": "Samp",
+"type": "Fader",
+"lo": 0,
+"hi": 127,
+"step": 1,
+"saved": 23.00000038743019,
+"entries": null
+},
+{
+"sid": 1725,
+"id": 271347,
+"path": "/Instrument/Synth/Oscillator Bank/Sample/Fader",
+"label": "Ls",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 9.999999974752427e-07,
+"saved": 0.12598399817943573,
+"entries": null
+},
+{
+"sid": 1726,
+"id": 271349,
+"path": "/Instrument/Synth/Oscillator Bank/Sample/Fader",
+"label": "LL",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 9.999999974752427e-07,
+"saved": 0.0944880023598671,
+"entries": null
+},
+{
+"sid": 1727,
+"id": 271351,
+"path": "/Instrument/Synth/Oscillator Bank/Sample/Fader",
+"label": "gain",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 5.000000058430487e-08,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1728,
+"id": 271352,
+"path": "/Instrument/Synth/Oscillator Bank/Sample/Receive",
+"label": "poly2",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 1729,
+"id": 271355,
+"path": "/Instrument/Synth/Oscillator Bank/Sample/Fader",
+"label": "fine",
+"type": "Fader",
+"lo": 0,
+"hi": 0.05000000074505806,
+"step": 9.999999974752427e-07,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1730,
+"id": 271356,
+"path": "/Instrument/Synth/Oscillator Bank/Sample/Fader",
+"label": "fine",
+"type": "Fader",
+"lo": 0,
+"hi": 0.009999999776482582,
+"step": 9.999999974752427e-07,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1731,
+"id": 271359,
+"path": "/Instrument/Synth/Oscillator Bank/Sample/Fader",
+"label": "LFO2",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 5.000000058430487e-08,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1732,
+"id": 271360,
+"path": "/Instrument/Synth/Oscillator Bank/Sample/Receive",
+"label": "poly2",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 1736,
+"id": 285721,
+"path": "/Instrument/Synth/Resonator Pitch Modifiers/Fader",
+"label": "LFO2",
+"type": "Fader",
+"lo": -64,
+"hi": 64,
+"step": 0.125,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 56,
+"p10_path": "/Instrument/Comb_oscillator/Resonator Pitch Set/Fader",
+"p10_label": "LFO2",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 1737,
+"id": 285723,
+"path": "/Instrument/Synth/Resonator Pitch Modifiers/Fader",
+"label": "Pitch",
+"type": "Fader",
+"lo": -36,
+"hi": 36,
+"step": 1,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 127,
+"p10_path": "/Instrument/Comb_oscillator/Resonator Pitch Set/Fader",
+"p10_label": "Pitch",
+"equal_raw": 355,
+"equal_value": 270,
+"compared": 355
+}
+},
+{
+"sid": 1738,
+"id": 285724,
+"path": "/Instrument/Synth/Resonator Pitch Modifiers/Receive",
+"label": "POLY2",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 1746,
+"id": 285761,
+"path": "/Instrument/Synth/Resonator Pitch Modifiers/Fader",
+"label": "fine",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 638,
+"p10_path": "/Instrument/Comb_oscillator/Resonator Pitch Set/Fader",
+"p10_label": "fine",
+"equal_raw": 95,
+"equal_value": 95,
+"compared": 95
+}
+},
+{
+"sid": 1775,
+"id": 285941,
+"path": "/Instrument/Synth/Resonator Pitch Modifiers/Fader",
+"label": "det",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0.14000000059604645,
+"entries": null,
+"carries_p10": {
+"p10_sid": 1330,
+"p10_path": "/Instrument/Comb_oscillator/Resonator Pitch Set/Fader",
+"p10_label": "det",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 1777,
+"id": 285958,
+"path": "/Instrument/Synth/Resonator Pitch Modifiers/Fader",
+"label": "rndm",
+"type": "Fader",
+"lo": 0,
+"hi": 48,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 1336,
+"p10_path": "/Instrument/Comb_oscillator/Resonator Pitch Set/Fader",
+"p10_label": "rndm",
+"equal_raw": 138,
+"equal_value": 138,
+"compared": 138
+}
+},
+{
+"sid": 1780,
+"id": 285970,
+"path": "/Instrument/Synth/Resonator Pitch Modifiers/Fader",
+"label": "8",
+"type": "Fader",
+"lo": -3,
+"hi": 3,
+"step": 1,
+"saved": 1.0000001192092896,
+"entries": null,
+"carries_p10": {
+"p10_sid": 1341,
+"p10_path": "/Instrument/Comb_oscillator/Resonator Pitch Set/Fader",
+"p10_label": "8",
+"equal_raw": 38,
+"equal_value": 38,
+"compared": 38
+}
+},
+{
+"sid": 1825,
+"id": 295317,
+"path": "/Instrument/Synth/Resonator Pitch Modifiers/vibrato/Fader",
+"label": "VibA",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"saved": 0.07874016463756561,
+"entries": null,
+"carries_p10": {
+"p10_sid": 1311,
+"p10_path": "/Instrument/Global Pitch/Fader",
+"p10_label": "VibA",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 1826,
+"id": 295320,
+"path": "/Instrument/Synth/Resonator Pitch Modifiers/vibrato/Fader",
+"label": "Vibf",
+"type": "Fader",
+"lo": 0,
+"hi": 8,
+"step": 0.0625,
+"saved": 3.8125,
+"entries": null,
+"carries_p10": {
+"p10_sid": 902,
+"p10_path": "/Instrument/Comb_oscillator/Post-trem/Fader",
+"p10_label": "F",
+"equal_raw": 77,
+"equal_value": 77,
+"compared": 77
+}
+},
+{
+"sid": 1827,
+"id": 295328,
+"path": "/Instrument/Synth/Resonator Pitch Modifiers/vibrato/Fader",
+"label": "poly",
+"type": "Fader",
+"lo": 0,
+"hi": 8,
+"step": 0.10000000149011612,
+"saved": 1.899999976158142,
+"entries": null
+},
+{
+"sid": 1828,
+"id": 295332,
+"path": "/Instrument/Synth/Oscillator Pitch Modifiers/vibrato/Fader",
+"label": "VibA",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 1311,
+"p10_path": "/Instrument/Global Pitch/Fader",
+"p10_label": "VibA",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 1829,
+"id": 295335,
+"path": "/Instrument/Synth/Oscillator Pitch Modifiers/vibrato/Fader",
+"label": "Vibf",
+"type": "Fader",
+"lo": 0,
+"hi": 8,
+"step": 0.0625,
+"saved": 1.625,
+"entries": null,
+"carries_p10": {
+"p10_sid": 902,
+"p10_path": "/Instrument/Comb_oscillator/Post-trem/Fader",
+"p10_label": "F",
+"equal_raw": 77,
+"equal_value": 77,
+"compared": 77
+}
+},
+{
+"sid": 1830,
+"id": 295343,
+"path": "/Instrument/Synth/Oscillator Pitch Modifiers/vibrato/Fader",
+"label": "polyVib",
+"type": "Fader",
+"lo": 0,
+"hi": 8,
+"step": 0.10000000149011612,
+"saved": 0.800000011920929,
+"entries": null
+},
+{
+"sid": 1835,
+"id": 317202,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/v-1/Button",
+"label": "Inv",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 1836,
+"id": 317204,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/v-1/Fader",
+"label": "%",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 0.05000000074505806,
+"saved": 80,
+"entries": null
+},
+{
+"sid": 1837,
+"id": 317206,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/v-1/Fader",
+"label": "Sym",
+"type": "Fader",
+"lo": 0,
+"hi": 16,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1838,
+"id": 317212,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/v-1/Fader",
+"label": "Rndm",
+"type": "Fader",
+"lo": 0,
+"hi": 40,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1840,
+"id": 317233,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/len ctrl/Len",
+"label": "Len",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.015748031496062992,
+"saved": 0.007874131202697754,
+"entries": null
+},
+{
+"sid": 1842,
+"id": 317248,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Fader",
+"label": "Q",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.0625,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1843,
+"id": 317250,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Fader",
+"label": "Scale",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 1844,
+"id": 317252,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Fader",
+"label": "off",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1846,
+"id": 317267,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Fader",
+"label": "BPM*",
+"type": "Fader",
+"lo": 1,
+"hi": 16,
+"step": 0.10000000149011612,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 1847,
+"id": 317269,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Fader",
+"label": "BPM/",
+"type": "Fader",
+"lo": 1,
+"hi": 512,
+"step": 1,
+"saved": 8.984375,
+"entries": null
+},
+{
+"sid": 1849,
+"id": 317285,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Switch",
+"label": "sync",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"gate sync",
+0,
+1
+]
+]
+},
+{
+"sid": 1853,
+"id": 317301,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Fader",
+"label": "ease",
+"type": "Fader",
+"lo": 9.999999747378752e-05,
+"hi": 4000,
+"step": 0.019999999552965164,
+"saved": 9.999999747378752e-05,
+"entries": null
+},
+{
+"sid": 1854,
+"id": 317311,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Fader",
+"label": "Frn",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.0010000000474974513,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1857,
+"id": 317343,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/Gated/Fader",
+"label": "T",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0.07000000029802322,
+"entries": null
+},
+{
+"sid": 1858,
+"id": 317346,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/Gated/Fader",
+"label": "A",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1859,
+"id": 317347,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/Gated/Fader",
+"label": "D",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 52.00000286102295,
+"entries": null
+},
+{
+"sid": 1860,
+"id": 317348,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/Gated/Fader",
+"label": "S",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1861,
+"id": 317349,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/Gated/Fader",
+"label": "R",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 26.000001430511475,
+"entries": null
+},
+{
+"sid": 1863,
+"id": 317365,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/Gated/Switch",
+"label": "On",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 1864,
+"id": 317371,
+"path": "/Instrument/POLY LFO1/LFO1/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 1865,
+"id": 317372,
+"path": "/Instrument/POLY LFO1/LFO1/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 1866,
+"id": 317374,
+"path": "/Instrument/POLY LFO1/LFO1/Button",
+"label": "MODE",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 1976,
+"id": 362418,
+"path": "/Instrument/Synth/RingMod/Fader",
+"label": "W",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.02,
+"saved": 0.007874131202697754,
+"entries": null
+},
+{
+"sid": 1977,
+"id": 362433,
+"path": "/Instrument/Synth/RingMod/Fader",
+"label": "Ratio",
+"type": "Fader",
+"lo": 0,
+"hi": 32,
+"step": 0.25,
+"saved": 2.0157482624053955,
+"entries": null
+},
+{
+"sid": 1978,
+"id": 362436,
+"path": "/Instrument/Synth/RingMod/Fader",
+"label": "A",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.0125,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1979,
+"id": 362445,
+"path": "/Instrument/Synth/RingMod/Receive",
+"label": "LFO1",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 1981,
+"id": 362450,
+"path": "/Instrument/Synth/RingMod/Fader",
+"label": "det",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1985,
+"id": 368858,
+"path": "/Instrument/Synth/RingMod/Fader",
+"label": "gain",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1986,
+"id": 368861,
+"path": "/Instrument/Global Pitch/Receive",
+"label": null,
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 1987,
+"id": 368863,
+"path": "/Instrument/Global Pitch/Fader",
+"label": "gain",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 1994,
+"id": 374924,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Switch",
+"label": "sync",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"gate sync",
+0,
+1
+]
+]
+},
+{
+"sid": 1998,
+"id": 379801,
+"path": "/Instrument/Post-AMP/Receive",
+"label": null,
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 1999,
+"id": 379803,
+"path": "/Instrument/Post-AMP/Fader",
+"label": "gain",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2000,
+"id": 380089,
+"path": "/Instrument/Synth/Oscillator Bank/FM/ADSR/Fader",
+"label": "A",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 226,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "A",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 2001,
+"id": 380090,
+"path": "/Instrument/Synth/Oscillator Bank/FM/ADSR/Fader",
+"label": "D",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 62.00000286102295,
+"entries": null,
+"carries_p10": {
+"p10_sid": 227,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "D",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 2002,
+"id": 380091,
+"path": "/Instrument/Synth/Oscillator Bank/FM/ADSR/Fader",
+"label": "S",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 228,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "S",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 2003,
+"id": 380092,
+"path": "/Instrument/Synth/Oscillator Bank/FM/ADSR/Fader",
+"label": "R",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 62.00000286102295,
+"entries": null,
+"carries_p10": {
+"p10_sid": 229,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "R",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 2004,
+"id": 380094,
+"path": "/Instrument/Synth/Oscillator Bank/FM/ADSR/Fader",
+"label": "env",
+"type": "Fader",
+"lo": 0,
+"hi": 5000,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 240,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "Amp",
+"equal_raw": 353,
+"equal_value": 13,
+"compared": 353
+}
+},
+{
+"sid": 2008,
+"id": 385559,
+"path": "/Instrument/subOSC/Fader",
+"label": "8",
+"type": "Fader",
+"lo": -3,
+"hi": 5,
+"step": 1,
+"saved": 2,
+"entries": null
+},
+{
+"sid": 2009,
+"id": 385562,
+"path": "/Instrument/subOSC/Fader",
+"label": "note",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2010,
+"id": 385569,
+"path": "/Instrument/subOSC/Fader",
+"label": "Rel",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2011,
+"id": 385571,
+"path": "/Instrument/subOSC/Fader",
+"label": "amp",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0.05999999865889549,
+"entries": null
+},
+{
+"sid": 2012,
+"id": 386061,
+"path": "/Instrument/Global Pitch/polydetune/Fader",
+"label": "det",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 1330,
+"p10_path": "/Instrument/Comb_oscillator/Resonator Pitch Set/Fader",
+"p10_label": "det",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 2017,
+"id": 386099,
+"path": "/Instrument/Synth/Post Resonators Filter/ADSR/Fader",
+"label": "A",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 226,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "A",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 2018,
+"id": 386100,
+"path": "/Instrument/Synth/Post Resonators Filter/ADSR/Fader",
+"label": "D",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 60,
+"entries": null,
+"carries_p10": {
+"p10_sid": 227,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "D",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 2019,
+"id": 386101,
+"path": "/Instrument/Synth/Post Resonators Filter/ADSR/Fader",
+"label": "S",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 228,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "S",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 2020,
+"id": 386102,
+"path": "/Instrument/Synth/Post Resonators Filter/ADSR/Fader",
+"label": "R",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 59.000000953674316,
+"entries": null,
+"carries_p10": {
+"p10_sid": 229,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "R",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 2021,
+"id": 386104,
+"path": "/Instrument/Synth/Post Resonators Filter/ADSR/Fader",
+"label": "env",
+"type": "Fader",
+"lo": 0,
+"hi": 100,
+"step": 0.009999999776482582,
+"saved": 25,
+"entries": null
+},
+{
+"sid": 2033,
+"id": 391939,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Switch",
+"label": "G",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 2036,
+"id": 401557,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Fader",
+"label": "ph+",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 9.999999747378752e-06,
+"saved": 0.6724299192428589,
+"entries": null
+},
+{
+"sid": 2040,
+"id": 401594,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Switch",
+"label": "loop",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 2078,
+"id": 405134,
+"path": "/Instrument/Synth/Resonator Pitch Modifiers/Switch",
+"label": "OscP",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 2080,
+"id": 407741,
+"path": "/Instrument/Post-AMP/Button",
+"label": "G",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2092,
+"id": 409665,
+"path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Filter Type",
+"label": "Filter Type",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015748031496,
+"saved": null,
+"entries": [
+[
+"LP",
+0.0,
+1
+],
+[
+"BP",
+1.0,
+2
+],
+[
+"HP",
+2.0,
+3
+],
+[
+"N",
+3.0,
+4
+]
+]
+},
+{
+"sid": 2094,
+"id": 409674,
+"path": "/Instrument/Synth/Pre-Resonators Filter/Panel/slope selection/0/List",
+"label": "6dB",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015748031496,
+"saved": null,
+"entries": [
+[
+"6dB",
+0.0,
+1
+],
+[
+"12dB",
+1.0,
+2
+],
+[
+"24dB",
+2.0,
+3
+]
+]
+},
+{
+"sid": 2095,
+"id": 409681,
+"path": "/Instrument/Synth/Pre-Resonators Filter/Panel/slope selection/1/List",
+"label": "6dB",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015748031496,
+"saved": null,
+"entries": [
+[
+"6dB",
+0.0,
+1
+],
+[
+"12dB",
+1.0,
+2
+]
+]
+},
+{
+"sid": 2096,
+"id": 409693,
+"path": "/Instrument/Synth/Pre-Resonators Filter/Panel/slope selection/2/fake/List",
+"label": "12dB",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015748031496,
+"saved": null,
+"entries": [
+[
+"",
+0.0,
+1
+],
+[
+"12dB",
+1.0,
+2
+],
+[
+"",
+2.0,
+3
+]
+]
+},
+{
+"sid": 2097,
+"id": 409698,
+"path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Snap Value",
+"label": null,
+"type": "Snap Value",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2099,
+"id": 409965,
+"path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/MsArea+MDispl/hide/MS Area/SnapVal/Snap Value",
+"label": null,
+"type": "Snap Value",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2100,
+"id": 409969,
+"path": "/Instrument/Synth/Pre-Resonators Filter/Panel/Display/MsArea+MDispl/hide/MS Area/SnapVal/Snap Value",
+"label": null,
+"type": "Snap Value",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2101,
+"id": 409988,
+"path": "/Instrument/Synth/Post Resonators Filter/Panel/Filter Type",
+"label": "Filter Type",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015748031496,
+"saved": null,
+"entries": [
+[
+"LP",
+0.0,
+1
+],
+[
+"BP",
+1.0,
+2
+],
+[
+"HP",
+2.0,
+3
+],
+[
+"NTCH",
+3.0,
+4
+]
+]
+},
+{
+"sid": 2102,
+"id": 409995,
+"path": "/Instrument/Synth/Post Resonators Filter/Panel/slope selection/0/List",
+"label": "6dB",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015748031496,
+"saved": null,
+"entries": [
+[
+"6dB",
+0.0,
+1
+],
+[
+"12dB",
+1.0,
+2
+],
+[
+"24dB",
+2.0,
+3
+]
+]
+},
+{
+"sid": 2103,
+"id": 410002,
+"path": "/Instrument/Synth/Post Resonators Filter/Panel/slope selection/1/List",
+"label": "6dB",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015748031496,
+"saved": null,
+"entries": [
+[
+"6dB",
+0.0,
+1
+],
+[
+"12dB",
+1.0,
+2
+]
+]
+},
+{
+"sid": 2104,
+"id": 410014,
+"path": "/Instrument/Synth/Post Resonators Filter/Panel/slope selection/2/fake/List",
+"label": "12dB",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015748031496,
+"saved": null,
+"entries": [
+[
+"",
+0.0,
+1
+],
+[
+"12dB",
+1.0,
+2
+],
+[
+"",
+2.0,
+3
+]
+]
+},
+{
+"sid": 2105,
+"id": 410019,
+"path": "/Instrument/Synth/Post Resonators Filter/Panel/Snap Value",
+"label": null,
+"type": "Snap Value",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2106,
+"id": 410263,
+"path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/MsArea+MDispl/hide/MS Area/SnapVal/Snap Value",
+"label": null,
+"type": "Snap Value",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2107,
+"id": 410267,
+"path": "/Instrument/Synth/Post Resonators Filter/Panel/Display/MsArea+MDispl/hide/MS Area/SnapVal/Snap Value",
+"label": null,
+"type": "Snap Value",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2113,
+"id": 415276,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/deterministic/Fader",
+"label": "skew",
+"type": "Fader",
+"lo": -0.9999989867210388,
+"hi": 0.9999989867210388,
+"step": 0.019999979063868523,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2115,
+"id": 415282,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/deterministic/Fader",
+"label": "round",
+"type": "Fader",
+"lo": 0,
+"hi": 2,
+"step": 9.999999747378752e-05,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2116,
+"id": 415313,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/deterministic/Fader",
+"label": "pwm",
+"type": "Fader",
+"lo": -0.49000000953674316,
+"hi": 0.49000000953674316,
+"step": 1.0000000116860974e-07,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2118,
+"id": 415344,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"determinisitic",
+0,
+1
+],
+[
+"random",
+1,
+2
+],
+[
+"brownian",
+2,
+3
+],
+[
+"monobrownian",
+3,
+4
+]
+]
+},
+{
+"sid": 2120,
+"id": 415359,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/v-1/Fader",
+"label": "iQ",
+"type": "Fader",
+"lo": 0,
+"hi": 32,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2272,
+"id": 423696,
+"path": "/Instrument/POLY LFO1/display/XY",
+"label": "E",
+"type": "XY",
+"lo": 9,
+"hi": 136,
+"step": 0.32151898734177214,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2332,
+"id": 427426,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/Fader",
+"label": "Step",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 0.25,
+"saved": 1.2500000596046448,
+"entries": null
+},
+{
+"sid": 2333,
+"id": 427430,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/Fader",
+"label": "Length",
+"type": "Fader",
+"lo": 0,
+"hi": 16,
+"step": 0.10000000149011612,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2334,
+"id": 427436,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/Fader",
+"label": "ph",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2335,
+"id": 427440,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/Fader",
+"label": "rept",
+"type": "Fader",
+"lo": 1,
+"hi": 6,
+"step": 1,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2336,
+"id": 427445,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/display/XY",
+"label": "/",
+"type": "XY",
+"lo": 0,
+"hi": 1,
+"step": 0.3333333432674408,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2337,
+"id": 427456,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/Comb/Fader",
+"label": "comb",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.10000000149011612,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2338,
+"id": 427470,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/invert/Button",
+"label": "Invert",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2339,
+"id": 427479,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/symm/Fader",
+"label": "Symm",
+"type": "Fader",
+"lo": 1,
+"hi": 16,
+"step": 1,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2340,
+"id": 427495,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/rnd dev/Fader",
+"label": "Rndm",
+"type": "Fader",
+"lo": 0,
+"hi": 127,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2341,
+"id": 427506,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/Q/Fader",
+"label": "Q",
+"type": "Fader",
+"lo": 0,
+"hi": 127,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2343,
+"id": 427522,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/deterministic/Fader",
+"label": "skew",
+"type": "Fader",
+"lo": -0.9999989867210388,
+"hi": 0.9999989867210388,
+"step": 0.019999979063868523,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2344,
+"id": 427527,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/deterministic/Fader",
+"label": "round",
+"type": "Fader",
+"lo": 0,
+"hi": 2,
+"step": 9.999999747378752e-05,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2345,
+"id": 427562,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/deterministic/Fader",
+"label": "pwm",
+"type": "Fader",
+"lo": -0.49000000953674316,
+"hi": 0.49000000953674316,
+"step": 1.0000000116860974e-07,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2346,
+"id": 427569,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Receive",
+"label": "chpoly",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2361,
+"id": 427713,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Receive",
+"label": "chsize",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2380,
+"id": 436041,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Receive",
+"label": "root",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2381,
+"id": 436042,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Switch",
+"label": "H",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"H",
+0,
+1
+],
+[
+"P",
+1,
+2
+]
+]
+},
+{
+"sid": 2408,
+"id": 436367,
+"path": "/Instrument/Synth/Resonators/Mix/GainC",
+"label": "GainC",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"saved": 0.13385827839374542,
+"entries": null
+},
+{
+"sid": 2409,
+"id": 436372,
+"path": "/Instrument/Synth/Resonators/Mix/d/w",
+"label": "d/w",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2410,
+"id": 436378,
+"path": "/Instrument/Synth/Resonators/On",
+"label": "On",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015748031496,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 2426,
+"id": 441884,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/vib/Fader",
+"label": "VibA",
+"type": "Fader",
+"lo": 0,
+"hi": 16,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 1311,
+"p10_path": "/Instrument/Global Pitch/Fader",
+"p10_label": "VibA",
+"equal_raw": 355,
+"equal_value": 207,
+"compared": 355
+}
+},
+{
+"sid": 2427,
+"id": 441887,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/vib/Fader",
+"label": "Vibf",
+"type": "Fader",
+"lo": 9.999999747378752e-05,
+"hi": 4,
+"step": 0.062498439103364944,
+"saved": 0.2813429687476514,
+"entries": null
+},
+{
+"sid": 2430,
+"id": 445100,
+"path": "/Instrument/Global Pitch/Receive",
+"label": null,
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2431,
+"id": 445102,
+"path": "/Instrument/Global Pitch/Fader",
+"label": "gain",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2432,
+"id": 445108,
+"path": "/Instrument/Global Pitch/Receive",
+"label": null,
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2433,
+"id": 445110,
+"path": "/Instrument/Global Pitch/Fader",
+"label": "gain",
+"type": "Fader",
+"lo": -12,
+"hi": 12,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2434,
+"id": 447918,
+"path": "/Instrument/Synth/Oscillator Bank/Receive",
+"label": null,
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2435,
+"id": 447920,
+"path": "/Instrument/Synth/Oscillator Bank/Fader",
+"label": "gain",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 9.999999747378752e-06,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2436,
+"id": 447926,
+"path": "/Instrument/Synth/Oscillator Bank/Receive",
+"label": null,
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2437,
+"id": 447927,
+"path": "/Instrument/Synth/Oscillator Bank/Fader",
+"label": "gain",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 9.999999747378752e-06,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2441,
+"id": 452182,
+"path": "/Instrument/Synth/Resonators/Mix/Receive",
+"label": null,
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2442,
+"id": 452183,
+"path": "/Instrument/Synth/Resonators/Mix/Fader",
+"label": "gain",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 9.999999747378752e-06,
+"saved": 0.05511999875307083,
+"entries": null
+},
+{
+"sid": 2453,
+"id": 455496,
+"path": "/Instrument/LFO1/Fader",
+"label": "pow",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.02,
+"saved": 0.007874131202697754,
+"entries": null
+},
+{
+"sid": 2454,
+"id": 455499,
+"path": "/Instrument/LFO1/List",
+"label": "Saw",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"Saw",
+0.0,
+1
+],
+[
+"SawI",
+1.0,
+2
+],
+[
+"Pls",
+2.0,
+3
+],
+[
+"Tri",
+3.0,
+4
+],
+[
+"Sin",
+4.0,
+5
+],
+[
+"Rnd",
+5.0,
+6
+],
+[
+"bRWN2",
+6.0,
+10
+],
+[
+"jumps",
+7.0,
+11
+]
+]
+},
+{
+"sid": 2456,
+"id": 455518,
+"path": "/Instrument/LFO1/Button",
+"label": "gate",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2457,
+"id": 455523,
+"path": "/Instrument/LFO1/Fader",
+"label": "ph",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2458,
+"id": 455527,
+"path": "/Instrument/LFO1/Fader",
+"label": "Q",
+"type": "Fader",
+"lo": 0,
+"hi": 24,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2459,
+"id": 455550,
+"path": "/Instrument/LFO1/Fader",
+"label": "Easing",
+"type": "Fader",
+"lo": 0,
+"hi": 2,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2461,
+"id": 455572,
+"path": "/Instrument/LFO1/Fader",
+"label": "BPM*",
+"type": "Fader",
+"lo": 1,
+"hi": 16,
+"step": 1,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2462,
+"id": 455574,
+"path": "/Instrument/LFO1/Fader",
+"label": "BPM/",
+"type": "Fader",
+"lo": 1,
+"hi": 256,
+"step": 1,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2481,
+"id": 455739,
+"path": "/Instrument/POLY LFO2/LFO1/Laser Opacity/Fader",
+"label": "Q",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 0.125,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 206,
+"p10_path": "/Instrument/POLY LFO2 (oscillators freq)/LFO/Fader",
+"p10_label": "Q",
+"equal_raw": 293,
+"equal_value": 293,
+"compared": 296
+}
+},
+{
+"sid": 2482,
+"id": 455741,
+"path": "/Instrument/POLY LFO2/LFO1/Laser Opacity/Fader",
+"label": "Scale",
+"type": "Fader",
+"lo": 0,
+"hi": 2,
+"step": 0.009999999776482582,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2483,
+"id": 455743,
+"path": "/Instrument/POLY LFO2/LFO1/Laser Opacity/Fader",
+"label": "off",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2484,
+"id": 455746,
+"path": "/Instrument/POLY LFO2/LFO1/Laser Opacity/Fader",
+"label": "smooth",
+"type": "Fader",
+"lo": 0,
+"hi": 19.899999618530273,
+"step": 0.10000000149011612,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2485,
+"id": 455754,
+"path": "/Instrument/POLY LFO2/LFO1/Laser Opacity/Fader",
+"label": "A",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2486,
+"id": 455755,
+"path": "/Instrument/POLY LFO2/LFO1/Laser Opacity/Fader",
+"label": "D",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 60.999999046325684,
+"entries": null
+},
+{
+"sid": 2487,
+"id": 455756,
+"path": "/Instrument/POLY LFO2/LFO1/Laser Opacity/Fader",
+"label": "S",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2488,
+"id": 455757,
+"path": "/Instrument/POLY LFO2/LFO1/Laser Opacity/Fader",
+"label": "R",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 45.999999046325684,
+"entries": null
+},
+{
+"sid": 2489,
+"id": 455759,
+"path": "/Instrument/POLY LFO2/LFO1/Laser Opacity/Button",
+"label": "ADSR",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2490,
+"id": 455775,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/v-1/Button",
+"label": "Inv",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2491,
+"id": 455777,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/v-1/Fader",
+"label": "%",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 0.05000000074505806,
+"saved": 80,
+"entries": null
+},
+{
+"sid": 2492,
+"id": 455779,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/v-1/Fader",
+"label": "Sym",
+"type": "Fader",
+"lo": 0,
+"hi": 16,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2493,
+"id": 455785,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/v-1/Fader",
+"label": "Rndm",
+"type": "Fader",
+"lo": 0,
+"hi": 40,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2494,
+"id": 455792,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/v-1/Fader",
+"label": "iQ",
+"type": "Fader",
+"lo": 0,
+"hi": 32,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2495,
+"id": 455809,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/len ctrl/Len",
+"label": "Len",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.015748031496062992,
+"saved": 0.007874131202697754,
+"entries": null
+},
+{
+"sid": 2497,
+"id": 455824,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Fader",
+"label": "Q",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.0625,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2498,
+"id": 455826,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Fader",
+"label": "Scale",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2499,
+"id": 455828,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Fader",
+"label": "off",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2500,
+"id": 455837,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Fader",
+"label": "BPM*",
+"type": "Fader",
+"lo": 1,
+"hi": 16,
+"step": 0.10000000149011612,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2501,
+"id": 455839,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Fader",
+"label": "BPM/",
+"type": "Fader",
+"lo": 1,
+"hi": 256,
+"step": 1,
+"saved": 5.98046875,
+"entries": null
+},
+{
+"sid": 2502,
+"id": 455846,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Switch",
+"label": "sync",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"gate sync",
+0,
+1
+]
+]
+},
+{
+"sid": 2503,
+"id": 455856,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Fader",
+"label": "ease",
+"type": "Fader",
+"lo": 9.999999747378752e-05,
+"hi": 4000,
+"step": 0.019999999552965164,
+"saved": 9.999999747378752e-05,
+"entries": null
+},
+{
+"sid": 2504,
+"id": 455864,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Fader",
+"label": "Frn",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.0010000000474974513,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2505,
+"id": 455871,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Switch",
+"label": "sync",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"gate sync",
+0,
+1
+]
+]
+},
+{
+"sid": 2506,
+"id": 455882,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Switch",
+"label": "G",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 2507,
+"id": 455883,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Fader",
+"label": "ph+",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 9.999999747378752e-06,
+"saved": -0.004730045795440674,
+"entries": null
+},
+{
+"sid": 2508,
+"id": 455898,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Switch",
+"label": "loop",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 2509,
+"id": 455900,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/deterministic/Fader",
+"label": "skew",
+"type": "Fader",
+"lo": -0.9999989867210388,
+"hi": 0.9999989867210388,
+"step": 0.019999979063868523,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2510,
+"id": 455905,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/deterministic/Fader",
+"label": "round",
+"type": "Fader",
+"lo": 0,
+"hi": 2,
+"step": 9.999999747378752e-05,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2511,
+"id": 455936,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/deterministic/Fader",
+"label": "pwm",
+"type": "Fader",
+"lo": -0.49000000953674316,
+"hi": 0.49000000953674316,
+"step": 1.0000000116860974e-07,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2512,
+"id": 455946,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"determinisitic",
+0,
+1
+],
+[
+"random",
+1,
+2
+],
+[
+"brownian",
+2,
+3
+],
+[
+"monobrownian",
+3,
+4
+]
+]
+},
+{
+"sid": 2513,
+"id": 455970,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/vib/Fader",
+"label": "VibA",
+"type": "Fader",
+"lo": 0,
+"hi": 16,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 1311,
+"p10_path": "/Instrument/Global Pitch/Fader",
+"p10_label": "VibA",
+"equal_raw": 355,
+"equal_value": 207,
+"compared": 355
+}
+},
+{
+"sid": 2514,
+"id": 455973,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/vib/Fader",
+"label": "Vibf",
+"type": "Fader",
+"lo": 9.999999747378752e-05,
+"hi": 4,
+"step": 0.062498439103364944,
+"saved": 0.2813429687476514,
+"entries": null
+},
+{
+"sid": 2515,
+"id": 455986,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/Gated/Fader",
+"label": "T",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0.07000000029802322,
+"entries": null
+},
+{
+"sid": 2516,
+"id": 455989,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/Gated/Fader",
+"label": "A",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2517,
+"id": 455990,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/Gated/Fader",
+"label": "D",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 52.00000286102295,
+"entries": null
+},
+{
+"sid": 2518,
+"id": 455991,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/Gated/Fader",
+"label": "S",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2519,
+"id": 455992,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/Gated/Fader",
+"label": "R",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 26.000001430511475,
+"entries": null
+},
+{
+"sid": 2520,
+"id": 455993,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/Gated/Switch",
+"label": "On",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 2521,
+"id": 455999,
+"path": "/Instrument/POLY LFO2/LFO1/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 2522,
+"id": 456000,
+"path": "/Instrument/POLY LFO2/LFO1/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 2523,
+"id": 456002,
+"path": "/Instrument/POLY LFO2/LFO1/Button",
+"label": "MODE",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2524,
+"id": 456018,
+"path": "/Instrument/POLY LFO2/display/XY",
+"label": "X",
+"type": "XY",
+"lo": 9,
+"hi": 136,
+"step": 0.32151898734177214,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2530,
+"id": 456062,
+"path": "/Instrument/Delta: LFO sum Derivative/Velocity / Acceleration/Fader",
+"label": "diff T",
+"type": "Fader",
+"lo": 0,
+"hi": 1000,
+"step": 10,
+"saved": 19.999999552965164,
+"entries": null
+},
+{
+"sid": 2531,
+"id": 456074,
+"path": "/Instrument/Delta: LFO sum Derivative/Velocity / Acceleration/Fader",
+"label": "Gain",
+"type": "Fader",
+"lo": 0,
+"hi": 10,
+"step": 0.009999999776482582,
+"saved": 0.9399999678134918,
+"entries": null
+},
+{
+"sid": 2532,
+"id": 456120,
+"path": "/Instrument/Delta: LFO sum Derivative/display/XY",
+"label": "W",
+"type": "XY",
+"lo": 9,
+"hi": 136,
+"step": 0.32151898734177214,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2533,
+"id": 456125,
+"path": "/Instrument/Delta: LFO sum Derivative/Receive",
+"label": "poly1",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2534,
+"id": 456127,
+"path": "/Instrument/Delta: LFO sum Derivative/Receive",
+"label": "poly2",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2535,
+"id": 456131,
+"path": "/Instrument/Delta: LFO sum Derivative/Fader",
+"label": "poly2",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2536,
+"id": 456132,
+"path": "/Instrument/Delta: LFO sum Derivative/Fader",
+"label": "poly1",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2539,
+"id": 460419,
+"path": "/Instrument/Synth/Resonators/Feed",
+"label": "Feed",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"saved": 0.834645688533783,
+"entries": null
+},
+{
+"sid": 2540,
+"id": 464089,
+"path": "/Instrument/Synth/Resonators/Switch",
+"label": "carbon",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"carbon",
+0,
+1
+],
+[
+"complex",
+1,
+2
+],
+[
+"simple",
+2,
+3
+]
+]
+},
+{
+"sid": 2541,
+"id": 467580,
+"path": "/Instrument/LFO1/vib/Fader",
+"label": "VibA",
+"type": "Fader",
+"lo": 0,
+"hi": 16,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 1311,
+"p10_path": "/Instrument/Global Pitch/Fader",
+"p10_label": "VibA",
+"equal_raw": 355,
+"equal_value": 207,
+"compared": 355
+}
+},
+{
+"sid": 2542,
+"id": 467583,
+"path": "/Instrument/LFO1/vib/Fader",
+"label": "Vibf",
+"type": "Fader",
+"lo": 9.999999747378752e-05,
+"hi": 4,
+"step": 0.062498439103364944,
+"saved": 0.2813429687476514,
+"entries": null
+},
+{
+"sid": 2565,
+"id": 473992,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Fader",
+"label": "offs",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2566,
+"id": 477970,
+"path": "/Instrument/Synth/Oscillator Bank/Fader",
+"label": "gain",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2570,
+"id": 487513,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/LFO/pow/Fader",
+"label": "pow",
+"type": "Fader",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2571,
+"id": 487535,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/LFO/pow/Fader",
+"label": "pow",
+"type": "Fader",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2574,
+"id": 490950,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/pow/Fader",
+"label": "pow",
+"type": "Fader",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2577,
+"id": 491010,
+"path": "/Instrument/LFO2/Fader",
+"label": "pow",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.02,
+"saved": 0.007874131202697754,
+"entries": null
+},
+{
+"sid": 2578,
+"id": 491013,
+"path": "/Instrument/LFO2/List",
+"label": "Saw",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"Saw",
+0.0,
+1
+],
+[
+"SawI",
+1.0,
+2
+],
+[
+"Pls",
+2.0,
+3
+],
+[
+"Tri",
+3.0,
+4
+],
+[
+"Sin",
+4.0,
+5
+],
+[
+"Rnd",
+5.0,
+6
+],
+[
+"bRWN2",
+6.0,
+10
+],
+[
+"jumps",
+7.0,
+11
+]
+]
+},
+{
+"sid": 2579,
+"id": 491022,
+"path": "/Instrument/LFO2/Button",
+"label": "gate",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2580,
+"id": 491027,
+"path": "/Instrument/LFO2/Fader",
+"label": "ph",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2581,
+"id": 491031,
+"path": "/Instrument/LFO2/Fader",
+"label": "Q",
+"type": "Fader",
+"lo": 0,
+"hi": 24,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2582,
+"id": 491054,
+"path": "/Instrument/LFO2/Fader",
+"label": "Easing",
+"type": "Fader",
+"lo": 0,
+"hi": 2,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2583,
+"id": 491061,
+"path": "/Instrument/LFO2/Fader",
+"label": "BPM*",
+"type": "Fader",
+"lo": 1,
+"hi": 16,
+"step": 1,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2584,
+"id": 491063,
+"path": "/Instrument/LFO2/Fader",
+"label": "BPM/",
+"type": "Fader",
+"lo": 1,
+"hi": 256,
+"step": 1,
+"saved": 34.8671875,
+"entries": null
+},
+{
+"sid": 2585,
+"id": 491068,
+"path": "/Instrument/LFO2/vib/Fader",
+"label": "VibA",
+"type": "Fader",
+"lo": 0,
+"hi": 16,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 1311,
+"p10_path": "/Instrument/Global Pitch/Fader",
+"p10_label": "VibA",
+"equal_raw": 355,
+"equal_value": 207,
+"compared": 355
+}
+},
+{
+"sid": 2586,
+"id": 491071,
+"path": "/Instrument/LFO2/vib/Fader",
+"label": "Vibf",
+"type": "Fader",
+"lo": 9.999999747378752e-05,
+"hi": 4,
+"step": 0.062498439103364944,
+"saved": 0.2813429687476514,
+"entries": null
+},
+{
+"sid": 2587,
+"id": 491099,
+"path": "/Instrument/LFO3/Fader",
+"label": "pow",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.02,
+"saved": -0.11811017990112305,
+"entries": null
+},
+{
+"sid": 2588,
+"id": 491102,
+"path": "/Instrument/LFO3/List",
+"label": "Saw",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"Saw",
+0.0,
+1
+],
+[
+"SawI",
+1.0,
+2
+],
+[
+"Pls",
+2.0,
+3
+],
+[
+"Tri",
+3.0,
+4
+],
+[
+"Sin",
+4.0,
+5
+],
+[
+"Rnd",
+5.0,
+6
+],
+[
+"bRWN2",
+6.0,
+10
+],
+[
+"jumps",
+7.0,
+11
+]
+]
+},
+{
+"sid": 2589,
+"id": 491111,
+"path": "/Instrument/LFO3/Button",
+"label": "gate",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2590,
+"id": 491116,
+"path": "/Instrument/LFO3/Fader",
+"label": "ph",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2591,
+"id": 491120,
+"path": "/Instrument/LFO3/Fader",
+"label": "Q",
+"type": "Fader",
+"lo": 0,
+"hi": 24,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2592,
+"id": 491143,
+"path": "/Instrument/LFO3/Fader",
+"label": "Easing",
+"type": "Fader",
+"lo": 0,
+"hi": 2,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2593,
+"id": 491150,
+"path": "/Instrument/LFO3/Fader",
+"label": "BPM*",
+"type": "Fader",
+"lo": 1,
+"hi": 16,
+"step": 1,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2594,
+"id": 491152,
+"path": "/Instrument/LFO3/Fader",
+"label": "BPM/",
+"type": "Fader",
+"lo": 1,
+"hi": 256,
+"step": 1,
+"saved": 5.98046875,
+"entries": null
+},
+{
+"sid": 2595,
+"id": 491157,
+"path": "/Instrument/LFO3/vib/Fader",
+"label": "VibA",
+"type": "Fader",
+"lo": 0,
+"hi": 16,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 1311,
+"p10_path": "/Instrument/Global Pitch/Fader",
+"p10_label": "VibA",
+"equal_raw": 355,
+"equal_value": 207,
+"compared": 355
+}
+},
+{
+"sid": 2596,
+"id": 491160,
+"path": "/Instrument/LFO3/vib/Fader",
+"label": "Vibf",
+"type": "Fader",
+"lo": 9.999999747378752e-05,
+"hi": 4,
+"step": 0.062498439103364944,
+"saved": 0.2813429687476514,
+"entries": null
+},
+{
+"sid": 2597,
+"id": 495183,
+"path": "/Instrument/Fader",
+"label": "Voices",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 9.999999974752427e-07,
+"saved": 0.7244089841842651,
+"entries": null
+},
+{
+"sid": 2598,
+"id": 495184,
+"path": "/Instrument/POLY LFO1/Receive",
+"label": "nvoices",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2599,
+"id": 495185,
+"path": "/Instrument/POLY LFO1/LFO1/LFO/Receive",
+"label": "nvoices",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2600,
+"id": 495190,
+"path": "/Instrument/POLY LFO2/Receive",
+"label": "nvoices",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2601,
+"id": 495193,
+"path": "/Instrument/POLY LFO2/LFO1/LFO/Receive",
+"label": "nvoices",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2602,
+"id": 495197,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/Receive",
+"label": "nvoices",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2603,
+"id": 495200,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/Receive",
+"label": "nvoices",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2604,
+"id": 495248,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/Fader",
+"label": "Step",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 0.25,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2605,
+"id": 495252,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/Fader",
+"label": "Length",
+"type": "Fader",
+"lo": 0,
+"hi": 16,
+"step": 0.10000000149011612,
+"saved": 2,
+"entries": null
+},
+{
+"sid": 2606,
+"id": 495258,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/Fader",
+"label": "ph",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2607,
+"id": 495262,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/Fader",
+"label": "rept",
+"type": "Fader",
+"lo": 1,
+"hi": 6,
+"step": 1,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2608,
+"id": 495267,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/display/XY",
+"label": "/",
+"type": "XY",
+"lo": 0,
+"hi": 1,
+"step": 0.3333333432674408,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2609,
+"id": 495279,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/Comb/Fader",
+"label": "comb",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.10000000149011612,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2610,
+"id": 495293,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/invert/Button",
+"label": "Invert",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2611,
+"id": 495302,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/symm/Fader",
+"label": "Symm",
+"type": "Fader",
+"lo": 1,
+"hi": 16,
+"step": 1,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2612,
+"id": 495316,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/rnd dev/Fader",
+"label": "Rndm",
+"type": "Fader",
+"lo": 0,
+"hi": 127,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2613,
+"id": 495327,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/Q/Fader",
+"label": "Q",
+"type": "Fader",
+"lo": 0,
+"hi": 127,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2614,
+"id": 495339,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/pow/Fader",
+"label": "pow",
+"type": "Fader",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2615,
+"id": 495360,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/deterministic/Fader",
+"label": "skew",
+"type": "Fader",
+"lo": -0.9999989867210388,
+"hi": 0.9999989867210388,
+"step": 0.019999979063868523,
+"saved": 0.9999989867210388,
+"entries": null
+},
+{
+"sid": 2616,
+"id": 495365,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/deterministic/Fader",
+"label": "round",
+"type": "Fader",
+"lo": 0,
+"hi": 2,
+"step": 9.999999747378752e-05,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2617,
+"id": 495400,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/deterministic/Fader",
+"label": "pwm",
+"type": "Fader",
+"lo": -0.49000000953674316,
+"hi": 0.49000000953674316,
+"step": 1.0000000116860974e-07,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2618,
+"id": 495412,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/Receive",
+"label": "nvoices",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2619,
+"id": 495413,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/Receive",
+"label": "nvoices",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2620,
+"id": 495414,
+"path": "/Instrument/Synth/Resonators Pitch Map/Receive",
+"label": "chpoly",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2621,
+"id": 495415,
+"path": "/Instrument/Synth/Resonators Pitch Map/Receive",
+"label": "chsize",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2622,
+"id": 495420,
+"path": "/Instrument/Synth/Resonators Pitch Map/Receive",
+"label": "root",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2623,
+"id": 495421,
+"path": "/Instrument/Synth/Resonators Pitch Map/Switch",
+"label": "H",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"H",
+0,
+1
+],
+[
+"P",
+1,
+2
+]
+]
+},
+{
+"sid": 2624,
+"id": 495427,
+"path": "/Instrument/Synth/Resonators Pitch Map/Fader",
+"label": "offs",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2626,
+"id": 495429,
+"path": "/Instrument/Delta: LFO sum Derivative/Receive",
+"label": "nvoices",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2627,
+"id": 502379,
+"path": "/Instrument/subOSC/Tremolo/Fader",
+"label": "A",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"saved": 0.12598426640033722,
+"entries": null,
+"carries_p10": {
+"p10_sid": 901,
+"p10_path": "/Instrument/Comb_oscillator/Post-trem/Fader",
+"p10_label": "A",
+"equal_raw": 77,
+"equal_value": 77,
+"compared": 77
+}
+},
+{
+"sid": 2628,
+"id": 502383,
+"path": "/Instrument/subOSC/Tremolo/Fader",
+"label": "F",
+"type": "Fader",
+"lo": 0,
+"hi": 8,
+"step": 0.0625,
+"saved": 3.1875,
+"entries": null,
+"carries_p10": {
+"p10_sid": 902,
+"p10_path": "/Instrument/Comb_oscillator/Post-trem/Fader",
+"p10_label": "F",
+"equal_raw": 77,
+"equal_value": 77,
+"compared": 77
+}
+},
+{
+"sid": 2632,
+"id": 502409,
+"path": "/Instrument/subOSC/Tremolo/Receive",
+"label": null,
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2633,
+"id": 502411,
+"path": "/Instrument/subOSC/Tremolo/Fader",
+"label": "gain",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2648,
+"id": 508930,
+"path": "/Instrument/Synth/Oscillators Pitch Map/Pitch Index/rnd dev/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 0,
+"entries": [
+[
+"",
+0,
+1
+]
+]
+},
+{
+"sid": 2649,
+"id": 508935,
+"path": "/Instrument/Synth/Resonators Pitch Map/Pitch Index/rnd dev/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 0,
+"entries": [
+[
+"",
+0,
+1
+]
+]
+},
+{
+"sid": 2650,
+"id": 516975,
+"path": "/Instrument/Global Pitch/Fader",
+"label": "bend",
+"type": "Fader",
+"lo": -4,
+"hi": 4,
+"step": 9.999999747378752e-06,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2653,
+"id": 520386,
+"path": "/Instrument/Fader",
+"label": "Amp",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0.429999977350235,
+"entries": null
+},
+{
+"sid": 2655,
+"id": 528763,
+"path": "/Instrument/Synth/Sine Shaper/Out Gain",
+"label": "Out Gain",
+"type": "Fader",
+"lo": -20,
+"hi": 20,
+"step": 0.25,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2656,
+"id": 528772,
+"path": "/Instrument/Synth/Sine Shaper/Receive",
+"label": "poly1",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2657,
+"id": 528773,
+"path": "/Instrument/Synth/Sine Shaper/Fader",
+"label": "amt",
+"type": "Fader",
+"lo": -20,
+"hi": 20,
+"step": 0.019999999552965164,
+"saved": -1.1920928955078125e-06,
+"entries": null
+},
+{
+"sid": 2658,
+"id": 528775,
+"path": "/Instrument/Synth/Sine Shaper/Fader",
+"label": "Mult",
+"type": "Fader",
+"lo": -40,
+"hi": 40,
+"step": 0.009999999776482582,
+"saved": -2.384185791015625e-06,
+"entries": null
+},
+{
+"sid": 2659,
+"id": 528776,
+"path": "/Instrument/Synth/Sine Shaper/Switch",
+"label": "On",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 2660,
+"id": 532602,
+"path": "/Instrument/POLY LFO3/LFO1/Laser Opacity/Fader",
+"label": "Q",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 0.125,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 206,
+"p10_path": "/Instrument/POLY LFO2 (oscillators freq)/LFO/Fader",
+"p10_label": "Q",
+"equal_raw": 293,
+"equal_value": 293,
+"compared": 296
+}
+},
+{
+"sid": 2661,
+"id": 532604,
+"path": "/Instrument/POLY LFO3/LFO1/Laser Opacity/Fader",
+"label": "Scale",
+"type": "Fader",
+"lo": 0,
+"hi": 2,
+"step": 0.009999999776482582,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2662,
+"id": 532606,
+"path": "/Instrument/POLY LFO3/LFO1/Laser Opacity/Fader",
+"label": "off",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2663,
+"id": 532609,
+"path": "/Instrument/POLY LFO3/LFO1/Laser Opacity/Fader",
+"label": "smooth",
+"type": "Fader",
+"lo": 0,
+"hi": 19.899999618530273,
+"step": 0.10000000149011612,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2664,
+"id": 532617,
+"path": "/Instrument/POLY LFO3/LFO1/Laser Opacity/Fader",
+"label": "A",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2665,
+"id": 532618,
+"path": "/Instrument/POLY LFO3/LFO1/Laser Opacity/Fader",
+"label": "D",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 60.999999046325684,
+"entries": null
+},
+{
+"sid": 2666,
+"id": 532619,
+"path": "/Instrument/POLY LFO3/LFO1/Laser Opacity/Fader",
+"label": "S",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2667,
+"id": 532620,
+"path": "/Instrument/POLY LFO3/LFO1/Laser Opacity/Fader",
+"label": "R",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 45.999999046325684,
+"entries": null
+},
+{
+"sid": 2668,
+"id": 532622,
+"path": "/Instrument/POLY LFO3/LFO1/Laser Opacity/Button",
+"label": "ADSR",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2669,
+"id": 532638,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/v-1/Button",
+"label": "Inv",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2670,
+"id": 532640,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/v-1/Fader",
+"label": "%",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 0.05000000074505806,
+"saved": 80,
+"entries": null
+},
+{
+"sid": 2671,
+"id": 532642,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/v-1/Fader",
+"label": "Sym",
+"type": "Fader",
+"lo": 0,
+"hi": 16,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2672,
+"id": 532648,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/v-1/Fader",
+"label": "Rndm",
+"type": "Fader",
+"lo": 0,
+"hi": 40,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2673,
+"id": 532655,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/v-1/Fader",
+"label": "iQ",
+"type": "Fader",
+"lo": 0,
+"hi": 32,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2674,
+"id": 532677,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/len ctrl/Len",
+"label": "Len",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.015748031496062992,
+"saved": 0.007874131202697754,
+"entries": null
+},
+{
+"sid": 2675,
+"id": 532690,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Fader",
+"label": "Q",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.0625,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2676,
+"id": 532692,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Fader",
+"label": "Scale",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2677,
+"id": 532694,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Fader",
+"label": "off",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2678,
+"id": 532703,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Fader",
+"label": "BPM*",
+"type": "Fader",
+"lo": 1,
+"hi": 16,
+"step": 0.10000000149011612,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2679,
+"id": 532705,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Fader",
+"label": "BPM/",
+"type": "Fader",
+"lo": 1,
+"hi": 256,
+"step": 1,
+"saved": 4.984375,
+"entries": null
+},
+{
+"sid": 2680,
+"id": 532712,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Switch",
+"label": "sync",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 0,
+"entries": [
+[
+"gate sync",
+0,
+1
+]
+]
+},
+{
+"sid": 2681,
+"id": 532718,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Fader",
+"label": "ease",
+"type": "Fader",
+"lo": 9.999999747378752e-05,
+"hi": 4000,
+"step": 0.019999999552965164,
+"saved": 9.999999747378752e-05,
+"entries": null
+},
+{
+"sid": 2682,
+"id": 532726,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Fader",
+"label": "Frn",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.0010000000474974513,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2683,
+"id": 532733,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Switch",
+"label": "sync",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 0,
+"entries": [
+[
+"gate sync",
+0,
+1
+]
+]
+},
+{
+"sid": 2684,
+"id": 532744,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Switch",
+"label": "G",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 2685,
+"id": 532745,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Fader",
+"label": "ph+",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 9.999999747378752e-06,
+"saved": -0.004730045795440674,
+"entries": null
+},
+{
+"sid": 2686,
+"id": 532750,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Switch",
+"label": "loop",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 2687,
+"id": 532752,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/deterministic/Fader",
+"label": "skew",
+"type": "Fader",
+"lo": -0.9999989867210388,
+"hi": 0.9999989867210388,
+"step": 0.019999979063868523,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2688,
+"id": 532757,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/deterministic/Fader",
+"label": "round",
+"type": "Fader",
+"lo": 0,
+"hi": 2,
+"step": 9.999999747378752e-05,
+"saved": 2,
+"entries": null
+},
+{
+"sid": 2689,
+"id": 532788,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/deterministic/Fader",
+"label": "pwm",
+"type": "Fader",
+"lo": -0.49000000953674316,
+"hi": 0.49000000953674316,
+"step": 1.0000000116860974e-07,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2690,
+"id": 532798,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"determinisitic",
+0,
+1
+],
+[
+"random",
+1,
+2
+],
+[
+"brownian",
+2,
+3
+],
+[
+"monobrownian",
+3,
+4
+]
+]
+},
+{
+"sid": 2691,
+"id": 532822,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/vib/Fader",
+"label": "VibA",
+"type": "Fader",
+"lo": 0,
+"hi": 16,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 1311,
+"p10_path": "/Instrument/Global Pitch/Fader",
+"p10_label": "VibA",
+"equal_raw": 355,
+"equal_value": 207,
+"compared": 355
+}
+},
+{
+"sid": 2692,
+"id": 532825,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/vib/Fader",
+"label": "Vibf",
+"type": "Fader",
+"lo": 9.999999747378752e-05,
+"hi": 4,
+"step": 0.062498439103364944,
+"saved": 0.2813429687476514,
+"entries": null
+},
+{
+"sid": 2693,
+"id": 532836,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/LFO/pow/Fader",
+"label": "pow",
+"type": "Fader",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2694,
+"id": 532873,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/Gated/Fader",
+"label": "T",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0.07000000029802322,
+"entries": null
+},
+{
+"sid": 2695,
+"id": 532876,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/Gated/Fader",
+"label": "A",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2696,
+"id": 532877,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/Gated/Fader",
+"label": "D",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 52.00000286102295,
+"entries": null
+},
+{
+"sid": 2697,
+"id": 532878,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/Gated/Fader",
+"label": "S",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2698,
+"id": 532879,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/Gated/Fader",
+"label": "R",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 26.000001430511475,
+"entries": null
+},
+{
+"sid": 2699,
+"id": 532880,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/Gated/Switch",
+"label": "On",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 2700,
+"id": 532886,
+"path": "/Instrument/POLY LFO3/LFO1/LFO/Receive",
+"label": "nvoices",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2701,
+"id": 532890,
+"path": "/Instrument/POLY LFO3/LFO1/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 2702,
+"id": 532891,
+"path": "/Instrument/POLY LFO3/LFO1/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 2703,
+"id": 532893,
+"path": "/Instrument/POLY LFO3/LFO1/Button",
+"label": "MODE",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 2704,
+"id": 532909,
+"path": "/Instrument/POLY LFO3/display/XY",
+"label": "X",
+"type": "XY",
+"lo": 9,
+"hi": 136,
+"step": 0.32151898734177214,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2705,
+"id": 532918,
+"path": "/Instrument/POLY LFO3/Receive",
+"label": "nvoices",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2706,
+"id": 538018,
+"path": "/Instrument/subOSC/Fader",
+"label": "fine",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2707,
+"id": 538019,
+"path": "/Instrument/subOSC/Receive",
+"label": null,
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2708,
+"id": 538021,
+"path": "/Instrument/subOSC/Fader",
+"label": "P gain",
+"type": "Fader",
+"lo": -64,
+"hi": 64,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2711,
+"id": 538034,
+"path": "/Instrument/subOSC/Sine Shaper/Fader",
+"label": "dist",
+"type": "Fader",
+"lo": -20,
+"hi": 20,
+"step": 0.019999999552965164,
+"saved": -6.780000925064087,
+"entries": null
+},
+{
+"sid": 2713,
+"id": 546572,
+"path": "/Instrument/Tremolo/Fader",
+"label": "F",
+"type": "Fader",
+"lo": 0,
+"hi": 8,
+"step": 0.0625,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 902,
+"p10_path": "/Instrument/Comb_oscillator/Post-trem/Fader",
+"p10_label": "F",
+"equal_raw": 77,
+"equal_value": 77,
+"compared": 77
+}
+},
+{
+"sid": 2714,
+"id": 546582,
+"path": "/Instrument/Tremolo/Receive",
+"label": "POLY",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2715,
+"id": 546583,
+"path": "/Instrument/Tremolo/Fader",
+"label": "gain",
+"type": "Fader",
+"lo": 0,
+"hi": 16,
+"step": 0.10000000149011612,
+"saved": 16,
+"entries": null
+},
+{
+"sid": 2717,
+"id": 546602,
+"path": "/Instrument/Tremolo/Fader",
+"label": "A",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2718,
+"id": 546604,
+"path": "/Instrument/Tremolo/Receive",
+"label": "POLY",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2719,
+"id": 546605,
+"path": "/Instrument/Tremolo/Fader",
+"label": "gain",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.10000000149011612,
+"saved": 1,
+"entries": null,
+"carries_p10": {
+"p10_sid": 1326,
+"p10_path": "/Instrument/Comb_oscillator/Post-trem/Fader",
+"p10_label": "LFO1",
+"equal_raw": 94,
+"equal_value": 61,
+"compared": 94
+}
+},
+{
+"sid": 2720,
+"id": 546609,
+"path": "/Instrument/Tremolo/Receive",
+"label": "nvoices",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2721,
+"id": 546626,
+"path": "/Instrument/ADSR/Fader",
+"label": "A",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 226,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "A",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 2722,
+"id": 546627,
+"path": "/Instrument/ADSR/Fader",
+"label": "D",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 68.00000190734863,
+"entries": null,
+"carries_p10": {
+"p10_sid": 227,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "D",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 2723,
+"id": 546628,
+"path": "/Instrument/ADSR/Fader",
+"label": "S",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null,
+"carries_p10": {
+"p10_sid": 228,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "S",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 2724,
+"id": 546629,
+"path": "/Instrument/ADSR/Fader",
+"label": "R",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 55,
+"entries": null,
+"carries_p10": {
+"p10_sid": 229,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "R",
+"equal_raw": 355,
+"equal_value": 355,
+"compared": 355
+}
+},
+{
+"sid": 2725,
+"id": 546631,
+"path": "/Instrument/ADSR/Fader",
+"label": "pow",
+"type": "Fader",
+"lo": 0,
+"hi": 2,
+"step": 0.009999999776482582,
+"saved": 1,
+"entries": null,
+"carries_p10": {
+"p10_sid": 240,
+"p10_path": "/Instrument/Amp/Fader",
+"p10_label": "Amp",
+"equal_raw": 353,
+"equal_value": 353,
+"compared": 353
+}
+},
+{
+"sid": 2738,
+"id": 546709,
+"path": "/Instrument/ADSR/Fader",
+"label": "H",
+"type": "Fader",
+"lo": 0,
+"hi": 80,
+"step": 1,
+"saved": 68.00000190734863,
+"entries": null
+},
+{
+"sid": 2739,
+"id": 546712,
+"path": "/Instrument/subOSC/Receive",
+"label": null,
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 2740,
+"id": 546714,
+"path": "/Instrument/subOSC/Fader",
+"label": "A gain",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 9.999999747378752e-05,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 2741,
+"id": 550759,
+"path": "/Instrument/Stereo/Fader",
+"label": "Stereo",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0.41999998688697815,
+"entries": null
+}
+],
+"Compressor": [
+{
+"sid": 4,
+"id": 338433,
+"path": "/Instrument/Compressor/Att",
+"label": "Att",
+"type": "Fader",
+"lo": -20,
+"hi": 80,
+"step": 1,
+"saved": -4.999999403953552,
+"entries": null
+},
+{
+"sid": 5,
+"id": 338434,
+"path": "/Instrument/Compressor/Tresh",
+"label": "Tresh",
+"type": "Fader",
+"lo": -60,
+"hi": 0,
+"step": 1,
+"saved": -37.99999952316284,
+"entries": null
+},
+{
+"sid": 6,
+"id": 338435,
+"path": "/Instrument/Compressor/Rel",
+"label": "Rel",
+"type": "Fader",
+"lo": 0,
+"hi": 100,
+"step": 1,
+"saved": 42.000001668930054,
+"entries": null
+},
+{
+"sid": 7,
+"id": 338436,
+"path": "/Instrument/Compressor/Ratio",
+"label": "Ratio",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"saved": 0.375,
+"entries": null
+},
+{
+"sid": 8,
+"id": 338437,
+"path": "/Instrument/Compressor/Gain",
+"label": "Gain",
+"type": "Fader",
+"lo": -24,
+"hi": 24,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 9,
+"id": 338438,
+"path": "/Instrument/Compressor/Sat",
+"label": "Sat",
+"type": "Fader",
+"lo": 24,
+"hi": -6,
+"step": 0.25,
+"saved": 9,
+"entries": null
+},
+{
+"sid": 10,
+"id": 338439,
+"path": "/Instrument/Compressor/Knee",
+"label": "Knee",
+"type": "Fader",
+"lo": 1,
+"hi": 48,
+"step": 1,
+"saved": 31.000002026557922,
+"entries": null
+},
+{
+"sid": 41,
+"id": 338442,
+"path": "/Instrument/Compressor/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 42,
+"id": 338444,
+"path": "/Instrument/Compressor/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+}
+],
+"delay2": [
+{
+"sid": 2,
+"id": 357295,
+"path": "/Instrument/delay2/Fader",
+"label": "feed",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.009999999776482582,
+"saved": 0.3999999761581421,
+"entries": null
+},
+{
+"sid": 3,
+"id": 357298,
+"path": "/Instrument/delay2/Fader",
+"label": "dw",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.10000000149011612,
+"saved": 0.30000001192092896,
+"entries": null
+},
+{
+"sid": 4,
+"id": 357300,
+"path": "/Instrument/delay2/Mode",
+"label": "Mode",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015748031496,
+"saved": 1,
+"entries": [
+[
+"HP2",
+0,
+1
+],
+[
+"BP2",
+1,
+2
+],
+[
+"LP2",
+2,
+3
+],
+[
+"BP4",
+3,
+4
+],
+[
+"BL4",
+4,
+5
+],
+[
+"LP4",
+5,
+6
+],
+[
+"PEAK",
+6,
+7
+]
+]
+},
+{
+"sid": 5,
+"id": 357301,
+"path": "/Instrument/delay2/Fader",
+"label": "P Cutoff",
+"type": "Fader",
+"lo": 20,
+"hi": 120,
+"step": 1,
+"saved": 71.99999809265137,
+"entries": null
+},
+{
+"sid": 6,
+"id": 357302,
+"path": "/Instrument/delay2/Fader",
+"label": "Reson",
+"type": "Fader",
+"lo": 0,
+"hi": 0.9800000190734863,
+"step": 0.009999999776482582,
+"saved": 0.3999999922878885,
+"entries": null
+},
+{
+"sid": 7,
+"id": 357305,
+"path": "/Instrument/delay2/Fader",
+"label": "BPM*",
+"type": "Fader",
+"lo": 1,
+"hi": 16,
+"step": 0.10000000149011612,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 8,
+"id": 357307,
+"path": "/Instrument/delay2/Fader",
+"label": "BPM/",
+"type": "Fader",
+"lo": 1,
+"hi": 256,
+"step": 1,
+"saved": 8.96875,
+"entries": null
+},
+{
+"sid": 9,
+"id": 357312,
+"path": "/Instrument/delay2/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+}
+],
+"reverb (Metaverb)": [
+{
+"sid": 26,
+"id": 414516,
+"path": "/Instrument/reverb/Metaverb/Lo Cut",
+"label": "Lo Cut",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"saved": 0.1850000023841858,
+"entries": null
+},
+{
+"sid": 27,
+"id": 414517,
+"path": "/Instrument/reverb/Metaverb/Hi Cut",
+"label": "Hi Cut",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"saved": 0.9100000262260437,
+"entries": null
+},
+{
+"sid": 28,
+"id": 414518,
+"path": "/Instrument/reverb/Metaverb/Mix",
+"label": "Mix",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.01,
+"saved": 0.46000000834465027,
+"entries": null
+},
+{
+"sid": 29,
+"id": 414519,
+"path": "/Instrument/reverb/Metaverb/Size",
+"label": "Size",
+"type": "Fader",
+"lo": 0,
+"hi": 1,
+"step": 0.005,
+"saved": 0.7750000357627869,
+"entries": null
+},
+{
+"sid": 30,
+"id": 414521,
+"path": "/Instrument/reverb/Metaverb/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+}
+],
+"3-Band EQ": [
+{
+"sid": 38,
+"id": 413832,
+"path": "/Instrument/3-Band EQ/Gain",
+"label": "Gain",
+"type": "Fader",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 39,
+"id": 414039,
+"path": "/Instrument/3-Band EQ/F",
+"label": "F",
+"type": "Fader",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 40,
+"id": 414138,
+"path": "/Instrument/3-Band EQ/Gain",
+"label": "Gain",
+"type": "Fader",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 41,
+"id": 414139,
+"path": "/Instrument/3-Band EQ/F",
+"label": "F",
+"type": "Fader",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 42,
+"id": 414140,
+"path": "/Instrument/3-Band EQ/Q",
+"label": "Q",
+"type": "Fader",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 43,
+"id": 414144,
+"path": "/Instrument/3-Band EQ/Gain",
+"label": "Gain",
+"type": "Fader",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 44,
+"id": 414145,
+"path": "/Instrument/3-Band EQ/F",
+"label": "F",
+"type": "Fader",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 45,
+"id": 414154,
+"path": "/Instrument/3-Band EQ/Switch/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015748031496,
+"saved": 1,
+"entries": [
+[
+"0",
+0,
+1
+],
+[
+"1",
+1,
+2
+]
+]
+},
+{
+"sid": 46,
+"id": 414156,
+"path": "/Instrument/3-Band EQ/On",
+"label": "On",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015748031496,
+"saved": null,
+"entries": [
+[
+"Entry 1",
+1.0,
+1
+]
+]
+},
+{
+"sid": 47,
+"id": 414157,
+"path": "/Instrument/3-Band EQ/Q",
+"label": "Q",
+"type": "Fader",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 48,
+"id": 414158,
+"path": "/Instrument/3-Band EQ/Q",
+"label": "Q",
+"type": "Fader",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+}
+],
+"Vol": [
+{
+"sid": 38,
+"id": 360818,
+"path": "/Instrument/Vol/Fader",
+"label": "Vol",
+"type": "Fader",
+"lo": 0,
+"hi": 2,
+"step": 0.009999999776482582,
+"saved": 0.8199999928474426,
+"entries": null
+}
+],
+"Tube 3X": [
+{
+"sid": 10,
+"id": 413354,
+"path": "/Instrument/Tube 3X/On",
+"label": "On",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 11,
+"id": 413360,
+"path": "/Instrument/Tube 3X/Fader",
+"label": "wt ring uni 30px",
+"type": "Fader",
+"lo": 0.8999999761581421,
+"hi": 2.5,
+"step": 0.005000000074505806,
+"saved": 1.5899999959766866,
+"entries": null
+},
+{
+"sid": 12,
+"id": 413366,
+"path": "/Instrument/Tube 3X/Output",
+"label": "Output",
+"type": "Fader",
+"lo": -50,
+"hi": 50,
+"step": 0.5,
+"saved": -11.499997973442078,
+"entries": null
+}
+],
+"SineShaper": [
+{
+"sid": 13,
+"id": 413520,
+"path": "/Instrument/SineShaper/Switch",
+"label": "On",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 19,
+"id": 528750,
+"path": "/Instrument/SineShaper/Sine Shaper/In Gain",
+"label": "In Gain",
+"type": "Fader",
+"lo": -20,
+"hi": 20,
+"step": 0.25,
+"saved": -6.749999523162842,
+"entries": null
+},
+{
+"sid": 20,
+"id": 528751,
+"path": "/Instrument/SineShaper/Sine Shaper/Out Gain",
+"label": "Out Gain",
+"type": "Fader",
+"lo": -20,
+"hi": 20,
+"step": 0.25,
+"saved": 0,
+"entries": null
+}
+],
+"Harmony": [
+{
+"sid": 1,
+"id": 432698,
+"path": "/Instrument/Harmony/MIDI IN/Switch",
+"label": "Inv",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 0,
+"entries": [
+[
+"",
+0,
+1
+]
+]
+},
+{
+"sid": 2,
+"id": 432699,
+"path": "/Instrument/Harmony/MIDI IN/Switch",
+"label": "trans",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+]
+]
+},
+{
+"sid": 3,
+"id": 432704,
+"path": "/Instrument/Harmony/MIDI IN/Switch",
+"label": "G",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 4,
+"id": 432723,
+"path": "/Instrument/Harmony/clock/Global Clock/Len",
+"label": "Len",
+"type": "Fader",
+"lo": 1,
+"hi": 4,
+"step": 1,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 5,
+"id": 432726,
+"path": "/Instrument/Harmony/clock/Global Clock/List",
+"label": ">>",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+">>",
+0.0,
+1
+],
+[
+"<<",
+1.0,
+2
+],
+[
+"><",
+2.0,
+3
+],
+[
+"rndm",
+3.0,
+4
+],
+[
+"Probability",
+4.0,
+5
+],
+[
+"manual",
+5.0,
+6
+],
+[
+"slide",
+6.0,
+7
+]
+]
+},
+{
+"sid": 6,
+"id": 432744,
+"path": "/Instrument/Harmony/clock/Global Clock/MArkov/Probability Chain/Snap Value Array",
+"label": null,
+"type": "Snap Value Array",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 7,
+"id": 432762,
+"path": "/Instrument/Harmony/clock/Global Clock/MArkov/Receive",
+"label": "probstep",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 11,
+"id": 432804,
+"path": "/Instrument/Harmony/clock/Global Clock/MArkov/Probability Chain/Snap Value Array",
+"label": null,
+"type": "Snap Value Array",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 12,
+"id": 432820,
+"path": "/Instrument/Harmony/clock/Global Clock/MArkov/Probability Chain/Snap Value Array",
+"label": null,
+"type": "Snap Value Array",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 13,
+"id": 432836,
+"path": "/Instrument/Harmony/clock/Global Clock/MArkov/Probability Chain/Snap Value Array",
+"label": null,
+"type": "Snap Value Array",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 14,
+"id": 432855,
+"path": "/Instrument/Harmony/clock/Global Clock/List",
+"label": "beat",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"1*1",
+1.0,
+6
+],
+[
+"1*2",
+0.5,
+1
+],
+[
+"1*3",
+0.333333,
+14
+],
+[
+"1*4",
+0.25,
+15
+],
+[
+"1*6",
+0.166667,
+16
+],
+[
+"1*8",
+0.125,
+17
+],
+[
+"1/2",
+2.0,
+18
+],
+[
+"1/3",
+3.0,
+19
+],
+[
+"1/4",
+4.0,
+20
+],
+[
+"1/6",
+6.0,
+21
+],
+[
+"1/8",
+8.0,
+22
+],
+[
+"1/12",
+12.0,
+23
+],
+[
+"1/16",
+16.0,
+24
+],
+[
+"1/24",
+24.0,
+25
+],
+[
+"1/32",
+32.0,
+26
+]
+]
+},
+{
+"sid": 16,
+"id": 432870,
+"path": "/Instrument/Harmony/Transpose/rndm",
+"label": "rndm",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 17,
+"id": 432877,
+"path": "/Instrument/Harmony/Transpose/step ",
+"label": "step ",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 18,
+"id": 432886,
+"path": "/Instrument/Harmony/Transpose/Fader",
+"label": "Q",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 1,
+"saved": 2.0000000596046448,
+"entries": null
+},
+{
+"sid": 19,
+"id": 432887,
+"path": "/Instrument/Harmony/Transpose/Fader",
+"label": "Pitch",
+"type": "Fader",
+"lo": -24,
+"hi": 24,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 20,
+"id": 432888,
+"path": "/Instrument/Harmony/Transpose/Fader",
+"label": "fine",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 21,
+"id": 432892,
+"path": "/Instrument/Harmony/Transpose/Button",
+"label": "|x|",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 22,
+"id": 432894,
+"path": "/Instrument/Harmony/Inversions/rndm",
+"label": "rndm",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 23,
+"id": 432901,
+"path": "/Instrument/Harmony/Inversions/step ",
+"label": "step ",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 24,
+"id": 432910,
+"path": "/Instrument/Harmony/Inversions/Fader",
+"label": "Q",
+"type": "Fader",
+"lo": 1,
+"hi": 12,
+"step": 1,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 25,
+"id": 432911,
+"path": "/Instrument/Harmony/Inversions/Fader",
+"label": "Key",
+"type": "Fader",
+"lo": -24,
+"hi": 24,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 26,
+"id": 432915,
+"path": "/Instrument/Harmony/Inversions/Button",
+"label": "|x|",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 27,
+"id": 432918,
+"path": "/Instrument/Harmony/Receive",
+"label": "clock",
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 28,
+"id": 432924,
+"path": "/Instrument/Harmony/Index/Fader",
+"label": "Step",
+"type": "Fader",
+"lo": 1,
+"hi": 4,
+"step": 0.5,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 59,
+"id": 433957,
+"path": "/Instrument/Harmony/clock/Global Clock/Fader",
+"label": "slide",
+"type": "Fader",
+"lo": 0,
+"hi": 3,
+"step": 9.999999747378752e-06,
+"saved": 3,
+"entries": null
+},
+{
+"sid": 60,
+"id": 439477,
+"path": "/Instrument/Harmony/1/Fader",
+"label": "Inv",
+"type": "Fader",
+"lo": 0,
+"hi": 7,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 61,
+"id": 439482,
+"path": "/Instrument/Harmony/1/Fader",
+"label": "Root",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 62,
+"id": 439486,
+"path": "/Instrument/Harmony/1/Fader",
+"label": "Oct",
+"type": "Fader",
+"lo": 0,
+"hi": 8,
+"step": 1,
+"saved": 2,
+"entries": null
+},
+{
+"sid": 66,
+"id": 439725,
+"path": "/Instrument/Harmony/1/Chords/List",
+"label": "Scale",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"Fifth",
+1.0,
+18
+],
+[
+"Major",
+2.0,
+19
+],
+[
+"Minor",
+3.0,
+20
+],
+[
+"Diminished",
+4.0,
+21
+],
+[
+"Augmented",
+5.0,
+22
+],
+[
+"Sus2",
+6.0,
+23
+],
+[
+"Sus4",
+7.0,
+24
+],
+[
+"m+",
+8.0,
+25
+],
+[
+"b5",
+9.0,
+26
+],
+[
+"m7_omit5",
+10.0,
+27
+],
+[
+"add9_omit3",
+11.0,
+28
+],
+[
+"7_omit3",
+12.0,
+29
+],
+[
+"9+5",
+13.0,
+30
+],
+[
+"m9+5",
+14.0,
+31
+],
+[
+"M7",
+15.0,
+32
+],
+[
+"M6",
+16.0,
+33
+],
+[
+"m7",
+17.0,
+34
+],
+[
+"m6",
+18.0,
+35
+],
+[
+"mM6",
+19.0,
+36
+],
+[
+"+M7",
+20.0,
+37
+],
+[
+"6",
+21.0,
+38
+],
+[
+"7",
+22.0,
+39
+],
+[
+"7+",
+23.0,
+40
+],
+[
+"dim7",
+24.0,
+41
+],
+[
+"msus",
+25.0,
+42
+],
+[
+"m(sus9)",
+26.0,
+43
+],
+[
+"m7+5",
+27.0,
+44
+],
+[
+"mM7",
+28.0,
+45
+],
+[
+"m7b5",
+29.0,
+46
+],
+[
+"mb9",
+30.0,
+47
+],
+[
+"7sus4",
+31.0,
+48
+],
+[
+"7sus2",
+32.0,
+49
+],
+[
+"M7b5",
+33.0,
+50
+],
+[
+"add9",
+34.0,
+51
+],
+[
+"addb9",
+35.0,
+52
+],
+[
+"7b5",
+36.0,
+53
+],
+[
+"9b6",
+37.0,
+54
+],
+[
+"add#9",
+38.0,
+55
+],
+[
+"sus(add9)",
+39.0,
+56
+],
+[
+"sus(addb9)",
+40.0,
+57
+],
+[
+"sus(add#9)",
+41.0,
+58
+],
+[
+"M9",
+42.0,
+59
+],
+[
+"m9",
+43.0,
+60
+],
+[
+"M13",
+44.0,
+61
+],
+[
+"m13",
+45.0,
+62
+],
+[
+"9",
+46.0,
+63
+],
+[
+"11",
+47.0,
+64
+],
+[
+"13",
+48.0,
+65
+],
+[
+"+9M7",
+49.0,
+66
+],
+[
+"+9",
+50.0,
+67
+],
+[
+"+1",
+51.0,
+68
+],
+[
+"dim7",
+52.0,
+69
+],
+[
+"9b5",
+53.0,
+70
+],
+[
+"6/9",
+54.0,
+71
+],
+[
+"13b5",
+55.0,
+72
+],
+[
+"M7#11",
+56.0,
+73
+],
+[
+"m9b5",
+57.0,
+74
+],
+[
+"m7b9",
+58.0,
+75
+],
+[
+"m7sus4",
+59.0,
+76
+],
+[
+"m7#9",
+60.0,
+77
+],
+[
+"m7(add13)",
+61.0,
+78
+],
+[
+"m7(add11)",
+62.0,
+79
+],
+[
+"mM7(add9)",
+63.0,
+80
+],
+[
+"m6(add9)",
+64.0,
+81
+],
+[
+"m+7b9",
+65.0,
+82
+],
+[
+"m+7#9",
+66.0,
+83
+],
+[
+"m7b5b9",
+67.0,
+84
+],
+[
+"7(6)",
+68.0,
+85
+],
+[
+"7#11",
+69.0,
+86
+],
+[
+"7(add13)",
+70.0,
+87
+],
+[
+"7+9",
+71.0,
+88
+],
+[
+"7b9",
+72.0,
+89
+],
+[
+"7b9sus",
+73.0,
+90
+],
+[
+"7b13",
+74.0,
+91
+],
+[
+"7b5#9",
+75.0,
+92
+],
+[
+"7b5b9",
+76.0,
+93
+],
+[
+"7b5(add13)",
+77.0,
+94
+],
+[
+"+7#9",
+78.0,
+95
+],
+[
+"7alt",
+79.0,
+96
+],
+[
+"dim(b13)",
+80.0,
+97
+],
+[
+"aug7b9",
+81.0,
+98
+],
+[
+"sus9",
+82.0,
+99
+],
+[
+"11",
+83.0,
+100
+],
+[
+"M11",
+84.0,
+101
+],
+[
+"mM11",
+85.0,
+102
+],
+[
+"m11",
+86.0,
+103
+],
+[
+"+M11",
+87.0,
+104
+],
+[
+"+11",
+88.0,
+105
+],
+[
+"011",
+89.0,
+106
+],
+[
+"\u00c2\u00ba11",
+90.0,
+107
+],
+[
+"M13#11",
+91.0,
+108
+],
+[
+"M9#11",
+92.0,
+109
+],
+[
+"m7b9#11",
+93.0,
+110
+],
+[
+"m+7b9#11",
+94.0,
+111
+],
+[
+"m11+",
+95.0,
+112
+],
+[
+"m11b5",
+96.0,
+113
+],
+[
+"7#9#11",
+97.0,
+114
+],
+[
+"7#9b13",
+98.0,
+115
+],
+[
+"+7b9#11",
+99.0,
+116
+],
+[
+"7b9#11",
+100.0,
+117
+],
+[
+"11+",
+101.0,
+118
+],
+[
+"11b9",
+102.0,
+119
+],
+[
+"13#11",
+103.0,
+120
+],
+[
+"13#9",
+104.0,
+121
+],
+[
+"13sus",
+105.0,
+122
+],
+[
+"13susb9",
+106.0,
+123
+],
+[
+"M7(add13)",
+107.0,
+124
+],
+[
+"WTCluster",
+108.0,
+125
+],
+[
+"13",
+109.0,
+126
+],
+[
+"M13",
+110.0,
+127
+],
+[
+"m13",
+111.0,
+128
+],
+[
+"mM13",
+112.0,
+129
+],
+[
+"+M13",
+113.0,
+130
+],
+[
+"+13",
+114.0,
+131
+],
+[
+"dim13",
+115.0,
+132
+]
+]
+},
+{
+"sid": 67,
+"id": 439834,
+"path": "/Instrument/Harmony/1/Scales/List",
+"label": "Scale",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"/////5 notes",
+1.0,
+133
+],
+[
+"minPent",
+2.0,
+134
+],
+[
+"majPent",
+3.0,
+135
+],
+[
+"ritusen",
+4.0,
+136
+],
+[
+"egyptian",
+5.0,
+137
+],
+[
+"kumai",
+6.0,
+138
+],
+[
+"hirajoshi",
+7.0,
+139
+],
+[
+"iwato",
+8.0,
+140
+],
+[
+"chinese",
+9.0,
+141
+],
+[
+"indian",
+10.0,
+142
+],
+[
+"pelog",
+11.0,
+143
+],
+[
+"prometheus",
+12.0,
+144
+],
+[
+"scriabin",
+13.0,
+145
+],
+[
+"gong",
+14.0,
+146
+],
+[
+"shang",
+15.0,
+147
+],
+[
+"jiao",
+16.0,
+148
+],
+[
+"zhi",
+17.0,
+149
+],
+[
+"yu",
+18.0,
+150
+],
+[
+"//////6 notes",
+19.0,
+151
+],
+[
+"whole",
+20.0,
+152
+],
+[
+"augmented",
+21.0,
+153
+],
+[
+"augmented2",
+22.0,
+154
+],
+[
+"hexMajor7",
+23.0,
+155
+],
+[
+"hexDorian",
+24.0,
+156
+],
+[
+"hexPhyrigian",
+25.0,
+157
+],
+[
+"hexSus",
+26.0,
+158
+],
+[
+"hexMajor6",
+27.0,
+159
+],
+[
+"hexEolian",
+28.0,
+160
+],
+[
+"////////7 notes",
+29.0,
+161
+],
+[
+"major",
+30.0,
+162
+],
+[
+"ionian",
+31.0,
+163
+],
+[
+"dorian",
+32.0,
+164
+],
+[
+"phyrigian",
+33.0,
+165
+],
+[
+"lydian",
+34.0,
+166
+],
+[
+"mixolydian",
+35.0,
+167
+],
+[
+"aeolian",
+36.0,
+168
+],
+[
+"minor",
+37.0,
+169
+],
+[
+"locrian",
+38.0,
+170
+],
+[
+"harmonicMinor",
+39.0,
+171
+],
+[
+"harmonicMajor",
+40.0,
+172
+],
+[
+"melodicMinor",
+41.0,
+173
+],
+[
+"melodicMinorDesc",
+42.0,
+174
+],
+[
+"melodicMajor",
+43.0,
+175
+],
+[
+"Bartok",
+44.0,
+176
+],
+[
+"hindu",
+45.0,
+177
+],
+[
+"todi",
+46.0,
+178
+],
+[
+"purvi",
+47.0,
+179
+],
+[
+"marva",
+48.0,
+180
+],
+[
+"bhairav",
+49.0,
+181
+],
+[
+"ahirbhairav",
+50.0,
+182
+],
+[
+"superLocrian",
+51.0,
+183
+],
+[
+"romanianMinor",
+52.0,
+184
+],
+[
+"hungarianMinor",
+53.0,
+185
+],
+[
+"neapolitanMinor",
+54.0,
+186
+],
+[
+"enigmatic",
+55.0,
+187
+],
+[
+"spanish",
+56.0,
+188
+],
+[
+"leadingWhole",
+57.0,
+189
+],
+[
+"lydianMinor",
+58.0,
+190
+],
+[
+"neapolitanMajor",
+59.0,
+191
+],
+[
+"locrianMajor",
+60.0,
+192
+],
+[
+"///////8 notes",
+61.0,
+193
+],
+[
+"diminished",
+62.0,
+194
+],
+[
+"diminished2",
+63.0,
+195
+],
+[
+"//////12 notes",
+64.0,
+196
+],
+[
+"Chromatic",
+65.0,
+197
+]
+]
+},
+{
+"sid": 68,
+"id": 439940,
+"path": "/Instrument/Harmony/1/User/Fader",
+"label": "size",
+"type": "Fader",
+"lo": 1,
+"hi": 12,
+"step": 1,
+"saved": 5.0000001192092896,
+"entries": null
+},
+{
+"sid": 69,
+"id": 439946,
+"path": "/Instrument/Harmony/1/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+],
+[
+"",
+2,
+3
+],
+[
+"",
+3,
+4
+],
+[
+"",
+4,
+5
+]
+]
+},
+{
+"sid": 70,
+"id": 439948,
+"path": "/Instrument/Harmony/1/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+],
+[
+"",
+2,
+3
+],
+[
+"",
+3,
+4
+],
+[
+"",
+4,
+5
+]
+]
+},
+{
+"sid": 95,
+"id": 440739,
+"path": "/Instrument/Harmony/1/Micro/Fader",
+"label": "size",
+"type": "Fader",
+"lo": 0,
+"hi": 32,
+"step": 1,
+"saved": 5,
+"entries": null
+},
+{
+"sid": 96,
+"id": 440751,
+"path": "/Instrument/Harmony/1/Overtones/Fader",
+"label": "size",
+"type": "Fader",
+"lo": 0,
+"hi": 32,
+"step": 1,
+"saved": 32,
+"entries": null
+},
+{
+"sid": 99,
+"id": 440760,
+"path": "/Instrument/Harmony/1/Overtones/List",
+"label": "Even",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"Even",
+0.0,
+1
+],
+[
+"Odd",
+1.0,
+2
+],
+[
+"All",
+2.0,
+3
+]
+]
+},
+{
+"sid": 101,
+"id": 440766,
+"path": "/Instrument/Harmony/1/Overtones/Button",
+"label": "Q",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 102,
+"id": 440832,
+"path": "/Instrument/Harmony/2/Chords/List",
+"label": "Scale",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"Fifth",
+1.0,
+18
+],
+[
+"Major",
+2.0,
+19
+],
+[
+"Minor",
+3.0,
+20
+],
+[
+"Diminished",
+4.0,
+21
+],
+[
+"Augmented",
+5.0,
+22
+],
+[
+"Sus2",
+6.0,
+23
+],
+[
+"Sus4",
+7.0,
+24
+],
+[
+"m+",
+8.0,
+25
+],
+[
+"b5",
+9.0,
+26
+],
+[
+"m7_omit5",
+10.0,
+27
+],
+[
+"add9_omit3",
+11.0,
+28
+],
+[
+"7_omit3",
+12.0,
+29
+],
+[
+"9+5",
+13.0,
+30
+],
+[
+"m9+5",
+14.0,
+31
+],
+[
+"M7",
+15.0,
+32
+],
+[
+"M6",
+16.0,
+33
+],
+[
+"m7",
+17.0,
+34
+],
+[
+"m6",
+18.0,
+35
+],
+[
+"mM6",
+19.0,
+36
+],
+[
+"+M7",
+20.0,
+37
+],
+[
+"6",
+21.0,
+38
+],
+[
+"7",
+22.0,
+39
+],
+[
+"7+",
+23.0,
+40
+],
+[
+"dim7",
+24.0,
+41
+],
+[
+"msus",
+25.0,
+42
+],
+[
+"m(sus9)",
+26.0,
+43
+],
+[
+"m7+5",
+27.0,
+44
+],
+[
+"mM7",
+28.0,
+45
+],
+[
+"m7b5",
+29.0,
+46
+],
+[
+"mb9",
+30.0,
+47
+],
+[
+"7sus4",
+31.0,
+48
+],
+[
+"7sus2",
+32.0,
+49
+],
+[
+"M7b5",
+33.0,
+50
+],
+[
+"add9",
+34.0,
+51
+],
+[
+"addb9",
+35.0,
+52
+],
+[
+"7b5",
+36.0,
+53
+],
+[
+"9b6",
+37.0,
+54
+],
+[
+"add#9",
+38.0,
+55
+],
+[
+"sus(add9)",
+39.0,
+56
+],
+[
+"sus(addb9)",
+40.0,
+57
+],
+[
+"sus(add#9)",
+41.0,
+58
+],
+[
+"M9",
+42.0,
+59
+],
+[
+"m9",
+43.0,
+60
+],
+[
+"M13",
+44.0,
+61
+],
+[
+"m13",
+45.0,
+62
+],
+[
+"9",
+46.0,
+63
+],
+[
+"11",
+47.0,
+64
+],
+[
+"13",
+48.0,
+65
+],
+[
+"+9M7",
+49.0,
+66
+],
+[
+"+9",
+50.0,
+67
+],
+[
+"+1",
+51.0,
+68
+],
+[
+"dim7",
+52.0,
+69
+],
+[
+"9b5",
+53.0,
+70
+],
+[
+"6/9",
+54.0,
+71
+],
+[
+"13b5",
+55.0,
+72
+],
+[
+"M7#11",
+56.0,
+73
+],
+[
+"m9b5",
+57.0,
+74
+],
+[
+"m7b9",
+58.0,
+75
+],
+[
+"m7sus4",
+59.0,
+76
+],
+[
+"m7#9",
+60.0,
+77
+],
+[
+"m7(add13)",
+61.0,
+78
+],
+[
+"m7(add11)",
+62.0,
+79
+],
+[
+"mM7(add9)",
+63.0,
+80
+],
+[
+"m6(add9)",
+64.0,
+81
+],
+[
+"m+7b9",
+65.0,
+82
+],
+[
+"m+7#9",
+66.0,
+83
+],
+[
+"m7b5b9",
+67.0,
+84
+],
+[
+"7(6)",
+68.0,
+85
+],
+[
+"7#11",
+69.0,
+86
+],
+[
+"7(add13)",
+70.0,
+87
+],
+[
+"7+9",
+71.0,
+88
+],
+[
+"7b9",
+72.0,
+89
+],
+[
+"7b9sus",
+73.0,
+90
+],
+[
+"7b13",
+74.0,
+91
+],
+[
+"7b5#9",
+75.0,
+92
+],
+[
+"7b5b9",
+76.0,
+93
+],
+[
+"7b5(add13)",
+77.0,
+94
+],
+[
+"+7#9",
+78.0,
+95
+],
+[
+"7alt",
+79.0,
+96
+],
+[
+"dim(b13)",
+80.0,
+97
+],
+[
+"aug7b9",
+81.0,
+98
+],
+[
+"sus9",
+82.0,
+99
+],
+[
+"11",
+83.0,
+100
+],
+[
+"M11",
+84.0,
+101
+],
+[
+"mM11",
+85.0,
+102
+],
+[
+"m11",
+86.0,
+103
+],
+[
+"+M11",
+87.0,
+104
+],
+[
+"+11",
+88.0,
+105
+],
+[
+"011",
+89.0,
+106
+],
+[
+"\u00c2\u00ba11",
+90.0,
+107
+],
+[
+"M13#11",
+91.0,
+108
+],
+[
+"M9#11",
+92.0,
+109
+],
+[
+"m7b9#11",
+93.0,
+110
+],
+[
+"m+7b9#11",
+94.0,
+111
+],
+[
+"m11+",
+95.0,
+112
+],
+[
+"m11b5",
+96.0,
+113
+],
+[
+"7#9#11",
+97.0,
+114
+],
+[
+"7#9b13",
+98.0,
+115
+],
+[
+"+7b9#11",
+99.0,
+116
+],
+[
+"7b9#11",
+100.0,
+117
+],
+[
+"11+",
+101.0,
+118
+],
+[
+"11b9",
+102.0,
+119
+],
+[
+"13#11",
+103.0,
+120
+],
+[
+"13#9",
+104.0,
+121
+],
+[
+"13sus",
+105.0,
+122
+],
+[
+"13susb9",
+106.0,
+123
+],
+[
+"M7(add13)",
+107.0,
+124
+],
+[
+"WTCluster",
+108.0,
+125
+],
+[
+"13",
+109.0,
+126
+],
+[
+"M13",
+110.0,
+127
+],
+[
+"m13",
+111.0,
+128
+],
+[
+"mM13",
+112.0,
+129
+],
+[
+"+M13",
+113.0,
+130
+],
+[
+"+13",
+114.0,
+131
+],
+[
+"dim13",
+115.0,
+132
+]
+]
+},
+{
+"sid": 103,
+"id": 440942,
+"path": "/Instrument/Harmony/2/Scales/List",
+"label": "Scale",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"/////5 notes",
+1.0,
+133
+],
+[
+"minPent",
+2.0,
+134
+],
+[
+"majPent",
+3.0,
+135
+],
+[
+"ritusen",
+4.0,
+136
+],
+[
+"egyptian",
+5.0,
+137
+],
+[
+"kumai",
+6.0,
+138
+],
+[
+"hirajoshi",
+7.0,
+139
+],
+[
+"iwato",
+8.0,
+140
+],
+[
+"chinese",
+9.0,
+141
+],
+[
+"indian",
+10.0,
+142
+],
+[
+"pelog",
+11.0,
+143
+],
+[
+"prometheus",
+12.0,
+144
+],
+[
+"scriabin",
+13.0,
+145
+],
+[
+"gong",
+14.0,
+146
+],
+[
+"shang",
+15.0,
+147
+],
+[
+"jiao",
+16.0,
+148
+],
+[
+"zhi",
+17.0,
+149
+],
+[
+"yu",
+18.0,
+150
+],
+[
+"//////6 notes",
+19.0,
+151
+],
+[
+"whole",
+20.0,
+152
+],
+[
+"augmented",
+21.0,
+153
+],
+[
+"augmented2",
+22.0,
+154
+],
+[
+"hexMajor7",
+23.0,
+155
+],
+[
+"hexDorian",
+24.0,
+156
+],
+[
+"hexPhyrigian",
+25.0,
+157
+],
+[
+"hexSus",
+26.0,
+158
+],
+[
+"hexMajor6",
+27.0,
+159
+],
+[
+"hexEolian",
+28.0,
+160
+],
+[
+"////////7 notes",
+29.0,
+161
+],
+[
+"major",
+30.0,
+162
+],
+[
+"ionian",
+31.0,
+163
+],
+[
+"dorian",
+32.0,
+164
+],
+[
+"phyrigian",
+33.0,
+165
+],
+[
+"lydian",
+34.0,
+166
+],
+[
+"mixolydian",
+35.0,
+167
+],
+[
+"aeolian",
+36.0,
+168
+],
+[
+"minor",
+37.0,
+169
+],
+[
+"locrian",
+38.0,
+170
+],
+[
+"harmonicMinor",
+39.0,
+171
+],
+[
+"harmonicMajor",
+40.0,
+172
+],
+[
+"melodicMinor",
+41.0,
+173
+],
+[
+"melodicMinorDesc",
+42.0,
+174
+],
+[
+"melodicMajor",
+43.0,
+175
+],
+[
+"Bartok",
+44.0,
+176
+],
+[
+"hindu",
+45.0,
+177
+],
+[
+"todi",
+46.0,
+178
+],
+[
+"purvi",
+47.0,
+179
+],
+[
+"marva",
+48.0,
+180
+],
+[
+"bhairav",
+49.0,
+181
+],
+[
+"ahirbhairav",
+50.0,
+182
+],
+[
+"superLocrian",
+51.0,
+183
+],
+[
+"romanianMinor",
+52.0,
+184
+],
+[
+"hungarianMinor",
+53.0,
+185
+],
+[
+"neapolitanMinor",
+54.0,
+186
+],
+[
+"enigmatic",
+55.0,
+187
+],
+[
+"spanish",
+56.0,
+188
+],
+[
+"leadingWhole",
+57.0,
+189
+],
+[
+"lydianMinor",
+58.0,
+190
+],
+[
+"neapolitanMajor",
+59.0,
+191
+],
+[
+"locrianMajor",
+60.0,
+192
+],
+[
+"///////8 notes",
+61.0,
+193
+],
+[
+"diminished",
+62.0,
+194
+],
+[
+"diminished2",
+63.0,
+195
+],
+[
+"//////12 notes",
+64.0,
+196
+],
+[
+"Chromatic",
+65.0,
+197
+]
+]
+},
+{
+"sid": 104,
+"id": 441049,
+"path": "/Instrument/Harmony/2/User/Fader",
+"label": "size",
+"type": "Fader",
+"lo": 1,
+"hi": 12,
+"step": 1,
+"saved": 5.0000001192092896,
+"entries": null
+},
+{
+"sid": 105,
+"id": 441054,
+"path": "/Instrument/Harmony/2/Fader",
+"label": "Inv",
+"type": "Fader",
+"lo": 0,
+"hi": 7,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 106,
+"id": 441059,
+"path": "/Instrument/Harmony/2/Fader",
+"label": "Root",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 107,
+"id": 441063,
+"path": "/Instrument/Harmony/2/Fader",
+"label": "Oct",
+"type": "Fader",
+"lo": 0,
+"hi": 8,
+"step": 1,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 108,
+"id": 441082,
+"path": "/Instrument/Harmony/2/Overtones/Fader",
+"label": "size",
+"type": "Fader",
+"lo": 0,
+"hi": 32,
+"step": 1,
+"saved": 32,
+"entries": null
+},
+{
+"sid": 109,
+"id": 441088,
+"path": "/Instrument/Harmony/2/Overtones/List",
+"label": "Even",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"Even",
+0.0,
+1
+],
+[
+"Odd",
+1.0,
+2
+],
+[
+"All",
+2.0,
+3
+]
+]
+},
+{
+"sid": 110,
+"id": 441092,
+"path": "/Instrument/Harmony/2/Overtones/Button",
+"label": "Q",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 111,
+"id": 441097,
+"path": "/Instrument/Harmony/2/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+],
+[
+"",
+2,
+3
+],
+[
+"",
+3,
+4
+],
+[
+"",
+4,
+5
+]
+]
+},
+{
+"sid": 112,
+"id": 441098,
+"path": "/Instrument/Harmony/2/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+],
+[
+"",
+2,
+3
+],
+[
+"",
+3,
+4
+],
+[
+"",
+4,
+5
+]
+]
+},
+{
+"sid": 113,
+"id": 441104,
+"path": "/Instrument/Harmony/2/Micro/Fader",
+"label": "size",
+"type": "Fader",
+"lo": 0,
+"hi": 32,
+"step": 1,
+"saved": 5,
+"entries": null
+},
+{
+"sid": 114,
+"id": 441116,
+"path": "/Instrument/Harmony/3/Chords/List",
+"label": "Scale",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"Fifth",
+1.0,
+18
+],
+[
+"Major",
+2.0,
+19
+],
+[
+"Minor",
+3.0,
+20
+],
+[
+"Diminished",
+4.0,
+21
+],
+[
+"Augmented",
+5.0,
+22
+],
+[
+"Sus2",
+6.0,
+23
+],
+[
+"Sus4",
+7.0,
+24
+],
+[
+"m+",
+8.0,
+25
+],
+[
+"b5",
+9.0,
+26
+],
+[
+"m7_omit5",
+10.0,
+27
+],
+[
+"add9_omit3",
+11.0,
+28
+],
+[
+"7_omit3",
+12.0,
+29
+],
+[
+"9+5",
+13.0,
+30
+],
+[
+"m9+5",
+14.0,
+31
+],
+[
+"M7",
+15.0,
+32
+],
+[
+"M6",
+16.0,
+33
+],
+[
+"m7",
+17.0,
+34
+],
+[
+"m6",
+18.0,
+35
+],
+[
+"mM6",
+19.0,
+36
+],
+[
+"+M7",
+20.0,
+37
+],
+[
+"6",
+21.0,
+38
+],
+[
+"7",
+22.0,
+39
+],
+[
+"7+",
+23.0,
+40
+],
+[
+"dim7",
+24.0,
+41
+],
+[
+"msus",
+25.0,
+42
+],
+[
+"m(sus9)",
+26.0,
+43
+],
+[
+"m7+5",
+27.0,
+44
+],
+[
+"mM7",
+28.0,
+45
+],
+[
+"m7b5",
+29.0,
+46
+],
+[
+"mb9",
+30.0,
+47
+],
+[
+"7sus4",
+31.0,
+48
+],
+[
+"7sus2",
+32.0,
+49
+],
+[
+"M7b5",
+33.0,
+50
+],
+[
+"add9",
+34.0,
+51
+],
+[
+"addb9",
+35.0,
+52
+],
+[
+"7b5",
+36.0,
+53
+],
+[
+"9b6",
+37.0,
+54
+],
+[
+"add#9",
+38.0,
+55
+],
+[
+"sus(add9)",
+39.0,
+56
+],
+[
+"sus(addb9)",
+40.0,
+57
+],
+[
+"sus(add#9)",
+41.0,
+58
+],
+[
+"M9",
+42.0,
+59
+],
+[
+"m9",
+43.0,
+60
+],
+[
+"M13",
+44.0,
+61
+],
+[
+"m13",
+45.0,
+62
+],
+[
+"9",
+46.0,
+63
+],
+[
+"11",
+47.0,
+64
+],
+[
+"13",
+48.0,
+65
+],
+[
+"+9M7",
+49.0,
+66
+],
+[
+"+9",
+50.0,
+67
+],
+[
+"+1",
+51.0,
+68
+],
+[
+"dim7",
+52.0,
+69
+],
+[
+"9b5",
+53.0,
+70
+],
+[
+"6/9",
+54.0,
+71
+],
+[
+"13b5",
+55.0,
+72
+],
+[
+"M7#11",
+56.0,
+73
+],
+[
+"m9b5",
+57.0,
+74
+],
+[
+"m7b9",
+58.0,
+75
+],
+[
+"m7sus4",
+59.0,
+76
+],
+[
+"m7#9",
+60.0,
+77
+],
+[
+"m7(add13)",
+61.0,
+78
+],
+[
+"m7(add11)",
+62.0,
+79
+],
+[
+"mM7(add9)",
+63.0,
+80
+],
+[
+"m6(add9)",
+64.0,
+81
+],
+[
+"m+7b9",
+65.0,
+82
+],
+[
+"m+7#9",
+66.0,
+83
+],
+[
+"m7b5b9",
+67.0,
+84
+],
+[
+"7(6)",
+68.0,
+85
+],
+[
+"7#11",
+69.0,
+86
+],
+[
+"7(add13)",
+70.0,
+87
+],
+[
+"7+9",
+71.0,
+88
+],
+[
+"7b9",
+72.0,
+89
+],
+[
+"7b9sus",
+73.0,
+90
+],
+[
+"7b13",
+74.0,
+91
+],
+[
+"7b5#9",
+75.0,
+92
+],
+[
+"7b5b9",
+76.0,
+93
+],
+[
+"7b5(add13)",
+77.0,
+94
+],
+[
+"+7#9",
+78.0,
+95
+],
+[
+"7alt",
+79.0,
+96
+],
+[
+"dim(b13)",
+80.0,
+97
+],
+[
+"aug7b9",
+81.0,
+98
+],
+[
+"sus9",
+82.0,
+99
+],
+[
+"11",
+83.0,
+100
+],
+[
+"M11",
+84.0,
+101
+],
+[
+"mM11",
+85.0,
+102
+],
+[
+"m11",
+86.0,
+103
+],
+[
+"+M11",
+87.0,
+104
+],
+[
+"+11",
+88.0,
+105
+],
+[
+"011",
+89.0,
+106
+],
+[
+"\u00c2\u00ba11",
+90.0,
+107
+],
+[
+"M13#11",
+91.0,
+108
+],
+[
+"M9#11",
+92.0,
+109
+],
+[
+"m7b9#11",
+93.0,
+110
+],
+[
+"m+7b9#11",
+94.0,
+111
+],
+[
+"m11+",
+95.0,
+112
+],
+[
+"m11b5",
+96.0,
+113
+],
+[
+"7#9#11",
+97.0,
+114
+],
+[
+"7#9b13",
+98.0,
+115
+],
+[
+"+7b9#11",
+99.0,
+116
+],
+[
+"7b9#11",
+100.0,
+117
+],
+[
+"11+",
+101.0,
+118
+],
+[
+"11b9",
+102.0,
+119
+],
+[
+"13#11",
+103.0,
+120
+],
+[
+"13#9",
+104.0,
+121
+],
+[
+"13sus",
+105.0,
+122
+],
+[
+"13susb9",
+106.0,
+123
+],
+[
+"M7(add13)",
+107.0,
+124
+],
+[
+"WTCluster",
+108.0,
+125
+],
+[
+"13",
+109.0,
+126
+],
+[
+"M13",
+110.0,
+127
+],
+[
+"m13",
+111.0,
+128
+],
+[
+"mM13",
+112.0,
+129
+],
+[
+"+M13",
+113.0,
+130
+],
+[
+"+13",
+114.0,
+131
+],
+[
+"dim13",
+115.0,
+132
+]
+]
+},
+{
+"sid": 115,
+"id": 441226,
+"path": "/Instrument/Harmony/3/Scales/List",
+"label": "Scale",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"/////5 notes",
+1.0,
+133
+],
+[
+"minPent",
+2.0,
+134
+],
+[
+"majPent",
+3.0,
+135
+],
+[
+"ritusen",
+4.0,
+136
+],
+[
+"egyptian",
+5.0,
+137
+],
+[
+"kumai",
+6.0,
+138
+],
+[
+"hirajoshi",
+7.0,
+139
+],
+[
+"iwato",
+8.0,
+140
+],
+[
+"chinese",
+9.0,
+141
+],
+[
+"indian",
+10.0,
+142
+],
+[
+"pelog",
+11.0,
+143
+],
+[
+"prometheus",
+12.0,
+144
+],
+[
+"scriabin",
+13.0,
+145
+],
+[
+"gong",
+14.0,
+146
+],
+[
+"shang",
+15.0,
+147
+],
+[
+"jiao",
+16.0,
+148
+],
+[
+"zhi",
+17.0,
+149
+],
+[
+"yu",
+18.0,
+150
+],
+[
+"//////6 notes",
+19.0,
+151
+],
+[
+"whole",
+20.0,
+152
+],
+[
+"augmented",
+21.0,
+153
+],
+[
+"augmented2",
+22.0,
+154
+],
+[
+"hexMajor7",
+23.0,
+155
+],
+[
+"hexDorian",
+24.0,
+156
+],
+[
+"hexPhyrigian",
+25.0,
+157
+],
+[
+"hexSus",
+26.0,
+158
+],
+[
+"hexMajor6",
+27.0,
+159
+],
+[
+"hexEolian",
+28.0,
+160
+],
+[
+"////////7 notes",
+29.0,
+161
+],
+[
+"major",
+30.0,
+162
+],
+[
+"ionian",
+31.0,
+163
+],
+[
+"dorian",
+32.0,
+164
+],
+[
+"phyrigian",
+33.0,
+165
+],
+[
+"lydian",
+34.0,
+166
+],
+[
+"mixolydian",
+35.0,
+167
+],
+[
+"aeolian",
+36.0,
+168
+],
+[
+"minor",
+37.0,
+169
+],
+[
+"locrian",
+38.0,
+170
+],
+[
+"harmonicMinor",
+39.0,
+171
+],
+[
+"harmonicMajor",
+40.0,
+172
+],
+[
+"melodicMinor",
+41.0,
+173
+],
+[
+"melodicMinorDesc",
+42.0,
+174
+],
+[
+"melodicMajor",
+43.0,
+175
+],
+[
+"Bartok",
+44.0,
+176
+],
+[
+"hindu",
+45.0,
+177
+],
+[
+"todi",
+46.0,
+178
+],
+[
+"purvi",
+47.0,
+179
+],
+[
+"marva",
+48.0,
+180
+],
+[
+"bhairav",
+49.0,
+181
+],
+[
+"ahirbhairav",
+50.0,
+182
+],
+[
+"superLocrian",
+51.0,
+183
+],
+[
+"romanianMinor",
+52.0,
+184
+],
+[
+"hungarianMinor",
+53.0,
+185
+],
+[
+"neapolitanMinor",
+54.0,
+186
+],
+[
+"enigmatic",
+55.0,
+187
+],
+[
+"spanish",
+56.0,
+188
+],
+[
+"leadingWhole",
+57.0,
+189
+],
+[
+"lydianMinor",
+58.0,
+190
+],
+[
+"neapolitanMajor",
+59.0,
+191
+],
+[
+"locrianMajor",
+60.0,
+192
+],
+[
+"///////8 notes",
+61.0,
+193
+],
+[
+"diminished",
+62.0,
+194
+],
+[
+"diminished2",
+63.0,
+195
+],
+[
+"//////12 notes",
+64.0,
+196
+],
+[
+"Chromatic",
+65.0,
+197
+]
+]
+},
+{
+"sid": 116,
+"id": 441333,
+"path": "/Instrument/Harmony/3/User/Fader",
+"label": "size",
+"type": "Fader",
+"lo": 1,
+"hi": 12,
+"step": 1,
+"saved": 5.0000001192092896,
+"entries": null
+},
+{
+"sid": 117,
+"id": 441338,
+"path": "/Instrument/Harmony/3/Fader",
+"label": "Inv",
+"type": "Fader",
+"lo": 0,
+"hi": 7,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 118,
+"id": 441343,
+"path": "/Instrument/Harmony/3/Fader",
+"label": "Root",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 1,
+"saved": 4.0000001192092896,
+"entries": null
+},
+{
+"sid": 119,
+"id": 441347,
+"path": "/Instrument/Harmony/3/Fader",
+"label": "Oct",
+"type": "Fader",
+"lo": 0,
+"hi": 8,
+"step": 1,
+"saved": 2,
+"entries": null
+},
+{
+"sid": 120,
+"id": 441366,
+"path": "/Instrument/Harmony/3/Overtones/Fader",
+"label": "size",
+"type": "Fader",
+"lo": 0,
+"hi": 32,
+"step": 1,
+"saved": 32,
+"entries": null
+},
+{
+"sid": 121,
+"id": 441372,
+"path": "/Instrument/Harmony/3/Overtones/List",
+"label": "Even",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"Even",
+0.0,
+1
+],
+[
+"Odd",
+1.0,
+2
+],
+[
+"All",
+2.0,
+3
+]
+]
+},
+{
+"sid": 122,
+"id": 441376,
+"path": "/Instrument/Harmony/3/Overtones/Button",
+"label": "Q",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 123,
+"id": 441381,
+"path": "/Instrument/Harmony/3/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+],
+[
+"",
+2,
+3
+],
+[
+"",
+3,
+4
+],
+[
+"",
+4,
+5
+]
+]
+},
+{
+"sid": 124,
+"id": 441382,
+"path": "/Instrument/Harmony/3/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+],
+[
+"",
+2,
+3
+],
+[
+"",
+3,
+4
+],
+[
+"",
+4,
+5
+]
+]
+},
+{
+"sid": 125,
+"id": 441388,
+"path": "/Instrument/Harmony/3/Micro/Fader",
+"label": "size",
+"type": "Fader",
+"lo": 0,
+"hi": 32,
+"step": 1,
+"saved": 5,
+"entries": null
+},
+{
+"sid": 126,
+"id": 441400,
+"path": "/Instrument/Harmony/4/Chords/List",
+"label": "Scale",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"Fifth",
+1.0,
+18
+],
+[
+"Major",
+2.0,
+19
+],
+[
+"Minor",
+3.0,
+20
+],
+[
+"Diminished",
+4.0,
+21
+],
+[
+"Augmented",
+5.0,
+22
+],
+[
+"Sus2",
+6.0,
+23
+],
+[
+"Sus4",
+7.0,
+24
+],
+[
+"m+",
+8.0,
+25
+],
+[
+"b5",
+9.0,
+26
+],
+[
+"m7_omit5",
+10.0,
+27
+],
+[
+"add9_omit3",
+11.0,
+28
+],
+[
+"7_omit3",
+12.0,
+29
+],
+[
+"9+5",
+13.0,
+30
+],
+[
+"m9+5",
+14.0,
+31
+],
+[
+"M7",
+15.0,
+32
+],
+[
+"M6",
+16.0,
+33
+],
+[
+"m7",
+17.0,
+34
+],
+[
+"m6",
+18.0,
+35
+],
+[
+"mM6",
+19.0,
+36
+],
+[
+"+M7",
+20.0,
+37
+],
+[
+"6",
+21.0,
+38
+],
+[
+"7",
+22.0,
+39
+],
+[
+"7+",
+23.0,
+40
+],
+[
+"dim7",
+24.0,
+41
+],
+[
+"msus",
+25.0,
+42
+],
+[
+"m(sus9)",
+26.0,
+43
+],
+[
+"m7+5",
+27.0,
+44
+],
+[
+"mM7",
+28.0,
+45
+],
+[
+"m7b5",
+29.0,
+46
+],
+[
+"mb9",
+30.0,
+47
+],
+[
+"7sus4",
+31.0,
+48
+],
+[
+"7sus2",
+32.0,
+49
+],
+[
+"M7b5",
+33.0,
+50
+],
+[
+"add9",
+34.0,
+51
+],
+[
+"addb9",
+35.0,
+52
+],
+[
+"7b5",
+36.0,
+53
+],
+[
+"9b6",
+37.0,
+54
+],
+[
+"add#9",
+38.0,
+55
+],
+[
+"sus(add9)",
+39.0,
+56
+],
+[
+"sus(addb9)",
+40.0,
+57
+],
+[
+"sus(add#9)",
+41.0,
+58
+],
+[
+"M9",
+42.0,
+59
+],
+[
+"m9",
+43.0,
+60
+],
+[
+"M13",
+44.0,
+61
+],
+[
+"m13",
+45.0,
+62
+],
+[
+"9",
+46.0,
+63
+],
+[
+"11",
+47.0,
+64
+],
+[
+"13",
+48.0,
+65
+],
+[
+"+9M7",
+49.0,
+66
+],
+[
+"+9",
+50.0,
+67
+],
+[
+"+1",
+51.0,
+68
+],
+[
+"dim7",
+52.0,
+69
+],
+[
+"9b5",
+53.0,
+70
+],
+[
+"6/9",
+54.0,
+71
+],
+[
+"13b5",
+55.0,
+72
+],
+[
+"M7#11",
+56.0,
+73
+],
+[
+"m9b5",
+57.0,
+74
+],
+[
+"m7b9",
+58.0,
+75
+],
+[
+"m7sus4",
+59.0,
+76
+],
+[
+"m7#9",
+60.0,
+77
+],
+[
+"m7(add13)",
+61.0,
+78
+],
+[
+"m7(add11)",
+62.0,
+79
+],
+[
+"mM7(add9)",
+63.0,
+80
+],
+[
+"m6(add9)",
+64.0,
+81
+],
+[
+"m+7b9",
+65.0,
+82
+],
+[
+"m+7#9",
+66.0,
+83
+],
+[
+"m7b5b9",
+67.0,
+84
+],
+[
+"7(6)",
+68.0,
+85
+],
+[
+"7#11",
+69.0,
+86
+],
+[
+"7(add13)",
+70.0,
+87
+],
+[
+"7+9",
+71.0,
+88
+],
+[
+"7b9",
+72.0,
+89
+],
+[
+"7b9sus",
+73.0,
+90
+],
+[
+"7b13",
+74.0,
+91
+],
+[
+"7b5#9",
+75.0,
+92
+],
+[
+"7b5b9",
+76.0,
+93
+],
+[
+"7b5(add13)",
+77.0,
+94
+],
+[
+"+7#9",
+78.0,
+95
+],
+[
+"7alt",
+79.0,
+96
+],
+[
+"dim(b13)",
+80.0,
+97
+],
+[
+"aug7b9",
+81.0,
+98
+],
+[
+"sus9",
+82.0,
+99
+],
+[
+"11",
+83.0,
+100
+],
+[
+"M11",
+84.0,
+101
+],
+[
+"mM11",
+85.0,
+102
+],
+[
+"m11",
+86.0,
+103
+],
+[
+"+M11",
+87.0,
+104
+],
+[
+"+11",
+88.0,
+105
+],
+[
+"011",
+89.0,
+106
+],
+[
+"\u00c2\u00ba11",
+90.0,
+107
+],
+[
+"M13#11",
+91.0,
+108
+],
+[
+"M9#11",
+92.0,
+109
+],
+[
+"m7b9#11",
+93.0,
+110
+],
+[
+"m+7b9#11",
+94.0,
+111
+],
+[
+"m11+",
+95.0,
+112
+],
+[
+"m11b5",
+96.0,
+113
+],
+[
+"7#9#11",
+97.0,
+114
+],
+[
+"7#9b13",
+98.0,
+115
+],
+[
+"+7b9#11",
+99.0,
+116
+],
+[
+"7b9#11",
+100.0,
+117
+],
+[
+"11+",
+101.0,
+118
+],
+[
+"11b9",
+102.0,
+119
+],
+[
+"13#11",
+103.0,
+120
+],
+[
+"13#9",
+104.0,
+121
+],
+[
+"13sus",
+105.0,
+122
+],
+[
+"13susb9",
+106.0,
+123
+],
+[
+"M7(add13)",
+107.0,
+124
+],
+[
+"WTCluster",
+108.0,
+125
+],
+[
+"13",
+109.0,
+126
+],
+[
+"M13",
+110.0,
+127
+],
+[
+"m13",
+111.0,
+128
+],
+[
+"mM13",
+112.0,
+129
+],
+[
+"+M13",
+113.0,
+130
+],
+[
+"+13",
+114.0,
+131
+],
+[
+"dim13",
+115.0,
+132
+]
+]
+},
+{
+"sid": 127,
+"id": 441510,
+"path": "/Instrument/Harmony/4/Scales/List",
+"label": "Scale",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"/////5 notes",
+1.0,
+133
+],
+[
+"minPent",
+2.0,
+134
+],
+[
+"majPent",
+3.0,
+135
+],
+[
+"ritusen",
+4.0,
+136
+],
+[
+"egyptian",
+5.0,
+137
+],
+[
+"kumai",
+6.0,
+138
+],
+[
+"hirajoshi",
+7.0,
+139
+],
+[
+"iwato",
+8.0,
+140
+],
+[
+"chinese",
+9.0,
+141
+],
+[
+"indian",
+10.0,
+142
+],
+[
+"pelog",
+11.0,
+143
+],
+[
+"prometheus",
+12.0,
+144
+],
+[
+"scriabin",
+13.0,
+145
+],
+[
+"gong",
+14.0,
+146
+],
+[
+"shang",
+15.0,
+147
+],
+[
+"jiao",
+16.0,
+148
+],
+[
+"zhi",
+17.0,
+149
+],
+[
+"yu",
+18.0,
+150
+],
+[
+"//////6 notes",
+19.0,
+151
+],
+[
+"whole",
+20.0,
+152
+],
+[
+"augmented",
+21.0,
+153
+],
+[
+"augmented2",
+22.0,
+154
+],
+[
+"hexMajor7",
+23.0,
+155
+],
+[
+"hexDorian",
+24.0,
+156
+],
+[
+"hexPhyrigian",
+25.0,
+157
+],
+[
+"hexSus",
+26.0,
+158
+],
+[
+"hexMajor6",
+27.0,
+159
+],
+[
+"hexEolian",
+28.0,
+160
+],
+[
+"////////7 notes",
+29.0,
+161
+],
+[
+"major",
+30.0,
+162
+],
+[
+"ionian",
+31.0,
+163
+],
+[
+"dorian",
+32.0,
+164
+],
+[
+"phyrigian",
+33.0,
+165
+],
+[
+"lydian",
+34.0,
+166
+],
+[
+"mixolydian",
+35.0,
+167
+],
+[
+"aeolian",
+36.0,
+168
+],
+[
+"minor",
+37.0,
+169
+],
+[
+"locrian",
+38.0,
+170
+],
+[
+"harmonicMinor",
+39.0,
+171
+],
+[
+"harmonicMajor",
+40.0,
+172
+],
+[
+"melodicMinor",
+41.0,
+173
+],
+[
+"melodicMinorDesc",
+42.0,
+174
+],
+[
+"melodicMajor",
+43.0,
+175
+],
+[
+"Bartok",
+44.0,
+176
+],
+[
+"hindu",
+45.0,
+177
+],
+[
+"todi",
+46.0,
+178
+],
+[
+"purvi",
+47.0,
+179
+],
+[
+"marva",
+48.0,
+180
+],
+[
+"bhairav",
+49.0,
+181
+],
+[
+"ahirbhairav",
+50.0,
+182
+],
+[
+"superLocrian",
+51.0,
+183
+],
+[
+"romanianMinor",
+52.0,
+184
+],
+[
+"hungarianMinor",
+53.0,
+185
+],
+[
+"neapolitanMinor",
+54.0,
+186
+],
+[
+"enigmatic",
+55.0,
+187
+],
+[
+"spanish",
+56.0,
+188
+],
+[
+"leadingWhole",
+57.0,
+189
+],
+[
+"lydianMinor",
+58.0,
+190
+],
+[
+"neapolitanMajor",
+59.0,
+191
+],
+[
+"locrianMajor",
+60.0,
+192
+],
+[
+"///////8 notes",
+61.0,
+193
+],
+[
+"diminished",
+62.0,
+194
+],
+[
+"diminished2",
+63.0,
+195
+],
+[
+"//////12 notes",
+64.0,
+196
+],
+[
+"Chromatic",
+65.0,
+197
+]
+]
+},
+{
+"sid": 128,
+"id": 441617,
+"path": "/Instrument/Harmony/4/User/Fader",
+"label": "size",
+"type": "Fader",
+"lo": 1,
+"hi": 12,
+"step": 1,
+"saved": 5.0000001192092896,
+"entries": null
+},
+{
+"sid": 129,
+"id": 441622,
+"path": "/Instrument/Harmony/4/Fader",
+"label": "Inv",
+"type": "Fader",
+"lo": 0,
+"hi": 7,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 130,
+"id": 441627,
+"path": "/Instrument/Harmony/4/Fader",
+"label": "Root",
+"type": "Fader",
+"lo": 0,
+"hi": 12,
+"step": 1,
+"saved": 1.0000000298023224,
+"entries": null
+},
+{
+"sid": 131,
+"id": 441631,
+"path": "/Instrument/Harmony/4/Fader",
+"label": "Oct",
+"type": "Fader",
+"lo": 0,
+"hi": 8,
+"step": 1,
+"saved": 2,
+"entries": null
+},
+{
+"sid": 132,
+"id": 441650,
+"path": "/Instrument/Harmony/4/Overtones/Fader",
+"label": "size",
+"type": "Fader",
+"lo": 0,
+"hi": 32,
+"step": 1,
+"saved": 32,
+"entries": null
+},
+{
+"sid": 133,
+"id": 441656,
+"path": "/Instrument/Harmony/4/Overtones/List",
+"label": "Even",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"Even",
+0.0,
+1
+],
+[
+"Odd",
+1.0,
+2
+],
+[
+"All",
+2.0,
+3
+]
+]
+},
+{
+"sid": 134,
+"id": 441660,
+"path": "/Instrument/Harmony/4/Overtones/Button",
+"label": "Q",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 135,
+"id": 441665,
+"path": "/Instrument/Harmony/4/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+],
+[
+"",
+2,
+3
+],
+[
+"",
+3,
+4
+],
+[
+"",
+4,
+5
+]
+]
+},
+{
+"sid": 136,
+"id": 441666,
+"path": "/Instrument/Harmony/4/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+],
+[
+"",
+2,
+3
+],
+[
+"",
+3,
+4
+],
+[
+"",
+4,
+5
+]
+]
+},
+{
+"sid": 137,
+"id": 441672,
+"path": "/Instrument/Harmony/4/Micro/Fader",
+"label": "size",
+"type": "Fader",
+"lo": 0,
+"hi": 32,
+"step": 1,
+"saved": 5,
+"entries": null
+},
+{
+"sid": 141,
+"id": 441862,
+"path": "/Instrument/Harmony/Poly8/Fader",
+"label": "poly8",
+"type": "Fader",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 142,
+"id": 441866,
+"path": "/Instrument/Harmony/Poly8/Receive",
+"label": null,
+"type": "Receive",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 143,
+"id": 441869,
+"path": "/Instrument/Harmony/Poly8/Fader",
+"label": "rng",
+"type": "Fader",
+"lo": 0,
+"hi": 4,
+"step": 1,
+"saved": 2,
+"entries": null
+},
+{
+"sid": 144,
+"id": 441875,
+"path": "/Instrument/Harmony/Poly8/Switch",
+"label": "ck",
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 0,
+"entries": [
+[
+"",
+0,
+1
+]
+]
+},
+{
+"sid": 148,
+"id": 477983,
+"path": "/Instrument/Harmony/Poly8/Button",
+"label": "|x|",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 150,
+"id": 482578,
+"path": "/Instrument/Harmony/Transpose/event smoother/Fader",
+"label": "smooth",
+"type": "Fader",
+"lo": 0,
+"hi": 4000,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 151,
+"id": 482589,
+"path": "/Instrument/Harmony/event smoother/Fader",
+"label": "smooth",
+"type": "Fader",
+"lo": 0,
+"hi": 4000,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 153,
+"id": 485168,
+"path": "/Instrument/Harmony/MIDI IN/event smoother/Fader",
+"label": "smth",
+"type": "Fader",
+"lo": 0,
+"hi": 4000,
+"step": 0.009999999776482582,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 158,
+"id": 505528,
+"path": "/Instrument/Harmony/Post Q/List",
+"label": "Post Quantize",
+"type": "List",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": null,
+"entries": [
+[
+"Chromatic",
+0.0,
+1
+],
+[
+"Ionian",
+1.0,
+2
+],
+[
+"Aeolian",
+2.0,
+3
+],
+[
+"Dorian",
+3.0,
+4
+],
+[
+"Phrygian",
+4.0,
+5
+],
+[
+"Lydian",
+5.0,
+6
+],
+[
+"Mixolydian",
+6.0,
+7
+],
+[
+"Locrian",
+7.0,
+8
+],
+[
+"Major Blues",
+8.0,
+9
+],
+[
+"Minor Blues",
+9.0,
+10
+],
+[
+"Pentatonic Major",
+10.0,
+11
+],
+[
+"Pentatonic Minor",
+11.0,
+12
+],
+[
+"Japan",
+12.0,
+13
+],
+[
+"Spanish Scale",
+13.0,
+14
+],
+[
+"Wholetone",
+14.0,
+15
+],
+[
+"3rd Minor Intervall",
+15.0,
+16
+],
+[
+"3r Interval",
+16.0,
+17
+],
+[
+"4th Interval",
+17.0,
+18
+],
+[
+"5th Interval",
+18.0,
+19
+],
+[
+"Octave",
+19.0,
+20
+],
+[
+"Messiaen III",
+20.0,
+21
+],
+[
+"Messiaen IV",
+21.0,
+22
+],
+[
+"Messiaen V",
+22.0,
+23
+],
+[
+"Messiaen VI",
+23.0,
+24
+],
+[
+"Messiaen VII",
+24.0,
+25
+],
+[
+"Lydian b7",
+25.0,
+26
+],
+[
+"Major-Minor",
+26.0,
+27
+]
+]
+},
+{
+"sid": 159,
+"id": 505531,
+"path": "/Instrument/Harmony/Post Q/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 1,
+"entries": [
+[
+"",
+0,
+1
+],
+[
+"",
+1,
+2
+]
+]
+},
+{
+"sid": 160,
+"id": 550604,
+"path": "/Instrument/Harmony/Circles/Fader",
+"label": "step",
+"type": "Fader",
+"lo": -12,
+"hi": 12,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 161,
+"id": 550607,
+"path": "/Instrument/Harmony/Circles/Button",
+"label": "mod12",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 1,
+"entries": null
+},
+{
+"sid": 163,
+"id": 550615,
+"path": "/Instrument/Harmony/Circles/step ",
+"label": "step ",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 166,
+"id": 553126,
+"path": "/Instrument/Harmony/trans%/Snap Value Array",
+"label": null,
+"type": "Snap Value Array",
+"lo": null,
+"hi": null,
+"step": null,
+"saved": null,
+"entries": null
+},
+{
+"sid": 167,
+"id": 553142,
+"path": "/Instrument/Harmony/trans%/Fader",
+"label": "0",
+"type": "Fader",
+"lo": 0,
+"hi": 11,
+"step": 1,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 168,
+"id": 553143,
+"path": "/Instrument/Harmony/trans%/Fader",
+"label": "0",
+"type": "Fader",
+"lo": 0,
+"hi": 11,
+"step": 1,
+"saved": 1.0000000298023224,
+"entries": null
+},
+{
+"sid": 169,
+"id": 553144,
+"path": "/Instrument/Harmony/trans%/Fader",
+"label": "0",
+"type": "Fader",
+"lo": 0,
+"hi": 11,
+"step": 1,
+"saved": 5.000000149011612,
+"entries": null
+},
+{
+"sid": 170,
+"id": 553145,
+"path": "/Instrument/Harmony/trans%/Fader",
+"label": "0",
+"type": "Fader",
+"lo": 0,
+"hi": 11,
+"step": 1,
+"saved": 6.9999998807907104,
+"entries": null
+},
+{
+"sid": 171,
+"id": 553146,
+"path": "/Instrument/Harmony/trans%/Switch",
+"label": null,
+"type": "Switch",
+"lo": 0,
+"hi": 1,
+"step": 0.007874015718698502,
+"saved": 0,
+"entries": [
+[
+"",
+0,
+1
+]
+]
+}
+],
+"Brick 0-51": [
+{
+"sid": 10,
+"id": 516966,
+"path": "/Instrument/Brick 0-51/Fader",
+"label": "30 pandoro",
+"type": "Fader",
+"lo": -12,
+"hi": 24,
+"step": 0.019999999552965164,
+"saved": -2.15999972820282,
+"entries": null
+},
+{
+"sid": 11,
+"id": 516967,
+"path": "/Instrument/Brick 0-51/Fader",
+"label": "Transients",
+"type": "Fader",
+"lo": -1,
+"hi": 1,
+"step": 0.019999999552965164,
+"saved": 0,
+"entries": null
+},
+{
+"sid": 12,
+"id": 516972,
+"path": "/Instrument/Brick 0-51/Button",
+"label": "on-off",
+"type": "Button",
+"lo": 0,
+"hi": 1,
+"step": 0.5,
+"saved": 0,
+"entries": null
+}
+]
+}
