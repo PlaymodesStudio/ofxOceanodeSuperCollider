@@ -41,7 +41,8 @@ inline void scPolycombBetaBox::drawWindow() {
     if(ImGui::BeginTabBar("##pcbetaTabs")) {
         auto tab = [&](const char* name, const std::function<void(float)>& body, ImGuiTabItemFlags flags = 0) {
             if(!ImGui::BeginTabItem(name, nullptr, flags)) return;
-            ImGui::BeginChild((std::string("##pcbetaTab") + name).c_str(), ImVec2(0, 0), false);
+            // (a horizontal scrollbar when content is wider than the window: nothing is ever clipped out of reach)
+            ImGui::BeginChild((std::string("##pcbetaTab") + name).c_str(), ImVec2(0, 0), false, ImGuiWindowFlags_HorizontalScrollbar);
             ImGui::Spacing();
             const float tw = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;
             ui.labelW = 70;
@@ -834,11 +835,11 @@ inline void scPolycombBetaBox::drawPitchTab(float w) {
     ImGui::TextDisabled("Pitch %s / %.1f   |   %d voices", scPitchMapView::noteName(scGateVoices::at(pitch.get(), 0, 60.0f)).c_str(),
                         scGateVoices::at(pitch.get(), 0, 60.0f), pcbPitch::voicesOf(scValue("voices")));
     ImGui::Spacing();
-    // the two maps, side by side when there is room
-    const bool sideBySide = w >= 1180 * z;
-    const float cw = sideBySide ? (w - scBoxLayout::gapW()) * 0.5f : w;
+    // the two maps always side by side (oscillators left, resonators right), each at least readable: a narrow
+    // window scrolls sideways instead of stacking or clipping the resonators' map
+    const float cw = std::max((w - scBoxLayout::gapW()) * 0.5f, 540 * z);
     ImGui::BeginGroup(); drawMapCard(0, cw); ImGui::EndGroup();
-    if(sideBySide) ImGui::SameLine(0, scBoxLayout::gapW()); else ImGui::Spacing();
+    ImGui::SameLine(0, scBoxLayout::gapW());
     ImGui::BeginGroup(); drawMapCard(1, cw); ImGui::EndGroup();
     ImGui::Spacing();
     drawHarmonySteps(w);
