@@ -74,7 +74,8 @@ ReaktorComb2 : UGen {
 }
 
 // ReaktorSVF4: Reaktor 6's Multi/LP 4-Pole exactly (two Chamberlin SVFs in series, Reaktor's
-// coefficient tables). freq Hz, res 0..1; out: 0 HP2 1 BP2 2 LP2 3 BP4 4 BL4 5 LP4
+// coefficient tables). freq Hz, res 0..1; out: 0 HP2 1 BP2 2 LP2 3 BP4 4 BL4 5 LP4; out (or pos) below -0.5: idle
+// (zeros, the filter not computed, its state kept)
 ReaktorSVF4 : UGen {
     *ar { arg in = 0.0, freq = 1000.0, res = 0.0, out = 3, mul = 1.0, add = 0.0;
         ^this.multiNew('audio', in, freq, res, out).madd(mul, add)
@@ -87,13 +88,26 @@ ReaktorSVF4 : UGen {
 }
 
 // PolyCombOsc: the Osc macro of the Reaktor PolyComb 10 ensemble, one voice. wave: 0 Saw 1 SawFM 2 Pulse
-// 3 Triangle 4 Sine 5 Noise 6 Geiger 7 Impulse 8 2 Saws (PolyComb 1.7); pw -1..1 (pulse width); exponent y of the shaper
-// sign(x) |x|^y (1 = off); FM (waves 1..4): a sine of fmfreq Hz times fmdepth Hz added to freq;
-// regular 0..1: the Geiger's regularity.
+// 3 Triangle 4 Sine 5 Noise 6 Geiger 7 Impulse 8 2 Saws (PolyComb 1.7); PolycombBox's 9 SuperSaw 10 White 11 Dust;
+// pw -1..1 (pulse width; Dust: its rate freq * 2^(10 pw), -1..0); exponent y of the shaper
+// sign(x) |x|^y (1 = off); FM (waves 1..4 and 9): a sine of fmfreq Hz times fmdepth Hz added to freq;
+// regular 0..1: the Geiger's regularity, the SuperSaw's detune (PolycombBox's SS Detune).
 PolyCombOsc : UGen {
     *ar { arg freq = 440.0, wave = 0, pw = 0.0, exponent = 1.0, fmfreq = 440.0, fmdepth = 0.0, regular = 1.0, mul = 1.0, add = 0.0;
         ^this.multiNew('audio', freq, wave, pw, exponent, fmfreq, fmdepth, regular).madd(mul, add)
     }
+}
+
+// PolyCombBoxFilter: PolycombBox's filters with SC's own UGens' arithmetic, only the selected type computed.
+// freq Hz, res 0..1, type (control rate, rounded): -1 (below -0.5) the input as it is; 0 LP 1 HP (LPF / HPF
+// crossfaded into BLowPass4 / BHiPass4 by res, PCFilter) 2 BP 3 notch (BPF / BRF); 4..11 PCFilterSlopes: 4 BLowPass
+// 5 BLowPass4 6 BHiPass 7 BHiPass4 8 BPF 9 BPF x2 10 four one-poles (6 dB HP + 18 dB LP) 11 BRF x2 (freq clipped to
+// 20 .. min(0.45 SR, 20000)); 12..23 ReaktorMulti4's types 0..11
+PolyCombBoxFilter : UGen {
+    *ar { arg in = 0.0, freq = 1000.0, res = 0.0, type = 0, mul = 1.0, add = 0.0;
+        ^this.multiNew('audio', in, freq, res, type).madd(mul, add)
+    }
+    checkInputs { ^this.checkValidInputs }
 }
 
 // PhaserStages: first-order allpasses (TPT, safe when swept) with one-sample feedback from the
@@ -134,4 +148,13 @@ PolyCombDelta : UGen {
     *krPow { arg a = 0.0, b = 0.0, amountA = 0.0, amountB = 1.0, time = 1.0, gain = 0.0, power = 1.0, lowpass = 0.0;
         ^this.multiNew('control', a, b, amountA, amountB, time, gain, power, lowpass)
     }
+}
+
+// PolyCombShaper: PolycombBox's sine shaper, XFade2(in, sin(in x drive), pan), computed only while on > 0.5
+// (otherwise the input passes): drive 0..30, pan -1..1 (dry .. shaped, equal power).
+PolyCombShaper : UGen {
+    *ar { arg in = 0.0, drive = 1.0, pan = 1.0, on = 1;
+        ^this.multiNew('audio', in, drive, pan, on)
+    }
+    checkInputs { ^this.checkValidInputs }
 }

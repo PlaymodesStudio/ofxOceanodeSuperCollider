@@ -740,6 +740,36 @@ static void ReaktorMulti4_Ctor(ReaktorMulti4* unit) {
     SETCALC(ReaktorMulti4_next);
     OUT0(0) = 0.0f;
 }
+// the kernel, shared with PolyCombBoxFilter (types 12..23): one sample, x the input, the type already 0..11
+static inline double reaktorMulti4Tick(double* s, double x0, double fcIn, double resIn, int type, double sr) {
+    const double fc = std::clamp(fcIn, 10.0, sr * 0.45);
+    const double k = 4.0 * std::clamp(resIn, 0.0, 0.995);
+    const double g = std::tan(M_PI * fc / sr), G = g / (1.0 + g);
+    // y4 = G^4 u + S, u = x - k y4
+    const double S = G * G * G * (1.0 - G) * s[0] + G * G * (1.0 - G) * s[1] + G * (1.0 - G) * s[2] + (1.0 - G) * s[3];
+    const double G4 = G * G * G * G;
+    const double u = (x0 - k * S) / (1.0 + k * G4);
+    double y[4], x = u;
+    for (int n = 0; n < 4; ++n) {
+        const double v = (x - s[n]) * G;
+        y[n] = v + s[n];
+        s[n] = y[n] + v;
+        if (!std::isfinite(s[n]) || std::fabs(s[n]) < 1e-30) s[n] = 0.0;
+        x = y[n];
+    }
+    double o;
+    switch (type) {
+        case 1: case 6: o = u - 2.0 * y[0] + y[1]; break;                                   // HP2
+        case 2: case 8: o = 2.0 * (y[0] - y[1]); break;                                     // BP2
+        case 3: case 11: o = u - 2.0 * y[0] + 2.0 * y[1]; break;                            // notch
+        case 4: o = y[1]; break;                                                            // LP2
+        case 7: o = u - 4.0 * y[0] + 6.0 * y[1] - 4.0 * y[2] + y[3]; break;                 // HP4
+        case 9: o = 4.0 * (y[1] - 2.0 * y[2] + y[3]); break;                                // BP4
+        case 10: o = 3.0 * (y[2] - y[3]); break;                                            // BL4 (about unity at its peak)
+        default: o = y[3];                                                                  // LP4
+    }
+    return o;
+}
 static void ReaktorMulti4_next(ReaktorMulti4* unit, int inNumSamples) {
     const float* in = IN(0);
     float* out = OUT(0);
@@ -748,33 +778,7 @@ static void ReaktorMulti4_next(ReaktorMulti4* unit, int inNumSamples) {
     double* s = unit->s;
     for (int i = 0; i < inNumSamples; ++i) {
         const int type = std::clamp((int)at(3, i), 0, 11);   // per sample when audio rate
-        const double fc = std::clamp(at(1, i), 10.0, sr * 0.45);
-        const double k = 4.0 * std::clamp(at(2, i), 0.0, 0.995);
-        const double g = std::tan(M_PI * fc / sr), G = g / (1.0 + g);
-        // y4 = G^4 u + S, u = x - k y4
-        const double S = G * G * G * (1.0 - G) * s[0] + G * G * (1.0 - G) * s[1] + G * (1.0 - G) * s[2] + (1.0 - G) * s[3];
-        const double G4 = G * G * G * G;
-        const double u = (in[i] - k * S) / (1.0 + k * G4);
-        double y[4], x = u;
-        for (int n = 0; n < 4; ++n) {
-            const double v = (x - s[n]) * G;
-            y[n] = v + s[n];
-            s[n] = y[n] + v;
-            if (!std::isfinite(s[n]) || std::fabs(s[n]) < 1e-30) s[n] = 0.0;
-            x = y[n];
-        }
-        double o;
-        switch (type) {
-            case 1: case 6: o = u - 2.0 * y[0] + y[1]; break;                                   // HP2
-            case 2: case 8: o = 2.0 * (y[0] - y[1]); break;                                     // BP2
-            case 3: case 11: o = u - 2.0 * y[0] + 2.0 * y[1]; break;                            // notch
-            case 4: o = y[1]; break;                                                            // LP2
-            case 7: o = u - 4.0 * y[0] + 6.0 * y[1] - 4.0 * y[2] + y[3]; break;                 // HP4
-            case 9: o = 4.0 * (y[1] - 2.0 * y[2] + y[3]); break;                                // BP4
-            case 10: o = 3.0 * (y[2] - y[3]); break;                                            // BL4 (about unity at its peak)
-            default: o = y[3];                                                                  // LP4
-        }
-        out[i] = (float)o;
+        out[i] = (float)reaktorMulti4Tick(s, in[i], at(1, i), at(2, i), type, sr);
     }
 }
 
@@ -1055,6 +1059,12 @@ static void ReaktorSVF4_Ctor(ReaktorSVF4* unit) {
 static void ReaktorSVF4_next(ReaktorSVF4* unit, int inNumSamples) {
     const float* in = IN(0);
     float* out = OUT(0);
+    // out / pos below -0.5: idle (zeros out, the filter not run, its state kept): a voice chain whose filter is
+    // another UGen pays nothing here
+    if (IN0(3) < -0.5f) {
+        for (int i = 0; i < inNumSamples; ++i) out[i] = 0.0f;
+        return;
+    }
     const bool fAudio = INRATE(1) == calc_FullRate, rAudio = INRATE(2) == calc_FullRate;
     const int sel = std::clamp((int)IN0(3), 0, 5);
     // optional 5th input (ReaktorSVF4.arMix): out is a position 0..5 along the six outputs, linear between
@@ -1109,15 +1119,111 @@ static void ReaktorSVF4_next(ReaktorSVF4* unit, int inNumSamples) {
 //        7 Impulse   one pulse per period (area 8.2 at 44.1 kHz, over two samples by its place between them),
 //                    on a baseline that removes its mean
 //        8 2 Saws    (PolyComb 1.7) saw(ph) + saw(ph + (1 + pw) / 2): two ramps of amplitude 1; no FM
+//   PolycombBox's oscillators (polyCombParts.scd PCOscSSaw / PCOscWhite / PCOscDust, SC's own arithmetic):
+//        9 SuperSaw  seven LFSaws (SC's: phase += 2 f_k / SR, wrapped to -1..1, out = the phase before the step),
+//                    f_k = f + f k poly11(regular) (PCOscSSaw's detune polynomial and k list, float as its graph),
+//                    f with the FM; start phases U(0, 2) from the server's RGen the first time wave 9 is computed;
+//                    sum / 7, then SC's HPF at the unmodulated freq (input 0). regular 0..1: the detune (PB's SS Detune)
+//        10 White    SC's WhiteNoise (frand2 from the server's RGen); no FM
+//        11 Dust     SC's Dust2 at freq * 2^(10 pw) Hz (octaves clipped -10..0, density 0.001..10000) into
+//                    Decay2(0.0002, 0.004) * 3 (PB's Dust); no FM
+//   Waves 9..11 draw nothing from the RGen until they play (a synth on waves 0..8 draws exactly as before).
 //   FM: a sine of fmfreq Hz times fmdepth Hz is added to the frequency (linear, through zero; the
 //       phase may run backwards), free-running.
 //   exponent y: out = sign(x) * |x|^y (1 = the source as it is, 0 = its sign).
 //   freq, fmfreq, fmdepth at control rate are ramped over the block. Phases start at 0 (free-running after that).
 // ════════════════════════════════════════════════════════════════════════════
+
+// SC's plugins are built without floating-point contraction (no fused multiply-adds): the ports below say so in each
+// function (SC_EXACT_FP), so they compute what scsynth's own UGens compute, bit for bit; the code above keeps the
+// compiler's default
+#define SC_EXACT_FP _Pragma("clang fp contract(off)")
+
+// ── SC's own filters, ported line for line (server/plugins/FilterUGens.cpp, PanUGens.cpp), for PolyCombOsc's
+// SuperSaw and PolyCombBoxFilter. Each is one SC unit's state; ctor() is its Ctor (which runs one sample: the
+// state is primed with the first input sample, as SC does), next() its _next for a whole block (SC's filters
+// always run mFilterLoops x 3 + mFilterRemain samples: the block length). Coefficients interpolate over the block
+// exactly as there. ──
+struct ScHPF {
+    float m_freq;
+    double m_y1, m_y2, m_a0, m_b1, m_b2;
+    // HPF_Ctor + HPF_next_1: returns the one output sample
+    float ctor(const Unit* unit, float inS, float freqF) {
+        SC_EXACT_FP
+        double in = inS, freq = freqF;
+        double y1 = 0., y2 = 0.;
+        double pfreq = freq * unit->mRate->mRadiansPerSample * 0.5f;
+        double C = tan(pfreq);
+        double C2 = C * C;
+        double sqrt2C = C * sqrt2_f;
+        double a0 = 1. / (1. + sqrt2C + C2);
+        double b1 = 2. * (1. - C2) * a0;
+        double b2 = -(1. - sqrt2C + C2) * a0;
+        double y0 = in + b1 * y1 + b2 * y2;
+        float out = a0 * (y0 - 2. * y1 + y2);
+        y2 = y1;
+        y1 = y0;
+        m_freq = freq; m_a0 = a0; m_b1 = b1; m_b2 = b2;
+        m_y1 = zapgremlins(y1); m_y2 = zapgremlins(y2);
+        return out;
+    }
+    void next(const Unit* unit, const float* in, float* out, float freq) {
+        SC_EXACT_FP
+        const Rate* rate = unit->mRate;
+        double y1 = m_y1, y2 = m_y2, a0 = m_a0, b1 = m_b1, b2 = m_b2;
+        int i = 0;
+        if (freq != m_freq) {
+            double pfreq = freq * rate->mRadiansPerSample * 0.5;
+            double C = tan(pfreq);
+            double C2 = C * C;
+            double sqrt2C = C * sqrt2_f;
+            double next_a0 = 1. / (1. + sqrt2C + C2);
+            double next_b1 = 2. * (1. - C2) * next_a0;
+            double next_b2 = -(1. - sqrt2C + C2) * next_a0;
+            double a0_slope = (next_a0 - a0) * rate->mFilterSlope;
+            double b1_slope = (next_b1 - b1) * rate->mFilterSlope;
+            double b2_slope = (next_b2 - b2) * rate->mFilterSlope;
+            for (int n = rate->mFilterLoops; n--;) {
+                double in0 = in[i], in1 = in[i + 1], in2 = in[i + 2];
+                double y0 = in0 + b1 * y1 + b2 * y2; out[i] = a0 * (y0 - 2. * y1 + y2);
+                y2 = in1 + b1 * y0 + b2 * y1; out[i + 1] = a0 * (y2 - 2. * y0 + y1);
+                y1 = in2 + b1 * y2 + b2 * y0; out[i + 2] = a0 * (y1 - 2. * y2 + y0);
+                i += 3;
+                a0 += a0_slope; b1 += b1_slope; b2 += b2_slope;
+            }
+            for (int n = rate->mFilterRemain; n--; ++i) {
+                double y0 = in[i] + b1 * y1 + b2 * y2; out[i] = a0 * (y0 - 2. * y1 + y2);
+                y2 = y1; y1 = y0;
+            }
+            m_freq = freq; m_a0 = next_a0; m_b1 = next_b1; m_b2 = next_b2;
+        } else {
+            for (int n = rate->mFilterLoops; n--;) {
+                double in0 = in[i], in1 = in[i + 1], in2 = in[i + 2];
+                double y0 = in0 + b1 * y1 + b2 * y2; out[i] = a0 * (y0 - 2. * y1 + y2);
+                y2 = in1 + b1 * y0 + b2 * y1; out[i + 1] = a0 * (y2 - 2. * y0 + y1);
+                y1 = in2 + b1 * y2 + b2 * y0; out[i + 2] = a0 * (y1 - 2. * y2 + y0);
+                i += 3;
+            }
+            for (int n = rate->mFilterRemain; n--; ++i) {
+                double y0 = in[i] + b1 * y1 + b2 * y2; out[i] = a0 * (y0 - 2. * y1 + y2);
+                y2 = y1; y1 = y0;
+            }
+        }
+        m_y1 = zapgremlins(y1); m_y2 = zapgremlins(y2);
+    }
+};
+
 struct PolyCombOsc : public Unit {
     double ph, mph, carry, count;
     float prevFreq, prevFmFreq, prevDepth;
     uint32 noise;
+    // waves 9..11: made the first time the wave is computed (nothing drawn before)
+    bool ssOn, dustOn;
+    double ssPh[7];         // the LFSaws' phases (-1..1)
+    float ssX, ssP, ssPrevP;   // the detune, its polynomial, the polynomial of the block before
+    ScHPF ssHpf;
+    float dDensity, dThresh, dScale;   // Dust2
+    double dY1a, dY1b, dB1a, dB1b;     // Decay2
 };
 static void PolyCombOsc_next(PolyCombOsc* unit, int inNumSamples);
 static void PolyCombOsc_Ctor(PolyCombOsc* unit) {
@@ -1129,6 +1235,7 @@ static void PolyCombOsc_Ctor(PolyCombOsc* unit) {
     unit->count = 0.0;
     unit->prevFreq = IN0(0); unit->prevFmFreq = IN0(4); unit->prevDepth = IN0(5);
     unit->noise = 1;
+    unit->ssOn = unit->dustOn = false;   // waves 9..11: nothing drawn here
     SETCALC(PolyCombOsc_next);
     OUT0(0) = 0.0f;
 }
@@ -1147,10 +1254,12 @@ static inline double PolyCombOsc_saw(double ph, double inc) {
     }
     return v;
 }
+static void PolyCombOsc_nextBox(PolyCombOsc* unit, int inNumSamples, int wave);
 static void PolyCombOsc_next(PolyCombOsc* unit, int inNumSamples) {
     float* out = OUT(0);
     const double sr = SAMPLERATE, isr = 1.0 / sr;
-    int wave = std::clamp((int)(IN0(1) + 0.5f), 0, 8);
+    int wave = std::clamp((int)(IN0(1) + 0.5f), 0, 11);
+    if (wave >= 9) { PolyCombOsc_nextBox(unit, inNumSamples, wave); return; }
     const bool twoSaws = wave == 8;      // PolyComb 1.7's "2 Saws": the Pulse's two ramps added, no FM
     if (twoSaws) wave = 0;
     const double pw = clampd(IN0(2), -1.0, 1.0);
@@ -1230,6 +1339,791 @@ static void PolyCombOsc_next(PolyCombOsc* unit, int inNumSamples) {
     }
     unit->ph = ph; unit->mph = mph; unit->carry = carry; unit->count = count; unit->noise = noise;
     unit->prevFreq = (float)f1; unit->prevFmFreq = (float)m1; unit->prevDepth = (float)d1;
+}
+
+// SC's MulAdd (in * mul + add in float, unfused: checked against scsynth's control-rate values)
+static inline float scMulAdd(float a, float b, float c) {
+    SC_EXACT_FP
+    return a * b + c;
+}
+// PCOscSSaw's detune polynomial, as its SynthDef computes it: UGen by UGen in float (dumped graph: pow, *, -,
+// MulAdd, +), so the seven frequencies are SC's to the last bit. SC's pow BinaryOpUGen calls libm's powf; the compiler
+// would turn powf(x, 2) into x * x (which rounds differently), hence the opaque pointer
+static float (*volatile scPowf)(float, float) = ::powf;
+static float PolyCombOsc_ssPoly(float x) {
+    SC_EXACT_FP
+    auto P = [x](float e) { return scPowf(x, e); };
+    const float t8 = (float)10028.7312891634 * P(11.f) - (float)50818.8652045924 * P(10.f);
+    const float t13 = scMulAdd(P(9.f), (float)111363.4808729368, t8) - (float)138150.6761080548 * P(8.f);
+    const float t18 = scMulAdd(P(7.f), (float)106649.6679158292, t13) - (float)53046.9642751875 * P(6.f);
+    const float t23 = scMulAdd(P(5.f), (float)17019.9518580080, t18) - (float)3425.0836591318 * P(4.f);
+    const float t28 = scMulAdd(P(3.f), (float)404.2703938388, t23) - (float)24.1878824391 * P(2.f);
+    return scMulAdd(x, (float)0.6717417634, t28) + (float)0.0030115596;
+}
+static const float kPolyCombSSawK[7] = {0.0f, (float)-0.11002313, (float)-0.06288439, (float)-0.01952356,
+                                        (float)0.01991221, (float)0.06216538, (float)0.10745242};
+// the seven LFSaws summed as the SynthDef's two Sum4 (inputs [k3, k0, k1, k2] then [k6, that, k4, k5]; nova-simd's
+// Sum4 adds (in0 + in1) + (in2 + in3)), / 7
+static inline float PolyCombOsc_ssSum(const float* s) {
+    SC_EXACT_FP
+    const float a = (s[3] + s[0]) + (s[1] + s[2]);
+    const float b = (s[6] + a) + (s[4] + s[5]);
+    return b * (float)(1.0 / 7.0);
+}
+// waves 9 SuperSaw, 10 White, 11 Dust (PolycombBox's oscillators)
+static void PolyCombOsc_nextBox(PolyCombOsc* unit, int inNumSamples, int wave) {
+    SC_EXACT_FP
+    float* out = OUT(0);
+    const double isr = 1.0 / SAMPLERATE;
+    const double y = std::max(0.0, (double)IN0(3));
+    const bool shaped = std::fabs(y - 1.0) > 1e-6;
+    const bool fAudio = INRATE(0) == calc_FullRate, dAudio = INRATE(5) == calc_FullRate;
+    const double f1 = IN0(0), m1 = IN0(4), d1 = IN0(5);
+    // PB's oscillators take the note's frequency clipped to 20..20000 (the SuperSaw's high-pass, the Dust's rate)
+    const float carrier = std::clamp((float)IN0(0), 20.0f, 20000.0f);
+    RGen& rgen = *unit->mParent->mRGen;
+    if (wave == 9) {
+        if (!unit->ssOn) {
+            // LFSaw.ar(f_k, Rand(0, 2)): Rand's frand() * range + lo; the HPF primed as its Ctor is (the sum's first
+            // sample, which is the start phases)
+#ifdef OCEANODE_TEST_SSAW_PHASES
+            static const float test[7] = {0.3f, 1.7f, 0.05f, 1.2f, 0.9f, 1.55f, 0.6f};
+            for (int k = 0; k < 7; ++k) unit->ssPh[k] = test[k];
+#else
+            for (int k = 0; k < 7; ++k) unit->ssPh[k] = rgen.frand() * 2.0f + 0.0f;
+#endif
+            float s[7];
+            for (int k = 0; k < 7; ++k) s[k] = (float)unit->ssPh[k];
+            unit->ssHpf.ctor(unit, PolyCombOsc_ssSum(s), carrier);
+            unit->ssX = (float)clampd(IN0(6), 0.0, 1.0);
+            unit->ssP = unit->ssPrevP = PolyCombOsc_ssPoly(unit->ssX);
+            // the installed scsynth's (3.13) LFSaw_Ctor runs LFSaw_next_k on one sample and keeps the phase it reaches
+            // (later SC versions restore it): the first block starts one step on
+            const float f0 = (float)((fAudio ? IN(0)[0] : unit->prevFreq) + (dAudio ? IN(5)[0] : unit->prevDepth) * std::sin(2.0 * M_PI * unit->mph));
+            const float d0 = f0 * unit->ssP, fm0 = 2.0 * unit->mRate->mSampleDur;
+            for (int k = 0; k < 7; ++k) {
+                const float inc = (k == 0 ? f0 : scMulAdd(d0, kPolyCombSSawK[k], f0)) * fm0;
+                double& p = unit->ssPh[k];
+                p += inc;
+                if (inc >= 0.f) { if (p >= 1.f) p -= 2.f; } else if (p <= -1.f) p += 2.f;
+            }
+            unit->ssOn = true;
+        }
+        // the detune's polynomial at control rate; d = f * P is an audio x control-rate BinaryOpUGen in PB, so a new P
+        // ramps over the block as there (mul_ak_nova: lane j from P + j slopes, 4 slopes a step; mul_ak otherwise)
+        const float x = (float)clampd(IN0(6), 0.0, 1.0);
+        if (x != unit->ssX) { unit->ssP = PolyCombOsc_ssPoly(x); unit->ssX = x; }
+        float Pl[4];
+        float P4 = 0.f, Ps = 0.f;
+        const bool ramp = unit->ssP != unit->ssPrevP, nova = (inNumSamples & 3) == 0;
+        if (ramp) {
+            Ps = (unit->ssP - unit->ssPrevP) * unit->mRate->mSlopeFactor;   // CALCSLOPE (float difference, double factor)
+            float p = unit->ssPrevP;
+            for (int j = 0; j < 4; ++j) { Pl[j] = p; p = p + Ps; }
+            P4 = Ps + Ps + Ps + Ps;
+        } else {
+            for (int j = 0; j < 4; ++j) Pl[j] = unit->ssP;
+        }
+        float Pserial = unit->ssPrevP;
+        const float freqmul = 2.0 * unit->mRate->mSampleDur;   // LFSaw's mFreqMul
+        double f = fAudio ? f1 : unit->prevFreq, mf = unit->prevFmFreq, dep = dAudio ? d1 : unit->prevDepth;
+        const double fs = fAudio ? 0.0 : (f1 - f) / inNumSamples, ms = (m1 - mf) / inNumSamples, ds = dAudio ? 0.0 : (d1 - dep) / inNumSamples;
+        double mph = unit->mph;
+        double ph[7];
+        for (int k = 0; k < 7; ++k) ph[k] = unit->ssPh[k];
+        for (int i = 0; i < inNumSamples; ++i) {
+            if (fAudio) f = IN(0)[i];
+            if (dAudio) dep = IN(5)[i];
+            // f: the carrier with the FM (PB: f = fr + fm), the detune spread from it (d = f * poly)
+            const float ff = (float)(f + dep * std::sin(2.0 * M_PI * mph));
+            mph += mf * isr;
+            mph -= std::floor(mph);
+            float P;
+            if (!ramp) P = Pl[0];
+            else if (nova) { P = Pl[i & 3]; Pl[i & 3] += P4; }
+            else { P = Pserial; Pserial += Ps; }
+            const float d = ff * P;
+            float s[7];
+            for (int k = 0; k < 7; ++k) {
+                s[k] = (float)ph[k];                                       // LFSaw_next_a: out = the phase before
+                const float fk = k == 0 ? ff : scMulAdd(d, kPolyCombSSawK[k], ff);
+                ph[k] += fk * freqmul;
+                if (ph[k] >= 1.f) ph[k] -= 2.f; else if (ph[k] <= -1.f) ph[k] += 2.f;
+            }
+            out[i] = PolyCombOsc_ssSum(s);
+            f += fs; mf += ms; dep += ds;
+        }
+        for (int k = 0; k < 7; ++k) unit->ssPh[k] = ph[k];
+        unit->ssPrevP = (ramp && !nova) ? Pserial : unit->ssP;
+        unit->mph = mph;
+        unit->ssHpf.next(unit, out, out, carrier);
+    } else if (wave == 10) {
+        for (int i = 0; i < inNumSamples; ++i) out[i] = rgen.frand2();   // WhiteNoise_next
+    } else {
+        if (!unit->dustOn) {
+            unit->dDensity = unit->dThresh = unit->dScale = 0.f;           // Dust2_Ctor
+            unit->dY1a = unit->dY1b = 0.;                                  // Decay2_Ctor(0.0002, 0.004)
+            unit->dB1a = exp(log001 / (0.004f * SAMPLERATE));
+            unit->dB1b = exp(log001 / (0.0002f * SAMPLERATE));
+            unit->dustOn = true;
+        }
+        const float oct = std::clamp(10.0f * (float)clampd(IN0(2), -1.0, 1.0), -10.0f, 0.0f);
+        const float density = std::clamp(carrier * (float)std::pow(2.0f, oct), 0.001f, 10000.0f);
+        if (density != unit->dDensity) {                                   // Dust2_next
+            unit->dThresh = density * unit->mRate->mSampleDur;
+            unit->dScale = unit->dThresh > 0.f ? 2.f / unit->dThresh : 0.f;
+            unit->dDensity = density;
+        }
+        const float thresh = unit->dThresh, scale = unit->dScale;
+        double y1a = unit->dY1a, y1b = unit->dY1b;
+        const double b1a = unit->dB1a, b1b = unit->dB1b;
+        for (int i = 0; i < inNumSamples; ++i) {
+            const float z = rgen.frand();
+            const double y0 = z < thresh ? z * scale - 1.f : 0.f;
+            y1a = y0 + b1a * y1a;                                          // Decay2_next
+            y1b = y0 + b1b * y1b;
+            out[i] = (float)(y1a - y1b) * 3.0f;
+        }
+        unit->dY1a = y1a; unit->dY1b = y1b;
+    }
+    if (shaped) {
+        for (int i = 0; i < inNumSamples; ++i) {
+            const double x = out[i], a = std::fabs(x);
+            out[i] = (float)(a > 0.0 ? std::copysign(y > 0.0 ? std::pow(a, y) : 1.0, x) : 0.0);
+        }
+    }
+    unit->prevFreq = (float)f1; unit->prevFmFreq = (float)m1; unit->prevDepth = (float)d1;
+}
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// PolyCombBoxFilter.ar(in, freq, res, type): PolycombBox's filters (polyCombParts.scd's PCFilter, polyCombOptions.scd's
+// PCFilterSlopes, polyCombExtras.scd's PCFilterR) in one UGen that computes only the selected type, with SC's own
+// UGens' code (FilterUGens.cpp LPF / HPF / BPF / BRF / BLowPass / BHiPass / SOS / OnePole, PanUGens.cpp XFade2; the
+// pseudo-UGens BLowPass4 / BHiPass4 of BEQSuite.sc as their SynthDef graph computes them: coefficients UGen by UGen in
+// float at control rate, two SOS in series). freq Hz, res 0..1, type (control rate, rounded):
+//   < -0.5  the input as it is (nothing computed)
+//   0 LP    XFade2(LPF(f), BLowPass4(f, q), res * 2 - 1), q = res.linlin(0, 1, 1.41421356, 0.02)  (PCFilter)
+//   1 HP    XFade2(HPF(f), BHiPass4(f, q), res * 2 - 1)
+//   2 BP    BPF(f, rq)    3 notch  BRF(f, rq), rq = res.linlin(0, 1, 1, 0.02)
+//   4..11   PCFilterSlopes (f clipped to 20 .. min(0.45 SR, 20000), rq2 = (1 - res).clip(0.02, 1)): 4 BLowPass,
+//           5 BLowPass4, 6 BHiPass, 7 BHiPass4, 8 BPF, 9 BPF(BPF), 10 four one-poles (x - OnePole(x), 3 more OnePoles,
+//           pole exp(-2 pi f / SR)), 11 BRF(BRF)
+//   12..23  ReaktorMulti4's types 0..11 (its kernel; Sanitize'd as PCFilterR)
+// Every type keeps its own state (switching type is allowed and may click); a type's filters are made (SC's Ctor:
+// coefficients set, the state primed with the input's first sample) the first time the type plays.
+// ════════════════════════════════════════════════════════════════════════════
+struct ScLPF {
+    float m_freq;
+    double m_y1, m_y2, m_a0, m_b1, m_b2;
+    float ctor(const Unit* unit, float in, float freq) {   // LPF_Ctor + LPF_next_1
+        SC_EXACT_FP
+        double y1 = 0., y2 = 0.;
+        double pfreq = freq * unit->mRate->mRadiansPerSample * 0.5;
+        double C = 1.f / tan(pfreq);
+        double C2 = C * C;
+        double sqrt2C = C * sqrt2_f;
+        double a0 = 1.f / (1.f + sqrt2C + C2);
+        double b1 = -2.f * (1.f - C2) * a0;
+        double b2 = -(1.f - sqrt2C + C2) * a0;
+        double y0 = in + b1 * y1 + b2 * y2;
+        float out = a0 * (y0 + 2. * y1 + y2);
+        y2 = y1; y1 = y0;
+        m_freq = freq; m_a0 = a0; m_b1 = b1; m_b2 = b2;
+        m_y1 = zapgremlins(y1); m_y2 = zapgremlins(y2);
+        return out;
+    }
+    void next(const Unit* unit, const float* in, float* out, float freq) {
+        SC_EXACT_FP
+        const Rate* rate = unit->mRate;
+        double y0, y1 = m_y1, y2 = m_y2, a0 = m_a0, b1 = m_b1, b2 = m_b2;
+        int i = 0;
+        if (freq != m_freq) {
+            double pfreq = freq * rate->mRadiansPerSample * 0.5;
+            double C = 1.f / tan(pfreq);
+            double C2 = C * C;
+            double sqrt2C = C * sqrt2_f;
+            double next_a0 = 1.f / (1.f + sqrt2C + C2);
+            double next_b1 = -2.f * (1.f - C2) * next_a0;
+            double next_b2 = -(1.f - sqrt2C + C2) * next_a0;
+            double a0_slope = (next_a0 - a0) * rate->mFilterSlope;
+            double b1_slope = (next_b1 - b1) * rate->mFilterSlope;
+            double b2_slope = (next_b2 - b2) * rate->mFilterSlope;
+            for (int n = rate->mFilterLoops; n--;) {
+                y0 = in[i] + b1 * y1 + b2 * y2; out[i] = a0 * (y0 + 2. * y1 + y2);
+                y2 = in[i + 1] + b1 * y0 + b2 * y1; out[i + 1] = a0 * (y2 + 2. * y0 + y1);
+                y1 = in[i + 2] + b1 * y2 + b2 * y0; out[i + 2] = a0 * (y1 + 2.f * y2 + y0);
+                i += 3;
+                a0 += a0_slope; b1 += b1_slope; b2 += b2_slope;
+            }
+            for (int n = rate->mFilterRemain; n--; ++i) {
+                y0 = in[i] + b1 * y1 + b2 * y2; out[i] = a0 * (y0 + 2. * y1 + y2);
+                y2 = y1; y1 = y0;
+            }
+            m_freq = freq; m_a0 = next_a0; m_b1 = next_b1; m_b2 = next_b2;
+        } else {
+            for (int n = rate->mFilterLoops; n--;) {
+                y0 = in[i] + b1 * y1 + b2 * y2; float out0 = a0 * (y0 + 2. * y1 + y2);
+                y2 = in[i + 1] + b1 * y0 + b2 * y1; float out1 = a0 * (y2 + 2. * y0 + y1);
+                y1 = in[i + 2] + b1 * y2 + b2 * y0; float out2 = a0 * (y1 + 2. * y2 + y0);
+                out[i] = out0; out[i + 1] = out1; out[i + 2] = out2;
+                i += 3;
+            }
+            for (int n = rate->mFilterRemain; n--; ++i) {
+                y0 = in[i] + b1 * y1 + b2 * y2; out[i] = a0 * (y0 + 2. * y1 + y2);
+                y2 = y1; y1 = y0;
+            }
+        }
+        m_y1 = zapgremlins(y1); m_y2 = zapgremlins(y2);
+    }
+};
+
+struct ScBPF {
+    float m_freq, m_bw;
+    double m_y1, m_y2, m_a0, m_b1, m_b2;
+    float ctor(const Unit* unit, float in, float freq, float bw) {   // BPF_Ctor + BPF_next_1
+        SC_EXACT_FP
+        double y1 = 0., y2 = 0.;
+        double pfreq = freq * unit->mRate->mRadiansPerSample;
+        double pbw = bw * pfreq * 0.5;
+        double C = 1.f / tan(pbw);
+        double D = 2.f * cos(pfreq);
+        double a0 = 1.f / (1.f + C);
+        double b1 = C * D * a0;
+        double b2 = (1.f - C) * a0;
+        double y0 = in + b1 * y1 + b2 * y2;
+        float out = a0 * (y0 - y2);
+        y2 = y1; y1 = y0;
+        m_freq = freq; m_bw = bw; m_a0 = a0; m_b1 = b1; m_b2 = b2;
+        m_y1 = zapgremlins(y1); m_y2 = zapgremlins(y2);
+        return out;
+    }
+    void next(const Unit* unit, const float* in, float* out, float freq, float bw) {
+        SC_EXACT_FP
+        const Rate* rate = unit->mRate;
+        double y0, y1 = m_y1, y2 = m_y2, a0 = m_a0, b1 = m_b1, b2 = m_b2;
+        int i = 0;
+        if (freq != m_freq || bw != m_bw) {
+            double pfreq = freq * rate->mRadiansPerSample;
+            double pbw = bw * pfreq * 0.5f;
+            double C = 1.f / tan(pbw);
+            double D = 2.f * cos(pfreq);
+            double next_a0 = 1.f / (1.f + C);
+            double next_b1 = C * D * next_a0;
+            double next_b2 = (1.f - C) * next_a0;
+            double a0_slope = (next_a0 - a0) * rate->mFilterSlope;
+            double b1_slope = (next_b1 - b1) * rate->mFilterSlope;
+            double b2_slope = (next_b2 - b2) * rate->mFilterSlope;
+            for (int n = rate->mFilterLoops; n--;) {
+                y0 = in[i] + b1 * y1 + b2 * y2; out[i] = a0 * (y0 - y2);
+                y2 = in[i + 1] + b1 * y0 + b2 * y1; out[i + 1] = a0 * (y2 - y1);
+                y1 = in[i + 2] + b1 * y2 + b2 * y0; out[i + 2] = a0 * (y1 - y0);
+                i += 3;
+                a0 += a0_slope; b1 += b1_slope; b2 += b2_slope;
+            }
+            for (int n = rate->mFilterRemain; n--; ++i) {
+                y0 = in[i] + b1 * y1 + b2 * y2; out[i] = a0 * (y0 - y2);
+                y2 = y1; y1 = y0;
+            }
+            m_freq = freq; m_bw = bw; m_a0 = next_a0; m_b1 = next_b1; m_b2 = next_b2;
+        } else {
+            for (int n = rate->mFilterLoops; n--;) {
+                y0 = in[i] + b1 * y1 + b2 * y2; out[i] = a0 * (y0 - y2);
+                y2 = in[i + 1] + b1 * y0 + b2 * y1; out[i + 1] = a0 * (y2 - y1);
+                y1 = in[i + 2] + b1 * y2 + b2 * y0; out[i + 2] = a0 * (y1 - y0);
+                i += 3;
+            }
+            for (int n = rate->mFilterRemain; n--; ++i) {
+                y0 = in[i] + b1 * y1 + b2 * y2; out[i] = a0 * (y0 - y2);
+                y2 = y1; y1 = y0;
+            }
+        }
+        m_y1 = zapgremlins(y1); m_y2 = zapgremlins(y2);
+    }
+};
+
+struct ScBRF {
+    float m_freq, m_bw;
+    double m_y1, m_y2, m_a0, m_a1, m_b2;
+    float ctor(const Unit* unit, float in, float freq, float bw) {   // BRF_Ctor + BRF_next_1
+        SC_EXACT_FP
+        double y1 = 0., y2 = 0.;
+        double pfreq = freq * unit->mRate->mRadiansPerSample;
+        double pbw = bw * pfreq * 0.5f;
+        double C = tan(pbw);
+        double D = 2.f * cos(pfreq);
+        double a0 = 1.f / (1.f + C);
+        double a1 = -D * a0;
+        double b2 = (1.f - C) * a0;
+        double ay = a1 * y1;
+        double y0 = in - ay - b2 * y2;
+        float out = a0 * (y0 + y2) + ay;
+        y2 = y1; y1 = y0;
+        m_freq = freq; m_bw = bw; m_a0 = a0; m_a1 = a1; m_b2 = b2;
+        m_y1 = zapgremlins(y1); m_y2 = zapgremlins(y2);
+        return out;
+    }
+    void next(const Unit* unit, const float* in, float* out, float freq, float bw) {
+        SC_EXACT_FP
+        const Rate* rate = unit->mRate;
+        double ay, y0, y1 = m_y1, y2 = m_y2, a0 = m_a0, a1 = m_a1, b2 = m_b2;
+        int i = 0;
+        if (freq != m_freq || bw != m_bw) {
+            double pfreq = freq * rate->mRadiansPerSample;
+            double pbw = bw * pfreq * 0.5f;
+            double C = tan(pbw);
+            double D = 2.f * cos(pfreq);
+            double next_a0 = 1.f / (1.f + C);
+            double next_a1 = -D * next_a0;
+            double next_b2 = (1.f - C) * next_a0;
+            double a0_slope = (next_a0 - a0) * rate->mFilterSlope;
+            double a1_slope = (next_a1 - a1) * rate->mFilterSlope;
+            double b2_slope = (next_b2 - b2) * rate->mFilterSlope;
+            for (int n = rate->mFilterLoops; n--;) {
+                ay = a1 * y1; y0 = in[i] - ay - b2 * y2; out[i] = a0 * (y0 + y2) + ay;
+                ay = a1 * y0; y2 = in[i + 1] - ay - b2 * y1; out[i + 1] = a0 * (y2 + y1) + ay;
+                ay = a1 * y2; y1 = in[i + 2] - ay - b2 * y0; out[i + 2] = a0 * (y1 + y0) + ay;
+                i += 3;
+                a0 += a0_slope; a1 += a1_slope; b2 += b2_slope;
+            }
+            for (int n = rate->mFilterRemain; n--; ++i) {
+                ay = a1 * y1; y0 = in[i] - ay - b2 * y2; out[i] = a0 * (y0 + y2) + ay;
+                y2 = y1; y1 = y0;
+            }
+            m_freq = freq; m_bw = bw; m_a0 = next_a0; m_a1 = next_a1; m_b2 = next_b2;
+        } else {
+            for (int n = rate->mFilterLoops; n--;) {
+                ay = a1 * y1; y0 = in[i] - ay - b2 * y2; out[i] = a0 * (y0 + y2) + ay;
+                ay = a1 * y0; y2 = in[i + 1] - ay - b2 * y1; out[i + 1] = a0 * (y2 + y1) + ay;
+                ay = a1 * y2; y1 = in[i + 2] - ay - b2 * y0; out[i + 2] = a0 * (y1 + y0) + ay;
+                i += 3;
+            }
+            for (int n = rate->mFilterRemain; n--; ++i) {
+                ay = a1 * y1; y0 = in[i] - ay - b2 * y2; out[i] = a0 * (y0 + y2) + ay;
+                y2 = y1; y1 = y0;
+            }
+        }
+        m_y1 = zapgremlins(y1); m_y2 = zapgremlins(y2);
+    }
+};
+
+// BEQSuite's BLowPass / BHiPass (C++, double coefficients; control-rate freq and rq: _next_kk)
+static inline void scBPerformFilterLoop(const Unit* unit, int loops, int remain, float* out, const float* in, double& y1,
+                                        double& y2, double a0, double a1, double a2, double b1, double b2, double a0slope,
+                                        double a1slope, double a2slope, double b1slope, double b2slope) {
+                                            SC_EXACT_FP
+    int i = 0;
+    for (int n = loops; n--;) {
+        double in0 = in[i], in1 = in[i + 1], in2 = in[i + 2];
+        double y0 = in0 + b1 * y1 + b2 * y2; out[i] = a0 * y0 + a1 * y1 + a2 * y2;
+        y2 = in1 + b1 * y0 + b2 * y1; out[i + 1] = a0 * y2 + a1 * y0 + a2 * y1;
+        y1 = in2 + b1 * y2 + b2 * y0; out[i + 2] = a0 * y1 + a1 * y2 + a2 * y0;
+        i += 3;
+        a0 += a0slope; a1 += a1slope; a2 += a2slope; b1 += b1slope; b2 += b2slope;
+    }
+    for (int n = remain; n--; ++i) {
+        double y0 = in[i] + b1 * y1 + b2 * y2; out[i] = a0 * y0 + a1 * y1 + a2 * y2;
+        y2 = y1; y1 = y0;
+    }
+}
+struct ScBPass {   // hp false: BLowPass, true: BHiPass
+    double m_y1, m_y2, m_a0, m_a1, m_a2, m_b1, m_b2;
+    float m_freq, m_rq;
+    static void coefs(const Unit* unit, bool hp, float freq, float rq, double& a0, double& a1, double& a2, double& b1, double& b2) {
+        SC_EXACT_FP
+        double w0 = twopi * (double)freq * SAMPLEDUR;
+        double cosw0 = cos(w0);
+        double i = hp ? 1. + cosw0 : 1. - cosw0;
+        double alpha = sin(w0) * 0.5 * (double)rq;
+        double b0rz = 1. / (1. + alpha);
+        a0 = i * 0.5 * b0rz;
+        a1 = hp ? -i * b0rz : i * b0rz;
+        a2 = a0;
+        b1 = cosw0 * 2. * b0rz;
+        b2 = (1. - alpha) * -b0rz;
+    }
+    // B*Pass_Ctor: coefficients, then _next_kk on one sample (PUSH_LOOPVALS: no loops, one remaining)
+    float ctor(const Unit* unit, bool hp, float in, float freq, float rq) {
+        SC_EXACT_FP
+        m_freq = freq; m_rq = rq;
+        coefs(unit, hp, freq, rq, m_a0, m_a1, m_a2, m_b1, m_b2);
+        m_y1 = 0.; m_y2 = 0.;
+        float out;
+        double y1 = m_y1, y2 = m_y2;
+        scBPerformFilterLoop(unit, 0, 1, &out, &in, y1, y2, m_a0, m_a1, m_a2, m_b1, m_b2, 0., 0., 0., 0., 0.);
+        m_y1 = zapgremlins(y1); m_y2 = zapgremlins(y2);
+        return out;
+    }
+    void next(const Unit* unit, bool hp, const float* in, float* out, float nextfreq, float nextrq) {
+        SC_EXACT_FP
+        const Rate* rate = unit->mRate;
+        double y1 = m_y1, y2 = m_y2;
+        double a0 = m_a0, a1 = m_a1, a2 = m_a2, b1 = m_b1, b2 = m_b2;
+        if ((m_freq != nextfreq) || (m_rq != nextrq)) {
+            double next_a0, next_a1, next_a2, next_b1, next_b2;
+            coefs(unit, hp, nextfreq, nextrq, next_a0, next_a1, next_a2, next_b1, next_b2);
+            double a0slope = (next_a0 - a0) * rate->mFilterSlope;
+            double a1slope = (next_a1 - a1) * rate->mFilterSlope;
+            double a2slope = (next_a2 - a2) * rate->mFilterSlope;
+            double b1slope = (next_b1 - b1) * rate->mFilterSlope;
+            double b2slope = (next_b2 - b2) * rate->mFilterSlope;
+            m_freq = nextfreq; m_rq = nextrq;
+            scBPerformFilterLoop(unit, rate->mFilterLoops, rate->mFilterRemain, out, in, y1, y2, a0, a1, a2, b1, b2,
+                                 a0slope, a1slope, a2slope, b1slope, b2slope);
+            m_a0 = next_a0; m_a1 = next_a1; m_a2 = next_a2; m_b1 = next_b1; m_b2 = next_b2;
+        } else {
+            scBPerformFilterLoop(unit, rate->mFilterLoops, rate->mFilterRemain, out, in, y1, y2, a0, a1, a2, b1, b2,
+                                 0., 0., 0., 0., 0.);
+        }
+        m_y1 = zapgremlins(y1); m_y2 = zapgremlins(y2);
+    }
+};
+
+// SOS with control-rate coefficients (SOS_next_k; SOS_Ctor + SOS_next_1)
+struct ScSOS {
+    double m_y1, m_y2, m_a0, m_a1, m_a2, m_b1, m_b2;
+    float ctor(float in, const float* c) {
+        SC_EXACT_FP
+        m_y1 = 0.f; m_y2 = 0.f;
+        m_a0 = c[0]; m_a1 = c[1]; m_a2 = c[2]; m_b1 = c[3]; m_b2 = c[4];
+        float a0 = c[0], a1 = c[1], a2 = c[2], b1 = c[3], b2 = c[4];
+        double y1 = m_y1, y2 = m_y2;
+        double y0 = in + b1 * y1 + b2 * y2;
+        float out = a0 * y0 + a1 * y1 + a2 * y2;
+        y2 = y1; y1 = y0;
+        m_y1 = zapgremlins(y1); m_y2 = zapgremlins(y2);
+        return out;
+    }
+    void next(const Unit* unit, const float* in, float* out, const float* c) {
+        SC_EXACT_FP
+        const Rate* rate = unit->mRate;
+        float next_a0 = c[0], next_a1 = c[1], next_a2 = c[2], next_b1 = c[3], next_b2 = c[4];
+        double y0, y1 = m_y1, y2 = m_y2;
+        double a0 = m_a0, a1 = m_a1, a2 = m_a2, b1 = m_b1, b2 = m_b2;
+        double a0_slope = (next_a0 - a0) * rate->mFilterSlope;
+        double a1_slope = (next_a1 - a1) * rate->mFilterSlope;
+        double a2_slope = (next_a2 - a2) * rate->mFilterSlope;
+        double b1_slope = (next_b1 - b1) * rate->mFilterSlope;
+        double b2_slope = (next_b2 - b2) * rate->mFilterSlope;
+        int i = 0;
+        for (int n = rate->mFilterLoops; n--;) {
+            float in0 = in[i], in1 = in[i + 1], in2 = in[i + 2];
+            y0 = in0 + b1 * y1 + b2 * y2; out[i] = a0 * y0 + a1 * y1 + a2 * y2;
+            y2 = in1 + b1 * y0 + b2 * y1; out[i + 1] = a0 * y2 + a1 * y0 + a2 * y1;
+            y1 = in2 + b1 * y2 + b2 * y0; out[i + 2] = a0 * y1 + a1 * y2 + a2 * y0;
+            i += 3;
+            a0 += a0_slope; a1 += a1_slope; a2 += a2_slope; b1 += b1_slope; b2 += b2_slope;
+        }
+        for (int n = rate->mFilterRemain; n--; ++i) {
+            y0 = in[i] + b1 * y1 + b2 * y2; out[i] = a0 * y0 + a1 * y1 + a2 * y2;
+            y2 = y1; y1 = y0;
+        }
+        m_a0 = a0; m_a1 = a1; m_a2 = a2; m_b1 = b1; m_b2 = b2;
+        m_y1 = zapgremlins(y1); m_y2 = zapgremlins(y2);
+    }
+};
+
+// BLowPass4 / BHiPass4's coefficients: BLowPass.sc / BHiPass.sc with rq = sqrt(rq), as the SynthDef graph computes
+// them (control-rate UGens, each op in float): w0 = 2pi * freq * SampleDur, ... -> [a0, a1, a0, b1, b2]
+// SC's cos / sin UnaryOpUGens call libm's cosf / sinf one at a time; the compiler would merge a cos and a sin of the
+// same value into one sincos call, which rounds differently (measured: -65 dB off when swept), hence the opaque pointers
+static float (*volatile scCosf)(float) = ::cosf;
+static float (*volatile scSinf)(float) = ::sinf;
+static void scB4Coefs(const Unit* unit, bool hp, float freq, float rqIn, float* c) {
+    SC_EXACT_FP
+    const float sampleDur = unit->mWorld->mFullRate.mSampleDur;           // SampleDur.ir
+    const float w0 = ((float)6.2831853071796 * freq) * sampleDur;
+    const float cw = scCosf(w0);
+    const float i = hp ? 1.0f + cw : 1.0f - cw;
+    const float rq = rqIn >= 0.f ? std::sqrt(rqIn) : -std::sqrt(-rqIn);   // sc_sqrt
+    const float alpha = (scSinf(w0) * 0.5f) * rq;
+    const float b0rz = 1.f / (1.0f + alpha);                               // reciprocal
+    c[0] = (i * 0.5f) * b0rz;
+    c[1] = hp ? (-i) * b0rz : i * b0rz;
+    c[2] = c[0];
+    c[3] = (cw * 2.0f) * b0rz;
+    c[4] = (1.0f - alpha) * (-b0rz);
+}
+
+struct ScOnePole {   // OnePole with a control-rate coefficient (OnePole_next_k; OnePole_Ctor runs _next_a once)
+    double m_b1, m_y1;
+    float ctor(float in, float b1in) {
+        SC_EXACT_FP
+        m_b1 = b1in;
+        m_y1 = 0.f;
+        double y1 = m_y1;
+        double y0 = in;
+        double b1 = b1in;
+        float out = y1 = y0 + b1 * (y1 - y0);
+        m_y1 = zapgremlins(y1);
+        return out;
+    }
+    void next(const Unit* unit, const float* in, float* out, int inNumSamples, float b1in) {
+        SC_EXACT_FP
+        double b1 = m_b1;
+        m_b1 = b1in;
+        double y1 = m_y1;
+        if (b1 == m_b1) {
+            if (b1 >= 0.f) {
+                for (int i = 0; i < inNumSamples; ++i) { double y0 = in[i]; out[i] = y1 = y0 + b1 * (y1 - y0); }
+            } else {
+                for (int i = 0; i < inNumSamples; ++i) { double y0 = in[i]; out[i] = y1 = y0 + b1 * (y1 + y0); }
+            }
+        } else {
+            double b1_slope = (m_b1 - b1) * unit->mRate->mSlopeFactor;   // CALCSLOPE
+            if (b1 >= 0.f && m_b1 >= 0) {
+                for (int i = 0; i < inNumSamples; ++i) { double y0 = in[i]; out[i] = y1 = y0 + b1 * (y1 - y0); b1 += b1_slope; }
+            } else if (b1 <= 0.f && m_b1 <= 0) {
+                for (int i = 0; i < inNumSamples; ++i) { double y0 = in[i]; out[i] = y1 = y0 + b1 * (y1 + y0); b1 += b1_slope; }
+            } else {
+                for (int i = 0; i < inNumSamples; ++i) {
+                    double y0 = in[i]; out[i] = y1 = (1.f - std::abs(b1)) * y0 + b1 * y1; b1 += b1_slope;
+                }
+            }
+        }
+        m_y1 = zapgremlins(y1);
+    }
+};
+
+// XFade2 with a control-rate pan and level 1: equal power from SC's sine table. scsynth runs XFade2_next_ak_nova on
+// blocks of a multiple of 4 (nova-simd: l * la + r * ra unfused, the gains ramped four lanes at a time: lane j starts
+// at la + j slopes, each step adds 4 slopes), XFade2_next_ak otherwise; both reproduced
+struct ScXFade2 {
+    float m_pos, m_leftamp, m_rightamp;
+    void ctor(float pos) {
+        SC_EXACT_FP
+        m_pos = pos;
+        int32 ipos = (int32)(1024.f * pos + 1024.f + 0.5f);
+        ipos = sc_clip(ipos, 0, 2048);
+        m_leftamp = 1.0f * ft->mSine[2048 - ipos];
+        m_rightamp = 1.0f * ft->mSine[ipos];
+    }
+    float one(float l, float r) const {
+        SC_EXACT_FP
+        return l * m_leftamp + r * m_rightamp;
+    }
+    void next(const Unit* unit, const float* leftin, const float* rightin, float* out, int inNumSamples, float pos) {
+        SC_EXACT_FP
+        float leftamp = m_leftamp, rightamp = m_rightamp;
+        const bool nova = (inNumSamples & 3) == 0;
+        if (pos != m_pos) {
+            int32 ipos = (int32)(1024.f * pos + 1024.f + 0.5f);
+            ipos = sc_clip(ipos, 0, 2048);
+            float nextleftamp = 1.0f * ft->mSine[2048 - ipos];
+            float nextrightamp = 1.0f * ft->mSine[ipos];
+            float slopeFactor = unit->mRate->mSlopeFactor;
+            float leftampslope = (nextleftamp - leftamp) * slopeFactor;
+            float rightampslope = (nextrightamp - rightamp) * slopeFactor;
+            if (nova) {
+                float la[4], ra[4];
+                float l = leftamp, r = rightamp;
+                for (int j = 0; j < 4; ++j) { la[j] = l; ra[j] = r; l = l + leftampslope; r = r + rightampslope; }
+                const float l4 = leftampslope + leftampslope + leftampslope + leftampslope;
+                const float r4 = rightampslope + rightampslope + rightampslope + rightampslope;
+                for (int i = 0; i < inNumSamples; i += 4) {
+                    for (int j = 0; j < 4; ++j) {
+                        const float a = leftin[i + j] * la[j], b = rightin[i + j] * ra[j];
+                        out[i + j] = a + b;
+                        la[j] += l4; ra[j] += r4;
+                    }
+                }
+            } else {
+                for (int i = 0; i < inNumSamples; ++i) {
+                    const float a = leftin[i] * leftamp, b = rightin[i] * rightamp;
+                    out[i] = a + b;
+                    leftamp += leftampslope; rightamp += rightampslope;
+                }
+            }
+            m_pos = pos; m_leftamp = nextleftamp; m_rightamp = nextrightamp;
+        } else {
+            for (int i = 0; i < inNumSamples; ++i) {
+                const float a = leftin[i] * leftamp, b = rightin[i] * rightamp;
+                out[i] = a + b;
+            }
+        }
+    }
+};
+
+struct PolyCombBoxFilter : public Unit {
+    float* tmp;          // one block (the 4-pole branch of types 0 / 1)
+    uint32 made;         // bit t: type t's filters made
+    ScLPF lp0; ScSOS lp0a, lp0b; ScXFade2 xf0;
+    ScHPF hp1; ScSOS hp1a, hp1b; ScXFade2 xf1;
+    ScBPF bp2; ScBRF br3;
+    ScBPass bl4; ScSOS s5a, s5b; ScBPass bh6; ScSOS s7a, s7b;
+    ScBPF bp8; ScBPF bp9a, bp9b; ScOnePole op10[4]; ScBRF br11a, br11b;
+    double rm[4];        // ReaktorMulti4's stages (types 12..23, shared as in ReaktorMulti4)
+};
+static void PolyCombBoxFilter_next(PolyCombBoxFilter* unit, int inNumSamples);
+
+// the control-rate values each type's SynthDef computes from freq / res (as its UGens do, in float)
+struct PCBFControls {
+    float f, res;
+    float q() const {    // PCFilter: res.linlin(0, 1, 1.41421356, 0.02) = MulAdd(Clip(res, 0, 1), -1.39421356, 1.41421356)
+        SC_EXACT_FP
+        return scMulAdd(sc_clip(res, 0.f, 1.f), (float)(0.02 - 1.41421356), (float)1.41421356);
+    }
+    float rq() const {   // PCFilter: res.linlin(0, 1, 1, 0.02)
+        SC_EXACT_FP
+        return scMulAdd(sc_clip(res, 0.f, 1.f), (float)(0.02 - 1.0), 1.0f);
+    }
+    float pos() const {  // PCFilter: res * 2 - 1
+        SC_EXACT_FP
+        const float r2 = res * 2.0f;
+        return r2 - 1.0f;
+    }
+    float rq2() const {  // PCFilterSlopes: (1 - res).clip(0.02, 1)
+        SC_EXACT_FP
+        return sc_clip(1.0f - res, 0.02f, 1.0f);
+    }
+    float fc(const Unit* unit) const {   // PCFilterSlopes: freq.clip(20, (SampleRate.ir * 0.45).min(20000))
+        SC_EXACT_FP
+        const float sr = unit->mWorld->mFullRate.mSampleRate;
+        const float hi = sc_min(sr * 0.45f, 20000.0f);
+        return sc_clip(f, 20.0f, hi);
+    }
+    float pole(const Unit* unit) const {   // (-2pi * fc * SampleDur.ir).exp
+        SC_EXACT_FP
+        const float sampleDur = unit->mWorld->mFullRate.mSampleDur;
+        const float w = ((float)-6.2831853071796 * fc(unit)) * sampleDur;
+        return std::exp(w);
+    }
+};
+
+static inline int PolyCombBoxFilter_type(const Unit* unit) {
+    SC_EXACT_FP
+    const float t = IN0(3);
+    if (!(t >= -0.5f)) return -1;   // (NaN too)
+    return std::min(23, (int)std::floor(t + 0.5f));
+}
+
+// type t's filters made: SC's Ctors, in its SynthDef's order, each primed with its input's first sample; returns the
+// type's first output sample
+static float PolyCombBoxFilter_make(PolyCombBoxFilter* unit, int t, float x, const PCBFControls& k) {
+    SC_EXACT_FP
+    const bool reaktorMade = (unit->made & (0xFFFu << 12)) != 0;   // (before this type's bit is set)
+    unit->made |= 1u << t;
+    float c[5];
+    switch (t) {
+        case 0: {
+            const float l = unit->lp0.ctor(unit, x, k.f);
+            scB4Coefs(unit, false, k.f, k.q(), c);
+            const float r = unit->lp0b.ctor(unit->lp0a.ctor(x, c), c);
+            unit->xf0.ctor(k.pos());
+            return unit->xf0.one(l, r);
+        }
+        case 1: {
+            const float l = unit->hp1.ctor(unit, x, k.f);
+            scB4Coefs(unit, true, k.f, k.q(), c);
+            const float r = unit->hp1b.ctor(unit->hp1a.ctor(x, c), c);
+            unit->xf1.ctor(k.pos());
+            return unit->xf1.one(l, r);
+        }
+        case 2: return unit->bp2.ctor(unit, x, k.f, k.rq());
+        case 3: return unit->br3.ctor(unit, x, k.f, k.rq());
+        case 4: return unit->bl4.ctor(unit, false, x, k.fc(unit), k.rq2());
+        case 5: scB4Coefs(unit, false, k.fc(unit), k.rq2(), c); return unit->s5b.ctor(unit->s5a.ctor(x, c), c);
+        case 6: return unit->bh6.ctor(unit, true, x, k.fc(unit), k.rq2());
+        case 7: scB4Coefs(unit, true, k.fc(unit), k.rq2(), c); return unit->s7b.ctor(unit->s7a.ctor(x, c), c);
+        case 8: return unit->bp8.ctor(unit, x, k.fc(unit), k.rq2());
+        case 9: return unit->bp9b.ctor(unit, unit->bp9a.ctor(unit, x, k.fc(unit), k.rq2()), k.fc(unit), k.rq2());
+        case 10: {
+            const float p = k.pole(unit);
+            float a = x - unit->op10[0].ctor(x, p);
+            for (int n = 1; n < 4; ++n) a = unit->op10[n].ctor(a, p);
+            return a;
+        }
+        case 11: return unit->br11b.ctor(unit, unit->br11a.ctor(unit, x, k.fc(unit), k.rq2()), k.fc(unit), k.rq2());
+        default:
+            // ReaktorMulti4_Ctor: the stages at 0, nothing run (the twelve types share them)
+            if (!reaktorMade) for (double& v : unit->rm) v = 0.0;
+            unit->made |= 0xFFFu << 12;
+            return 0.0f;
+    }
+}
+
+static void PolyCombBoxFilter_Ctor(PolyCombBoxFilter* unit) {
+    SC_EXACT_FP
+    unit->tmp = (float*)RTAlloc(unit->mWorld, unit->mBufLength * sizeof(float));
+    unit->made = 0;
+    SETCALC(PolyCombBoxFilter_next);
+    const int t = PolyCombBoxFilter_type(unit);
+    const PCBFControls k{IN0(1), IN0(2)};
+    OUT0(0) = t < 0 ? IN0(0) : PolyCombBoxFilter_make(unit, t, IN0(0), k);
+}
+static void PolyCombBoxFilter_Dtor(PolyCombBoxFilter* unit) {
+    SC_EXACT_FP
+    if (unit->tmp) RTFree(unit->mWorld, unit->tmp);
+}
+
+static void PolyCombBoxFilter_next(PolyCombBoxFilter* unit, int inNumSamples) {
+    SC_EXACT_FP
+    const float* in = IN(0);
+    float* out = OUT(0);
+    const int t = PolyCombBoxFilter_type(unit);
+    if (t < 0) {
+        if (out != in) for (int i = 0; i < inNumSamples; ++i) out[i] = in[i];
+        return;
+    }
+    const PCBFControls k{IN0(1), IN0(2)};
+    if (!(unit->made & (1u << t))) PolyCombBoxFilter_make(unit, t, in[0], k);
+    float c[5];
+    switch (t) {
+        case 0: case 1: {
+            float* tmp = unit->tmp;
+            if (!tmp) { for (int i = 0; i < inNumSamples; ++i) out[i] = 0.f; return; }
+            const bool hp = t == 1;
+            scB4Coefs(unit, hp, k.f, k.q(), c);
+            ScSOS& a = hp ? unit->hp1a : unit->lp0a;
+            ScSOS& b = hp ? unit->hp1b : unit->lp0b;
+            a.next(unit, in, tmp, c);                   // the 4-pole branch first: out may be the input's buffer
+            b.next(unit, tmp, tmp, c);
+            if (hp) unit->hp1.next(unit, in, out, k.f); else unit->lp0.next(unit, in, out, k.f);
+            (hp ? unit->xf1 : unit->xf0).next(unit, out, tmp, out, inNumSamples, k.pos());
+        } break;
+        case 2: unit->bp2.next(unit, in, out, k.f, k.rq()); break;
+        case 3: unit->br3.next(unit, in, out, k.f, k.rq()); break;
+        case 4: unit->bl4.next(unit, false, in, out, k.fc(unit), k.rq2()); break;
+        case 5:
+            scB4Coefs(unit, false, k.fc(unit), k.rq2(), c);
+            unit->s5a.next(unit, in, out, c); unit->s5b.next(unit, out, out, c);
+            break;
+        case 6: unit->bh6.next(unit, true, in, out, k.fc(unit), k.rq2()); break;
+        case 7:
+            scB4Coefs(unit, true, k.fc(unit), k.rq2(), c);
+            unit->s7a.next(unit, in, out, c); unit->s7b.next(unit, out, out, c);
+            break;
+        case 8: unit->bp8.next(unit, in, out, k.fc(unit), k.rq2()); break;
+        case 9:
+            unit->bp9a.next(unit, in, out, k.fc(unit), k.rq2());
+            unit->bp9b.next(unit, out, out, k.fc(unit), k.rq2());
+            break;
+        case 10: {
+            float* tmp = unit->tmp;
+            if (!tmp) { for (int i = 0; i < inNumSamples; ++i) out[i] = 0.f; return; }
+            const float p = k.pole(unit);
+            unit->op10[0].next(unit, in, tmp, inNumSamples, p);
+            for (int i = 0; i < inNumSamples; ++i) out[i] = in[i] - tmp[i];
+            for (int n = 1; n < 4; ++n) unit->op10[n].next(unit, out, out, inNumSamples, p);
+        } break;
+        case 11:
+            unit->br11a.next(unit, in, out, k.fc(unit), k.rq2());
+            unit->br11b.next(unit, out, out, k.fc(unit), k.rq2());
+            break;
+        default: {
+            // ReaktorMulti4 (its kernel, per sample with audio-rate freq / res as there), then Sanitize
+            const int type = t - 12;
+            const double sr = SAMPLERATE;
+            const bool fA = INRATE(1) == calc_FullRate, rA = INRATE(2) == calc_FullRate;
+            const float* fin = IN(1);
+            const float* rin = IN(2);
+            double* s = unit->rm;
+            for (int i = 0; i < inNumSamples; ++i) {
+                const float o = (float)reaktorMulti4Tick(s, in[i], fA ? fin[i] : fin[0], rA ? rin[i] : rin[0], type, sr);
+                out[i] = std::isfinite(o) ? o : 0.0f;
+            }
+        }
+    }
 }
 
 
@@ -1419,6 +2313,48 @@ static void PolyCombDelta_Dtor(PolyCombDelta* unit) {
     if (unit->line) RTFree(unit->mWorld, unit->line);
 }
 
+
+// ════════════════════════════════════════════════════════════════════════════
+// PolyCombShaper.ar(in, drive, pan, on): PolycombBox's sine shaper (PCShaper: XFade2(in, sin(in x drive), pan), drive
+// 0..30 and pan -1..1 from the caller), computed only while on > 0.5; otherwise the input passes as it is (so an
+// instrument that offers the shaper but does not use it pays a copy). sin is sinf as SC's UnaryOp, the crossfade SC's
+// XFade2 (ScXFade2 above); a moving drive ramps over the block as SC's audio x control product does.
+// ════════════════════════════════════════════════════════════════════════════
+struct PolyCombShaper : public Unit {
+    float drive;
+    ScXFade2 xf;
+    bool ready;
+    float* buf;
+};
+static void PolyCombShaper_next(PolyCombShaper* unit, int inNumSamples) {
+    SC_EXACT_FP
+    const float* in = IN(0);
+    float* out = OUT(0);
+    if (IN0(3) <= 0.5f || !unit->buf) {
+        if (out != in) std::copy(in, in + inNumSamples, out);
+        unit->ready = false;
+        return;
+    }
+    const float drive = IN0(1), pan = IN0(2);
+    if (!unit->ready) { unit->drive = drive; unit->xf.ctor(pan); unit->ready = true; }
+    float* sh = unit->buf;
+    float d = unit->drive;
+    const float slope = (drive - d) * unit->mRate->mSlopeFactor;
+    for (int i = 0; i < inNumSamples; ++i) { const float x = in[i] * d; sh[i] = scSinf(x); d += slope; }
+    unit->drive = drive;
+    unit->xf.next(unit, in, sh, out, inNumSamples, pan);
+}
+static void PolyCombShaper_Ctor(PolyCombShaper* unit) {
+    unit->ready = false;
+    unit->drive = IN0(1);
+    unit->buf = (float*)RTAlloc(unit->mWorld, BUFLENGTH * sizeof(float));
+    SETCALC(PolyCombShaper_next);
+    OUT0(0) = IN0(0);
+}
+static void PolyCombShaper_Dtor(PolyCombShaper* unit) {
+    if (unit->buf) RTFree(unit->mWorld, unit->buf);
+}
+
 PluginLoad(OceanodeAnalog) {
     ft = inTable;
     DefineSimpleUnit(MorphOsc);
@@ -1433,4 +2369,6 @@ PluginLoad(OceanodeAnalog) {
     DefineSimpleUnit(PolyCombRing);
     DefineSimpleUnit(PolyCombAM);
     DefineDtorUnit(PolyCombDelta);
+    DefineDtorUnit(PolyCombBoxFilter);
+    DefineDtorUnit(PolyCombShaper);
 }
