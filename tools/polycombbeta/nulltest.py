@@ -2,15 +2,18 @@
 import sys,os,json,struct,subprocess,numpy as np
 R='/Users/santiagovilanova/Documents/OF/of_playmodes/openFrameworks/addons/ofxOceanodeSuperCollider'
 sys.path.insert(0,R+'/tools/polycombbeta'); sys.path.insert(0,R+'/tools/sandglassdust'); import bank
-from nrtlib import msg,bundle
+from nrtlib import bundle
+sys.path.insert(0,R+'/tools/polycombbeta/pitchdesign')
+from nullrender import msg          # (OSC arrays)
+from pvmod_test import for_build    # a build since the pitch map takes the old pitch controls as arrays
 SC=os.path.expanduser('~/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider')
 S=os.path.dirname(os.path.abspath(__file__)); SR=44100
-BY={c['key']:c for c in bank.sound_controls()}
+BY={c['key']:c for c in bank.sound_controls()+bank.legacy_pitch_controls()}
 def render(defdir,out,controls,ext=None,dur=5.0,note=57):
     ev=[]
     ev.append((0.0,msg('/s_new','pcbSeed',999,0,0)))        # the server's random generator from a fixed seed: two runs draw the same
     args=['PolycombBetaBox4',1000,0,0,'out',0,'gate',0.0,'pitch',float(note)]
-    for k,v in controls.items(): args+=[k,float(v)]
+    for k,v in for_build(defdir,'PolycombBetaBox4',controls).items(): args+=[k,[float(x) for x in v] if isinstance(v,(list,tuple)) else float(v)]
     ev.append((0.05,msg('/s_new',*args)))
     if ext is not None: ev.append((0.05,msg('/n_setn',1000,'ext',len(ext),*[float(x) for x in ext])))
     ev.append((0.2,msg('/n_set',1000,'gate',1.0))); ev.append((dur-2.0,msg('/n_set',1000,'gate',0.0)))
@@ -28,7 +31,8 @@ def render(defdir,out,controls,ext=None,dur=5.0,note=57):
 def slots():
     out=[]
     for bn in ('SELECTED','Bank 2','2018'):
-        j=json.load(open(SC.replace('/Supercollider','')+'/nodeSnapshots/PolycombBetaBox/banks/%s.json'%bn))
+        import census   # (the banks as the older controls: census.BANKS)
+        j=json.load(open(str(census.BANKS)+'/%s.json'%bn))
         for i,s in enumerate(j['slots']):
             if s: out.append((bn,i,s))
     return out

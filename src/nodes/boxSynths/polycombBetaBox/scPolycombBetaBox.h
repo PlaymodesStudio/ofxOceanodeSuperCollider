@@ -60,6 +60,7 @@
 #include "../shared/scGateVoices.h"
 #include "../shared/scSynthdefIndex.h"
 #include "../shared/scFxChain.h"
+#include "../polyComb/scPitchMapView.h"   // PolycombBox's pitch-map views (the Pitch tab)
 #include "../../../serverManager.h"
 #include "../../../timing/scScheduledInputs.h"
 #include "../../../ui/scTimelineMenu.h"
@@ -71,6 +72,7 @@
 #include "../../../audio/scFxRouting.h"
 #include "../../../integration/scAssistantControls.h"
 #include "scPolycombBetaBoxData.h"
+#include "scPolycombBetaPitch.h"
 #include "ofxSCSynth.h"
 #include "ofxSCBus.h"
 #include "ofxSCGroup.h"
@@ -144,6 +146,7 @@ private:
         ofParameter<float> f;
         ofParameter<int> i;
         bool discrete = false, log = false;
+        bool node = false;        // the node's own (the pitch map's older controls): sent inside the pitch arrays, not by name
         std::string sc, group, label, fmt, help;
         std::string key() const { return discrete ? i.getEscapedName() : f.getEscapedName(); }
         float value() const { return discrete ? float(i.get()) : f.get(); }
@@ -178,10 +181,18 @@ private:
     std::vector<serverManager*> servers;
     std::map<ofxSCServer*, State> states;
     ofParameter<bool> show, tempoSync;
-    // Incoming Pitches (0 off, 1 the oscillators, 2 the resonators, 3 both) and the two user tables (bit k: semitone k):
-    // the SynthDef's \ext array
-    ofParameter<int> pitchSource, userScaleA, userScaleB;
-    enum { IncomingVoices = 12 };          // keys held at once while Incoming Pitches is on (keyboard, timeline)
+    // The pitch map (scPolycombBetaPitch.h): one parameter per map setting (fields()), saved in the snapshots with
+    // "Pitch_Map_Version". Its Notes "Incoming pitches" makes a set's voices play the notes held on the Pitch input.
+    struct MapParam { ofParameter<float> f; ofParameter<int> i; ofParameter<bool> b; int kind = 0; std::string key; };
+    std::vector<std::unique_ptr<MapParam>> mapParams;
+    std::map<std::string, MapParam*> mapByKey;
+    pcbPitch::Map mapDefaults;             // what the older controls' defaults make: a sound without map keys
+    std::vector<std::pair<std::string, std::pair<std::string, float>>> legacyKeys;   // an older sound's pitch keys: key -> (SynthDef name, default)
+    float mapValue(const std::string& key) const;
+    void setMapValue(const std::string& key, float v);
+    int playedNotes() const;               // \ext[0]: 1 the oscillators, 2 the resonators play the held notes
+    void migrateSaved(ofJson& j) const;    // an older sound's pitch controls -> map settings (in place)
+    enum { IncomingVoices = 12 };          // keys held at once while a set plays the incoming pitches (keyboard, timeline)
     mutable std::vector<float> heldNotes;  // the last notes held: what a release keeps sounding
     ofParameter<void> resetLFOs;
     ofParameter<int> channels;
@@ -262,11 +273,11 @@ private:
     void drawHeader();
     void drawBankChooser(float w);
     // the designed tabs (scPolycombBetaBoxWindow.inl): columns of sections, each with an optional display
-    enum Graphic { GNone, GOsc, GPre, GPost, GComb, GAmpEnv, GPostEnv, GVoices, GLfo1, GLfo2, GMono1, GMono2, GOscMap, GCombMap, GOscNotes, GCombNotes, GIncoming, GUserScales, GOscSeq, GCombSeq };
+    enum Graphic { GNone, GOsc, GPre, GPost, GComb, GAmpEnv, GPostEnv, GVoices, GLfo1, GLfo2, GMono1, GMono2, GOscMap, GCombMap, GOscNotes, GCombNotes, GOscSeq, GCombSeq };
     struct LayoutSection { const char* title; int graphic; ImU32 color; std::vector<const char*> keys; };
     using LayoutColumn = std::vector<LayoutSection>;
     static const std::vector<LayoutColumn>& layoutOf(int tab);
-    std::map<std::string, SoundControl*> soundByKey;
+    std::map<std::string, SoundControl*> soundByKey, soundBySc;
     SoundControl* soundControl(const std::string& key);
     float soundValue(const std::string& key, float fallback);
     void drawLayout(int tab, float w);
@@ -274,10 +285,24 @@ private:
     void drawLegacyTab(float w);
     void setupBuiltInRouting();
     static const std::set<std::string>& routedKeys();
-    void drawIncoming(float w);
-    void drawUserScales(float w, ImU32 color);
     bool pitchKeyUsed(const std::string& key);
+    // the Pitch tab (scPolycombBetaBoxWindow.inl): PolycombBox's map columns over the pitch map
+    void drawPitchTab(float w);
+    void drawMapCard(int set, float w);
+    void drawHarmonySteps(float w);
+    void drawMotion(float w);
+    void drawLawChip();
+    void mapControl(const std::string& key, const char* label, float w = 0, const char* fmt = "%.2f", bool log = false);
+    void soundSlider(const std::string& key, const char* label, float w, const char* fmt, const char* tip);
+    void combined(const char* id, const char* label, float w, float value, float lo, float hi, const char* fmt, const char* tip,
+                  const std::function<void(float)>& set, const std::vector<std::string>& keys);
+    bool showAllMotion = false;
     bool voiceNotes(bool comb, std::vector<std::pair<float, float>>& notes);
+    // the pitch model (scPolycombBetaPitch.h): the library, the map the controls make, the arrays sent, the tuning after the law
+    static const pcbPitch::Library& pitchLibrary();
+    float scValue(const std::string& sc);
+    pcbPitch::Map pitchMap();
+    pcbPitch::Tuning pitchTuning();
     void drawControl(SoundControl&, float w);
     void drawEffectsTab(float w);
     void drawCompressor(float w);
@@ -347,6 +372,7 @@ inline void scPolycombBetaBox::setup() {
             c->label = item.value("label", name); c->help = item.value("description", std::string());
             c->fmt = sliderFormat(item.value("fmt", std::string("%.3f"))); c->log = item.value("log", false);
             c->discrete = item["mode"] == "switch";
+            c->node = item.value("node", false);
             if(c->discrete) {
                 const auto options = item.value("options", std::vector<std::string>());
                 c->i.set(name, item["def"].get<int>(), item["min"].get<int>(), item["max"].get<int>());
@@ -366,15 +392,40 @@ inline void scPolycombBetaBox::setup() {
     // The SynthDef's \bpm follows the patch's tempo (its Tempo control when off)
     tempoSync.set("Tempo Sync", true);
     reg(tempoSync, [this](){ sendAll(); });
-    // the SynthDef's \ext: where the voices take their notes from, and the two user tables (their defaults: a major
-    // scale and a minor chord; a sound that does not name them plays as before, since no stored Scale points at them)
-    pitchSource.set("Incoming Pitches", 0, 0, 3);
-    reg(pitchSource, [this](){ sendAll(); });
-    dropdowns.set(pitchSource.getEscapedName(), {"Off", "Oscillators", "Resonators", "Both"});
-    userScaleA.set("User Scale A", 2741, 1, 4095);
-    reg(userScaleA, [this](){ sendAll(); });
-    userScaleB.set("User Scale B", 137, 1, 4095);
-    reg(userScaleB, [this](){ sendAll(); });
+    // The pitch map: its parameters, at what the older controls' defaults make (so a sound without them plays as before)
+    try {
+        for(const auto& item : ofJson::parse(polycombBetaBoxData::legacyPitch))
+            legacyKeys.push_back({item["key"].get<std::string>(), {item["sc"].get<std::string>(), item["def"].get<float>()}});
+    } catch(const std::exception& e) { ofLogError("polycombBetaBox") << "scPolycombBetaBoxData.h legacyPitch: " << e.what(); }
+    mapDefaults = pcbPitch::migrate([this](const char* sc) {
+        for(const auto& k : legacyKeys) if(k.second.first == sc) return k.second.second;
+        return 0.0f;
+    });
+    {
+        std::vector<std::string> scales = pcbPitch::parseNames(polycombBetaBoxData::scaleNames);
+        scales.resize(pcbPitch::LIB_ROWS);
+        scales.push_back("User");
+        const std::vector<std::string> notes = {"Scale", "Harmonic series", "Key map", "Incoming pitches"};
+        const std::vector<std::string> shapes = {"Ramp", "Triangle", "Sine", "Circle (1.7)"};
+        const std::vector<std::string> laws = {"PolyComb 10", "PolyComb 1.7", "PolyComb 6", "PolyComb 7"};
+        for(const auto& f : pcbPitch::fields()) {
+            auto m = std::make_unique<MapParam>();
+            m->kind = f.kind; m->key = f.key;
+            const float def = f.get(mapDefaults);
+            if(f.kind == pcbPitch::KFloat) { m->f.set(f.label, def, f.min, f.max); reg(m->f, [this](){ sendAll(); }); }
+            else if(f.kind == pcbPitch::KInt) { m->i.set(f.label, int(std::lround(def)), int(f.min), int(f.max)); reg(m->i, [this](){ sendAll(); }); }
+            else { m->b.set(f.label, def > 0.5f); reg(m->b, [this](){ sendAll(); }); }
+            const std::string key = f.kind == pcbPitch::KFloat ? m->f.getEscapedName() : f.kind == pcbPitch::KInt ? m->i.getEscapedName() : m->b.getEscapedName();
+            if(key != f.key) ofLogError("polycombBetaBox") << "map parameter " << f.label << ": key " << key << " is not " << f.key;
+            const auto ends = [&](const char* s){ return f.key.size() >= std::strlen(s) && f.key.compare(f.key.size() - std::strlen(s), std::string::npos, s) == 0; };
+            if(ends("_Notes")) dropdowns.set(key, notes);
+            else if(ends("_Scale")) dropdowns.set(key, scales);
+            else if(ends("_Shape")) dropdowns.set(key, shapes);
+            else if(f.key == "Pitch_Law") dropdowns.set(key, laws);
+            mapByKey[f.key] = m.get();
+            mapParams.push_back(std::move(m));
+        }
+    }
     // The effect stages' controls (the node's own: not in the generated list)
     setupEffects();
     {   // a SynthDef control named like one of them would share its key
@@ -530,7 +581,7 @@ inline void scPolycombBetaBox::sendNotes(ofxSCServer* server, State& st, unsigne
     auto now = scheduled.inEffectNow();   // not a scheduled send: the notes as they stand now
     // Incoming Pitches: several notes can be held (one gate each): the instrument's one gate is open while any is
     float level = scGateVoices::at(gate.get(), 0, 0.0f);
-    if(pitchSource.get() != 0) for(float g : gate.get()) level = std::max(level, g);
+    if(playedNotes() != 0) for(float g : gate.get()) level = std::max(level, g);
     const float note = scGateVoices::at(pitch.get(), 0, 60.0f);
     const float open = level > 0.0f ? 1.0f : 0.0f;
     const std::vector<float> levels(ModVoices, level);   // every modulation voice the one gate
@@ -538,7 +589,7 @@ inline void scPolycombBetaBox::sendNotes(ofxSCServer* server, State& st, unsigne
         ofxOscBundle bundle;
         if(fields & NotePitch) bundle.addMessage(scGateVoices::setn(st.synth, "pitch", {note}));
         if(fields & (NotePitch | NoteGate)) {
-            if(pitchSource.get() != 0) {   // every voice's own note (the keys held now), with the same timetag
+            if(playedNotes() != 0) {   // every voice's own note (the keys held now), with the same timetag
                 const auto ext = extValues();
                 bundle.addMessage(scGateVoices::setn(st.synth, "ext", ext));
                 st.extFor = st.synth; st.extSent = ext;
@@ -558,7 +609,7 @@ inline void scPolycombBetaBox::sendNotes(ofxSCServer* server, State& st, unsigne
     }
     if(fields & NotePitch) st.synth->set("pitch", std::vector<float>{note});
     if(fields & (NotePitch | NoteGate)) {
-        if(pitchSource.get() != 0) { st.extSent = extValues(); st.extFor = st.synth; st.synth->set("ext", st.extSent); }
+        if(playedNotes() != 0) { st.extSent = extValues(); st.extFor = st.synth; st.synth->set("ext", st.extSent); }
     }
     if(fields & NoteRouting) {
         const int gateBus = gateIn.bus(server), pitchBus = pitchIn.bus(server);
@@ -609,12 +660,23 @@ inline void scPolycombBetaBox::sendSound(ofxSCServer* server, State& st) {
     static const char* const targetControls[NUM_TARGETS] = {"mpitch", "mcut", "mprecut", "mres", "mmix", "mcombpitch", "mdetune", "mviba", "mlevel", "mamp"};
     scSynthControlBatch batch(st.synth, server, &st.sent);   // only what changed
     for(const auto& c : sound) {
+        if(c->node) continue;   // (in the pitch arrays below)
         float v = c->value();
         // the SynthDef has no master: Master scales its Level
         if(c->sc == "level") v *= master.get();
         // Tempo Sync: the patch's tempo, in the control's own range
         else if(c->sc == "bpm" && tempoSync.get() && !c->discrete) v = ofClamp(bpm, c->f.getMin(), c->f.getMax());
+        // Transpose holds the older Global Pitch Knob too (folded in: migrateSaved): its whole part goes where that knob
+        // went (\gpitch), the rest to \transpose, so the SynthDef adds them in the order it always did
+        else if(c->sc == "transpose") { const float whole = std::round(v); batch.set("gpitch", whole); v = v - whole; }
         batch.set(c->sc, v);
+    }
+    {   // the pitch map, packed (scPolycombBetaPitch.h): what the SynthDef's PITCH block reads
+        const auto arrays = pcbPitch::pitchArrays(pitchMap(), scValue("voices"), pitchLibrary());
+        batch.set("pgeo", std::vector<float>(arrays.geo.begin(), arrays.geo.end()));
+        batch.set("pset", std::vector<float>(arrays.set.begin(), arrays.set.end()));
+        batch.set("pseq", std::vector<float>(arrays.seq.begin(), arrays.seq.end()));
+        batch.set("ptab", std::vector<float>(arrays.tab.begin(), arrays.tab.end()));
     }
     batch.set("modon", 2.0f);   // each voice reads its own channel of the 24 (the .scd's modulation inputs)
     for(int t = 0; t < NUM_TARGETS; ++t) batch.set(targetControls[t], mod.targetBus(server, t));
@@ -622,18 +684,12 @@ inline void scPolycombBetaBox::sendSound(ofxSCServer* server, State& st) {
     const auto ext = extValues();
     if(st.extFor != st.synth || st.extSent != ext) { st.extFor = st.synth; st.extSent = ext; st.synth->set("ext", ext); }
 }
-// \ext (the .scd's PITCH block): [0] Incoming Pitches, [1] User A's size and [2..13] its notes, [14] / [15..26] User B's,
-// [27..50] each voice's incoming pitch (the Pitch values in turn; 60 while Incoming Pitches is off)
+// \ext (the .scd's PITCH block, scPolycombBetaPitch.h ExtSlot): [0] Played notes (Incoming Pitches: 1 the oscillators,
+// 2 the resonators, 3 both), [16..39] each voice's played note (the Pitch values in turn; 60 while it is off).
+// (The user tables travel in \ptab.)
 inline std::vector<float> scPolycombBetaBox::extValues() const {
-    std::vector<float> e(51, 0.0f);
-    e[0] = float(pitchSource.get());
-    auto table = [&](int mask, int at) {
-        int n = 0;
-        for(int k = 0; k < 12; ++k) if((mask >> k) & 1) e[at + 1 + n++] = float(k);
-        e[at] = float(std::max(1, n));
-    };
-    table(userScaleA.get(), 1);
-    table(userScaleB.get(), 14);
+    std::vector<float> e(pcbPitch::EXT_SIZE, 0.0f);
+    e[pcbPitch::E_PLAYED] = float(playedNotes());
     // the notes shared out over the voices: with a gate per note (keyboard, piano roll) the ones held, and after
     // the last release the ones that were; else every Pitch value
     std::vector<float> notes = pitch.get();
@@ -644,7 +700,8 @@ inline std::vector<float> scPolycombBetaBox::extValues() const {
         if(!held.empty()) heldNotes = held;
         if(!heldNotes.empty()) notes = heldNotes;
     }
-    for(int v = 0; v < 24; ++v) e[27 + v] = pitchSource.get() != 0 && !notes.empty() ? notes[v % notes.size()] : 60.0f;
+    const bool played = playedNotes() != 0;
+    for(int v = 0; v < 24; ++v) e[pcbPitch::E_VOICES + v] = played && !notes.empty() ? notes[v % notes.size()] : 60.0f;
     return e;
 }
 // An effect control alone: only the stages go out
@@ -725,7 +782,7 @@ inline void scPolycombBetaBox::resendParametersForNRT() {
 #ifdef OFXOCEANODE_HAS_TIMELINE_INSTRUMENT
 inline bool scPolycombBetaBox::getTimelineInstrument(ofxOceanodeTimelineInstrument& out) {
     if(!gateIn.handle || !pitchIn.handle) return false;
-    out.gate = gateIn.handle.get(); out.pitch = pitchIn.handle.get(); out.velocity = nullptr; out.voices = pitchSource.get() != 0 ? IncomingVoices : 1;
+    out.gate = gateIn.handle.get(); out.pitch = pitchIn.handle.get(); out.velocity = nullptr; out.voices = playedNotes() != 0 ? IncomingVoices : 1;
     return true;
 }
 #endif
@@ -762,6 +819,7 @@ inline ofJson scPolycombBetaBox::blend(const ofJson& a, const ofJson& b, float t
 inline ofJson scPolycombBetaBox::capture() const {
     ofJson j = ofJson::object();
     for(const auto& c : controls) if(!scSnapshots::isOwnKey(c.key)) j[c.key] = c.save();
+    j[pcbPitch::MAP_MARKER] = pcbPitch::MAP_VERSION;   // the pitch as map settings (an older sound: migrateSaved)
     mod.patchBases(j); mod.save(j, "polycombBetaMod"); return j;
 }
 // A bank file's sound may hold only what differs from the defaults (tools/
@@ -769,12 +827,61 @@ inline ofJson scPolycombBetaBox::capture() const {
 // apply(); the modulation state loads only the keys it finds, so a sound
 // without them gets the defaults' here (no sources, an empty matrix) instead
 // of keeping the last sound's LFOs and routes.
+// A sound saved before the pitch map (no "Pitch_Map_Version": banks, patches, presets 204 / 206) has its pitch as the
+// older controls: they become map settings here, value for value (migrateSaved), so it plays the same notes.
 inline const ofJson& scPolycombBetaBox::complete(const ofJson& saved, ofJson& scratch) const {
-    if(!saved.is_object() || saved.contains("polycombBetaModMatrix")) return saved;
+    if(!saved.is_object()) return saved;
+    const bool older = !saved.contains(pcbPitch::MAP_MARKER), noMod = !saved.contains("polycombBetaModMatrix");
+    if(!older && !noMod) return saved;
     scratch = saved;
-    for(auto it = initial.begin(); it != initial.end(); ++it)
-        if(it.key().rfind("polycombBetaMod", 0) == 0 && !scratch.contains(it.key())) scratch[it.key()] = it.value();
+    if(noMod)
+        for(auto it = initial.begin(); it != initial.end(); ++it)
+            if(it.key().rfind("polycombBetaMod", 0) == 0 && !scratch.contains(it.key())) scratch[it.key()] = it.value();
+    if(older) migrateSaved(scratch);
     return scratch;
+}
+// The older pitch controls of a saved sound (their defaults where it leaves them out) through pcbPitch::migrate();
+// Global Pitch "Pitch" (default -15) joins Transpose. Whole numbers in every preset: the sums are exact, and the arrays
+// sent are the ones the older controls made (tools/polycombbeta/pitchdesign: notes_test, nullrender).
+inline void scPolycombBetaBox::migrateSaved(ofJson& j) const {
+    auto number = [&](const std::string& key, float fallback) {
+        const auto it = j.find(key);
+        if(it == j.end()) return fallback;
+        if(it->is_boolean()) return it->get<bool>() ? 1.0f : 0.0f;
+        return it->is_number() ? it->get<float>() : fallback;
+    };
+    float gpitch = -15.0f;
+    const auto old = [&](const char* sc) {
+        for(const auto& k : legacyKeys) if(k.second.first == sc) return number(k.first, k.second.second);
+        return 0.0f;
+    };
+    for(const auto& k : legacyKeys) if(k.second.first == "gpitch") gpitch = number(k.first, k.second.second);
+    const pcbPitch::Map m = pcbPitch::migrate(old, int(number("Incoming_Pitches", 0)), int(number("User_Scale_A", 2741)), int(number("User_Scale_B", 137)));
+    for(const auto& f : pcbPitch::fields()) {
+        const float v = f.get(m);
+        if(f.kind == pcbPitch::KBool) j[f.key] = v > 0.5f;
+        else if(f.kind == pcbPitch::KInt) j[f.key] = int(std::lround(v));
+        else j[f.key] = v;
+    }
+    const float transpose = number("Transpose", initial.value("Transpose", 0.0f));
+    j["Transpose"] = transpose + gpitch;
+    j[pcbPitch::MAP_MARKER] = pcbPitch::MAP_VERSION;
+}
+inline float scPolycombBetaBox::mapValue(const std::string& key) const {
+    const auto it = mapByKey.find(key);
+    if(it == mapByKey.end()) return 0.0f;
+    const auto& m = *it->second;
+    return m.kind == pcbPitch::KFloat ? m.f.get() : m.kind == pcbPitch::KInt ? float(m.i.get()) : (m.b.get() ? 1.0f : 0.0f);
+}
+inline void scPolycombBetaBox::setMapValue(const std::string& key, float v) {
+    const auto it = mapByKey.find(key);
+    if(it == mapByKey.end()) return;
+    auto& m = *it->second;
+    if(m.kind == pcbPitch::KFloat) m.f = v; else if(m.kind == pcbPitch::KInt) m.i = int(std::lround(v)); else m.b = v > 0.5f;
+}
+inline int scPolycombBetaBox::playedNotes() const {
+    return (int(std::lround(mapValue("Osc_Map_Notes"))) == pcbPitch::PlayedNotes ? 1 : 0)
+         | (int(std::lround(mapValue("Comb_Map_Notes"))) == pcbPitch::PlayedNotes ? 2 : 0);
 }
 inline void scPolycombBetaBox::apply(const ofJson& aSaved, const ofJson& bSaved, float t, bool sw) {
     ofJson aScratch, bScratch;

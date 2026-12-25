@@ -1,0 +1,18 @@
+{
+ "Threshold": -23.35,
+ "Ratio": 12.95,
+ "Knee": 6.210000000000001,
+ "Attack": 2.99,
+ "Release": 68.0,
+ "Range": 60.0,
+ "Makeup": 8.8375,
+ "Automakeup": 0,
+ "Link": 1.0,
+ "Rms": 1.0,
+ "Schpf": 102.75,
+ "Keysource": 0,
+ "Lookahead": 0,
+ "Mix": 1.0,
+ "Rmswindow": 29.825,
+ "Sclpf": 505.0
+}

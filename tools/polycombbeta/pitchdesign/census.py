@@ -20,15 +20,25 @@ sys.path.insert(0, str(HERE))
 import ensemble_pitch as ep      # noqa: E402
 import mapmodel                  # noqa: E402
 
-BANKS = pathlib.Path(os.path.expanduser('~/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/nodeSnapshots/PolycombBetaBox/banks'))
+APP_BANKS = pathlib.Path(os.path.expanduser('~/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/nodeSnapshots/PolycombBetaBox/banks'))
+# Since step 3 (2026-12-25) the app's banks hold the pitch map's settings; the presets as the older controls (what the
+# laws of ensemble_pitch.py read) are the files saved before that, in the app's backup. notes_test.py --new compares the two.
+OLD_BANKS = APP_BANKS.parents[2] / 'Supercollider/_backups/PolycombBetaBox-pitch-step3/banks'
+BANKS = OLD_BANKS if (OLD_BANKS.exists() and 'Pitch_Map_Version' in (APP_BANKS / 'SELECTED.json').read_text()) else APP_BANKS
 DATA = ROOT / 'src/nodes/boxSynths/polycombBetaBox/scPolycombBetaBoxData.h'
 ERAS = json.loads((ROOT / 'tools/polycombbeta/convert/legacy_presets.json').read_text())['eras']
 
 
 def controls():
+    """the node's controls and the older pitch controls (legacyPitch: what an older sound's keys mean)"""
     text = DATA.read_text()
-    a = text.index('controls = R"PCBETA(') + len('controls = R"PCBETA(')
-    return json.loads(text[a:text.index(')PCBETA"', a)])
+    out = []
+    for name in ('controls', 'legacyPitch'):
+        tag = name + ' = R"PCBETA('
+        if tag in text:
+            a = text.index(tag) + len(tag)
+            out += json.loads(text[a:text.index(')PCBETA"', a)])
+    return out
 
 
 def presets():

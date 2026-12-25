@@ -132,6 +132,15 @@ def sound_controls():
     return json.loads(m.group(1))
 
 
+def legacy_pitch_controls():
+    """The older pitch controls (Tonal Mode, Mapping, Sequence ..., Global Pitch Knob): no longer the node's, but what an
+    older sound's keys mean and their defaults (the node migrates them into its pitch map: scPolycombBetaPitch.h)."""
+    with open(DATA) as f:
+        text = f.read()
+    m = re.search(r'legacyPitch\s*=\s*R"PCBETA\((.*?)\)PCBETA"', text, re.S)
+    return json.loads(m.group(1)) if m else []
+
+
 def controls():
     """Every control a slot may hold: the SynthDef's (generated), then the node's
     effect controls (FX_CONTROLS, marked "fx": True)."""
@@ -176,8 +185,17 @@ def defaults():
     return {c["key"]: c["def"] for c in controls()}
 
 
+def map_fields():
+    """The pitch map's parameters (scPolycombBetaPitch.h fields(), via pitchdesign/mapbanks.py): {key: (kind, min, max)},
+    kind 0 float, 1 int, 2 bool; and the marker key a slot with them carries"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "pitchdesign"))
+    import mapbanks
+    return {k: (kind, lo, hi) for k, kind, lo, hi, _ in mapbanks.fields()}, mapbanks.MARKER
+
+
 def _sound(slot, index, problems):
     by_key = {c["key"]: c for c in controls()}
+    pitch_map, marker = map_fields()
     out = {"name": str(slot.get("name") or "Snapshot %d" % (index + 1))}
     for key, value in (slot.get("controls") or {}).items():
         if key in NODE_KEYS:
@@ -185,6 +203,17 @@ def _sound(slot, index, problems):
             continue
         if key.startswith(MOD_PREFIX):
             out[key] = value
+            continue
+        if key == marker:
+            out[key] = int(value)
+            continue
+        if key in pitch_map:      # a pitch map setting (since 2026-12-25)
+            kind, lo, hi = pitch_map[key]
+            if kind == 2: out[key] = bool(value)
+            else:
+                v = min(max(float(value), lo), hi)
+                if v != float(value): problems.append("slot %d (%s): %s = %s outside %s .. %s" % (index + 1, out["name"], key, value, lo, hi))
+                out[key] = int(round(v)) if kind == 1 else v
             continue
         c = by_key.get(key)
         if c is None:

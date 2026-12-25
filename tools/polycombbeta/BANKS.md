@@ -133,3 +133,14 @@ the node would not take.
 
 Three banks of the ensemble (SELECTED 128, Bank 2 128, 2018 96) fit as three
 files, one bank each.
+
+## The pitch map (since 2026-12-25)
+
+A slot's pitch is the pitch map's settings (`Osc_Map_*`, `Comb_Map_*`, `Pitch_*`: the table `fields()` in
+`src/nodes/boxSynths/polycombBetaBox/scPolycombBetaPitch.h`; `python3 pitchdesign/mapbanks.py` lists them through
+`pitchlib.run('fields')`) plus `"Pitch_Map_Version": 1`. A slot without that key is older: the node migrates its
+Tonal Mode / Mapping / Sequence / legacy sequencer keys, Incoming Pitches and User Scale A / B into map settings when
+it loads it, and adds Global Pitch Knob to Transpose (`scPolycombBetaBox::migrateSaved`, the same as
+`pitchdesign/mapbanks.py migrate_slot`). `bank.py write_bank` takes map settings by their keys (booleans as JSON
+booleans); `convert/convert.py` migrates the converters' older pitch controls before writing. Old bank files:
+`bin/data/Supercollider/_backups/PolycombBetaBox-pitch-step3/banks`.

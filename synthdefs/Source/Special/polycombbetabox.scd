@@ -61,6 +61,7 @@
 	var monoRing, monoAm1, monoAm2, legacyComb, gpAll, subSine, oscDetDraw;
 	var started, gateRise, redrawL, gatetrns, oscLaw17, combLaw17;
 	var deltapow, deltalp, comblfo1to, subrelease, outgain, monoSub, lfo1Mix, lfo1Wet, lfo1Col;
+	var probe = (~pitchProbe == true), probeU = List[], probeOct = List[], probeRest;   // the probe build (tools/polycombbeta/pitchdesign/probe.py)
 
 	pitch = OceanodeParameter.kr(\pitch, 57, 1, 0, 127, "vf").asArray[0];
 	gate = OceanodeParameter.kr(\gate, 1, 1, 0, 1, "vf").asArray[0];
@@ -519,26 +520,18 @@
 	//               slot it draws its random octave, key and transpose again at each step back to the first.
 	//               Steps 2 .. 4 share their tables with the resonators (no preset has them apart, but for one trans).
 	pitchPart = {
-		var gpitch, gtrans, glide;
-		var oscmode, osctrans, oscpitch, oscoct8, oscfine, osclfo2, oscdet, oscdetrnd, oscdettick, oscvib, oscvibrate;
-		var oscmapwave, oscstep, oscrand, oscinv, oscmaplen, oscmapq, oscrandtick;
-		var oscscale, oscscalekey, oscscaletrans, oscoct, oscoctrand, oscoctstep, oscoctpoly, oscoctdraw;
-		var osckeyrand, osckeystep, osctrrand, osctrq, osctrstep, oscgliss, osctick;
-		var combmode, combtrans, combpitch, comboct8, combfine, comblfo2, combdet, combdetrnd, combdettick, combvib, combvibrate;
-		var combmapwave, combstep, combrand, combinv, combmaplen, combmapq, combrandtick;
-		var combscale, combscalekey, combscaletrans, combscale2, combscale2key, combscale2trans, combslots;
-		var comboct, comboctrand, comboctstep, comboctpoly, comboctdraw, combkeyrand, combkeydraw, combgliss, combtick;
+		var gpitch, glide, oscpitch, oscoct8, oscfine, osclfo2, oscdet, oscvib, oscvibrate;
+		var combpitch, comboct8, combfine, comblfo2, combdet, combvib, combvibrate;
 		var monoPitch, monoTrans, monoInterval;
-		var ext, tabs, tab, sizes, names, glissCoef, mapping, octaves, tone, harmonic, vibs;
-		var gp, oscTick, combTick, combLen, combStep, combWrap, slot2, cTab, cKey, cTr, t;
+		var ext, tabs, tab, dtab, pgeo, pset, pseq, ptab, os, cs, oscmode, combmode, gatetrns;
+		var glissCoef, mapping, octaves, tone, harmonic, vibs, stepOf, buffer;
+		var gp, oscTick, combTick, combLen, combStep, combWrap, t;
 		var oscM, combM, oscOct, combOct, oscKey, oscTr, combKey, oscSeq, combSeq, oscTM, combTM;
 		var detDraw, oscDetTrig, combDetTrig, oscDetAmt, combDetAmt, oscVib, combVib, oscAdd, combAdd, oscDet;
-		var oscbase, combbase, oscmapbend, combmapbend, oscquant, combquant;
 		var noteRel, gtr, law17, det17, draws17, events17, osc17, comb17, quant, combDet;
-		var vibSin, modPitch, modComb;
-		var maplaw, oscmaprept, oscslots, oscscale2trans, seqscale3, seqscale3key, seqscale3trans, seqscale4, seqscale4key, seqscale4trans;
-		var oscseqsub, combseqsub, seqnotedraw;
-		var legIdx, oscIdx, combIdx, oscLen, oscStep, oscWrap, oTab, oKey, oTr, oscLegSeq, combLegSeq, osc5, comb5, noteRaw, noteDrawO, noteDrawC, tab17;
+		var vibSin, modPitch, modComb, legIdx, oscIdx, combIdx, oscLen, oscStep, oscWrap;
+		var oscLegSeq, combLegSeq, osc5, comb5, noteRaw, noteDrawO, noteDrawC, tab17;
+		var oAddr, oSize, oKey, oTr, cAddr, cSize, cKey, cTr, oBuf, cBuf, o17, c17;
 
 		tabs = [
 			["Hirajoshi", [0, 2, 3, 7, 8]], ["Kumai", [0, 2, 3, 7, 9]], ["Min Pent", [0, 3, 5, 7, 10]], ["Maj Pent", [0, 2, 4, 7, 9]],
@@ -590,127 +583,69 @@
 			["SC Whole Tone", [0, 2, 4, 6, 8, 10, 12]], ["SC Sus2", [4, 6, 11]], ["SC Maj Min7", [4, 6, 7, 11]],
 			// Microtuning with 8 steps to the octave (a Tone slot's fourth type; root 0)
 			["Micro 8", [0, 1.5, 3, 4.5, 6, 7.5, 9, 10.5]],
-			// the two tables the user edits (the Box's Pitch tab): these rows are only what they hold until \ext arrives
+			// what User A / B held before user tables moved to \ptab (kept: the rows' numbers stay the same)
 			["User A", [0, 2, 4, 5, 7, 9, 11]], ["User B", [0, 3, 7]]
 		];
-		names = tabs.collect { |t| t[0] }.join(":");       // must be the option list of the three Scale dropdowns below
-		sizes = tabs.collect { |t| t[1].size };
 		tab = LocalBuf.newFrom(tabs.collect { |t| t[1] ++ (0 ! (12 - t[1].size)) }.flat);
-		// \ext, one array (the SynthDef is at sclang's limit of control names): [0] Incoming Pitches 0 off, 1 the oscillators,
-		//   2 the resonators, 3 both; [1] User A's size, [2..13] its notes; [14] User B's size, [15..26] its notes;
-		//   [27..50] the incoming pitch of each voice. Its defaults leave everything as it was.
-		ext = \ext.kr([0, 7, 0, 2, 4, 5, 7, 9, 11, 0, 0, 0, 0, 0, 3, 0, 3, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0] ++ (60 ! nv));
-		12.do { |i|
-			BufWr.kr(ext[2 + i], tab, ((tabs.size - 2) * 12) + i);
-			BufWr.kr(ext[15 + i], tab, ((tabs.size - 1) * 12) + i);
-		};
-		sizes = sizes.drop(-2) ++ [ext[1].round.clip(1, 12), ext[14].round.clip(1, 12)];
+		// \ext, per note (the node sends it with the note): [0] Played notes: 0 off, 1 the oscillators, 2 the resonators,
+		//   3 both (every voice of that set plays its own note instead of its law); [1 .. 15] (the held notes as a table:
+		//   later); [16 .. 39] each voice's note; [40, 41] spare. Its defaults leave everything as it was.
+		ext = \ext.kr([0, 0, 0] ++ (0 ! 12) ++ [0] ++ (60 ! nv) ++ [0, 0]);
+		// The pitch map, packed (the polycombBetaBox node computes these from its pitch map at frame rate:
+		// src/nodes/boxSynths/polycombBetaBox/scPolycombBetaPitch.h, which names every slot; the defaults: state "A").
+		//   \pgeo  each voice's place before Step: [0 .. 23] the oscillators, [24 .. 47] the resonators (see the index chain)
+		//   \pset  32 settings per set (the oscillators' at 0, the resonators' at 32):
+		//          0 law (the Tonal Modes below: 0 Sequence, 1 Harmonic, 2 Manual 1.7, 3 Scales 1.7, 4 Harmonic 1.7,
+		//          5 Scales Chords 6, 6 Sequence 7) | 1 index chain (0 Mapping, 1 Step x voices x place, 2 Step x place,
+		//          3 round(Step x place)) | 2 Step | 3 random index | 4 reverse | 5 group | 6 random index on the clock |
+		//          7 Shift (degrees or semitones: Trans, with Global Trans and the table's key folded in) | 8 octave |
+		//          9 harmonic base | 10 round pitch | 11 first voice lower | 12 .. 15 random octave: range, start, on the
+		//          clock, each voice | 16 random octave (and transpose) on every note | 17 .. 19 random key: range, start,
+		//          on the clock | 20 .. 22 random transpose: range, quantum, on the clock | 23 glide between scale notes |
+		//          24 detune on the clock | 25 steps this set walks (1: its own scale only) | 26 detune wide (semitones, added
+		//          to the set's Detune) | 27 .. 31 spare
+		//   \pseq  0 beats per tick of the resonators' clock | 1 of the oscillators' clock | 2 Gate Trans | 3 .. 5 spare |
+		//          6 + 8 step + 4 set + [table address, table size, inversion (degrees), root (semitones)], steps 1 .. 8
+		//          (step 1: each set's own scale) | 70 .. 79 spare
+		//   \ptab  12 tables x (size, 32 values): user tables. A table's address: a row r of `tabs` at 12 r, \ptab's
+		//          table t at 744 + 33 t + 1 (read from the buffer below at address - 744).
+		pgeo = \pgeo.kr(((0 .. 23) ! 2).flat);
+		pset = \pset.kr([0, 0, 0, 23, 0, 0, 0, -5, 3, 60, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 3, 1, 0.126, 1, 1, 0, 0, 0, 0, 0, 0,
+			0, 0, 0, 23, 0, 0, 0, -5, 3, 60, 0, 0, 2, 1, 0, 0, 0, 3, 2, 0, 0, 3, 0, 0.0631, 1, 1, 0, 0, 0, 0, 0, 0]);
+		pseq = \pseq.kr([16, 16, 0, 0, 0, 0] ++ [0, 5, 0, 0, 0, 5, 0, 0, 144, 4, 0, 0, 144, 4, 0, -1] ++ ([144, 4, 0, 0] ! 4).flat
+			++ ([0, 5, 0, 0] ! 8).flat ++ (0 ! 10));
+		ptab = \ptab.kr(0 ! 396);
+		dtab = LocalBuf(1, 396);
+		ClearBuf(dtab);
+		BufWr.kr(ptab, dtab, 0);
+		os = { |k| pset[k] }; cs = { |k| pset[32 + k] };
+		oscmode = os.(0); combmode = cs.(0);
+		gatetrns = pseq[2];
+		// the table a set reads: [buffer, the address there]
+		buffer = { |address| var dyn = address > 743.5; [Select.kr(dyn, [tab, dtab]), address - (744 * dyn)] };
 
 		// Global Pitch
 		gpitch = f.(\gpitch, -15, -24, 24);            // Global Pitch "Pitch": semitones on both pitch sets
-		gtrans = f.(\gtrans, 0, -12, 12);              // Global Pitch "Trans": scale degrees on both sets (Sequence mode only)
 		glide = f.(\glide, 0.0017, 0.0005, 0.2);       // seconds: time constant of the played note's glide (the ensemble's Glide knob P: 1 / (2 pi 8.1758 x 2^(P / 12)))
-		// Oscillator Pitch Set
-		oscmode = OceanodeParameterDropdown.kr(\oscmode, 0, 1, "Sequence:Harmonic:Manual 1.7:Scales 1.7:Harmonic 1.7:Scales Chords 6:Sequence 7").asArray[0];   // Tonal Mode; from the third on: the older ensembles' pitch laws for this set (1.7; PolyComb 6's Scales&Chords sequencer; PolyComb 7's Sequence)
-		osctrans = f.(\osctrans, -5, -24, 24);         // "trans": scale degrees in Sequence mode, semitones in Harmonic mode
+		// each voice of the oscillators / resonators, after the law
 		oscpitch = f.(\oscpitch, 0, -12, 12);          // "Pitch": semitones
 		oscoct8 = f.(\oscoct8, 0, -8, 8);              // "8": octaves
 		oscfine = f.(\oscfine, 0, -1, 1);              // semitones
 		osclfo2 = f.(\osclfo2, 0, -64, 64);            // semitones x LFO2
-		oscdet = f.(\oscdet, 0.16, 0, 1);              // "det": each voice a random -1..1 times this, semitones
-		oscdetrnd = f.(\oscdetrnd, 0, 0, 24);          // "rndm": the same draw, wide (added to det)
-		oscdettick = OceanodeParameterDropdown.kr(\oscdettick, 1, 1, "Off:On").asArray[0];   // the detune is drawn again on every tick of the oscillator's clock
+		oscdet = f.(\oscdet, 0.16, 0, 1);              // "det": each voice a random -1..1 times this (+ Detune Wide), semitones
 		oscvib = f.(\oscvib, 0.14, 0, 2);              // Tr-Poly: each voice's own slow pitch sine, semitones
 		oscvibrate = f.(\oscvibrate, 1.375, 0, 20);    //   each voice at a random rate up to this, Hz
-		oscmapwave = OceanodeParameterDropdown.kr(\oscmapwave, 0, 1, "Saw:Triangle:Sinus").asArray[0];   // Mapping: the wave over the voices
-		oscstep = f.(\oscstep, 0, -12, 12);            // Mapping "Step": index steps per wave unit (Saw, 1: voice V plays index V - 1); below 0: only in the 1.7 law
-		oscrand = f.(\oscrand, 23, 0, 127);            // Mapping "Rndm": each voice a random 0 .. this added to its index
-		oscinv = OceanodeParameterDropdown.kr(\oscinv, 0, 1, "Off:On").asArray[0];           // Mapping "Invert": Step x Voices - index
-		oscmaplen = f.(\oscmaplen, 1, 0.1, 16);        // Mapping "Length": cycles of the wave across the voices
-		oscmapq = f.(\oscmapq, 0, 0, 12);              // Mapping "Q": the index rounded to a multiple of this (0: off)
-		oscrandtick = OceanodeParameterDropdown.kr(\oscrandtick, 0, 1, "Off:On").asArray[0]; // Rndm is drawn again on every tick of the oscillator's clock
-		// Sequence OSC
-		oscscale = OceanodeParameterDropdown.kr(\oscscale, 0, 1, "Hirajoshi:Kumai:Min Pent:Maj Pent:Whole:Major:Minor:Spanish:Chromatic:Chord Major:Chord 9+5:Chord m7:Chord M7:Chord m7b5:User 8:Fit Ionian:Fit Aeolian:Fit Dorian:Fit Lydian:Fit Maj Pent:Fit Min Pent:Fit Japan:Fit Whole Tone:Fit Dim:Fit Octave:Man 0 0 4 4 7 7 11 11 9 9 2 2:Man 0 0 0 2 2 2 3 3 3 7 7 7:Man 0 0 0 0 3 3 3 3 7 7 7 7:Man 0 0 0 0 0 0 0 0 0 0 0 0:Man 0 0 2 2 3 3 5 5 7 7 11 11:Man 0 3 3 7 7 12 12 3 3 7 7 0:Man 0 0 3 3 5 5 8 8 10 10 12 12:Man 0 0 8 1 5 5 7 7 10 10 4 8:Man 0 0 2 2 3 3 7 7 9 9 12 12:Man 0 0 4 4 7 7 10 10 12 12 0 0:Man 0 0 2 2 3 3 6 6 7 7 11 11:Man 0 0 0 4 4 4 7 7 7 11 11 11:Man 0 0 0 0 4 4 4 4 7 7 7 7:Man 0 0 4 4 7 7 10 10 8 8 5 5:Man 0 0 2 3 3 6 6 7 7 9 10 10:Man 0 2 3 3 6 6 7 7 9 10 10 12:Man 0 3 7 10 2 5 7 10 3 7 10 2:Man 0 12 0 12 0 12 0 12 0 12 0 12:Man 0 2 3 7 10 12 2 5 7 7 10 10:Man 0 0 3 3 7 7 10 10 8 8 5 5:Man 0 0 3 3 7 7 8 8 10 10 12 12:Man 0 0 4 4 7 7 12 12 7 7 4 4:Man 0 0 1 1 5 5 7 7 10 10 4 4:Chord Minor:Chord Sus2:Chord 7:User 8 b:SC Min7:SC Maj7:SC Min6:SC Maj9:SC Whole Tone:SC Sus2:SC Maj Min7:Micro 8:User A:User B").asArray[0];
-		oscscalekey = f.(\oscscalekey, 0, -12, 12);    // the table's "key": degrees added to the index
-		oscscaletrans = f.(\oscscaletrans, 0, -12, 12);   // the table's "trans": semitones
-		oscoct = f.(\oscoct, 3, 0, 8);                 // Sequence "octave": x 12 semitones
-		oscoctrand = f.(\oscoctrand, 2, 0, 4);         // "8rnd": random octave 0 .. this (2: none 1/4, one 1/2, two 1/4), one for all voices
-		oscoctstep = OceanodeParameterDropdown.kr(\oscoctstep, 0, 1, "Off:On").asArray[0];   // the random octave is drawn again on every tick (off: never, it stays at Octave Draw)
-		oscoctpoly = OceanodeParameterDropdown.kr(\oscoctpoly, 0, 1, "Off:On").asArray[0];   // every voice draws its own random octave
-		oscoctdraw = f.(\oscoctdraw, 1, 0, 4);         // the random octave before its first draw (what the ensemble drew when it was loaded)
-		osckeyrand = f.(\osckeyrand, 0, 0, 12);        // Key "rndm": a random whole number of degrees -K .. K for all voices
-		osckeystep = OceanodeParameterDropdown.kr(\osckeystep, 0, 1, "Off:On").asArray[0];   // the random key is drawn on every tick (off: it stays 0)
-		osctrrand = f.(\osctrrand, 0, 0, 12);          // Transpose "rndm": random semitones -T .. T for all voices, rounded to Q
-		osctrq = f.(\osctrq, 3, 0, 12);                //   its quantum
-		osctrstep = OceanodeParameterDropdown.kr(\osctrstep, 1, 1, "Off:On").asArray[0];     // the random transpose is drawn on every tick (off: it stays 0)
-		oscgliss = f.(\oscgliss, 0.126, 0.0001, 8);    // "gliss": the Sequence pitch through a low-pass at 1 / gliss Hz
-		osctick = f.(\osctick, 16, 0.04, 16);          // beats per tick of the oscillator's clock (the ensemble: round(3 x 2^mult / div) / 24)
-		oscmapbend = f.(\oscmapbend, 1, 1, 6);         // 1.7 law: "bend", the power the voices' places are raised to (1: evenly spaced)
-		oscbase = f.(\oscbase, 60, 0, 127);            // 1.7 law, Harmonic: the pitch of harmonic 1
-		oscquant = f.(\oscquant, 0, 0, 12);            // Pitch Quantize: Tonal Mode + detune rounded to a multiple of this, semitones (0: off)
-		// Resonator Pitch Set
-		combmode = OceanodeParameterDropdown.kr(\combmode, 0, 1, "Sequence:Harmonic:Manual 1.7:Scales 1.7:Harmonic 1.7:Scales Chords 6:Sequence 7").asArray[0];
-		combtrans = f.(\combtrans, -5, -24, 24);
 		combpitch = f.(\combpitch, 0, -12, 12);
 		comboct8 = f.(\comboct8, 0, -8, 8);
 		combfine = f.(\combfine, 0, -1, 1);
 		comblfo2 = f.(\comblfo2, 0, -64, 64);
 		combdet = f.(\combdet, 0.14, 0, 1);
-		combdetrnd = f.(\combdetrnd, 0, 0, 48);
-		combdettick = OceanodeParameterDropdown.kr(\combdettick, 1, 1, "Off:On").asArray[0];
 		combvib = f.(\combvib, 0.12, 0, 2);
 		combvibrate = f.(\combvibrate, 1.5625, 0, 20);
-		combmapwave = OceanodeParameterDropdown.kr(\combmapwave, 0, 1, "Saw:Triangle:Sinus").asArray[0];
-		combstep = f.(\combstep, 0, -12, 12);
-		combrand = f.(\combrand, 23, 0, 127);
-		combinv = OceanodeParameterDropdown.kr(\combinv, 0, 1, "Off:On").asArray[0];
-		combmaplen = f.(\combmaplen, 1, 0.1, 16);
-		combmapq = f.(\combmapq, 0, 0, 12);
-		combrandtick = OceanodeParameterDropdown.kr(\combrandtick, 0, 1, "Off:On").asArray[0];
-		// Sequence RESO
-		combscale = OceanodeParameterDropdown.kr(\combscale, 0, 1, "Hirajoshi:Kumai:Min Pent:Maj Pent:Whole:Major:Minor:Spanish:Chromatic:Chord Major:Chord 9+5:Chord m7:Chord M7:Chord m7b5:User 8:Fit Ionian:Fit Aeolian:Fit Dorian:Fit Lydian:Fit Maj Pent:Fit Min Pent:Fit Japan:Fit Whole Tone:Fit Dim:Fit Octave:Man 0 0 4 4 7 7 11 11 9 9 2 2:Man 0 0 0 2 2 2 3 3 3 7 7 7:Man 0 0 0 0 3 3 3 3 7 7 7 7:Man 0 0 0 0 0 0 0 0 0 0 0 0:Man 0 0 2 2 3 3 5 5 7 7 11 11:Man 0 3 3 7 7 12 12 3 3 7 7 0:Man 0 0 3 3 5 5 8 8 10 10 12 12:Man 0 0 8 1 5 5 7 7 10 10 4 8:Man 0 0 2 2 3 3 7 7 9 9 12 12:Man 0 0 4 4 7 7 10 10 12 12 0 0:Man 0 0 2 2 3 3 6 6 7 7 11 11:Man 0 0 0 4 4 4 7 7 7 11 11 11:Man 0 0 0 0 4 4 4 4 7 7 7 7:Man 0 0 4 4 7 7 10 10 8 8 5 5:Man 0 0 2 3 3 6 6 7 7 9 10 10:Man 0 2 3 3 6 6 7 7 9 10 10 12:Man 0 3 7 10 2 5 7 10 3 7 10 2:Man 0 12 0 12 0 12 0 12 0 12 0 12:Man 0 2 3 7 10 12 2 5 7 7 10 10:Man 0 0 3 3 7 7 10 10 8 8 5 5:Man 0 0 3 3 7 7 8 8 10 10 12 12:Man 0 0 4 4 7 7 12 12 7 7 4 4:Man 0 0 1 1 5 5 7 7 10 10 4 4:Chord Minor:Chord Sus2:Chord 7:User 8 b:SC Min7:SC Maj7:SC Min6:SC Maj9:SC Whole Tone:SC Sus2:SC Maj Min7:Micro 8:User A:User B").asArray[0];
-		combscalekey = f.(\combscalekey, 0, -12, 12);
-		combscaletrans = f.(\combscaletrans, 0, -12, 12);
-		combscale2 = OceanodeParameterDropdown.kr(\combscale2, 12, 1, "Hirajoshi:Kumai:Min Pent:Maj Pent:Whole:Major:Minor:Spanish:Chromatic:Chord Major:Chord 9+5:Chord m7:Chord M7:Chord m7b5:User 8:Fit Ionian:Fit Aeolian:Fit Dorian:Fit Lydian:Fit Maj Pent:Fit Min Pent:Fit Japan:Fit Whole Tone:Fit Dim:Fit Octave:Man 0 0 4 4 7 7 11 11 9 9 2 2:Man 0 0 0 2 2 2 3 3 3 7 7 7:Man 0 0 0 0 3 3 3 3 7 7 7 7:Man 0 0 0 0 0 0 0 0 0 0 0 0:Man 0 0 2 2 3 3 5 5 7 7 11 11:Man 0 3 3 7 7 12 12 3 3 7 7 0:Man 0 0 3 3 5 5 8 8 10 10 12 12:Man 0 0 8 1 5 5 7 7 10 10 4 8:Man 0 0 2 2 3 3 7 7 9 9 12 12:Man 0 0 4 4 7 7 10 10 12 12 0 0:Man 0 0 2 2 3 3 6 6 7 7 11 11:Man 0 0 0 4 4 4 7 7 7 11 11 11:Man 0 0 0 0 4 4 4 4 7 7 7 7:Man 0 0 4 4 7 7 10 10 8 8 5 5:Man 0 0 2 3 3 6 6 7 7 9 10 10:Man 0 2 3 3 6 6 7 7 9 10 10 12:Man 0 3 7 10 2 5 7 10 3 7 10 2:Man 0 12 0 12 0 12 0 12 0 12 0 12:Man 0 2 3 7 10 12 2 5 7 7 10 10:Man 0 0 3 3 7 7 10 10 8 8 5 5:Man 0 0 3 3 7 7 8 8 10 10 12 12:Man 0 0 4 4 7 7 12 12 7 7 4 4:Man 0 0 1 1 5 5 7 7 10 10 4 4:Chord Minor:Chord Sus2:Chord 7:User 8 b:SC Min7:SC Maj7:SC Min6:SC Maj9:SC Whole Tone:SC Sus2:SC Maj Min7:Micro 8:User A:User B").asArray[0];
-		combscale2key = f.(\combscale2key, 0, -12, 12);
-		combscale2trans = f.(\combscale2trans, -1, -12, 12);
-		combslots = f.(\combslots, 1, 1, 4);           // "Len": steps of the resonator's clock, each with its own table (Comb Scale, Comb Scale 2, Seq Scale 3, Seq Scale 4)
-		comboct = f.(\comboct, 3, 0, 8);               // also the base octave of both sets in Harmonic mode
-		comboctrand = f.(\comboctrand, 2, 0, 4);
-		comboctstep = OceanodeParameterDropdown.kr(\comboctstep, 0, 1, "Off:On").asArray[0];  // drawn again on every tick (off: when the step returns to the first, with more than one slot; else never)
-		comboctpoly = OceanodeParameterDropdown.kr(\comboctpoly, 0, 1, "Off:On").asArray[0];
-		comboctdraw = f.(\comboctdraw, 1, 0, 4);
-		combkeyrand = f.(\combkeyrand, 3, 0, 12);      // drawn when the step returns to the first, with more than one slot; else never
-		combkeydraw = f.(\combkeydraw, 2, -12, 12);    // the random key before its first draw (what the ensemble drew when it was loaded)
-		combgliss = f.(\combgliss, 0.0631, 0.0001, 8);
-		combtick = f.(\combtick, 16, 0.04, 16);        // beats per tick of the resonator's clock
-		combmapbend = f.(\combmapbend, 1, 1, 6);
-		combbase = f.(\combbase, 60, 0, 127);
-		combquant = f.(\combquant, 0, 0, 12);
-		gatetrns = OceanodeParameterDropdown.kr(\gatetrns, 0, 1, "Off:On").asArray[0];   // "gate trns": the played note moves Global Trans instead of the Global Pitch
-		// PolyComb 6 .. 10 (see "PolyComb 6 / 7" at the head of this block): the legacy index, the oscillators' slots, the sequencers' older habits
-		// (a SynthDef holds 255 named controls at most and this one is at 254: hence the shared tables below)
-		maplaw = OceanodeParameterDropdown.kr(\maplaw, 0, 1, "1.7:PolyComb 6:PolyComb 7").asArray[0];   // the legacy Tonal Modes' index. 1.7: Step x place. PolyComb 6: the place rounded (oscillators Step x round(place / Repeat), resonators round(Step x place)). PolyComb 7: and the oscillators' voices count from 0
-		oscmaprept = f.(\oscmaprept, 1, 1, 6);         // "rept" of the oscillators' PolyComb 6 / 7 index: each index for this many voices
-		oscslots = f.(\oscslots, 1, 1, 4);             // "Len" of the oscillator's clock: steps through the tables (1: always Osc Scale, as today's ensemble, whose oscillator clock is stuck there). Its steps 2 .. 4 play the resonators' Scale 2 (with its key; trans: Osc Scale 2 Trans) and Seq Scale 3 / 4
-		oscscale2trans = f.(\oscscale2trans, 0, -12, 12);
-		seqscale3 = OceanodeParameterDropdown.kr(\seqscale3, 12, 1, "Hirajoshi:Kumai:Min Pent:Maj Pent:Whole:Major:Minor:Spanish:Chromatic:Chord Major:Chord 9+5:Chord m7:Chord M7:Chord m7b5:User 8:Fit Ionian:Fit Aeolian:Fit Dorian:Fit Lydian:Fit Maj Pent:Fit Min Pent:Fit Japan:Fit Whole Tone:Fit Dim:Fit Octave:Man 0 0 4 4 7 7 11 11 9 9 2 2:Man 0 0 0 2 2 2 3 3 3 7 7 7:Man 0 0 0 0 3 3 3 3 7 7 7 7:Man 0 0 0 0 0 0 0 0 0 0 0 0:Man 0 0 2 2 3 3 5 5 7 7 11 11:Man 0 3 3 7 7 12 12 3 3 7 7 0:Man 0 0 3 3 5 5 8 8 10 10 12 12:Man 0 0 8 1 5 5 7 7 10 10 4 8:Man 0 0 2 2 3 3 7 7 9 9 12 12:Man 0 0 4 4 7 7 10 10 12 12 0 0:Man 0 0 2 2 3 3 6 6 7 7 11 11:Man 0 0 0 4 4 4 7 7 7 11 11 11:Man 0 0 0 0 4 4 4 4 7 7 7 7:Man 0 0 4 4 7 7 10 10 8 8 5 5:Man 0 0 2 3 3 6 6 7 7 9 10 10:Man 0 2 3 3 6 6 7 7 9 10 10 12:Man 0 3 7 10 2 5 7 10 3 7 10 2:Man 0 12 0 12 0 12 0 12 0 12 0 12:Man 0 2 3 7 10 12 2 5 7 7 10 10:Man 0 0 3 3 7 7 10 10 8 8 5 5:Man 0 0 3 3 7 7 8 8 10 10 12 12:Man 0 0 4 4 7 7 12 12 7 7 4 4:Man 0 0 1 1 5 5 7 7 10 10 4 4:Chord Minor:Chord Sus2:Chord 7:User 8 b:SC Min7:SC Maj7:SC Min6:SC Maj9:SC Whole Tone:SC Sus2:SC Maj Min7:Micro 8:User A:User B").asArray[0];      // the table of both clocks' step 3 (and 4, below)
-		seqscale3key = f.(\seqscale3key, 0, -12, 12);
-		seqscale3trans = f.(\seqscale3trans, 0, -12, 12);
-		seqscale4 = OceanodeParameterDropdown.kr(\seqscale4, 12, 1, "Hirajoshi:Kumai:Min Pent:Maj Pent:Whole:Major:Minor:Spanish:Chromatic:Chord Major:Chord 9+5:Chord m7:Chord M7:Chord m7b5:User 8:Fit Ionian:Fit Aeolian:Fit Dorian:Fit Lydian:Fit Maj Pent:Fit Min Pent:Fit Japan:Fit Whole Tone:Fit Dim:Fit Octave:Man 0 0 4 4 7 7 11 11 9 9 2 2:Man 0 0 0 2 2 2 3 3 3 7 7 7:Man 0 0 0 0 3 3 3 3 7 7 7 7:Man 0 0 0 0 0 0 0 0 0 0 0 0:Man 0 0 2 2 3 3 5 5 7 7 11 11:Man 0 3 3 7 7 12 12 3 3 7 7 0:Man 0 0 3 3 5 5 8 8 10 10 12 12:Man 0 0 8 1 5 5 7 7 10 10 4 8:Man 0 0 2 2 3 3 7 7 9 9 12 12:Man 0 0 4 4 7 7 10 10 12 12 0 0:Man 0 0 2 2 3 3 6 6 7 7 11 11:Man 0 0 0 4 4 4 7 7 7 11 11 11:Man 0 0 0 0 4 4 4 4 7 7 7 7:Man 0 0 4 4 7 7 10 10 8 8 5 5:Man 0 0 2 3 3 6 6 7 7 9 10 10:Man 0 2 3 3 6 6 7 7 9 10 10 12:Man 0 3 7 10 2 5 7 10 3 7 10 2:Man 0 12 0 12 0 12 0 12 0 12 0 12:Man 0 2 3 7 10 12 2 5 7 7 10 10:Man 0 0 3 3 7 7 10 10 8 8 5 5:Man 0 0 3 3 7 7 8 8 10 10 12 12:Man 0 0 4 4 7 7 12 12 7 7 4 4:Man 0 0 1 1 5 5 7 7 10 10 4 4:Chord Minor:Chord Sus2:Chord 7:User 8 b:SC Min7:SC Maj7:SC Min6:SC Maj9:SC Whole Tone:SC Sus2:SC Maj Min7:Micro 8:User A:User B").asArray[0];
-		seqscale4key = f.(\seqscale4key, 0, -12, 12);
-		seqscale4trans = f.(\seqscale4trans, 0, -12, 12);
-		oscseqsub = f.(\oscseqsub, 0, 0, 4);           // Sequence "sub": the first voice this many octaves lower
-		combseqsub = f.(\combseqsub, 0, 0, 4);
-		seqnotedraw = OceanodeParameterDropdown.kr(\seqnotedraw, 0, 1, "Off:Oscillator:Both").asArray[0];   // the sequencers' random octave (and the oscillators' random transpose) drawn again on every note (PolyComb 6, late)
-
-		if(names != "Hirajoshi:Kumai:Min Pent:Maj Pent:Whole:Major:Minor:Spanish:Chromatic:Chord Major:Chord 9+5:Chord m7:Chord M7:Chord m7b5:User 8:Fit Ionian:Fit Aeolian:Fit Dorian:Fit Lydian:Fit Maj Pent:Fit Min Pent:Fit Japan:Fit Whole Tone:Fit Dim:Fit Octave:Man 0 0 4 4 7 7 11 11 9 9 2 2:Man 0 0 0 2 2 2 3 3 3 7 7 7:Man 0 0 0 0 3 3 3 3 7 7 7 7:Man 0 0 0 0 0 0 0 0 0 0 0 0:Man 0 0 2 2 3 3 5 5 7 7 11 11:Man 0 3 3 7 7 12 12 3 3 7 7 0:Man 0 0 3 3 5 5 8 8 10 10 12 12:Man 0 0 8 1 5 5 7 7 10 10 4 8:Man 0 0 2 2 3 3 7 7 9 9 12 12:Man 0 0 4 4 7 7 10 10 12 12 0 0:Man 0 0 2 2 3 3 6 6 7 7 11 11:Man 0 0 0 4 4 4 7 7 7 11 11 11:Man 0 0 0 0 4 4 4 4 7 7 7 7:Man 0 0 4 4 7 7 10 10 8 8 5 5:Man 0 0 2 3 3 6 6 7 7 9 10 10:Man 0 2 3 3 6 6 7 7 9 10 10 12:Man 0 3 7 10 2 5 7 10 3 7 10 2:Man 0 12 0 12 0 12 0 12 0 12 0 12:Man 0 2 3 7 10 12 2 5 7 7 10 10:Man 0 0 3 3 7 7 10 10 8 8 5 5:Man 0 0 3 3 7 7 8 8 10 10 12 12:Man 0 0 4 4 7 7 12 12 7 7 4 4:Man 0 0 1 1 5 5 7 7 10 10 4 4:Chord Minor:Chord Sus2:Chord 7:User 8 b:SC Min7:SC Maj7:SC Min6:SC Maj9:SC Whole Tone:SC Sus2:SC Maj Min7:Micro 8:User A:User B") {
-			Error("PolycombBetaBox: the Scale dropdowns do not list the rows of tabs").throw
-		};
 
 		// from the MODULATORS block (Mono LFO 1 / 2 "send to" pitch destinations; 0..1 x amount x the factor):
 		monoPitch = monoPitchSt;        // semitones, "pitch" (autopitch + autopitch2): added to the Global Pitch
-		monoTrans = monoTransDeg;       // scale degrees, "trans" (autotrans + autotrans2): added to Global Trans; the oscillator's index gets it twice
+		monoTrans = monoTransDeg;       // scale degrees, "trans" (autotrans + autotrans2): added to Shift; the oscillator's index gets it twice
 		monoInterval = monoIntervalSt;  // "interval" (autointerval + autointerv2): added to the Mapping Step of both sets
 
 		// ── the played note and the Global Pitch (the note counted from 60) ──
@@ -721,54 +656,47 @@
 		// per-voice modulation of Pitch and Vib A: what a voice has beyond the first voice's (which is in gp), and of Comb Pitch
 		modPitch = vnum.collect { |v, i| if(i == 0) { 0 } { (mPitch[i] - mPitch[0]) + ((vibaV[i] - vibaV[0]) * vibSin) } };
 		modComb = vnum.collect { |v, i| if(i == 0) { 0 } { mComb[i] - mComb[0] } };
-		gtr = gtrans + (noteRel * gatetrns);            // Global Trans (Gate Trans: with the played note)
+		gtr = noteRel * gatetrns;            // Gate Trans: the played note as scale degrees (Global Trans itself is in Shift)
 
 		// ── the two clocks ──
-		oscTick = Impulse.kr(bps / osctick.max(0.04));
-		combTick = Impulse.kr(bps / combtick.max(0.04));
-		combLen = combslots.round.clip(1, 4);
+		oscTick = Impulse.kr(bps / pseq[1].max(0.04));
+		combTick = Impulse.kr(bps / pseq[0].max(0.04));
+		combLen = cs.(25).round.clip(1, 8);
 		combStep = (PulseCount.kr(combTick) - 1).max(0) % combLen;
 		combWrap = (combStep < 0.5) * (combLen > 1.5);          // the step back at the first of several
-		oscLen = oscslots.round.clip(1, 4);
+		oscLen = os.(25).round.clip(1, 8);
 		oscStep = (PulseCount.kr(oscTick) - 1).max(0) % oscLen;
 		oscWrap = (oscStep < 0.5) * (oscLen > 1.5);
 		// the Tonal Modes that feed the sequencer with the legacy index (5 Scales&Chords 6, 6 Sequence 7)
 		oscLegSeq = oscmode > 4.5; combLegSeq = combmode > 4.5;
 		osc5 = InRange.kr(oscmode, 4.5, 5.5); comb5 = InRange.kr(combmode, 4.5, 5.5);
 		noteRaw = pitch - 60;
-		noteDrawO = redraw * (seqnotedraw > 0.5); noteDrawC = redraw * (seqnotedraw > 1.5);
+		noteDrawO = redraw * os.(16); noteDrawC = redraw * cs.(16);
 
-		// ── the legacy index of every voice (1.7, 6, 7): [1.7's own, the one Index Law picks] ──
-		legIdx = { |osc, wave, step, bend, rept|
-			var circ = InRange.kr(wave, 0.5, 1.5);            // Map Wave "Triangle": 1.7's "circular"
-			var half = nvoices * 0.5, r = rept.max(1);
-			var rounded = maplaw > 0.5, from0 = if(osc) { maplaw > 1.5 } { 0 };
-			vnum.collect { |v|
-				var w = Select.kr(circ, [DC.kr(v), (1 + half) - (v - half).abs]);
-				var plain = step * nvoices * (w / nvoices).pow(bend);
-				var wc = nvoices * ((w - from0) / nvoices).pow(bend);
-				var q = if(osc) { step * (wc / r).round } { ((step * wc) / r).round };
-				[plain, Select.kr(rounded, [plain, q])]
+		// ── the legacy index of every voice (1.7, 6, 7): Step (+ Mono LFO Interval: the oscillators) times the node's
+		//    place, as the set's index chain says ──
+		legIdx = { |chain, step, geo|
+			vnum.collect { |v, i|
+				var g = geo[i];
+				Select.kr(chain - 1, [step * nvoices * g, step * g, (step * g).round])
 			}
 		};
-		oscIdx = legIdx.(true, oscmapwave, oscstep + monoInterval, oscmapbend, oscmaprept);
-		combIdx = legIdx.(false, combmapwave, combstep, combmapbend, 1);
+		oscIdx = legIdx.(os.(1), os.(2) + monoInterval, pgeo[0 .. 23]);
+		combIdx = legIdx.(cs.(1), cs.(2), pgeo[24 .. 47]);
 
-		// ── Mapping: voice -> index ──
-		mapping = { |reso, wave, step, rnd, inv, len, q, trig|
-			var st = (step + monoInterval).max(0), l = len.max(0.1);
-			var k = nvoices / (2 * l), half = nvoices * 0.5, pd = st * nvoices;
-			vnum.collect { |v|
-				var p = (((v - 1) / nvoices) * l).frac;
-				var saw = (2 * p) - 1;
-				var sel = Select.kr(wave, [saw, saw.abs, (2pi * p).sin * 0.5]);
-				var w = if(reso) { ((sel * k) + half).round } { ((sel + 1) * k).round };
-				var x = (TRand.kr(0, 1, trig) * rnd) + (w * st);
+		// ── Mapping: voice -> index (the node's place of each voice x Step + the random index) ──
+		mapping = { |step, rnd, inv, q, trig, geo|
+			var st = (step + monoInterval).max(0), pd = st * nvoices;
+			vnum.collect { |v, i|
+				var w = geo[i];
+				var r = TRand.kr(0, 1, trig);
+				var x = (r * rnd) + (w * st);
+				if(probe) { probeU.add(r) };
 				(Select.kr(inv, [x, pd - x]) % 128).round.round(q)
 			}
 		};
-		oscM = mapping.(false, oscmapwave, oscstep, oscrand, oscinv, oscmaplen, oscmapq, redraw + (oscTick * oscrandtick));
-		combM = mapping.(true, combmapwave, combstep, combrand, combinv, combmaplen, combmapq, redraw + (oscTick * combrandtick));
+		oscM = mapping.(os.(2), os.(3), os.(4), os.(5), redraw + (oscTick * os.(6)), pgeo[0 .. 23]);
+		combM = mapping.(cs.(2), cs.(3), cs.(4), cs.(5), redraw + (oscTick * cs.(6)), pgeo[24 .. 47]);
 
 		// ── the sequencers' random octave, key and transpose ──
 		// 12 x (octave + random octave) per voice; before the first draw the random octave is `frozen`
@@ -777,29 +705,31 @@
 			var draw = { TRand.kr(rnd.neg, rnd, trig).round.abs };
 			var common = Select.kr(has, [frozen, draw.value]);
 			var own = poly * has, base = 12 * oct;
-			vnum.collect { (12 * Select.kr(own, [common, draw.value])) + base }
+			vnum.collect { var r = Select.kr(own, [common, draw.value]); if(probe) { probeOct.add(r) }; (12 * r) + base }
 		};
-		// (the oscillator's clock with more than one slot draws at the step back to the first, as the resonator's;
-		// Scales&Chords 6 draws the resonators' random key on every tick; Seq Note Draw: on every note too)
-		oscOct = octaves.(oscoct, oscoctrand, (oscTick * (oscoctstep + oscWrap).min(1)) + noteDrawO, oscoctpoly, oscoctdraw);
-		combOct = octaves.(comboct, comboctrand, (combTick * (comboctstep + combWrap).min(1)) + noteDrawC, comboctpoly, comboctdraw);
-		t = oscTick * (osckeystep + oscWrap).min(1);
-		oscKey = TRand.kr(osckeyrand.neg, osckeyrand, t).round * SetResetFF.kr(t, 0);
-		t = (oscTick * (osctrstep + oscWrap).min(1)) + noteDrawO;
-		oscTr = TRand.kr(osctrrand.neg, osctrrand, t).round(osctrq) * SetResetFF.kr(t, 0);
+		// (the oscillator's clock with more than one step draws at the step back to the first, as the resonator's;
+		// Scales&Chords 6 draws the resonators' random key on every tick; "on every note": on every note too)
+		// (made in this order so that scsynth runs the random draws in the order the builds before the pitch map did:
+		// with the server's generator seeded, the null renders compare them sample for sample)
 		t = combTick * (combWrap + comb5).min(1);
-		combKey = Select.kr(SetResetFF.kr(t, 0), [combkeydraw, TRand.kr(combkeyrand.neg, combkeyrand, t).round]);
+		combKey = Select.kr(SetResetFF.kr(t, 0), [cs.(18), TRand.kr(cs.(17).neg, cs.(17), t).round]);
+		t = oscTick * (os.(19) + oscWrap).min(1);
+		oscKey = TRand.kr(os.(17).neg, os.(17), t).round * SetResetFF.kr(t, 0);
+		oscOct = octaves.(os.(8), os.(12), (oscTick * (os.(14) + oscWrap).min(1)) + noteDrawO, os.(15), os.(13));
+		t = (oscTick * (os.(22) + oscWrap).min(1)) + noteDrawO;
+		oscTr = TRand.kr(os.(20).neg, os.(20), t).round(os.(21)) * SetResetFF.kr(t, 0);
+		combOct = octaves.(cs.(8), cs.(12), (combTick * (cs.(14) + combWrap).min(1)) + noteDrawC, cs.(15), cs.(13));
 
 		// ── Tonal Mode ──
 		glissCoef = { |gliss| exp(-2pi / (gliss.max(0.0001) * ControlRate.ir)) * (1 - first) };
 		// Sequence: index + add = scale degree in the table at `base` of `n` notes; + octs + post semitones; the Gliss low-pass
 		// `late` (Scales&Chords 6): the octaves are added after the low-pass; `sub`: the first voice that many octaves lower
-		tone = { |m, add, base, n, octs, post, coef, late, sub|
+		tone = { |m, add, buf, base, n, octs, post, coef, late, sub|
 			m.collect { |mi, i|
 				var x = mi + add;
 				var o = (x / n).floor;
 				var oc = if(i == 0) { octs[i] - (12 * sub) } { octs[i] };
-				OnePole.kr((12 * o) + Index.kr(tab, base + (x - (n * o))) + (oc * (1 - late)) + post, coef) + (oc * late)
+				OnePole.kr((12 * o) + Index.kr(buf, base + (x - (n * o))) + (oc * (1 - late)) + post, coef) + (oc * late)
 			}
 		};
 		// Harmonic: harmonic number m over the base p0 (60 + trans + the resonator's octaves)
@@ -810,60 +740,58 @@
 				Select.kr(mi > 0, [p0, (p0 + (12 * mi.max(1).log2)).clip(-127, 127)])
 			}
 		};
-		oTab = Select.kr(oscStep, [oscscale, combscale2, seqscale3, seqscale4]);
-		oKey = Select.kr(oscStep, [oscscalekey, combscale2key, seqscale3key, seqscale4key]);
-		oTr = Select.kr(oscStep, [oscscaletrans, oscscale2trans, seqscale3trans, seqscale4trans]);
-		cTab = Select.kr(combStep, [combscale, combscale2, seqscale3, seqscale4]);
-		cKey = Select.kr(combStep, [combscalekey, combscale2key, seqscale3key, seqscale4key]);
-		cTr = Select.kr(combStep, [combscaletrans, combscale2trans, seqscale3trans, seqscale4trans]);
+		// the step each set is on: its table (address, size), inversion and root
+		stepOf = { |s, step, field| Select.kr(step, (0 .. 7).collect { |k| pseq[6 + (8 * k) + (4 * s) + field] }) };
+		oAddr = stepOf.(0, oscStep, 0); oSize = stepOf.(0, oscStep, 1); oKey = stepOf.(0, oscStep, 2); oTr = stepOf.(0, oscStep, 3);
+		cAddr = stepOf.(1, combStep, 0); cSize = stepOf.(1, combStep, 1); cKey = stepOf.(1, combStep, 2); cTr = stepOf.(1, combStep, 3);
+		oBuf = buffer.(oAddr); cBuf = buffer.(cAddr);
 		// (the legacy sequencer modes: the index is the legacy law's, a fraction is cut off by the table (a hair added:
 		// a whole index stays whole in single precision, as in the 1.7 law's Manual tables); the MONO LFO's "Transpose"
 		// reaches the oscillators once and the resonators not at all, as in the 1.7 law)
-		oscSeq = tone.(oscM.collect { |m, i| Select.kr(oscLegSeq, [m, oscIdx[i][1]]) },
-			oscKey + osctrans + gtr + (monoTrans * (2 - oscLegSeq)) + oKey + (0.0001 * oscLegSeq), oTab * 12, Select.kr(oTab, sizes),
-			oscOct, oTr + oscTr + (noteRaw * osc5), glissCoef.(oscgliss), osc5, oscseqsub);
-		combSeq = tone.(combM.collect { |m, i| Select.kr(combLegSeq, [m, combIdx[i][1]]) },
-			combKey + combtrans + gtr + (monoTrans * (1 - combLegSeq)) + oscTr + cKey + (0.0001 * combLegSeq), cTab * 12, Select.kr(cTab, sizes),
-			combOct, cTr + (noteRaw * comb5), glissCoef.(combgliss), comb5, combseqsub);
+		oscSeq = tone.(oscM.collect { |m, i| Select.kr(oscLegSeq, [m, oscIdx[i]]) },
+			oscKey + os.(7) + gtr + (monoTrans * (2 - oscLegSeq)) + oKey + (0.0001 * oscLegSeq), oBuf[0], oBuf[1], oSize,
+			oscOct, oTr + oscTr + (noteRaw * osc5), glissCoef.(os.(23)), osc5, os.(11));
+		combSeq = tone.(combM.collect { |m, i| Select.kr(combLegSeq, [m, combIdx[i]]) },
+			combKey + cs.(7) + gtr + (monoTrans * (1 - combLegSeq)) + oscTr + cKey + (0.0001 * combLegSeq), cBuf[0], cBuf[1], cSize,
+			combOct, cTr + (noteRaw * comb5), glissCoef.(cs.(23)), comb5, cs.(11));
 		t = InRange.kr(oscmode, 0.5, 1.5);
-		oscTM = harmonic.(oscM, osctrans).collect { |h, i| Select.kr(t, [oscSeq[i], h]) };
+		oscTM = harmonic.(oscM, os.(7)).collect { |h, i| Select.kr(t, [oscSeq[i], h]) };
 		t = InRange.kr(combmode, 0.5, 1.5);
-		combTM = harmonic.(combM, combtrans).collect { |h, i| Select.kr(t, [combSeq[i], h]) };
+		combTM = harmonic.(combM, cs.(7)).collect { |h, i| Select.kr(t, [combSeq[i], h]) };
 
-		// ── PolyComb 1.7's law (Tonal Mode 2 Manual, 3 Scales, 4 Harmonic): see the head of this block ──
-		// (`harmPlain`: the resonators' harmonic number is 1.7's index whatever Index Law says: it is taken before the rounding)
-		law17 = { |mode, idxs, harmPlain, trans, base, row|
-			var add = 60 + trans + gtr, tb = row * 12;
+		// ── PolyComb 1.7's law (Tonal Mode 2 Manual, 3 Scales, 4 Harmonic): see the head of this block; the set's own
+		//    table (step 1). (The resonators' Harmonic 1.7 reads 1.7's unrounded index whatever the Law: the node's chain) ──
+		law17 = { |mode, idxs, trans, base, buf|
+			var add = 60 + trans + gtr, tb = buf[1];
 			var which = (mode - 2).clip(0, 2);
-			idxs.collect { |pair|
-				var idx = pair[1];
-				var hidx = if(harmPlain) { pair[0] } { idx };
+			idxs.collect { |idx|
 				var x = idx + add;
 				// Manual: the table by the whole part of X in its octave (a hair added: a whole X stays whole in single precision)
 				var xe = x + 0.0001, o = (xe / 12).floor;
-				var man = (12 * o) + Index.kr(tab, tb + (xe - (12 * o)).floor.clip(0, 11));
+				var man = (12 * o) + Index.kr(buf[0], tb + (xe - (12 * o)).floor.clip(0, 11));
 				// Scales: the offset of the nearest pitch class (a half goes to the even one, as the ensemble's rounding)
 				var lo = x.floor;
 				var xr = Select.kr(((x - lo) - 0.5).abs < 0.0002, [(x + 0.5).floor, 2 * ((lo + 1) * 0.5).floor]);
 				var c = (xr - (12 * (xr / 12).floor)).clip(0, 11);
-				var fit = x + Index.kr(tab, tb + c) - c;
-				var harm = (base + (12 * hidx.abs.max(1e-9).log2 * hidx.sign)).clip(-127, 127);
+				var fit = x + Index.kr(buf[0], tb + c) - c;
+				var harm = (base + (12 * idx.abs.max(1e-9).log2 * idx.sign)).clip(-127, 127);
 				Select.kr(which, [man, fit, harm])
 			}
 		};
 		osc17 = oscmode > 1.5;             // every legacy mode: the legacy detune draws, no clock redraw
 		comb17 = combmode > 1.5;
-		t = law17.(oscmode, oscIdx, false, osctrans + monoTrans, oscbase, oscscale);
+		o17 = buffer.(pseq[6]); c17 = buffer.(pseq[10]);
+		t = law17.(oscmode, oscIdx, os.(7) + monoTrans, os.(9), o17);
 		tab17 = InRange.kr(oscmode, 1.5, 4.5);
 		oscTM = oscTM.collect { |x, i| Select.kr(tab17, [x, t[i]]) };
-		t = law17.(combmode, combIdx, true, combtrans, combbase, combscale);
+		t = law17.(combmode, combIdx, cs.(7), cs.(9), c17);
 		tab17 = InRange.kr(combmode, 1.5, 4.5);
 		combTM = combTM.collect { |x, i| Select.kr(tab17, [x, t[i]]) };
-		// Incoming Pitches: the voice's own note in place of the set's Tonal Mode (and of the played note: what follows
+		// Played notes: the voice's own note in place of the set's Tonal Mode (and of the played note: what follows
 		// adds it, so it is taken off here); tuning, detune and vibrato stay
 		t = ext[0].round;
-		oscTM = oscTM.collect { |x, i| Select.kr(InRange.kr(t, 0.5, 1.5) + (t > 2.5), [x, ext[27 + i] - (noteRel * (1 - gatetrns))]) };
-		combTM = combTM.collect { |x, i| Select.kr(t > 1.5, [x, ext[27 + i] - (noteRel * (1 - gatetrns))]) };
+		oscTM = oscTM.collect { |x, i| Select.kr(InRange.kr(t, 0.5, 1.5) + (t > 2.5), [x, ext[16 + i] - (noteRel * (1 - gatetrns))]) };
+		combTM = combTM.collect { |x, i| Select.kr(t > 1.5, [x, ext[16 + i] - (noteRel * (1 - gatetrns))]) };
 		// its detune draws: the ensemble's generator (seed 9; x 1103515245 + 12345 as a signed 32-bit number / 2^31),
 		// 25 values per event (loading, then every note-on and note-off); row = the event, column = the voice
 		draws17 = LocalBuf.newFrom([
@@ -892,10 +820,10 @@
 
 		// ── detune (one draw per voice for both sets), Tr-Poly, the sum ──
 		detDraw = vnum.collect { TRand.kr(-1, 1, redraw + oscTick) };
-		oscDetTrig = redrawL + (oscTick * oscdettick);
-		combDetTrig = redrawL + (oscTick * combdettick);
-		oscDetAmt = detV.collect { |d| oscdet + oscdetrnd + d };
-		combDetAmt = detV.collect { |d| combdet + combdetrnd + d };
+		oscDetTrig = redrawL + (oscTick * os.(24));
+		combDetTrig = redrawL + (oscTick * cs.(24));
+		oscDetAmt = detV.collect { |d| oscdet + os.(26) + d };      // (+ Detune Wide)
+		combDetAmt = detV.collect { |d| combdet + cs.(26) + d };
 		vibs = { |amt, rate| vnum.collect { onepole.(amt * SinOsc.kr(Rand(0, 1) * rate, Rand(0, 2pi)), 8.18) } };
 		oscVib = vibs.(oscvib, oscvibrate);
 		combVib = vibs.(combvib, combvibrate);
@@ -903,9 +831,10 @@
 		combAdd = gp + combpitch + (12 * comboct8) + combfine + mOne.(\mcombpitch);
 		oscDet = vnum.collect { |v, i| Select.kr(osc17, [Latch.kr(detDraw[i], oscDetTrig), det17[i]]) };      // the oscillators' detune draw (1.7's RingMod detunes by the same one)
 		combDet = vnum.collect { |v, i| Select.kr(comb17, [Latch.kr(detDraw[i], combDetTrig), det17[i]]) };
+		if(probe) { probeRest = [oscKey, combKey, oscTr, oscStep, combStep] };
 		[
-			vnum.collect { |v, i| quant.(oscTM[i] + (oscDetAmt[i] * oscDet[i]), oscquant) + oscAdd + (osclfo2 * u2[i]) + oscVib[i] + (oscdelta * delta[i]) + modPitch[i] },
-			vnum.collect { |v, i| quant.(combTM[i] + (combDetAmt[i] * combDet[i]), combquant) + combAdd + (comblfo2 * u2[i]) + combVib[i] + (combdelta * delta[i]) + modPitch[i] + modComb[i] },
+			vnum.collect { |v, i| quant.(oscTM[i] + (oscDetAmt[i] * oscDet[i]), os.(10)) + oscAdd + (osclfo2 * u2[i]) + oscVib[i] + (oscdelta * delta[i]) + modPitch[i] },
+			vnum.collect { |v, i| quant.(combTM[i] + (combDetAmt[i] * combDet[i]), cs.(10)) + combAdd + (comblfo2 * u2[i]) + combVib[i] + (combdelta * delta[i]) + modPitch[i] + modComb[i] },
 			combTM,      // Damp2 reads the Resonator Pitch Set's own pitch: its Tonal Mode output
 			gp,          // the Global Pitch (the note counted from 60 + the knobs; the first voice's modulation): the SubOSC's pitch
 			oscDet,
@@ -914,6 +843,12 @@
 	}.value;
 	oscPitch = pitchPart[0]; combPitch = pitchPart[1]; combPt = pitchPart[2]; gpAll = pitchPart[3]; oscDetDraw = pitchPart[4];
 	oscLaw17 = pitchPart[5]; combLaw17 = pitchPart[6];
+	// The probe build (~pitchProbe = true, never installed): every voice's pitches and what was drawn, into the buffer
+	// \probebuf, one frame per quarter second of the synth's life (the last block of it)
+	if(probe) {
+		BufWr.kr(oscPitch ++ combPitch ++ probeU.asArray ++ probeOct.asArray ++ probeRest, \probebuf.kr(0),
+			(Sweep.kr(0, 1) / 0.25).floor.clip(0, 63), 0);
+	};
 	// (the 1.7 law has voices far below pitch 0: negative steps. 1.7 does not hold them: an oscillator there is as good
 	// as standing still, and its comb's delay goes on up to one second: so the legacy loop here, ReaktorComb.arLegacy)
 	oscFreq = oscPitch.clip(oscLaw17 * -140, 135).midicps;

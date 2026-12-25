@@ -24,6 +24,8 @@ import argparse, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(HERE))
 import common, bank, betasnap  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'pitchdesign'))
+import mapbanks  # noqa: E402   (the pitch map: the converters' older pitch controls -> map settings, as the node migrates them)
 
 APP_BANKS = os.path.expanduser('~/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/nodeSnapshots/PolycombBetaBox/banks')
 
@@ -36,13 +38,18 @@ def slot_of(index, policy):
     if short:
         full['notes'].append('level: %+.1f dB of the effects\' level correction found no place (Level is at its end)' % short)
     controls, unknown = {}, []
+    legacy = {c['sc']: c['key'] for c in bank.legacy_pitch_controls()}
+    older = {legacy[sc]: value for sc, value in params.items() if sc in legacy}
     for sc, value in params.items():
+        if sc in legacy: continue
         try:
             controls[bank.key_of(sc)] = value
         except Exception:
             unknown.append(sc)      # a converter output the SynthDef (as generated into the node's table) does not have
     for key, value in fx.items():
         controls[bank.key_of(key)] = value      # the Box's effect keys as they are (the On switches are booleans)
+    # the converters write the older pitch controls: the pitch map's settings instead (Global Pitch Knob into Transpose)
+    controls = mapbanks.migrate_slot(dict(controls, **older))
     s = reader.s
     place = '%s %d' % (s['bank'], (s['slot'] or 0) + 1)
     note = '%s, %s' % (full['source'].split(' (')[0], place)

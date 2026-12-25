@@ -918,9 +918,14 @@ for tr in [TS[i-1] for i in ACTIVE]:
         ev=lambda name: (lambda t,idx=idx,name=name: envval((str(idx),name),t)); t0=np.array([T0])
         pf=note_steps(tr)
         if BOXNODE:
-            sys.path.insert(0,os.path.join(ADDON,'tools','polycombbeta')); import bank as pbank
+            sys.path.insert(0,os.path.join(ADDON,'tools','polycombbeta')); sys.path.insert(0,os.path.join(ADDON,'tools','polycombbeta','pitchdesign'))
+            import bank as pbank, mapbanks
             KN={pbank.key_of(k.lower()):e for k,e in KN.items()}                                  # the Box's keys: Vib_A, Vib_F ...
-            state={pbank.key_of(k):(int(v) if k in drops else float(v)) for k,v in vals.items() if k!='bpm'}   # Tempo Sync (on): the patch's tempo
+            legacy={c['sc']:c for c in pbank.legacy_pitch_controls()}                             # the older pitch controls (no longer the SynthDef's), defaults = state A
+            allv={sc:c['def'] for sc,c in legacy.items()}; allv.update(vals)                       # (vals already holds STATE_B for track 14)
+            older={legacy[k]['key']:(int(v) if legacy[k]['mode']=='switch' else float(v)) for k,v in allv.items() if k in legacy}
+            state={pbank.key_of(k):(int(v) if k in drops else float(v)) for k,v in allv.items() if k!='bpm' and k not in legacy}   # Tempo Sync (on): the patch's tempo
+            state=mapbanks.migrate_slot(dict(state,**older))                                        # the pitch map's settings, Transpose (+ Global Pitch Knob), Pitch_Map_Version
             for k,e in KN.items(): state[k]=float(ev(e)(t0)[0])
             node={"Show":"0","Channels":"4","Gate":[0.0],"Pitch":[float(pf(t0)[0])],"Master":1.0,"On":"1","expanded":True,
                   "polycombBetaBox":state,"polycombBetaBoxPublished":list(KN),"polycombBetaBoxTimeline":[]}
@@ -960,7 +965,7 @@ for tr in [TS[i-1] for i in ACTIVE]:
         lanes.append(fn_curve(ttl,canvas,'SC_polycombBox_1','Pitch',pf,48.0,84.0))
         lanes.append(fn_curve(ttl,canvas,'SC_polycombBox_1','Post_Cutoff',cutfn,0.0,135.0))
         l,l0=level_curve(ttl,idx,lambda t: envval(('15','Volume'),t),tr['vol']*SQ2); lanes.append(l); strip(idx,l0)
-    elif idx==9:                                  # rhythm: one bar of TRK-01 sampled dry, looped -> blackholes -> band-pass (random steps) -> compressor -> MSMAX
+    elif idx==9:                                  # rhythm: sampled TRK-01 bar -> blackholes (gate 14 ms late) -> LiveBuffer 'Filter Ramps' band-pass (always on) -> compressor -> MSMAX (rhythm/REPORT.md)
         bar=np.load(os.path.join(HERE,'nrt','trk.npy') if os.path.exists(os.path.join(HERE,'nrt','trk.npy')) else os.path.join(HERE,'data','trk01_dry_9bars.npy'))[int(3.0*SR):int(6.0*SR)]      # the second bar of the dry Reaktor render (starts on a bar line)
         os.makedirs(os.path.join(OUT,'samples'),exist_ok=True)
         wavwrite(os.path.join(OUT,'samples','trk01_bar.wav'),np.stack([bar[:,0],bar[:,0]],1))   # REAPER's pins fed the chain TRK-01's left output on both channels
@@ -972,19 +977,31 @@ for tr in [TS[i-1] for i in ACTIVE]:
         tp=transport_pins(mc,mkey,-380.0)
         # blackholes as in this chain's saved state: a roll every 1/32 note, about half of them pass
         lg,rv=blackholes(mc,tp,1,0.5,2,X(1),roll_dy=-860.0)
-        # In place of the project's third Reaktor (LiveBuffer): a band-pass, resonance 0.65, whose cutoff
-        # jumps to a new random pitch between 20 and 120 on every 8th note (transport pulses -> a held random value, at audio rate).
-        mc.add('SC BandpassFilter*',1,{"N_Chan":"2","Cutp":[70.0],"Q":[0.65],"Amp":[1.0],"Levels":[1.0],"expanded":True},X(2))
-        cd2,rv2=step_random(mc,2,tp,5,20.0,120.0,2,(X(1)[0],-380.0))
-        mc.cable(cd2,'Out','SC_BandpassFilter*_1','Cutp')
-        mc.comments=[('BLACKHOLES GATE: a roll every 1/32 note, about half pass',X(1)[0]-40.0,-900.0,1400.0,330.0),
-                     ('BAND-PASS CUTOFF: a new random pitch 20..120 every 8th note -> Cutp',X(1)[0]-40.0,-460.0,1400.0,330.0)]
-        mc.add('SC CompressorPro*',1,{"N_Chan":"2","Threshold":-24.35,"Ratio":6.7,"Knee":4.71,"Attack":5.3,"Release":83.0,"Range":60.0,"Makeup":8.65,
-            "Automakeup":0,"Link":1.0,"Rms":1.0,"Schpf":104.0,"Keysource":0,"Lookahead":0,"Mix":1.0,"Rmswindow":25.3,"Sclpf":490.0,"expanded":True},X(3))
-        # MSMAX (the chain's last Reaktor) as the MSMax SynthDef, measured from the ensemble: +6 dB into a zero-latency limiter, half mixed with the dry signal, then a limiter
-        mc.add('SC MSMax*',1,{"N_Chan":"2","Amount":[6.0],"Max":1,"Release":[100.0],"Mix":[0.5],"Limit":1,"Limitrelease":[100.0],"expanded":True},X(4)); mc.add('Router ScBus',1,router_out(),X(5))
-        mc.cable('SC_Timeline_Wave_Track_1','Out',lg,'In2'); mc.cable(lg,'Out','SC_BandpassFilter*_1','In'); mc.cable('SC_BandpassFilter*_1','Out','SC_CompressorPro*_1','In')
-        mc.cable('SC_CompressorPro*_1','Out','SC_MSMax*_1','In'); mc.cable('SC_MSMax*_1','Out','Router_ScBus_1','Value')
+        # Reaktor's blackholes switches 14 ms after the grid in REAPER (every edge, 5 renders): delay the roll, not the audio
+        cd='SC_ChannelDuplicator*_1'
+        dl=mc.add('SC Delay*',1,{"N_Chan":"2","Delayms":[14.0],"Mix":[1.0],"expanded":True},(X(1)[0]+1380.0,X(1)[1]-860.0))
+        mc.conn[cd]['Out'].pop(lg); mc.cable(cd,'Out',dl,'In'); mc.cable(dl,'Out',lg,'In1')
+        # FILTER RAMPS cutoff: 1/8-note pulses -> Reaktor's random (LCG seed 0) -> -1..1 mapped to P 92.43..19.18 -> audio cable into Cutp
+        sy=X(1)[1]-420.0
+        pt=mc.add('SC TransportPulse*',2,{"Barbeats":4.0,"Beattransport":0.0,"Bpm":BPM,"Division":5,"N_Chan":"1","On":"1","Playing":0.0,"expanded":True},(X(1)[0],sy))
+        for r_,port in zip(tp,('Beattransport','Bpm','Playing')): mc.cable(r_,'Value',pt,port)
+        cr=mc.add('SC CongruentialRandom*',1,{"Mode":0,"N_Chan":"1","On":"1","Reset":0,"Seed":0.0,"Trigger":0,"expanded":True},(X(1)[0]+460.0,sy))
+        c2=mc.add('SC ChannelDuplicator*',2,{"Idx":[0,0],"N_Chan":"2","On":"1","expanded":True},(X(1)[0]+920.0,sy))
+        mp=mc.add('SC Mapper*',1,{"N_Chan":"2","Mininput":[-1.0],"Maxinput":[1.0],"Minoutput":[92.43],"Maxoutput":[19.18],"Iquantize":[0],"expanded":True},(X(1)[0]+1380.0,sy))
+        mc.cable(pt,'Out',cr,'Trigger'); mc.cable(cr,'Out',c2,'In'); mc.cable(c2,'Out',mp,'In')
+        sv=mc.add('SC CompensatedSVF*',1,{"N_Chan":"2","Cutp":[56.0],"Res":[0.75],"Type":[1],"expanded":True},X(2))
+        ss=mc.add('SC SoftSaturator*',1,{"N_Chan":"2","Amount":[0.5621],"Mix":[1.0],"expanded":True},X(3))
+        lp=mc.add('SC Filter4Pole*',1,{"N_Chan":"2","Cutp":[118.0],"Q":[2.0],"Type":[0],"Mix":[1.0],"Fm_in":[0.0],"expanded":True},X(4))
+        mc.cable(mp,'Out',sv,'Cutp')
+        mc.comments=[('BLACKHOLES GATE: a roll every 1/32 note, about half pass; Delay = the original gate switches 14 ms after the grid',X(1)[0]-40.0,-900.0,1880.0,330.0),
+                     ('FILTER RAMPS (LiveBuffer, preset of note 82, always on): every 1/8 a new random cutoff (Reaktor\'s random, P 92.4..19.2) -> band-pass Cutp',X(1)[0]-40.0,-460.0,1880.0,330.0)]
+        # LiveBuffer + ReaComp: CompressorPro fitted against REAPER's ReaComp with the filter engaged (Threshold -23.35 / Makeup 8.84 at Reaktor's level, minus/plus 4.72 dB)
+        mc.add('SC CompressorPro*',1,{"N_Chan":"2","Threshold":-28.07,"Ratio":12.95,"Knee":6.21,"Attack":2.99,"Release":68.0,"Range":60.0,"Makeup":13.56,
+            "Automakeup":0,"Link":1.0,"Rms":1.0,"Schpf":102.75,"Keysource":0,"Lookahead":0,"Mix":1.0,"Rmswindow":29.8,"Sclpf":505.0,"expanded":True},X(5))
+        # MSMAX as the MSMax SynthDef: nulls against REAPER's MSMAX at -107 dB
+        mc.add('SC MSMax*',1,{"N_Chan":"2","Amount":[6.0],"Max":1,"Release":[100.0],"Mix":[0.5],"Limit":1,"Limitrelease":[100.0],"expanded":True},X(6)); mc.add('Router ScBus',1,router_out(),X(7))
+        mc.cable('SC_Timeline_Wave_Track_1','Out',lg,'In2'); mc.cable(lg,'Out',sv,'In'); mc.cable(sv,'Out',ss,'In'); mc.cable(ss,'Out',lp,'In')
+        mc.cable(lp,'Out','SC_CompressorPro*_1','In'); mc.cable('SC_CompressorPro*_1','Out','SC_MSMax*_1','In'); mc.cable('SC_MSMax*_1','Out','Router_ScBus_1','Value')
         strip(idx,tr['vol']*SQ2)
     elif idx==11:                                 # Arpegi: Prism -> OhmBoyz, summed to mono and heard on the left only (as the project's routing does)
         mc.add('SC VST',1,vst_node(1,F[1]),X(0)); mc.add('SC VST',2,vst_node(2,F[2]),X(1))
@@ -1087,7 +1104,7 @@ def env_mutes(trk):
         else: m.append((a,b))
     return m
 tracks.append(mute_track('Master mute',MASTER_MUTES,True,[]))
-tracks.append(mute_track('rhythm mute',env_mutes(9),False,[TID[9]]))
+tracks.append(mute_track('rhythm mute',[(a,72.75 if abs(b-72.0)<0.01 else b) for a,b in env_mutes(9)],False,[TID[9]]))   # note 3 closes blackholes 72.0-72.75 s (rhythm/REPORT.md)
 tracks.append(mute_track('SpaceSystem mute',env_mutes(12),False,[TID[12]]))
 
 # ---------- timeline ----------

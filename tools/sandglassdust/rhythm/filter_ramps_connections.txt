@@ -1,0 +1,238 @@
+In#20858                     out0 -> Filter#20862                 in0
+In#20859                     out0 -> Filter#20862                 in1
+Filter#20862                 out0 -> Out#20860                    in0
+Filter#20862                 out1 -> Out#20861                    in0
+In#20865                     out0 -> HP 4-Pole#20876              in2
+In#20865                     out0 -> Scanner#20971                in1
+In#20866                     out0 -> HP 4-Pole#20877              in2
+In#20866                     out0 -> Scanner#20972                in1
+Fader#20867                  out0 -> HP 4-Pole#20876              in1
+Fader#20867                  out0 -> HP 4-Pole#20877              in1
+Button#20868                 out0 -> OR#21074                     in0
+Scanner#20869                out0 -> HP 4-Pole#20877              in0
+Scanner#20869                out0 -> HP 4-Pole#20876              in0
+Fader#20870                  out0 -> Scanner#20869                in1
+Fader#20871                  out0 -> Scanner#20869                in2
+E#20872                      out0 -> Scanner#20869                in0
+E#20872                      out0 -> -#20874                      in1
+E#20872                      out0 -> Step Filter#21072            in0
+-#20874                      out0 -> Meter#20873                  in0
+Constant#20875               out0 -> -#20874                      in0
+HP 4-Pole#20876              out0 -> Scanner#20968                in1
+HP 4-Pole#20876              out1 -> Scanner#20968                in2
+HP 4-Pole#20876              out2 -> Scanner#20968                in3
+HP 4-Pole#20877              out0 -> Scanner#20970                in1
+HP 4-Pole#20877              out1 -> Scanner#20970                in2
+HP 4-Pole#20877              out2 -> Scanner#20970                in3
+presets#20878                out0 -> OR#21074                     in1
+Constant#20881               out0 -> Snapshot#20880               in1
+Compare#20883                out0 -> Out#20879                    in0
+Constant#20884               out0 -> Compare#20883                in1
+MIDI 76-83#20885             out0 -> Order#20967                  in0
+M#20887                      out0 -> M#20953                      in1
+Sel. Note Gate#20888         out0 -> Separator#20890              in1
+Sel. Note Gate#20888         out0 -> Lamp#20894                   in0
+Value#20889                  out0 -> M#20893                      in0
+Separator#20890              out0 -> Value#20889                  in0
+Separator#20890              out1 -> M#20893                      in1
+Constant#20891               out0 -> Separator#20890              in0
+Constant#20892               out0 -> Value#20889                  in1
+M#20893                      out0 -> M#20887                      in0
+Sel. Note Gate#20895         out0 -> Separator#20897              in1
+Sel. Note Gate#20895         out0 -> Lamp#20901                   in0
+Value#20896                  out0 -> M#20900                      in0
+Separator#20897              out0 -> Value#20896                  in0
+Separator#20897              out1 -> M#20900                      in1
+Constant#20898               out0 -> Separator#20897              in0
+Constant#20899               out0 -> Value#20896                  in1
+M#20900                      out0 -> M#20887                      in1
+Sel. Note Gate#20902         out0 -> Separator#20904              in1
+Sel. Note Gate#20902         out0 -> Lamp#20908                   in0
+Value#20903                  out0 -> M#20907                      in0
+Separator#20904              out0 -> Value#20903                  in0
+Separator#20904              out1 -> M#20907                      in1
+Constant#20905               out0 -> Separator#20904              in0
+Constant#20906               out0 -> Value#20903                  in1
+M#20907                      out0 -> M#20887                      in2
+Sel. Note Gate#20909         out0 -> Separator#20911              in1
+Sel. Note Gate#20909         out0 -> Lamp#20915                   in0
+Value#20910                  out0 -> M#20914                      in0
+Separator#20911              out0 -> Value#20910                  in0
+Separator#20911              out1 -> M#20914                      in1
+Constant#20912               out0 -> Separator#20911              in0
+Constant#20913               out0 -> Value#20910                  in1
+M#20914                      out0 -> M#20887                      in3
+Sel. Note Gate#20916         out0 -> Separator#20918              in1
+Sel. Note Gate#20916         out0 -> Lamp#20922                   in0
+Value#20917                  out0 -> M#20921                      in0
+Separator#20918              out0 -> Value#20917                  in0
+Separator#20918              out1 -> M#20921                      in1
+Constant#20919               out0 -> Separator#20918              in0
+Constant#20920               out0 -> Value#20917                  in1
+M#20921                      out0 -> M#20887                      in4
+Sel. Note Gate#20923         out0 -> Separator#20925              in1
+Sel. Note Gate#20923         out0 -> Lamp#20929                   in0
+Value#20924                  out0 -> M#20928                      in0
+Separator#20925              out0 -> Value#20924                  in0
+Separator#20925              out1 -> M#20928                      in1
+Constant#20926               out0 -> Separator#20925              in0
+Constant#20927               out0 -> Value#20924                  in1
+M#20928                      out0 -> M#20887                      in5
+Sel. Note Gate#20930         out0 -> Separator#20932              in1
+Sel. Note Gate#20930         out0 -> Lamp#20936                   in0
+Value#20931                  out0 -> M#20935                      in0
+Separator#20932              out0 -> Value#20931                  in0
+Separator#20932              out1 -> M#20935                      in1
+Constant#20933               out0 -> Separator#20932              in0
+Constant#20934               out0 -> Value#20931                  in1
+M#20935                      out0 -> M#20887                      in6
+Sel. Note Gate#20937         out0 -> Separator#20939              in1
+Sel. Note Gate#20937         out0 -> Lamp#20943                   in0
+Value#20938                  out0 -> M#20942                      in0
+Separator#20939              out0 -> Value#20938                  in0
+Separator#20939              out1 -> M#20942                      in1
+Constant#20940               out0 -> Separator#20939              in0
+Constant#20941               out0 -> Value#20938                  in1
+M#20942                      out0 -> M#20887                      in7
+Button#20944                 out0 -> M#20948                      in0
+Button#20945                 out0 -> M#20948                      in1
+Button#20946                 out0 -> M#20948                      in2
+Button#20947                 out0 -> M#20948                      in3
+M#20948                      out0 -> M#20953                      in0
+Button#20949                 out0 -> M#20948                      in4
+Button#20950                 out0 -> M#20948                      in5
+Button#20951                 out0 -> M#20948                      in6
+Button#20952                 out0 -> M#20948                      in7
+M#20953                      out0 -> Iteration#20963              in0
+Separator#20962              out0 -> Out#20886                    in0
+Iteration#20963              out0 -> Separator#20962              in1
+Constant#20964               out0 -> Iteration#20963              in2
+Constant#20965               out0 -> Separator#20962              in0
+Order#20967                  out0 -> Snapshot#20880               in0
+Order#20967                  out1 -> Snapshot#20880               in2
+Order#20967                  out2 -> Compare#20883                in0
+Scanner#20968                out0 -> Scanner#20971                in2
+Fader#20969                  out0 -> Scanner#21067                in1
+Scanner#20970                out0 -> Scanner#20972                in2
+Scanner#20971                out0 -> Out#20863                    in0
+Scanner#20972                out0 -> Out#20864                    in0
+ADSR#20973                   out0 -> Scanner#20972                in0
+ADSR#20973                   out0 -> Scanner#20971                in0
+Constant#20974               out0 -> ADSR#20973                   in3
+Constant#20975               out0 -> ADSR#20973                   in2
+Constant#20976               out0 -> ADSR#20973                   in1
+Constant#20976               out0 -> ADSR#20973                   in4
+LFO#20977                    out0 -> E#20872                      in0
+Fader#20979                  out0 -> Core Cell#20980              in2
+Fader#20979                  out0 -> Send#21001                   in0
+Core Cell#20980              out0 -> Scanner#20984                in1
+Core Cell#20980              out1 -> Scanner#20984                in2
+Core Cell#20980              out2 -> Scanner#20984                in3
+Core Cell#20980              out3 -> Scanner#20984                in4
+Core Cell#20980              out4 -> Scanner#20984                in5
+Core Cell#20980              out5 -> Scanner#20984                in6
+Core Cell#20980              out5 -> E#21064                      in0
+Tempo Info#20981             out0 -> y#20993                      in0
+X#20982                      out0 -> Core Cell#20980              in0
+Fader#20983                  out0 -> X#20982                      in1
+Scanner#20984                out0 -> Scanner#20986                in2
+List#20985                   out0 -> Scanner#20984                in0
+Scanner#20986                out0 -> +#20989                      in0
+Constant#20987               out0 -> Scanner#20986                in1
+E#20988                      out0 -> Power, x^y#20998             in0
++#20989                      out0 -> y#20991                      in0
+Constant#20990               out0 -> +#20989                      in1
+y#20991                      out0 -> E#20988                      in0
+Constant#20992               out0 -> y#20991                      in1
+y#20993                      out0 -> X#20982                      in0
+Fader#20994                  out0 -> y#20993                      in1
+LP 1-Pole#20995              out1 -> Out#20978                    in0
+Constant#20996               out0 -> LP 1-Pole#20995              in0
+In#20997                     out0 -> Scanner#20986                in0
+In#20997                     out0 -> X#21008                      in0
+Power, x^y#20998             out0 -> LP 1-Pole#20995              in1
++#20999                      out0 -> Scanner#21003                in0
+Constant#21000               out0 -> +#20999                      in1
+Receive#21002                out0 -> +#20999                      in0
+Scanner#21003                out0 -> Power, x^y#20998             in1
+Constant#21004               out0 -> Scanner#21003                in2
+Constant#21005               out0 -> Scanner#21003                in1
+Constant#21006               out0 -> Scanner#21003                in3
+Fader#21007                  out0 -> X#21008                      in1
+X#21008                      out0 -> M#21010                      in0
+Stop#21009                   out0 -> M#21010                      in1
+M#21010                      out0 -> Core Cell#20980              in1
+Fader#21011                  out0 -> Core Cell#20980              in3
+Fader#21011                  out0 -> Martin Smoother#21012        in1
+Martin Smoother#21012        out0 -> Scanner#20984                in7
+In#21013                     out0 -> Order#21060                  in0
+In#21015                     out0 -> Zero2One#21027               in1
+EventFade#21016              out0 -> Value#21061                  in1
+EventFade#21016              out0 -> Value#21063                  in1
++#21018                      out0 -> X#21024                      in0
+Constant#21019               out0 -> +#21018                      in0
+Invert, -x#21020             out0 -> +#21018                      in1
+In#21021                     out0 -> Invert, -x#21020             in0
+In#21021                     out0 -> X#21025                      in0
+In#21022                     out0 -> X#21024                      in1
+In#21023                     out0 -> X#21025                      in1
+X#21024                      out0 -> +#21026                      in0
+X#21025                      out0 -> +#21026                      in1
++#21026                      out0 -> Out#21017                    in0
+Zero2One#21027               out0 -> Order#21062                  in0
+In#21028                     out0 -> X#21052                      in0
+In#21029                     out0 -> EvMinimum#21036              in0
+Value#21031                  out0 -> +#21043                      in0
+Value#21031                  out0 -> Step Filter#21057            in0
+System Info#21032            out1 -> Step Filter#21059            in0
+E#21033                      out0 -> Value#21031                  in0
+Constant#21034               out0 -> E#21033                      in0
+x#21035                      out0 -> EvMinimum#21036              in1
+EvMinimum#21036              out0 -> x#21055                      in0
+In#21037                     out0 -> Separator#21039              in1
+Separator#21039              out0 -> M#21042                      in1
+Separator#21039              out1 -> Value#21040                  in0
+Value#21040                  out0 -> M#21042                      in0
+In#21041                     out0 -> Separator#21039              in0
+In#21041                     out0 -> Value#21040                  in1
+M#21042                      out0 -> Out#21038                    in0
++#21043                      out0 -> M#21058                      in0
+EvMaximum#21044              out0 -> Value#21031                  in1
+In#21045                     out0 -> Separator#21047              in1
+Separator#21047              out0 -> Value#21048                  in0
+Separator#21047              out1 -> M#21050                      in1
+Value#21048                  out0 -> M#21050                      in0
+In#21049                     out0 -> Separator#21047              in0
+In#21049                     out0 -> Value#21048                  in1
+M#21050                      out0 -> Out#21046                    in0
+Constant#21051               out0 -> EvMaximum#21044              in1
+X#21052                      out0 -> M#21058                      in1
+Constant#21053               out0 -> X#21052                      in1
+y#21054                      out0 -> +#21043                      in1
+x#21055                      out0 -> y#21054                      in0
+Separator#21056              out0 -> Out#21030                    in0
+Step Filter#21057            out0 -> Separator#21056              in1
+M#21058                      out0 -> EvMaximum#21044              in0
+Step Filter#21059            out0 -> x#21035                      in0
+Step Filter#21059            out0 -> y#21054                      in1
+Order#21060                  out0 -> Value#21061                  in0
+Order#21060                  out1 -> EventFade#21016              in2
+Order#21060                  out1 -> Zero2One#21027               in0
+Value#21061                  out0 -> EventFade#21016              in1
+Order#21062                  out0 -> EventFade#21016              in0
+Order#21062                  out1 -> Value#21063                  in0
+Value#21063                  out0 -> Out#21014                    in0
+E#21064                      out0 -> Step Filter#21065            in0
+Step Filter#21065            out0 -> Martin Smoother#21012        in0
+Constant#21066               out0 -> Step Filter#21065            in1
+Scanner#21067                out0 -> LP 1-Pole#22404              in1
+Button#21068                 out0 -> Scanner#21067                in0
+Legacy Event Core Cell#21069 out0 -> X#21070                      in0
+X#21070                      out0 -> Scanner#21067                in2
+Constant#21071               out0 -> X#21070                      in1
+Step Filter#21072            out0 -> Legacy Event Core Cell#21069 in0
+Constant#21073               out0 -> Step Filter#21072            in1
+OR#21074                     out0 -> LFO#20977                    in0
+OR#21074                     out0 -> ADSR#20973                   in0
+LP 1-Pole#22404              out1 -> Scanner#20968                in0
+LP 1-Pole#22404              out1 -> Scanner#20970                in0

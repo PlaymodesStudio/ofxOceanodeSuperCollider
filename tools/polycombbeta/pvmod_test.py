@@ -24,13 +24,18 @@ from multiprocessing import Pool
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # (this file in tools/polycombbeta/)
 sys.path.insert(0, R + '/tools/polycombbeta'); sys.path.insert(0, R + '/tools/sandglassdust')
 import bank
-from nrtlib import msg, bundle
+from nrtlib import bundle
+sys.path.insert(0, R + '/tools/polycombbeta/pitchdesign')
+import pitchlib                      # the node's pitch model: a sound's old pitch controls as the arrays of builds since the pitch map
+from nullrender import msg           # (OSC arrays: \\pgeo \\pset ...)
 
 SC = os.path.expanduser('~/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data/Supercollider')
 BANKS = SC.replace('/Supercollider', '') + '/nodeSnapshots/PolycombBetaBox/banks'
+import census                        # (pitchdesign/: the banks as the older controls, census.BANKS, once the app's hold map settings)
+BANKS = str(census.BANKS)
 SR = 44100
 NV = 24
-BY = {c['key']: c for c in bank.sound_controls()}
+BY = {c['key']: c for c in bank.sound_controls() + bank.legacy_pitch_controls()}
 TARGETS = ['mpitch', 'mcut', 'mprecut', 'mres', 'mmix', 'mcombpitch', 'mdetune', 'mviba', 'mlevel', 'mamp']
 BUS0 = 100          # the first target's bus; each target 32 channels on (the node's stride)
 STRIDE = 32
@@ -39,11 +44,35 @@ STRIDE = 32
 def bus(target): return BUS0 + TARGETS.index(target) * STRIDE
 
 
+_KIND = {}
+
+
+def takes_arrays(defdir, name):
+    """a build since the pitch map (2026-12-25) takes the pitch as \\pgeo \\pset \\pseq \\ptab, not the old named controls"""
+    key = (defdir, name)
+    if key not in _KIND:
+        _KIND[key] = b'\x04pset' in open(os.path.join(defdir, name + '.scsyndef'), 'rb').read()
+    return _KIND[key]
+
+
+DEFAULTS = {c['sc']: c['def'] for c in bank.sound_controls() + bank.legacy_pitch_controls()}
+
+
+def for_build(defdir, name, controls):
+    """the controls as the build takes them: the old pitch controls (with the others' defaults) through the node's model"""
+    if not takes_arrays(defdir, name): return controls
+    full = dict(DEFAULTS); full.update(controls); full.pop('bpm', None)
+    out = pitchlib.new_controls(full)
+    for k in list(out):
+        if k not in controls and k in DEFAULTS and k not in ('oscdet', 'combdet'): del out[k]   # (what the sound did not set stays the build's default)
+    return out
+
+
 def render(defdir, out, controls, events=(), dur=5.0, note=57, gate_off=None, name='PolycombBetaBox4'):
     """events: (time, osc message) pairs added to the score; the synth is node 1000, made at 0.05, gate at 0.2"""
     ev = [(0.0, msg('/s_new', 'pcbSeed', 999, 0, 0))]
     args = [name, 1000, 0, 0, 'out', 0, 'gate', 0.0, 'pitch', float(note)]
-    for k, v in controls.items(): args += [k, float(v)]
+    for k, v in for_build(defdir, name, controls).items(): args += [k, [float(x) for x in v] if isinstance(v, (list, tuple)) else float(v)]
     ev.append((0.05, msg('/s_new', *args)))
     ev.append((0.2, msg('/n_set', 1000, 'gate', 1.0)))
     ev.append((dur - 2.0 if gate_off is None else gate_off, msg('/n_set', 1000, 'gate', 0.0)))
@@ -179,7 +208,7 @@ PLAIN = {'oscwave': 4, 'oscshape': 0, 'osclfo1': 0, 'osckey': 0, 'combmix': 0, '
 
 
 def known(c):
-    names = {x['sc'] for x in bank.sound_controls()}
+    names = {x['sc'] for x in bank.sound_controls() + bank.legacy_pitch_controls()}
     return {k: v for k, v in c.items() if k in names}
 
 

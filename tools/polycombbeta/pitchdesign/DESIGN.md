@@ -416,3 +416,30 @@ model and today's law over all presets and draws; the SynthDef probe of the proo
 6. Up to 8 Harmony steps.
 7. Played notes as the scale: rooted on the lowest held note, moving by whole octaves.
 8. Morphs between presets with different laws switch at the midpoint, as now.
+
+---
+
+## 8. Implemented (2026-12-25): steps 1 to 3, and where the build differs from section 2.2
+
+* Node model: `src/nodes/boxSynths/polycombBetaBox/scPolycombBetaPitch.h` (Map, migrate(), pitchArrays(), notes(),
+  fields()). Tests: `notes_test.py` (1a/1b), `probe.py` (1c, probe build `~pitchProbe = true`), `nullrender.py` (2),
+  `mapbanks.py` (bank rewrite), `pitch_native.cpp` / `pitchlib.py` (the C++ model run natively with the app's flags).
+* Arrays as built (the .scd's PITCH block names every slot): `\pset` slot 0 is the SynthDef's law code (the older
+  Tonal Mode 0..6: the node derives it from Notes + Rules), slot 1 the index chain (0 Mapping, 1 1.7, 2 / 3 PolyComb
+  6 / 7 osc / res), slot 26 Detune Wide (kept apart: the SynthDef adds it in its old order). `\pseq`: 0 the
+  resonators' clock, 1 the oscillators' (redraw) clock, 2 Gate Trans, 6 + 8 step + 4 set + (address, size,
+  inversion, root) for steps 1..8. `\pgeo` holds the operand the SynthDef multiplied by Step (rounded wave; 1.7:
+  (place / voices) ^ Bend; PolyComb 6 / 7: their rounded forms). Tables: the 62 library rows stay a constant buffer
+  (same addresses as before: bit-identical lookups); `\ptab` (12 x 33) is a second buffer, written by one `BufWr`,
+  for user tables (address >= 744). `\pclk` is not added yet (step 4: transport advance).
+* Global Trans and the table's key fold into Shift (whole numbers in every preset); Global Pitch Knob folds into
+  Transpose: the node sends Transpose's whole part as `\gpitch`, the fraction as `\transpose`, so the SynthDef sums as
+  before. Fine and Bend stay controls (presets 204 / 206 automate them on the timeline): the Pitch tab shows them only
+  when they are not neutral or are published. Per set, Transpose = Pitch + 12 x Octave and Detune = Detune + Wide are
+  one slider each over their stored parts.
+* The random draws keep the old order in scsynth (the octave / key / transpose draws are made in the old order on
+  purpose): every proof renders bit-identical, not only below -120 dB.
+* Ready for step 4: steps up to 8 in the arrays and the SynthDef (Select over 8 entries), step tables any library row
+  or a user table; missing: `\pclk`, advance modes other than the free clocks, orders, slide, Played notes as table.
+  Step 5: `\ext` slots 1..15 reserved (extra-voices rule, held-note table). Step 6: `\pharm` not added; 70 control
+  names free (185 of 255).
