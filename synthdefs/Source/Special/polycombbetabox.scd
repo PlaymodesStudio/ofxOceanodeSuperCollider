@@ -41,6 +41,10 @@
 //   (Pan Law "Box spread"), its pitch motion (\pmot: per-voice glide, detune drawn once, its vibrato law), per-voice
 //   targets FM / Pan / Trem Depth / Trem Rate (\mbox) and \modon 3 (voice V reads channel V - 1).
 // Defaults: the ensemble's state "A" of the sandglassdust project.
+// The polycombBetaBox node plays this chain as one synth per voice (synthdefs/Defaults/PolycombBetaBox/
+//   polycombBetaParts.scd, 2026-12-25: only the voices that sound, the same samples to rounding of the voice sum with the
+//   draws off): a change to the chain here is made there too. This one stays for the generic node "SC PolycombBetaBox*".
+//   Only the resonator circuit that is heard runs (comb2On / colorOn / legacyComb: OceanodeAnalog's active inputs).
 ~synthCreator.value("PolycombBetaBox", {|n|
 	var nv = 24;
 	var f = { |name, def, lo, hi| OceanodeParameter.kr(name, def, 1, lo, hi, "f").asArray[0] };
@@ -70,7 +74,7 @@
 	var started, gateRise, redrawL, gatetrns, oscLaw17, combLaw17;
 	var deltapow, deltalp, comblfo1to, subrelease, outgain, monoSub, lfo1Mix, lfo1Wet, lfo1Col;
 	var shaper, drive, shapermix, preOff, postOff, xs;
-	var tremlaw, tremrand, tremround, preF, postF;
+	var tremlaw, tremrand, tremround, preF, postF, comb2On, colorOn;
 	var fmindex, mBox, mFm, mPan, mTD, mTR, boxPan, boxGains, hpCoef, shaperOn, trR, trInv, preSvfT, preBoxT, postBoxT;
 	var probe = (~pitchProbe == true), probeU = List[], probeOct = List[], probeRest;   // the probe build (tools/polycombbeta/pitchdesign/probe.py)
 
@@ -978,6 +982,9 @@
 	ringExp = (1 + ringshape.min(0)) + (7 * ringshape.max(0));
 	ringamt = (ringamt + monoRing).clip(0, 1);
 	legacyComb = combtype > 1.5;
+	// only the circuit that is heard runs (the others output zeros, their UGens idle: OceanodeAnalog's active inputs).
+	// Heard: Comb2 where Select.ar(combtype, ...) takes the first input (below 1), Color up to 1.5, Loop 1.7 above
+	comb2On = combtype < 1; colorOn = (combtype >= 1) * (1 - legacyComb);
 	// Comb Mix LFO 1 by what it moves (Comb LFO 1 To)
 	lfo1Mix = combmixlfo1 * (comblfo1to < 0.5); lfo1Wet = combmixlfo1 * InRange.kr(comblfo1to, 0.5, 1.5); lfo1Col = combmixlfo1 * (comblfo1to > 1.5);
 	combOutL = Select.kr(combpostsat, [DC.kr(1e9), DC.kr(2), DC.kr(1)]);       // the Saturator's level: +-2 out at +-4 in (Classic: +-1 at +-2); off: far away
@@ -1032,19 +1039,19 @@
 		x = Select.ar(preOff, [ReaktorSVF4.ar(x, preF, preres, preSvfT), PolyCombBoxFilter.ar(x, preF.clip(20, 20000), preres, preBoxT)]);
 		x = x * tre.(pretrem, pretremrate, pretremlfo1);
 		// Comb2 (its input low-pass is Reaktor's HP/LP 1-Pole at 3464 Hz: y += w (x - y) with w = 2 pi f / SR, which is 4775 Hz in effect)
-		xin = OnePole.ar(x, 1 - (2pi * 3464 * SampleDur.ir));
-		xin = xin - OnePole.ar(xin, exp(-2pi * 8.18 * SampleDur.ir));
-		y = ReaktorComb2.arExact(xin, combFreq[i] * p2fErr.(pr).midiratio, combgain, lpA, 131.7, combshelf);
-		wA = y - OnePole.ar(y, exp(-2pi * 8.18 * SampleDur.ir));
+		xin = OnePoleGate.ar(x, 1 - (2pi * 3464 * SampleDur.ir), comb2On);
+		xin = xin - OnePoleGate.ar(xin, exp(-2pi * 8.18 * SampleDur.ir), comb2On);
+		y = ReaktorComb2.arExact(xin, combFreq[i] * p2fErr.(pr).midiratio, combgain, lpA, 131.7, combshelf, comb2On);
+		wA = y - OnePoleGate.ar(y, exp(-2pi * 8.18 * SampleDur.ir), comb2On);
 		// Color (its output is the delayed signal, the ensemble's wet tap)
 		// (Comb Extra Samples: PolyComb 6 .. 8 set the line to the whole period, so the loop is that much longer)
-		wB = ReaktorColorComb.arSat(x, combFreq[i] / (1 + (combextra * combFreq[i] * SampleDur.ir)), combfb, (127 - col).clip(0, 140).midicps, 0, satL);
+		wB = ReaktorColorComb.arSat(x, combFreq[i] / (1 + (combextra * combFreq[i] * SampleDur.ir)), combfb, (127 - col).clip(0, 140).midicps, 0, satL, colorOn);
 		w = Select.ar(combtype, [wA, wB]);
 		w = w * ((1 - lfo1Wet) + (lfo1Wet * u1[i]));      // (PolyComb 8) LFO 1 on the wet signal
 		// dry / wet: the position times its LFO1 and LFO2 shares; then Damp2 on the whole voice
 		m = ((mixV[i] + monoMix) * ((1 - lfo1Mix) + (lfo1Mix * u1[i])) * ((1 - combmixmod) + (combmixmod * u2[i]))).clip(0, 1);
 		// (1.7) the comb loop with its own dry / wet mix and the Saturator after it
-		wC = ReaktorComb.arLegacy(x, combFreq[i], combfb, satL, m, combOutL, mixlaw, combextra, combdc);
+		wC = ReaktorComb.arLegacy(x, combFreq[i], combfb, satL, m, combOutL, mixlaw, combextra, combdc, legacyComb);
 		// (the ensemble's Crossfade module, measured: dry cos, wet sin of the position's quarter turn)
 		x = Select.ar(mixlaw, [(x * (1 - m)) + (w * m), (x * (m * 0.5pi).cos) + (w * (m * 0.5pi).sin)]);
 		x = Select.ar(legacyComb, [x, wC]);

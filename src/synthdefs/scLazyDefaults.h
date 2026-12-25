@@ -42,7 +42,7 @@ inline const std::set<std::string>& lazy(){
     static const std::set<std::string> folders = {
         "AbyssBox", "AdditiveBox", "AnalogBox", "AnimaBox", "DrumKitBox", "EchoBox", "EuclideanBox",
         "FM7", "FMBox", "GrainBox", "PhysicalBox", "PulsarBox", "SampleBox", "SpectralFilterBox",
-        "SteamPipeBox", "WavetableBox",
+        "SteamPipeBox", "WavetableBox", "PolycombBetaBox",
         // shared by several Boxes (see foldersFor)
         "Modulation", "MixerPro", "PolyComb",
         // SC VST's Matrix Mode (256 small SynthDefs)
@@ -74,8 +74,8 @@ inline const std::vector<std::string>& foldersFor(const std::string& nodeName){
         {"GrainFxBox",        {"GrainBox", "Modulation", "MixerPro", "PolyComb"}},
         {"physicalBox",       {"PhysicalBox", "Modulation", "MixerPro"}},
         {"polycombBox",       {"Modulation", "MixerPro", "PolyComb"}},
-        // its own SynthDef is a Source one (not under Defaults), and of PolyComb it plays
-        // one build (PCEchoR, Echo Model 1): both in scPolycombBetaBox::requiredSynthdefFiles
+        // its own builds one Channels count at a time (Defaults/PolycombBetaBox: shared, voice, out),
+        // and of PolyComb one build (PCEchoR, Echo Model 1): both in scPolycombBetaBox::requiredSynthdefFiles
         {"polycombBetaBox",   {"Modulation", "MixerPro"}},
         // its own builds one Outputs count at a time: scPulsarBox::requiredSynthdefFiles
         {"PulsarBox",         {"Modulation"}},

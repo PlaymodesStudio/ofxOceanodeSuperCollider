@@ -26,8 +26,10 @@ ReaktorComb : UGen {
     }
     // PolyComb 1.7 / 6 / 7: law 0 linear, 1 equal power (dry / wet); extra: samples added to the loop;
     // dc: Hz of a high-pass on what goes round the loop (0: none). This variant's line reaches one second (freq down to 1 Hz)
-    *arLegacy { arg in = 0.0, freq = 440.0, fb = 0.9, level = 1.0, mix = 1.0, outLevel = 1.0, law = 0, extra = 0, dc = 0;
-        ^this.multiNew('audio', in, freq, fb, level, mix, outLevel, 0, law, extra, dc)
+    // active: at or below 0.5 the UGen outputs zeros and computes nothing (its state kept)
+    *arLegacy { arg in = 0.0, freq = 440.0, fb = 0.9, level = 1.0, mix = 1.0, outLevel = 1.0, law = 0, extra = 0, dc = 0, active;
+        ^if(active.isNil) { this.multiNew('audio', in, freq, fb, level, mix, outLevel, 0, law, extra, dc) }
+            { this.multiNew('audio', in, freq, fb, level, mix, outLevel, 0, law, extra, dc, active) }
     }
     checkInputs { ^this.checkValidInputs }
 }
@@ -52,8 +54,10 @@ ReaktorColorComb : UGen {
     // the ensemble's loop exactly: its saturator in front of the feedback, level satlevel (linear: 1 = 0 dB),
     // Reaktor's own Multi 2-Pole as the loop filter (color up to Nyquist); the output is the delayed signal
     // itself (the ensemble's wet tap), not the loop sum
-    *arSat { arg in = 0.0, freq = 440.0, fb = 0.9, color = 4000.0, res = 0.0, satlevel = 1.0;
-        ^this.multiNew('audio', in, freq, fb, color, res, satlevel)
+    // active: at or below 0.5 the UGen outputs zeros and computes nothing (its state kept)
+    *arSat { arg in = 0.0, freq = 440.0, fb = 0.9, color = 4000.0, res = 0.0, satlevel = 1.0, active;
+        ^if(active.isNil) { this.multiNew('audio', in, freq, fb, color, res, satlevel) }
+            { this.multiNew('audio', in, freq, fb, color, res, satlevel, active) }
     }
     checkInputs { ^this.checkValidInputs }
 }
@@ -67,8 +71,10 @@ ReaktorComb2 : UGen {
     }
     // the ensemble's loop exactly: Reaktor's own Multi 2-Pole as the loop filter (lpfreq up to Nyquist: no loss,
     // no delay there) and its two delay corrections (the table by the filter's pitch, one sample less the gain)
-    *arExact { arg in = 0.0, freq = 440.0, gain = 0.99, lpfreq = 10000.0, shelffreq = 130.0, shelfdb = 0.0;
-        ^this.multiNew('audio', in, freq, gain, lpfreq, shelffreq, shelfdb, 1)
+    // active: at or below 0.5 the UGen outputs zeros and computes nothing (its state kept)
+    *arExact { arg in = 0.0, freq = 440.0, gain = 0.99, lpfreq = 10000.0, shelffreq = 130.0, shelfdb = 0.0, active;
+        ^if(active.isNil) { this.multiNew('audio', in, freq, gain, lpfreq, shelffreq, shelfdb, 1) }
+            { this.multiNew('audio', in, freq, gain, lpfreq, shelffreq, shelfdb, 1, active) }
     }
     checkInputs { ^this.checkValidInputs }
 }
@@ -157,4 +163,28 @@ PolyCombShaper : UGen {
         ^this.multiNew('audio', in, drive, pan, on)
     }
     checkInputs { ^this.checkValidInputs }
+}
+
+// OnePoleGate: SC's OnePole (coef at control rate) sample for sample while on > 0.5; at or below: zeros, nothing
+// computed, its state kept
+OnePoleGate : UGen {
+    *ar { arg in = 0.0, coef = 0.5, on = 1;
+        ^this.multiNew('audio', in, coef, on)
+    }
+    checkInputs { ^this.checkValidInputs }
+}
+
+// ShareOut / ShareIn: control values a synth makes for synths after it in its group (polycombBetaBox's shared synth for
+// its voices). The bus holds 2 x n channels: this block's values, then the block before's. ShareIn reads this block's,
+// and when its synth is made the block before's (scsynth makes a synth at its first block, after the synths before it
+// have run theirs): so a synth made with the writer starts from what the writer's units started from.
+ShareOut : Out {}
+ShareIn : MultiOutUGen {
+    *kr { arg bus = 0, numChannels = 1;
+        ^this.multiNew('control', numChannels, bus)
+    }
+    init { arg numChannels ... argBus;
+        inputs = argBus.asArray;
+        ^this.initOutputs(numChannels, rate)
+    }
 }

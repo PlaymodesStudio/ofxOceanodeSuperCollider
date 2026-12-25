@@ -621,11 +621,13 @@ void AnalogFilter_next(AnalogFilter* unit, int inNumSamples) {
 // The line: 0.19 s (8192 samples at 44.1 kHz) as it always was. The legacy variant alone goes on to one second, as
 // Reaktor's Single Delay (its buffer is 1000 ms): the first time a delay longer than the line is asked for, a line of
 // one second takes its place (its content kept). Callers without the legacy inputs never get there: same samples.
+//   active  (optional input after dc) at or below 0.5: zeros out, nothing computed, the loop's state kept; its line is
+//           allocated the first time it is active (a voice whose resonator is another circuit pays nothing here)
 struct ReaktorComb : public Unit {
     float* line;
     int mask, writePos;
     double lp, dcState;
-    bool grown;
+    bool grown, tried;
 };
 static void ReaktorComb_next(ReaktorComb* unit, int inNumSamples);
 static inline double rcSat(double x, double L) {
@@ -634,12 +636,18 @@ static inline double rcSat(double x, double L) {
     x = std::clamp(x, -m, m);
     return x * (1.0 - std::fabs(x) / (4.0 * L));
 }
-static void ReaktorComb_Ctor(ReaktorComb* unit) {
+static inline bool ReaktorComb_active(const ReaktorComb* unit) { return !(unit->mNumInputs > 10 && IN0(10) <= 0.5f); }
+static void ReaktorComb_alloc(ReaktorComb* unit) {
     int len = 1;
     while (len < (int)(SAMPLERATE * 0.11) + 8) len <<= 1;
     unit->line = (float*)RTAlloc(unit->mWorld, len * sizeof(float));
     unit->mask = unit->line ? len - 1 : 0;
     if (unit->line) std::fill(unit->line, unit->line + len, 0.0f);
+    unit->tried = true;
+}
+static void ReaktorComb_Ctor(ReaktorComb* unit) {
+    unit->line = nullptr; unit->mask = 0; unit->tried = false;
+    if (ReaktorComb_active(unit)) ReaktorComb_alloc(unit);
     unit->writePos = 0;
     unit->lp = 0.0;
     unit->dcState = 0.0;
@@ -653,6 +661,8 @@ static void ReaktorComb_Dtor(ReaktorComb* unit) {
 static void ReaktorComb_next(ReaktorComb* unit, int inNumSamples) {
     const float* in = IN(0);
     float* out = OUT(0);
+    if (!ReaktorComb_active(unit)) { for (int i = 0; i < inNumSamples; ++i) out[i] = 0.0f; return; }
+    if (!unit->line && !unit->tried) ReaktorComb_alloc(unit);
     if (!unit->line) { for (int i = 0; i < inNumSamples; ++i) out[i] = in[i]; return; }
     auto at = [&](int index, int i) -> double { return INRATE(index) == calc_FullRate ? IN(index)[i] : IN0(index); };
     float* b = unit->line;
@@ -689,6 +699,10 @@ static void ReaktorComb_next(ReaktorComb* unit, int inNumSamples) {
     }
     // (Reaktor's Single Delay holds one second)
     const double maxD = legacy ? std::min(maxDelay, sr) : maxDelay;
+    // (the mix at control rate: its cos / sin once per block, the same numbers)
+    const bool mixK = INRATE(4) != calc_FullRate;
+    const double mixB = std::clamp((double)IN0(4), 0.0, 1.0);
+    const double cosB = std::cos(mixB * 0.5 * M_PI), sinB = std::sin(mixB * 0.5 * M_PI);
     for (int i = 0; i < inNumSamples; ++i) {
         const double x = in[i];
         const double fc = std::clamp(at(1, i), 1.0, sr * 0.45);
@@ -716,7 +730,7 @@ static void ReaktorComb_next(ReaktorComb* unit, int inNumSamples) {
         }
         b[w & m] = (float)y;
         w = (w + 1) & m;
-        if (power) out[i] = (float)rcSat(std::cos(mix * 0.5 * M_PI) * x + std::sin(mix * 0.5 * M_PI) * d, outL);
+        if (power) out[i] = mixK ? (float)rcSat(cosB * x + sinB * d, outL) : (float)rcSat(std::cos(mix * 0.5 * M_PI) * x + std::sin(mix * 0.5 * M_PI) * d, outL);
         else out[i] = (float)rcSat((1.0 - mix) * x + mix * d, outL);
     }
     unit->lp = lp;
@@ -805,19 +819,28 @@ static inline void reaktorLP2Coefs(double freq, double sr, double& f, double& q)
 // as in Reaktor (its Single Delay is set one sample short of it, the feedback
 // sample supplying the rest); the filter's phase lowers the pitch slightly, as
 // there. Output: y (the input plus the ringing).
+// active (optional 7th input, after satlevel) at or below 0.5: zeros out, nothing computed, the state kept; the line is
+// allocated the first time it is active.
 struct ReaktorColorComb : public Unit {
     float* line;
     int mask, writePos;
     double s1, s2;
     double lastFl, cf, cq;   // arSat: the Multi 2-Pole's coefficients for the last cutoff
+    bool tried;
 };
 static void ReaktorColorComb_next(ReaktorColorComb* unit, int inNumSamples);
-static void ReaktorColorComb_Ctor(ReaktorColorComb* unit) {
+static inline bool ReaktorColorComb_active(const ReaktorColorComb* unit) { return !(unit->mNumInputs > 6 && IN0(6) <= 0.5f); }
+static void ReaktorColorComb_alloc(ReaktorColorComb* unit) {
     int len = 1;
     while (len < (int)(SAMPLERATE * 0.26) + 8) len <<= 1;   // down to 4 Hz
     unit->line = (float*)RTAlloc(unit->mWorld, len * sizeof(float));
     unit->mask = unit->line ? len - 1 : 0;
     if (unit->line) std::fill(unit->line, unit->line + len, 0.0f);
+    unit->tried = true;
+}
+static void ReaktorColorComb_Ctor(ReaktorColorComb* unit) {
+    unit->line = nullptr; unit->mask = 0; unit->tried = false;
+    if (ReaktorColorComb_active(unit)) ReaktorColorComb_alloc(unit);
     unit->writePos = 0;
     unit->s1 = unit->s2 = 0.0;
     unit->lastFl = -1.0; unit->cf = 1.0; unit->cq = 1.0;
@@ -830,6 +853,8 @@ static void ReaktorColorComb_Dtor(ReaktorColorComb* unit) {
 static void ReaktorColorComb_next(ReaktorColorComb* unit, int inNumSamples) {
     const float* in = IN(0);
     float* out = OUT(0);
+    if (!ReaktorColorComb_active(unit)) { for (int i = 0; i < inNumSamples; ++i) out[i] = 0.0f; return; }
+    if (!unit->line && !unit->tried) ReaktorColorComb_alloc(unit);
     if (!unit->line) { for (int i = 0; i < inNumSamples; ++i) out[i] = in[i]; return; }
     auto at = [&](int index, int i) -> double { return INRATE(index) == calc_FullRate ? IN(index)[i] : IN0(index); };
     float* b = unit->line;
@@ -908,19 +933,28 @@ static const float kReaktorComb2Cor[140] = {
     0.939f, 0.872f, 0.839f, 0.773f, 0.706f, 0.640f, 0.607f, 0.540f, 0.474f, 0.395f, 0.360f, 0.326f, 0.300f, 0.266f,
     0.230f, 0.196f, 0.162f, 0.144f, 0.118f, 0.102f, 0.068f, 0.042f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f,
     0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f, 0.000f};
+// active (optional 8th input, after the exact flag) at or below 0.5: zeros out, nothing computed, the state kept; the
+// line is allocated the first time it is active.
 struct ReaktorComb2 : public Unit {
     float* line;
     int mask, writePos;
     double s1, s2, sh;
     double lastFl, cf, cq, cor;   // exact: the Multi 2-Pole's coefficients and the delay correction (samples) for the last cutoff
+    bool tried;
 };
 static void ReaktorComb2_next(ReaktorComb2* unit, int inNumSamples);
-static void ReaktorComb2_Ctor(ReaktorComb2* unit) {
+static inline bool ReaktorComb2_active(const ReaktorComb2* unit) { return !(unit->mNumInputs > 7 && IN0(7) <= 0.5f); }
+static void ReaktorComb2_alloc(ReaktorComb2* unit) {
     int len = 1;
     while (len < (int)(SAMPLERATE * 0.26) + 8) len <<= 1;   // down to 4 Hz
     unit->line = (float*)RTAlloc(unit->mWorld, len * sizeof(float));
     unit->mask = unit->line ? len - 1 : 0;
     if (unit->line) std::fill(unit->line, unit->line + len, 0.0f);
+    unit->tried = true;
+}
+static void ReaktorComb2_Ctor(ReaktorComb2* unit) {
+    unit->line = nullptr; unit->mask = 0; unit->tried = false;
+    if (ReaktorComb2_active(unit)) ReaktorComb2_alloc(unit);
     unit->writePos = 0;
     unit->s1 = unit->s2 = unit->sh = 0.0;
     unit->lastFl = -1.0; unit->cf = 1.0; unit->cq = 1.0; unit->cor = 0.0;
@@ -933,6 +967,8 @@ static void ReaktorComb2_Dtor(ReaktorComb2* unit) {
 static void ReaktorComb2_next(ReaktorComb2* unit, int inNumSamples) {
     const float* in = IN(0);
     float* out = OUT(0);
+    if (!ReaktorComb2_active(unit)) { for (int i = 0; i < inNumSamples; ++i) out[i] = 0.0f; return; }
+    if (!unit->line && !unit->tried) ReaktorComb2_alloc(unit);
     if (!unit->line) { for (int i = 0; i < inNumSamples; ++i) out[i] = in[i]; return; }
     auto at = [&](int index, int i) -> double { return INRATE(index) == calc_FullRate ? IN(index)[i] : IN0(index); };
     float* b = unit->line;
@@ -944,12 +980,17 @@ static void ReaktorComb2_next(ReaktorComb2* unit, int inNumSamples) {
     // Multi 2-Pole (tables, see reaktorLP2Coefs) instead of the zero-delay one, and the delay carries the ensemble's
     // two corrections: its table by the filter's cutoff pitch, and one sample less the loop gain
     const bool exact = unit->mNumInputs > 6 && IN0(6) > 0.f;
+    // (the shelf's frequency and gain not at audio rate: their tan / pow once per block, the same numbers)
+    const bool fsK = INRATE(4) != calc_FullRate, shK = INRATE(5) != calc_FullRate;
+    const double fsB = std::clamp((double)IN0(4), 1.0, sr * 0.45);
+    const double gsB = std::tan(M_PI * fsB / sr), GB = gsB / (1.0 + gsB);
+    const double shelfB = std::pow(10.0, (double)IN0(5) / 20.0) - 1.0;
     for (int i = 0; i < inNumSamples; ++i) {
         const double fc = std::clamp(at(1, i), 1.0, sr * 0.45);
         const double g = std::clamp(at(2, i), -0.9999, 0.9999);
         const double fl = std::clamp(at(3, i), 10.0, sr * 0.49);
-        const double fs = std::clamp(at(4, i), 1.0, sr * 0.45);
-        const double shelf = std::pow(10.0, at(5, i) / 20.0) - 1.0;
+        const double fs = fsK ? fsB : std::clamp(at(4, i), 1.0, sr * 0.45);
+        const double shelf = shK ? shelfB : std::pow(10.0, at(5, i) / 20.0) - 1.0;
         double delay = std::clamp(sr / fc, 2.0, maxDelay);
         if (exact) {
             const double flr = at(3, i);
@@ -985,7 +1026,7 @@ static void ReaktorComb2_next(ReaktorComb2* unit, int inNumSamples) {
             s2 = 2.0 * v2 - s2;
         }
         // first-order low shelf: v2 + (G - 1) * onepole(v2)
-        const double gs = std::tan(M_PI * fs / sr), G = gs / (1.0 + gs);
+        const double gs = fsK ? gsB : std::tan(M_PI * fs / sr), G = fsK ? GB : gs / (1.0 + gs);
         const double lpv = G * (v2 - sh), lp = sh + lpv;
         sh = lp + lpv;
         double y = in[i] + g * (v2 + shelf * lp);
@@ -1885,6 +1926,22 @@ struct ScOnePole {   // OnePole with a control-rate coefficient (OnePole_next_k;
     }
 };
 
+// OnePoleGate: SC's OnePole (control-rate coefficient) sample for sample while on > 0.5; at or below: zeros out, nothing
+// computed, its state kept. For the filters around a resonator circuit that is not heard (polycombBetaBox's Comb2).
+struct OnePoleGate : public Unit {
+    ScOnePole f;
+};
+static void OnePoleGate_next(OnePoleGate* unit, int inNumSamples) {
+    float* out = OUT(0);
+    if (IN0(2) <= 0.5f) { for (int i = 0; i < inNumSamples; ++i) out[i] = 0.0f; return; }
+    unit->f.next(unit, IN(0), out, inNumSamples, IN0(1));
+}
+static void OnePoleGate_Ctor(OnePoleGate* unit) {
+    SETCALC(OnePoleGate_next);
+    if (IN0(2) > 0.5f) OUT0(0) = unit->f.ctor(IN0(0), IN0(1));
+    else { unit->f.m_b1 = IN0(1); unit->f.m_y1 = 0.0; OUT0(0) = 0.0f; }
+}
+
 // XFade2 with a control-rate pan and level 1: equal power from SC's sine table. scsynth runs XFade2_next_ak_nova on
 // blocks of a multiple of 4 (nova-simd: l * la + r * ra unfused, the gains ramped four lanes at a time: lane j starts
 // at la + j slopes, each step adds 4 slopes), XFade2_next_ak otherwise; both reproduced
@@ -2355,6 +2412,46 @@ static void PolyCombShaper_Dtor(PolyCombShaper* unit) {
     if (unit->buf) RTFree(unit->mWorld, unit->buf);
 }
 
+// ShareOut / ShareIn: control values one synth makes for synths after it in the same group (polycombBetaBox: its shared
+// synth for its voice synths). scsynth makes a synth's units at its first block, in the order the synths run: a voice
+// made with the shared synth is made after the shared synth has run its first block. Its units must still start from
+// what the shared synth's started from (what one synth holding both would do), so the bus holds two blocks:
+//   ShareOut.kr(bus, values)   n values: bus .. bus + n - 1 this block's, bus + n .. bus + 2n - 1 the block before
+//                              (when made: both the values its inputs start from)
+//   ShareIn.kr(bus, n)         this block's; when made, the block before's
+// A voice made later starts from the values of the block before, as a voice that had been running would. Bus below 0 or
+// beyond the control buses: nothing written, zeros read.
+struct ShareOut : public Unit {};
+static inline float* ShareOut_bus(Unit* unit, int n) {
+    World* world = unit->mWorld;
+    const int bus = (int)IN0(0);
+    if (n <= 0 || bus < 0 || bus + 2 * n > (int)world->mNumControlBusChannels) return nullptr;
+    return world->mControlBus + bus;
+}
+static void ShareOut_next(ShareOut* unit, int) {
+    const int n = (int)unit->mNumInputs - 1;
+    float* b = ShareOut_bus(unit, n);
+    if (!b) return;
+    for (int i = 0; i < n; ++i) { b[n + i] = b[i]; b[i] = IN0(i + 1); }
+}
+static void ShareOut_Ctor(ShareOut* unit) {
+    SETCALC(ShareOut_next);
+    const int n = (int)unit->mNumInputs - 1;
+    float* b = ShareOut_bus(unit, n);
+    if (b) for (int i = 0; i < n; ++i) b[i] = b[n + i] = IN0(i + 1);
+}
+struct ShareIn : public Unit {};
+static void ShareIn_read(ShareIn* unit, int offset) {
+    const int n = (int)unit->mNumOutputs;
+    const float* b = ShareOut_bus(unit, n);
+    for (int i = 0; i < n; ++i) OUT0(i) = b ? b[offset + i] : 0.0f;
+}
+static void ShareIn_next(ShareIn* unit, int) { ShareIn_read(unit, 0); }
+static void ShareIn_Ctor(ShareIn* unit) {
+    SETCALC(ShareIn_next);
+    ShareIn_read(unit, (int)unit->mNumOutputs);   // the block before's
+}
+
 PluginLoad(OceanodeAnalog) {
     ft = inTable;
     DefineSimpleUnit(MorphOsc);
@@ -2371,4 +2468,7 @@ PluginLoad(OceanodeAnalog) {
     DefineDtorUnit(PolyCombDelta);
     DefineDtorUnit(PolyCombBoxFilter);
     DefineDtorUnit(PolyCombShaper);
+    DefineSimpleUnit(OnePoleGate);
+    DefineSimpleUnit(ShareOut);
+    DefineSimpleUnit(ShareIn);
 }

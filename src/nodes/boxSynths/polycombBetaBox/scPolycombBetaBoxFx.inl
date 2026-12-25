@@ -214,10 +214,10 @@ inline void scPolycombBetaBox::updateStages(ofxSCServer* server, State& st) {
     routeChain(st);
 }
 
-// the synth -> the running stages -> out
+// the sound (its out synth) -> the running stages -> out
 inline void scPolycombBetaBox::routeChain(State& st) {
     const int head = scFxChain::route(st.fx, std::max(0, st.out));
-    if(st.synth) st.synth->set("out", head);
+    if(st.outSynth) st.outSynth->set("out", head);
 }
 
 // Each frame: a stage waiting for its SynthDefs or for the server's answer
