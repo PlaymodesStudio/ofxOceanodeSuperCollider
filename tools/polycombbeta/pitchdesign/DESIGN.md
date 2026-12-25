@@ -443,3 +443,44 @@ model and today's law over all presets and draws; the SynthDef probe of the proo
   or a user table; missing: `\pclk`, advance modes other than the free clocks, orders, slide, Played notes as table.
   Step 5: `\ext` slots 1..15 reserved (extra-voices rule, held-note table). Step 6: `\pharm` not added; 70 control
   names free (185 of 255).
+
+---
+
+## 9. One law (2026-12-25, the user: "convert all snapshots to a single law")
+
+The Law chip (PolyComb 10 / 1.7 / 6 / 7), the per-set Rules and the legacy-only popover entries are gone. Every sound
+plays PolyComb 10's law; what the older laws did differently is either baked into ordinary map settings or kept as a
+small general option. Saved maps carry `Pitch_Map_Version` 2.
+
+* **The law** (both .scd files and `scPolycombBetaPitch.h` `notes()`, bit for bit): the index is the shape's place x
+  Step through PolyComb 10's chain (random index, Reverse, modulo 128, rounded, Group); **Custom** adds each voice's own
+  step x Step after that chain (a fraction or a negative step plays as it is), and each voice's **offset** (semitones)
+  after the law. Notes: Scale steps (PolyComb 10's sequencer), Harmonic series (over 60 + Shift + the set's own octaves;
+  a negative index below the base: 1.7's subharmonics), Key map (the nearest key, a fraction kept: 1.7's Scales rule;
+  it now adds the set's Octave too). The Mono LFO's Transpose and Interval move the oscillators' map (as PolyComb 1.7;
+  no PolyComb 10 preset used them).
+* **General options** (each set, under "More"; shown when used): *Lowest note* (0; the older laws -140 / -37),
+  *Key follow* (1; PolyComb 6's Scales & Chords 2), *Whole keys* (key map: the key below, the fraction dropped:
+  1.7's Manual tables), *Round pitch* (rounds law + offset + detune: it acts on the detune draws and on Mono LFO
+  movement, so it cannot be baked).
+* **Baked by the migration** (`pcbPitch::migrate()`, one function for the node and `mapbanks.py`): 1.7's places from 1,
+  Circle, Bend, PolyComb 6 / 7's rounded places and Repeat -> a Ramp (+ Shift) where that gives the same numbers, else
+  Custom (places x the older Step where the products are exact, always under a Mono LFO's Interval); a first voice lower
+  and a step the older sequencers cut -> offsets; 1.7's harmonic Base -> Shift; random index 0 and no detune clock on
+  the older sets (they had neither); the resonators' random key on their clock (Scales & Chords 6); a PolyComb 10
+  harmonic oscillator set takes the resonators' octave settings.
+* **Dropped**: the 1.7 detune draw sequence (the detune is drawn per note as PolyComb 10 does), PolyComb 6's octaves
+  added after the scale glide, the 1.7 / 6 / 7 index chains, Tonal Modes 2..6 in the SynthDefs.
+* **Proofs**: `onelaw_test.py` (every voice at rest, 365 bank presets + the 120 library snapshots + the saved
+  SANDGLASSDUST patches: 0 bits differ, also at played notes 48 / 67); seeded renders with draws off, installed builds
+  against the new ones (single synth and parts, 20 s, a second note): 357 of 365 bit-identical, the 8 others are Mono
+  LFO Interval presets (float rounding of the moving index: -16 .. -27 dB in the null, the same pitch to 1e-5 st) and
+  Scales & Chords 6 presets (octave after the glide: -72 dB and lower). With the draws on, the 76 presets of changed
+  behaviour over time and the detune off: 2 flagged by statistics against 16 by the null (seeds alone); with the detune
+  on, the PolyComb 1.7 presets differ by their detune pattern (1.7 drew the same sequence every time), 5 of 10 plain 1.7
+  presets flagged.
+* **CPU** (% of one core, parts, the node): SANTI sounds 2.95 -> 2.85 (MASS) .. 12.21 -> 11.98 (TREMOLO); generic
+  Selected/0 7.23 -> 6.89, 2018/19 6.22 -> 5.83. The voice synth 849 -> 774 UGens (2 channels), the single synth 17674 ->
+  16084.
+* The older tests `notes_test.py`, `probe.py`, `nullrender.py` and `census.py` read the version-1 world (Tonal Modes);
+  `onelaw_test.py`, `mapbanks.py` and `pitch_native` are the single law's.

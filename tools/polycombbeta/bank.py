@@ -194,9 +194,17 @@ def map_fields():
     return {k: (kind, lo, hi) for k, kind, lo, hi, _ in mapbanks.fields()}, mapbanks.MARKER
 
 
+def map_vectors():
+    """the pitch map's Custom lists (24 values each): {key: (min, max)}"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "pitchdesign"))
+    import mapbanks
+    return {k: (lo, hi) for k, lo, hi in mapbanks.vector_fields()}
+
+
 def _sound(slot, index, problems):
     by_key = {c["key"]: c for c in controls()}
     pitch_map, marker = map_fields()
+    vectors = map_vectors()
     out = {"name": str(slot.get("name") or "Snapshot %d" % (index + 1))}
     for key, value in (slot.get("controls") or {}).items():
         if key in NODE_KEYS:
@@ -210,6 +218,10 @@ def _sound(slot, index, problems):
             continue
         if key == TABLE_NAMES:    # the names of the tables picked from the global scale / chord bank (labels only)
             out[key] = {str(k): str(v) for k, v in dict(value).items()}
+            continue
+        if key in vectors:        # a Custom list of the pitch map (the single law: 24 values)
+            lo, hi = vectors[key]
+            out[key] = [min(max(float(x), lo), hi) for x in list(value)[:24]] + [0.0] * max(0, 24 - len(list(value)))
             continue
         if key in pitch_map:      # a pitch map setting (since 2026-12-25)
             kind, lo, hi = pitch_map[key]
@@ -300,6 +312,7 @@ def check_bank(path):
         problems.append("%d slots: the node reads the first %d" % (len(slots), SLOTS))
     by_key = {c["key"]: c for c in controls()}
     pitch_map, marker = map_fields()
+    vectors = map_vectors()
     for index, slot in enumerate(slots[:SLOTS]):
         if slot is None:
             continue
@@ -314,6 +327,15 @@ def check_bank(path):
             if key == marker:
                 if not isinstance(value, int) or isinstance(value, bool):
                     problems.append("slot %d: %s = %s is not a whole number" % (index + 1, key, value))
+                elif value != 2:
+                    problems.append("slot %d: %s = %s: saved before the single law (the node migrates it when it loads)" % (index + 1, key, value))
+                continue
+            if key in vectors:        # a Custom list: 24 numbers in range
+                lo, hi = vectors[key]
+                if not isinstance(value, list) or len(value) != 24 or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in value):
+                    problems.append("slot %d: %s is not a list of 24 numbers" % (index + 1, key))
+                elif not all(lo <= x <= hi for x in value):
+                    problems.append("slot %d: %s has values outside %s .. %s" % (index + 1, key, lo, hi))
                 continue
             if key == TABLE_NAMES:    # {table prefix: name}: the label of a table picked from the global bank
                 if not isinstance(value, dict) or not all(isinstance(v, str) for v in value.values()):

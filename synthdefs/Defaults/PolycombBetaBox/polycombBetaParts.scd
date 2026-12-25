@@ -3,8 +3,8 @@
 // PolycombBetaBox*" and older node builds play it); read that file for what every stage is. Here it is cut in three:
 //
 //   PolycombBetaShared      once: the MONO LFOs, the two envelopes, the sequencers' clocks and the draws made once for all
-//                           voices (random octave / key / transpose), the Global Pitch and its vibrato sine, the detune table
-//                           row of PolyComb 1.7, the largest Level / Amp factor. It writes them to \sbus (control, 32 channels:
+//                           voices (random octave / key / transpose), the Global Pitch and its vibrato sine, the largest
+//                           Level / Amp factor. It writes them to \sbus (control, 32 channels:
 //                           the layout below), first in the node's group.
 //   PolycombBetaVoice<n>    one per sounding voice, \vi = which voice (1 .. 24): source, filters, resonator, saturator,
 //                           tremolos, the voice's place on the n outputs; the voice's own draws (detune, random index, LFO
@@ -21,13 +21,13 @@
 //
 // The shared bus (\sbus, control): the shared synth's values for the others (`shareKeys`, ShareOut / ShareIn of
 // OceanodeAnalog: 2 x shareKeys.size channels from \sbus, this block's values then the block before's), and from
-// \sbus + 512 the 396 values of \ptab (the user tables), then \pgeo (48) and the voices' played notes (24): a voice reads
-// its own. The node allocates 1024 channels (scPolycombBetaBox.h,
+// \sbus + 448 the 396 values of \ptab (the user tables), then \pgeo (48), the voices' played notes (24) and \poff (48): a
+// voice reads its own. The node allocates 1024 channels (scPolycombBetaBox.h,
 // SharedBusChannels). Everything that is the same for every voice is made there once: the voices read it whole, as
 // the 24-voice synth's voices read it (sclang folds a sum used once into the sum that uses it: a voice making it again
 // would round its pitch otherwise), and a voice does only its own work.
 (
-var root, dir, chans, shareKeys, ptabOffset = 512, lfoWaves, rndLevelsData, brownData, rnd1Data, rnd2Data, tabRows, draws17Data;
+var root, dir, chans, shareKeys, ptabOffset = 448, lfoWaves, rndLevelsData, brownData, rnd1Data, rnd2Data, tabRows;
 root = if(thisProcess.nowExecutingPath.notNil,
     { thisProcess.nowExecutingPath.dirname +/+ "CompiledSynthdefs" },
     { Platform.userAppSupportDir +/+ "SuperCollider/CompiledSynthdefs" });
@@ -116,36 +116,17 @@ tabRows = [
 	[0, 1.5, 3, 4.5, 6, 7.5, 9, 10.5],
 	[0, 2, 4, 5, 7, 9, 11], [0, 3, 7]
 ];
-draws17Data = [
-	-0.65956, 0.33935, 0.41112, 0.67450, 0.41303, -0.59725, 0.21810, 0.49332, -0.93085, -0.23837, 0.90214, -0.88673, -0.06986, -0.29731, -0.49866, -0.01135, 0.41369, 0.19019, -0.28986, -0.59738, 0.36746, -0.00181, -0.89811, -0.71403,
-	-0.88582, 0.94318, -0.45833, 0.68639, -0.74194, 0.56867, 0.46907, -0.70878, -0.13998, -0.21465, -0.61852, -0.97889, -0.65884, 0.27468, -0.98922, -0.26784, -0.95936, 0.46167, 0.79299, 0.98708, 0.63304, -0.18061, -0.37159, -0.77797,
-	0.07787, 0.21004, 0.86468, -0.94227, 0.30602, 0.51427, -0.87780, -0.08927, 0.33528, -0.45273, -0.34216, 0.46442, 0.49394, -0.05889, -0.12499, -0.44848, -0.87936, -0.50685, 0.02755, 0.38920, 0.82599, -0.75741, -0.12520, 0.05315,
-	-0.82211, 0.10051, -0.80824, -0.66918, 0.16875, -0.78597, 0.32435, -0.58663, 0.21648, 0.15273, 0.56712, -0.59976, 0.61648, 0.30437, 0.13061, 0.17996, -0.87341, 0.16809, -0.56766, -0.55843, 0.73500, -0.62718, -0.83152, 0.29760,
-	0.27194, -0.81175, 0.40497, -0.59370, 0.83276, -0.48524, 0.05282, 0.27846, 0.03973, 0.35616, -0.81421, -0.89936, 0.53008, -0.54929, 0.83163, -0.91914, 0.68056, 0.58959, -0.09809, -0.89300, -0.13576, 0.66127, -0.16561, 0.33698,
-	0.06098, -0.95390, -0.86143, 0.78440, 0.80930, 0.66560, 0.47258, 0.81265, 0.22340, 0.51334, -0.68683, -0.33951, -0.51522, -0.20120, -0.80105, 0.79278, -0.05272, 0.50318, 0.50879, 0.02931, -0.47098, 0.91640, 0.55587, -0.88409,
-	0.29709, -0.90601, 0.21562, -0.26609, -0.87550, 0.32957, 0.53838, -0.90673, 0.91078, 0.03341, -0.17175, 0.91611, -0.95725, -0.15429, 0.92676, -0.17649, -0.37845, 0.36824, -0.86883, -0.63372, 0.76921, 0.13737, -0.43355, 0.62990,
-	-0.92833, -0.71040, -0.32670, -0.27985, 0.48795, 0.34525, -0.35453, 0.04064, -0.72066, -0.50891, 0.92349, 0.34496, -0.65076, -0.18800, 0.11587, 0.60765, 0.89488, 0.94164, 0.27481, -0.28408, -0.36571, 0.11013, 0.16119, -0.83118,
-	-0.26324, -0.09389, 0.99309, 0.38545, 0.78626, -0.08741, -0.15539, 0.06149, 0.60758, -0.65868, 0.76414, 0.81729, -0.52619, 0.02408, -0.44388, -0.04128, -0.45803, -0.85130, 0.25921, 0.73460, -0.54842, -0.44079, -0.32253, -0.20794,
-	0.01502, 0.44072, -0.67463, 0.07736, -0.74720, -0.43690, -0.48814, -0.31206, -0.80518, 0.96825, 0.32869, 0.09651, 0.14763, -0.04982, -0.65577, 0.99864, 0.33458, -0.96164, -0.42219, -0.17445, -0.39379, 0.23588, -0.97847, -0.06169,
-	0.09943, 0.91804, 0.21076, 0.69746, -0.37024, -0.61221, 0.71978, -0.38985, 0.44153, 0.49976, 0.76179, 0.95844, 0.18111, 0.37920, 0.91415, 0.66675, -0.33875, -0.55365, 0.36023, 0.53106, -0.31873, -0.62039, 0.19690, 0.79836,
-	0.89721, 0.94320, -0.32617, 0.44099, -0.04907, -0.03105, -0.90042, -0.43347, -0.57433, 0.06197, -0.35147, -0.05720, 0.93867, -0.14720, 0.87733, 0.41145, 0.83202, 0.31553, 0.98197, -0.63171, -0.04763, -0.93640, -0.90002, 0.50738,
-	-0.34079, -0.89731, 0.00052, -0.77893, 0.65524, -0.77834, 0.58116, 0.99691, 0.58824, -0.64732, -0.49870, -0.17620, 0.64144, -0.61859, 0.83020, 0.87737, 0.19636, -0.62590, 0.06361, 0.29503, -0.00812, -0.02256, 0.51234, 0.09046,
-	0.87101, 0.43887, -0.39487, -0.49678, 0.61633, -0.58930, 0.59065, -0.70600, 0.74606, -0.16067, 0.51585, -0.45470, 0.43724, -0.82652, 0.19211, 0.74089, -0.38776, -0.28461, -0.68917, 0.68212, -0.18883, 0.52887, 0.98675, -0.97614,
-	-0.59204, -0.09903, -0.83199, -0.58487, 0.37484, 0.13715, -0.26691, 0.01690, -0.32421, 0.30501, -0.68129, 0.68137, 0.74401, -0.95546, -0.21614, -0.81154, 0.09784, -0.49508, 0.75745, -0.37837, -0.35652, 0.89174, -0.39986, -0.73426,
-	0.67639, 0.53604, 0.02633, -0.23029, 0.56121, 0.17311, -0.78584, -0.63963, 0.79433, 0.13097, 0.03878, -0.90171, 0.92790, 0.99484, -0.34524, 0.33078, 0.61330, -0.68548, 0.10444, -0.65114, -0.47267, 0.86685, -0.99907, -0.35504];
-
 shareKeys = [
-	// pitch: the Global Pitch and its vibrato, the clocks, the draws for all voices, the Tonal Modes' sums and switches
-	\gp, \vibSin, \oscTick, \combTick, \octO, \octC, \commonO, \commonC, \t17, \gatetrns,
+	// pitch: the Global Pitch and its vibrato, the clocks, the draws for all voices, the law's sums and switches
+	\gp, \vibSin, \oscTick, \combTick, \octO, \octC, \commonO, \commonC, \gatetrns,
 	\toneAddO, \toneAddC, \tonePostO, \tonePostC, \lawAddO, \lawAddC,
-	\oDyn, \oBase, \oSize, \cDyn, \cBase, \cSize, \o17Dyn, \o17Base, \c17Dyn, \c17Base,
-	\oscLegSeq, \combLegSeq, \osc5, \comb5, \oscHarm, \combHarm, \oscWhich, \combWhich, \oscTab17, \combTab17, \osc17, \comb17,
+	\oDyn, \oBase, \oSize, \cDyn, \cBase, \cSize, \oscMode, \combMode, \oscLow, \combLow, \oscWhole, \combWhole,
 	\oscPlayed, \combPlayed, \oscGlissE, \combGlissE, \oscQOn, \oscQd, \oscQq, \combQOn, \combQd, \combQq,
-	\vibLaw, \oscVibRnd, \combVibRnd, \detOnce, \oscDetSel, \combDetSel, \oscDetWide, \combDetWide, \oscDetTick, \combDetTick,
+	\vibLaw, \oscVibRnd, \combVibRnd, \detOnce, \oscDetWide, \combDetWide, \oscDetTick, \combDetTick,
 	\oscAdd, \combAdd, \oscS, \combS, \oscGlideOn, \oscGlideT, \combGlideOn, \combGlideT,
-	\oscChainSel, \combChainSel, \oscStep17, \combStep17, \oscMapSt, \oscMapPd, \combMapSt, \combMapPd,
+	\oscMapSt, \oscMapStu, \oscMapPd, \combMapSt, \combMapStu, \combMapPd, \oscShaped, \oscCustom, \combShaped, \combCustom,
 	\oscMapRnd, \oscMapInv, \oscMapQ, \combMapRnd, \combMapInv, \combMapQ, \oscMapTick, \combMapTick,
-	\octBaseO, \octBaseC, \ownO, \ownC, \octRndO, \octRndC, \sub12O, \sub12C, \harmBaseO, \harmBaseC, \lawBaseO, \lawBaseC,
+	\octBaseO, \octBaseC, \ownO, \ownC, \octRndO, \octRndC, \harmBaseO, \harmBaseC,
 	// MONO LFOs by destination, the envelopes, the modulation's reading
 	\monoCut, \monoFm, \monoMix, \monoIntervalSt, \monoPw, \monoPre, \monoRing, \monoAm1, \monoAm2, \monoSub,
 	\penv, \env, \topL, \topA, \modOn, \modEach, \modCount, \modOwn, \mboxOn, \mboxB, \nvoices, \cutLo, \cutHi,
@@ -170,10 +151,10 @@ SynthDef(\PolycombBetaShared, {
 	var modon, modOn, modCh, mIn, mOne, mLevel, mAmp, vibaV0, modGain;
 	var gateK, first, gateRise, redraw, started, nvoices, onepole, brownSeq, rndSeq1, rndSeq2, monoLfo, um1, um2, monoTo;
 	var monoTransDeg, monoPitchSt, monoAmp;
-	var pset, pseq, ptab, pmot, ext, os, cs, oscmode, combmode, gatetrns, noteRel, vibSin;
-	var oscTick, combTick, combLen, combStep, combWrap, oscLen, oscStep, oscWrap, osc5, comb5, noteDrawO, noteDrawC, t;
-	var combKey, oscKey, octO, octC, hasO, hasC, oscTr, events17;
-	var gtr, noteRaw, oscLegSeq, combLegSeq, stepOf, oAddr, oKey, oTr, cAddr, cKey, cTr, trans17, buffer, staticOf, lfoConsts;
+	var pset, pseq, ptab, pmot, ext, os, cs, gatetrns, noteRel, vibSin;
+	var oscTick, combTick, combLen, combStep, combWrap, oscLen, oscStep, oscWrap, noteDrawO, noteDrawC, t;
+	var combKey, oscKey, octO, octC, hasO, hasC, oscTr;
+	var gtr, noteRaw, stepOf, oAddr, oKey, oTr, cAddr, cKey, cTr, trans17, buffer, staticOf, lfoConsts;
 	var vel, adsr;
 
 	pitch = OceanodeParameter.kr(\pitch, 57, 1, 0, 127, "vf").asArray[0];
@@ -284,15 +265,14 @@ SynthDef(\PolycombBetaShared, {
 		f.(\lfo2smooth, 0.005, 0.001, 10), f.(\lfo2rndlp, 0, 0, 9999), f.(\lfo2amphase, 0, 0, 1), v[\monoAm2]);
 
 	// ── the PITCH block's shared part ──
-	pset = \pset.kr([0, 0, 0, 23, 0, 0, 0, -5, 3, 60, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 3, 1, 0.126, 1, 1, 0, 0, 0, 0, 0, 0,
-		0, 0, 0, 23, 0, 0, 0, -5, 3, 60, 0, 0, 2, 1, 0, 0, 0, 3, 2, 0, 0, 3, 0, 0.0631, 1, 1, 0, 0, 0, 0, 0, 0]);
+	pset = \pset.kr([0, 0, 0, 23, 0, 0, 0, -5, 3, 0, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 3, 1, 0.126, 1, 1, 0, 0, 0, 0, 0, 0,
+		0, 0, 0, 23, 0, 0, 0, -5, 3, 0, 0, 0, 2, 1, 0, 0, 0, 3, 2, 0, 0, 3, 0, 0.0631, 1, 1, 0, 0, 0, 0, 0, 0]);
 	pseq = \pseq.kr([16, 16, 0, 0, 0, 0] ++ [0, 5, 0, 0, 0, 5, 0, 0, 144, 4, 0, 0, 144, 4, 0, -1] ++ ([144, 4, 0, 0] ! 4).flat
 		++ ([0, 5, 0, 0] ! 8).flat ++ (0 ! 10));
 	ptab = \ptab.kr(0 ! 396);
 	pmot = \pmot.kr(0 ! 8);
 	ext = \ext.kr([0, 0, 0] ++ (0 ! 12) ++ [0] ++ (60 ! nv) ++ [0, 0]);
 	os = { |k| pset[k] }; cs = { |k| pset[32 + k] };
-	oscmode = os.(0); combmode = cs.(0);
 	gatetrns = pseq[2];
 	v[\gatetrns] = gatetrns;
 	gpitch = f.(\gpitch, -15, -24, 24);
@@ -310,10 +290,8 @@ SynthDef(\PolycombBetaShared, {
 	oscLen = os.(25).round.clip(1, 8);
 	oscStep = (PulseCount.kr(oscTick) - 1).max(0) % oscLen;
 	oscWrap = (oscStep < 0.5) * (oscLen > 1.5);
-	oscLegSeq = oscmode > 4.5; combLegSeq = combmode > 4.5;
-	osc5 = InRange.kr(oscmode, 4.5, 5.5); comb5 = InRange.kr(combmode, 4.5, 5.5);
 	noteDrawO = redraw * os.(16); noteDrawC = redraw * cs.(16);
-	t = combTick * (combWrap + comb5).min(1);
+	t = combTick * (combWrap + cs.(19)).min(1);
 	combKey = Select.kr(SetResetFF.kr(t, 0), [cs.(18), TRand.kr(cs.(17).neg, cs.(17), t).round]);
 	t = oscTick * (os.(19) + oscWrap).min(1);
 	oscKey = TRand.kr(os.(17).neg, os.(17), t).round * SetResetFF.kr(t, 0);
@@ -327,9 +305,6 @@ SynthDef(\PolycombBetaShared, {
 	hasC = SetResetFF.kr(octC, 0);
 	v[\commonC] = Select.kr(hasC, [cs.(13), TRand.kr(cs.(12).neg, cs.(12), octC).round.abs]);
 	v[\octO] = octO; v[\octC] = octC;
-	events17 = PulseCount.kr(gateK * started) + PulseCount.kr(Changed.kr(pitch) * gateK * Delay1.kr(gateK))
-		+ PulseCount.kr((Delay1.kr(gateK) - gateK).max(0));
-	v[\t17] = (events17 % 16) * 24;
 	gtr = noteRel * gatetrns;
 	noteRaw = pitch - 60;
 	stepOf = { |s, step, field| Select.kr(step, (0 .. 7).collect { |k| pseq[6 + (8 * k) + (4 * s) + field] }) };
@@ -337,29 +312,26 @@ SynthDef(\PolycombBetaShared, {
 	cAddr = stepOf.(1, combStep, 0); v[\cSize] = stepOf.(1, combStep, 1); cKey = stepOf.(1, combStep, 2); cTr = stepOf.(1, combStep, 3);
 	// a table address: a row of the voices' table (below 744) or \ptab's user tables (address - 744)
 	buffer = { |address, key| var dyn = address > 743.5; v[(key ++ \Dyn).asSymbol] = dyn; v[(key ++ \Base).asSymbol] = address - (744 * dyn) };
-	buffer.(oAddr, \o); buffer.(cAddr, \c); buffer.(pseq[6], \o17); buffer.(pseq[10], \c17);
-	// the sums the Tonal Modes add to every voice's index (whole: a voice adds them to its terms as the 24-voice synth did)
-	v[\toneAddO] = oscKey + os.(7) + gtr + (monoTransDeg * (2 - oscLegSeq)) + oKey + (0.0001 * oscLegSeq);
-	v[\toneAddC] = combKey + cs.(7) + gtr + (monoTransDeg * (1 - combLegSeq)) + oscTr + cKey + (0.0001 * combLegSeq);
-	v[\tonePostO] = oTr + oscTr + (noteRaw * osc5);
-	v[\tonePostC] = cTr + (noteRaw * comb5);
+	buffer.(oAddr, \o); buffer.(cAddr, \c);
+	// the sums the law adds to every voice's index (whole: a voice adds them to its terms as the 24-voice synth did): scale
+	// steps (degrees), key map (semitones); the Mono LFO's Transpose moves the oscillators' index
+	v[\toneAddO] = oscKey + os.(7) + gtr + monoTransDeg + oKey;
+	v[\toneAddC] = combKey + cs.(7) + gtr + oscTr + cKey;
+	v[\tonePostO] = oTr + oscTr + (noteRaw * os.(10));      // (Key follow 2: the played note once more)
+	v[\tonePostC] = cTr + (noteRaw * cs.(10));
 	trans17 = os.(7) + monoTransDeg;
 	v[\lawAddO] = 60 + trans17 + gtr;
 	v[\lawAddC] = 60 + cs.(7) + gtr;
 	// each set's switches and amounts, as the voices read them
-	v[\oscLegSeq] = oscLegSeq; v[\combLegSeq] = combLegSeq; v[\osc5] = osc5; v[\comb5] = comb5;
-	v[\oscHarm] = InRange.kr(oscmode, 0.5, 1.5); v[\combHarm] = InRange.kr(combmode, 0.5, 1.5);
-	v[\oscWhich] = (oscmode - 2).clip(0, 2); v[\combWhich] = (combmode - 2).clip(0, 2);
-	v[\oscTab17] = InRange.kr(oscmode, 1.5, 4.5); v[\combTab17] = InRange.kr(combmode, 1.5, 4.5);
-	v[\osc17] = oscmode > 1.5; v[\comb17] = combmode > 1.5;
+	v[\oscMode] = os.(0).round.clip(0, 2); v[\combMode] = cs.(0).round.clip(0, 2);
+	v[\oscLow] = os.(9); v[\combLow] = cs.(9); v[\oscWhole] = os.(11); v[\combWhole] = cs.(11);
+	v[\oscQOn] = os.(27) > 0; v[\oscQd] = os.(27).max(0.01); v[\oscQq] = os.(27);      // (round pitch)
+	v[\combQOn] = cs.(27) > 0; v[\combQd] = cs.(27).max(0.01); v[\combQq] = cs.(27);
 	t = ext[0].round;
 	v[\oscPlayed] = InRange.kr(t, 0.5, 1.5) + (t > 2.5); v[\combPlayed] = t > 1.5;
 	v[\oscGlissE] = exp(-2pi / (os.(23).max(0.0001) * ControlRate.ir)); v[\combGlissE] = exp(-2pi / (cs.(23).max(0.0001) * ControlRate.ir));
-	v[\oscQOn] = os.(10) > 0; v[\oscQd] = os.(10).max(0.01); v[\oscQq] = os.(10);
-	v[\combQOn] = cs.(10) > 0; v[\combQd] = cs.(10).max(0.01); v[\combQq] = cs.(10);
 	v[\vibLaw] = pmot[2]; v[\oscVibRnd] = pmot[3].clip(0, 1); v[\combVibRnd] = pmot[4].clip(0, 1);
 	v[\detOnce] = pmot[5] > 0.5;
-	v[\oscDetSel] = v[\osc17] * (1 - v[\detOnce]); v[\combDetSel] = v[\comb17] * (1 - v[\detOnce]);
 	v[\oscDetWide] = os.(26); v[\combDetWide] = cs.(26);
 	v[\oscDetTick] = oscTick * os.(24); v[\combDetTick] = oscTick * cs.(24);
 	v[\oscAdd] = v[\gp] + f.(\oscpitch, 0, -12, 12) + (12 * f.(\oscoct8, 0, -8, 8)) + f.(\oscfine, 0, -1, 1)
@@ -369,18 +341,16 @@ SynthDef(\PolycombBetaShared, {
 	v[\oscS] = staticOf.(f.(\oscpitch, 0, -12, 12), f.(\oscoct8, 0, -8, 8), f.(\oscfine, 0, -1, 1));
 	v[\combS] = staticOf.(f.(\combpitch, 0, -12, 12), f.(\comboct8, 0, -8, 8), f.(\combfine, 0, -1, 1));
 	v[\oscGlideOn] = pmot[0] > 0; v[\oscGlideT] = pmot[0].max(0.02); v[\combGlideOn] = pmot[1] > 0; v[\combGlideT] = pmot[1].max(0.02);
-	v[\oscChainSel] = os.(1) - 1; v[\combChainSel] = cs.(1) - 1;
-	v[\oscStep17] = os.(2) + v[\monoIntervalSt]; v[\combStep17] = cs.(2);
-	v[\oscMapSt] = (os.(2) + v[\monoIntervalSt]).max(0); v[\oscMapPd] = v[\oscMapSt] * nvoices;
-	v[\combMapSt] = (cs.(2) + v[\monoIntervalSt]).max(0); v[\combMapPd] = v[\combMapSt] * nvoices;
+	// Step: at least 0 for the shapes, as it is for Custom; the Mono LFO's Interval on the oscillators' map
+	v[\oscMapStu] = os.(2) + v[\monoIntervalSt]; v[\oscMapSt] = v[\oscMapStu].max(0); v[\oscMapPd] = v[\oscMapSt] * nvoices;
+	v[\combMapStu] = cs.(2); v[\combMapSt] = cs.(2).max(0); v[\combMapPd] = v[\combMapSt] * nvoices;
+	v[\oscCustom] = os.(1); v[\oscShaped] = 1 - os.(1); v[\combCustom] = cs.(1); v[\combShaped] = 1 - cs.(1);
 	v[\oscMapRnd] = os.(3); v[\oscMapInv] = os.(4); v[\oscMapQ] = os.(5); v[\combMapRnd] = cs.(3); v[\combMapInv] = cs.(4); v[\combMapQ] = cs.(5);
 	v[\oscMapTick] = oscTick * os.(6); v[\combMapTick] = oscTick * cs.(6);
 	v[\octBaseO] = 12 * os.(8); v[\octBaseC] = 12 * cs.(8);
 	v[\ownO] = os.(15) * hasO; v[\ownC] = cs.(15) * hasC;
 	v[\octRndO] = os.(12); v[\octRndC] = cs.(12);
-	v[\sub12O] = 12 * os.(11); v[\sub12C] = 12 * cs.(11);
 	v[\harmBaseO] = 60 + os.(7); v[\harmBaseC] = 60 + cs.(7);
-	v[\lawBaseO] = os.(9); v[\lawBaseC] = cs.(9);
 
 	// ── the AUDIO PATH's switches and amounts ──
 	{
@@ -431,8 +401,9 @@ SynthDef(\PolycombBetaShared, {
 
 	if(shareKeys.any { |k| v[k].isNil }) { Error("PolycombBetaShared: no value for " ++ shareKeys.select { |k| v[k].isNil }).throw };
 	ShareOut.kr(\sbus.kr(0), shareKeys.collect { |k| v[k] });
-	// the user tables, then each voice's places (\pgeo: the oscillators', the resonators') and played note (\ext 16 .. 39)
-	ReplaceOut.kr(\sbus.kr(0) + ptabOffset, ptab ++ \pgeo.kr(((0 .. 23) ! 2).flat) ++ ext[16 .. 39]);
+	// the user tables, then each voice's places (\pgeo: the oscillators', the resonators'), played note (\ext 16 .. 39) and
+	// offsets (\poff: the oscillators', the resonators')
+	ReplaceOut.kr(\sbus.kr(0) + ptabOffset, ptab ++ \pgeo.kr(((0 .. 23) ! 2).flat) ++ ext[16 .. 39] ++ \poff.kr(0 ! 48));
 }).writeDefFile(dir);
 
 chans.do { |n|
@@ -614,15 +585,16 @@ SynthDef(("PolycombBetaVoice" ++ n).asSymbol, {
 	// ══ PITCH: this voice's (polycombbetabox.scd's PITCH block; what is the same for every voice: the shared synth's) ══
 	pitchPart = {
 		var osclfo2, oscdet, oscvib, oscvibrate, comblfo2, combdet, combvib, combvibrate, glide;
-		var ext, tab, pgeo, look, mapping, octaves, tone, harmonic, vibs, legIdx, law17, quant, glided;
-		var noteRel, modPitch, modComb, oscIdx, combIdx, oscM, combM, oscOct, combOct, oscSeq, combSeq, oscTM, combTM, t;
-		var det17, draws17, detDraw, oscDetTrig, combDetTrig, oscDetAmt, combDetAmt, oscVib, combVib, oscDet, combDet;
+		var ext, tab, pgeo, poff, look, mapping, octaves, tone, harmonic, keymap, vibs, glided, quant;
+		var noteRel, modPitch, modComb, oscM, combM, oscOct, combOct, oscSeq, combSeq, oscTM, combTM, t;
+		var detDraw, oscDetTrig, combDetTrig, oscDetAmt, combDetAmt, oscVib, combVib, oscDet, combDet;
 		var onceTrig, settled, oscGT, combGT, oscQ, combQ, oscAdd, combAdd, oscS, combS, extNote, vibSin;
 
 		tab = LocalBuf.newFrom(tabRows.collect { |t| t ++ (0 ! (12 - t.size)) }.flat);
-		// this voice's places (\pgeo) and played note (\ext): the shared synth writes them where its \ptab ends
+		// this voice's places (\pgeo), played note (\ext) and offsets (\poff): the shared synth writes them where its \ptab ends
 		pgeo = [In.kr(ptabBus + 396 + (vi - 1), 1).asArray[0], In.kr(ptabBus + 420 + (vi - 1), 1).asArray[0]];
 		ext = In.kr(ptabBus + 444 + (vi - 1), 1).asArray[0];
+		poff = [In.kr(ptabBus + 468 + (vi - 1), 1).asArray[0], In.kr(ptabBus + 492 + (vi - 1), 1).asArray[0]];
 		// a table: a row of `tab`, or \ptab's (the shared synth writes it to its bus): a whole index, clipped to the table,
 		// as the 24-voice synth's buffer for \ptab read it (0 while the synth is made, when that buffer was still empty)
 		look = { |dyn, index| Select.kr(dyn, [Index.kr(tab, index), In.kr(ptabBus + index.clip(0, 395).floor, 1).asArray[0] * started]) };
@@ -643,25 +615,17 @@ SynthDef(("PolycombBetaVoice" ++ n).asSymbol, {
 		modPitch = vnum.collect { |v, i| (mPitch[i] - mOne.(\mpitch)) + ((vibaV[i] - (viba + mOne.(\mviba)).clip(0, 2)) * vibSin) };
 		modComb = vnum.collect { |v, i| mComb[i] - mOne.(\mcombpitch) };
 
-		legIdx = { |chain, step, geo|
-			vnum.collect { |v, i|
-				var g = geo[i];
-				Select.kr(chain, [step * nvoices * g, step * g, (step * g).round])
-			}
-		};
-		oscIdx = legIdx.(s.(\oscChainSel), s.(\oscStep17), [pgeo[0]]);
-		combIdx = legIdx.(s.(\combChainSel), s.(\combStep17), [pgeo[1]]);
-
-		mapping = { |st, pd, rnd, inv, q, trig, geo|
+		// the index: the place x Step through the index's chain, + Custom's own step x Step
+		mapping = { |st, stu, pd, rnd, inv, q, trig, geo, shaped, custom|
 			vnum.collect { |v, i|
 				var w = geo[i];
 				var r = TRand.kr(0, 1, trig);
-				var x = (r * rnd) + (w * st);
-				(Select.kr(inv, [x, pd - x]) % 128).round.round(q)
+				var x = (r * rnd) + ((w * st) * shaped);
+				(Select.kr(inv, [x, pd - x]) % 128).round.round(q) + ((w * stu) * custom)
 			}
 		};
-		oscM = mapping.(s.(\oscMapSt), s.(\oscMapPd), s.(\oscMapRnd), s.(\oscMapInv), s.(\oscMapQ), redraw + s.(\oscMapTick), [pgeo[0]]);
-		combM = mapping.(s.(\combMapSt), s.(\combMapPd), s.(\combMapRnd), s.(\combMapInv), s.(\combMapQ), redraw + s.(\combMapTick), [pgeo[1]]);
+		oscM = mapping.(s.(\oscMapSt), s.(\oscMapStu), s.(\oscMapPd), s.(\oscMapRnd), s.(\oscMapInv), s.(\oscMapQ), redraw + s.(\oscMapTick), [pgeo[0]], s.(\oscShaped), s.(\oscCustom));
+		combM = mapping.(s.(\combMapSt), s.(\combMapStu), s.(\combMapPd), s.(\combMapRnd), s.(\combMapInv), s.(\combMapQ), redraw + s.(\combMapTick), [pgeo[1]], s.(\combShaped), s.(\combCustom));
 
 		// the random octave: the shared synth's draw for all voices, or with "each voice" this voice's own
 		octaves = { |base, rnd, trig, own, common|
@@ -670,50 +634,38 @@ SynthDef(("PolycombBetaVoice" ++ n).asSymbol, {
 		oscOct = octaves.(s.(\octBaseO), s.(\octRndO), s.(\octO), s.(\ownO), s.(\commonO));
 		combOct = octaves.(s.(\octBaseC), s.(\octRndC), s.(\octC), s.(\ownC), s.(\commonC));
 
-		tone = { |m, add, dyn, base, n, octs, post, glissE, late, sub12|
+		// the law (polycombbetabox.scd's): scale steps, harmonic series, key map; then the voice's offset
+		tone = { |m, add, dyn, base, n, octs, post, glissE|
 			m.collect { |mi, i|
 				var x = mi + add;
 				var o = (x / n).floor;
-				var oc = octs[i] - (sub12 * (vi < 1.5));      // (the first voice that many octaves lower)
-				OnePole.kr((12 * o) + look.(dyn, base + (x - (n * o))) + (oc * (1 - late)) + post, glissE * (1 - first)) + (oc * late)
+				OnePole.kr((12 * o) + look.(dyn, base + (x - (n * o))) + octs[i] + post, glissE * (1 - first))
 			}
 		};
-		harmonic = { |m, base|
+		harmonic = { |m, base, octs|
 			m.collect { |mi, i|
-				var p0 = combOct[i] + base;
-				Select.kr(mi > 0, [p0, (p0 + (12 * mi.max(1).log2)).clip(-127, 127)])
+				var p0 = octs[i] + base;
+				(p0 + (12 * mi.abs.max(1e-9).log2 * mi.sign)).clip(-127, 127)
 			}
 		};
-		oscSeq = tone.(oscM.collect { |m, i| Select.kr(s.(\oscLegSeq), [m, oscIdx[i]]) }, s.(\toneAddO), s.(\oDyn), s.(\oBase), s.(\oSize),
-			oscOct, s.(\tonePostO), s.(\oscGlissE), s.(\osc5), s.(\sub12O));
-		combSeq = tone.(combM.collect { |m, i| Select.kr(s.(\combLegSeq), [m, combIdx[i]]) }, s.(\toneAddC), s.(\cDyn), s.(\cBase), s.(\cSize),
-			combOct, s.(\tonePostC), s.(\combGlissE), s.(\comb5), s.(\sub12C));
-		oscTM = harmonic.(oscM, s.(\harmBaseO)).collect { |h, i| Select.kr(s.(\oscHarm), [oscSeq[i], h]) };
-		combTM = harmonic.(combM, s.(\harmBaseC)).collect { |h, i| Select.kr(s.(\combHarm), [combSeq[i], h]) };
-
-		law17 = { |which, idxs, add, base, dyn, tb|
-			idxs.collect { |idx|
-				var x = idx + add;
-				var xe = x + 0.0001, o = (xe / 12).floor;
-				var man = (12 * o) + look.(dyn, tb + (xe - (12 * o)).floor.clip(0, 11));
+		keymap = { |m, add, dyn, base, octs, whole|
+			m.collect { |mi, i|
+				var x0 = mi + add, x = Select.kr(whole, [x0, (x0 + 0.0001).floor]);      // (Whole keys: the key below)
 				var lo = x.floor;
 				var xr = Select.kr(((x - lo) - 0.5).abs < 0.0002, [(x + 0.5).floor, 2 * ((lo + 1) * 0.5).floor]);
 				var c = (xr - (12 * (xr / 12).floor)).clip(0, 11);
-				var fit = x + look.(dyn, tb + c) - c;
-				var harm = (base + (12 * idx.abs.max(1e-9).log2 * idx.sign)).clip(-127, 127);
-				Select.kr(which, [man, fit, harm])
+				x + look.(dyn, base + c) - c + octs[i]
 			}
 		};
-		t = law17.(s.(\oscWhich), oscIdx, s.(\lawAddO), s.(\lawBaseO), s.(\o17Dyn), s.(\o17Base));
-		oscTM = oscTM.collect { |x, i| Select.kr(s.(\oscTab17), [x, t[i]]) };
-		t = law17.(s.(\combWhich), combIdx, s.(\lawAddC), s.(\lawBaseC), s.(\c17Dyn), s.(\c17Base));
-		combTM = combTM.collect { |x, i| Select.kr(s.(\combTab17), [x, t[i]]) };
+		oscSeq = tone.(oscM, s.(\toneAddO), s.(\oDyn), s.(\oBase), s.(\oSize), oscOct, s.(\tonePostO), s.(\oscGlissE));
+		combSeq = tone.(combM, s.(\toneAddC), s.(\cDyn), s.(\cBase), s.(\cSize), combOct, s.(\tonePostC), s.(\combGlissE));
+		oscTM = [oscSeq, harmonic.(oscM, s.(\harmBaseO), oscOct), keymap.(oscM, s.(\lawAddO), s.(\oDyn), s.(\oBase), oscOct, s.(\oscWhole))].flop
+			.collect { |x, i| Select.kr(s.(\oscMode), x) + poff[0] };
+		combTM = [combSeq, harmonic.(combM, s.(\harmBaseC), combOct), keymap.(combM, s.(\lawAddC), s.(\cDyn), s.(\cBase), combOct, s.(\combWhole))].flop
+			.collect { |x, i| Select.kr(s.(\combMode), x) + poff[1] };
 		extNote = ext;
 		oscTM = oscTM.collect { |x, i| Select.kr(s.(\oscPlayed), [x, extNote - (noteRel * (1 - s.(\gatetrns)))]) };
 		combTM = combTM.collect { |x, i| Select.kr(s.(\combPlayed), [x, extNote - (noteRel * (1 - s.(\gatetrns)))]) };
-		draws17 = LocalBuf.newFrom(draws17Data);
-		det17 = vnum.collect { |v, i| Index.kr(draws17, s.(\t17) + (v - 1)) };
-		quant = { |x, on, qd, q| Select.kr(on, [x, (x / qd).round * q]) };
 
 		detDraw = vnum.collect { TRand.kr(-1, 1, redraw + s.(\oscTick)) };
 		oscDetAmt = detV.collect { |d| oscdet + s.(\oscDetWide) + d };
@@ -729,8 +681,9 @@ SynthDef(("PolycombBetaVoice" ++ n).asSymbol, {
 		oscDetTrig = Select.kr(s.(\detOnce), [redrawL + s.(\oscDetTick), onceTrig]);
 		combDetTrig = Select.kr(s.(\detOnce), [redrawL + s.(\combDetTick), onceTrig]);
 		oscAdd = s.(\oscAdd); combAdd = s.(\combAdd); oscS = s.(\oscS); combS = s.(\combS);
-		oscDet = vnum.collect { |v, i| Select.kr(s.(\oscDetSel), [Latch.kr(detDraw[i], oscDetTrig), det17[i]]) };
-		combDet = vnum.collect { |v, i| Select.kr(s.(\combDetSel), [Latch.kr(detDraw[i], combDetTrig), det17[i]]) };
+		oscDet = vnum.collect { |v, i| Latch.kr(detDraw[i], oscDetTrig) };
+		combDet = vnum.collect { |v, i| Latch.kr(detDraw[i], combDetTrig) };
+		quant = { |x, on, qd, q| Select.kr(on, [x, (x / qd).round * q]) };      // (round pitch)
 		oscQ = vnum.collect { |v, i| quant.(oscTM[i] + (oscDetAmt[i] * oscDet[i]), s.(\oscQOn), s.(\oscQd), s.(\oscQq)) };
 		combQ = vnum.collect { |v, i| quant.(combTM[i] + (combDetAmt[i] * combDet[i]), s.(\combQOn), s.(\combQd), s.(\combQq)) };
 		settled = Sweep.kr(0, 1) > (2.5 * ControlDur.ir);
@@ -750,8 +703,8 @@ SynthDef(("PolycombBetaVoice" ++ n).asSymbol, {
 		]
 	}.value;
 	oscPitch = pitchPart[0]; combPitch = pitchPart[1]; combPt = pitchPart[2]; oscDetDraw = pitchPart[3];
-	oscFreq = oscPitch.clip(s.(\osc17) * -140, 135).midicps;
-	combFreq = combPitch.clip(s.(\comb17) * -37, 135).midicps;
+	oscFreq = oscPitch.clip(s.(\oscLow), 135).midicps;      // (each set's Lowest note)
+	combFreq = combPitch.clip(s.(\combLow), 135).midicps;
 
 	// ══ AUDIO PATH (polycombbetabox.scd's) ══
 	p2fErr = { |p|

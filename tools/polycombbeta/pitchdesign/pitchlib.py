@@ -3,7 +3,7 @@
 runs it. Used by notes_test.py, probe.py, ../nulltest.py and ../pvmod_test.py.
 
     build()                          compile pitch_native (cached by the sources' modification times)
-    arrays(presets)                  [{sc: value}] -> [{'pgeo': [...], 'pset', 'pseq', 'ptab', 'played', 'oscdet', 'combdet'}]
+    arrays(presets)                  [{sc: value}] -> [{'pgeo': [...], 'poff', 'pset', 'pseq', 'ptab', 'played', 'oscdet', 'combdet'}]
     notes(jobs)                      [(controls, kind, payload)] -> [{'osc': [...], 'comb': [...]}]
     new_controls(old, ...)           the controls of an OLD-build sound (sc names) for the NEW build: the controls it
                                      still has, the arrays (Detune Wide in \\pset), \\ext
@@ -23,7 +23,7 @@ NV = 24
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     exe = OUT / 'pitch_native'
-    srcs = [HERE / 'pitch_native.cpp', NODE / 'scPolycombBetaPitch.h', NODE / 'scPolycombBetaBoxData.h']
+    srcs = [HERE / 'pitch_native.cpp', NODE / 'scPolycombBetaPitch.h', NODE / 'scPolycombBetaPitchV1.h', NODE / 'scPolycombBetaBoxData.h']
     if exe.exists() and exe.stat().st_mtime > max(s.stat().st_mtime for s in srcs):
         return exe
     cmd = [CLANG] + FLAGS + ['-I', str(NODE), str(HERE / 'pitch_native.cpp'), '-x', 'none', '-lc++', '-o', str(exe)]
@@ -61,7 +61,7 @@ def arrays(presets, box=None):
         w = line.split()
         if not w: continue
         if w[0] == 'arrays': cur = {}; out.append(cur)
-        elif w[0] in ('pgeo', 'pset', 'pseq', 'ptab'): cur[w[0]] = [float(x) for x in w[1:]]
+        elif w[0] in ('pgeo', 'poff', 'pset', 'pseq', 'ptab'): cur[w[0]] = [float(x) for x in w[1:]]
         elif w[0] == 'played': cur['played'] = int(w[1])
         elif w[0] in ('oscdet', 'combdet'): cur[w[0]] = float(w[1])
     return out
@@ -104,7 +104,7 @@ def new_controls(old, box=None, cached=None):
     a = cached or arrays([old], box)[0]
     out = {k: v for k, v in old.items() if k not in moved_controls()}
     out['oscdet'] = a['oscdet']; out['combdet'] = a['combdet']
-    out['pgeo'] = a['pgeo']; out['pset'] = a['pset']; out['pseq'] = a['pseq']; out['ptab'] = a['ptab']
+    out['pgeo'] = a['pgeo']; out['poff'] = a['poff']; out['pset'] = a['pset']; out['pseq'] = a['pseq']; out['ptab'] = a['ptab']
     ext = [0.0] * 42
     ext[0] = float(a['played'])
     for v in range(NV): ext[16 + v] = 60.0

@@ -20,15 +20,13 @@
 //   corrections and its approximate pitch-to-frequency conversion: pitch and ring of both loops are the ensemble's
 //   (checked: within a cent and a fraction of a dB). With a feedback of 1 or more the Color loop is held only by its
 //   saturator: it either howls at its own pitch or sticks at a constant level that silences the voice, as in Reaktor.
-// Pitches: the ensemble's two Pitch Sets (oscillator, resonator), its two sequencers and its Global Pitch: see the
-//   PITCH block below. In short: a Mapping gives every voice an index (a wave over the voices x Step + a random
-//   0 .. Rndm, drawn again on every note); Tonal Mode turns it into a pitch, "Sequence" through a scale table (index =
-//   scale degree, octave by octave) or "Harmonic" as a harmonic number over a base pitch; then the played note counted
-//   from 60, the pitch knobs, a detune draw per voice (the same draw for a voice's oscillator and its resonator),
-//   LFO2 and a slow sine per voice.
-//   The older ensemble PolyComb 1.7 has another law (no Mapping, no sequencer: the voice's number x Step, bent, into a
-//   12-note table by pitch class or a harmonic series; its own detune draws): Tonal Mode "Manual 1.7" / "Scales 1.7" /
-//   "Harmonic 1.7" of either set plays it, see the PITCH block.
+// Pitches: two pitch maps (oscillators, resonators), the sequencers and the Global Pitch, all under one law (PolyComb
+//   10's): see the PITCH block below. In short: every voice gets an index (a shape over the voices x Step + a random
+//   0 .. Random, drawn again on every note; or Custom: each voice's own step and offset); the map's law turns it into a
+//   pitch: a scale degree (octave by octave), a harmonic number over a base pitch, or a key of a 12-key map; then the
+//   played note counted from 60, the pitch knobs, a detune draw per voice (the same draw for a voice's oscillator and
+//   its resonator), LFO2 and a slow sine per voice. The node computes the static part (scPolycombBetaPitch.h); the
+//   presets of the older ensembles (PolyComb 1.7 .. 7) come in through its migration, voice for voice.
 // Modulators: the ensemble's POLY LFO 1 / 2 (one value per voice, 0..1) and MONO LFO 1 / 2 (one value for all voices,
 //   each sent to one destination): see the MODULATORS block below.
 // Vib A / Vib F / Fine / Bend / Detune are the ensemble's Global Pitch knobs in their own 0..1 ranges.
@@ -71,7 +69,7 @@
 	var oscsinevib, oscsinevibrate, sublevel, suboct, subsemi, panlaw, panTrig, lfo1index, lfo1rndlp, lfo2rndlp;
 	var lfo1am, lfo2am, deltalfo1, deltalfo2, deltatime, deltagain, postdelta, oscdelta, combdelta, delta;
 	var monoRing, monoAm1, monoAm2, legacyComb, gpAll, subSine, oscDetDraw;
-	var started, gateRise, redrawL, gatetrns, oscLaw17, combLaw17;
+	var started, gateRise, redrawL, gatetrns, oscLow, combLow;
 	var deltapow, deltalp, comblfo1to, subrelease, outgain, monoSub, lfo1Mix, lfo1Wet, lfo1Col;
 	var shaper, drive, shapermix, preOff, postOff, xs;
 	var tremlaw, tremrand, tremround, preF, postF, comb2On, colorOn;
@@ -484,20 +482,30 @@
 	delta = vnum.collect { |v, i| PolyCombDelta.krPow(u1[i], u2[i], deltalfo1, deltalfo2, deltatime, deltagain, deltapow, deltalp) };
 
 
-	// ══ PITCH (decoded and checked against the ensemble voice by voice: spec pitch.md) ══════════════════════════════
-	// The pitch of voice V (1 .. Voices), for the oscillator and for the resonator, each from its own Pitch Set:
-	//   Mapping     index m = round(Step x W(V) + Rndm x u). W = a wave over the voices (Saw: V - 1, Triangle, Sinus;
-	//               Length = its cycles across the voices), u = a random 0..1 per voice, drawn again on every note (and
-	//               on every tick of the oscillator's clock with "Rndm Tick"). Invert: Step x Voices - index. Q: rounded
-	//               to a multiple of Q.
-	//   Tonal Mode  Sequence: m + Trans + Global Trans + Key is a scale degree: 12 x its octave + the table's semitones
-	//                 (+ the table's own key and transpose) + 12 x Octave + the random octave, through the Gliss low-pass.
-	//               Harmonic: m is a harmonic number over 60 + Trans (semitones here) + the RESONATOR's octave and random
-	//                 octave (for both sets): + 12 log2(m), held at 127; m = 0 plays the base.
-	//   then        + Pitch + 12 x "8" + Fine + the played note - 60 + Global Pitch (knob, fine, bend, vibrato)
-	//               + detune x a draw -1..1 per voice (the SAME draw for the voice's oscillator and resonator; drawn again
-	//               on every note and, with "Detune Tick", on the oscillator clock's ticks) + LFO2 amount x LFO2 + the
-	//               voice's own slow sine (Tr-Poly).
+	// ══ PITCH: one law (PolyComb 10's), from the node's pitch map (src/nodes/boxSynths/polycombBetaBox/scPolycombBetaPitch.h) ═══
+	// The pitch of voice V (1 .. Voices), for the oscillator and for the resonator, each from its own map:
+	//   index   the node's place of the voice (\pgeo: Ramp / Triangle / Sinus over the voices, rounded) x Step + a random
+	//           0 .. Random x u (u drawn again on every note, and on every tick of the oscillators' clock with "random index
+	//           on clock"); Reverse: Step x Voices - index; modulo 128, rounded, rounded to Group. Custom: + the voice's own
+	//           step (\pgeo) x Step, as it is (a fraction or a negative step stays). Step (at least 0 for the shapes) gets the
+	//           Mono LFO's "Interval" (12 x LFO) on the oscillators' map.
+	//   law     Scale steps: index + Shift + key (+ the step's inversion, + the oscillators' random transpose for the
+	//             resonators) is a degree of the step's table: 12 x its octave + the table's semitones + 12 x Octave + the
+	//             random octave + the step's root (+ the oscillators' random transpose for the oscillators; + the played
+	//             note once more with Key follow 2), through the Gliss low-pass.
+	//           Harmonic series: the index is a harmonic number over 60 + Shift + the set's octave and random octave:
+	//             + 12 log2|index| (a negative index sounds below the base, 0 the base), held in -127 .. 127.
+	//           Key map: index + 60 + Shift (semitones) lands on what the table gives its key (the nearest of the 12, a half
+	//             to the even one; a fraction is kept; with Whole keys the key below, the fraction dropped), + 12 x Octave
+	//             + the random octave.
+	//           The Mono LFO's "Transpose" (24 x LFO) moves the oscillators' index (scale degrees / key map semitones).
+	//   then    + the voice's offset (\poff, semitones) + Pitch + 12 x "8" + Fine + the played note - 60 + Global Pitch
+	//           (knob, fine, bend, vibrato) + detune x a draw -1..1 per voice (the SAME draw for the voice's oscillator and
+	//           resonator; drawn again on every note and, with "detune on clock", on the oscillators' clock) + LFO2 amount x
+	//           LFO2 + the voice's own slow sine (Tr-Poly); never below the set's Lowest note (\pset slot 9). Round pitch:
+	//           the law + offset + detune rounded to a multiple of it (\pset slot 27), before the tuning.
+	// Older presets (PolyComb 1.7, 6, 7: their places from 1, circles and bends, rounded places, first voice lower, round
+	// pitch, 1.7's own harmonic base) were turned into this law by the node, voice for voice (scPolycombBetaPitch.h migrate()).
 	// Clocks: each sequencer ticks every `tick` beats, counted from the synth's start (the first tick at once). The
 	//   oscillator's clock redraws things (detune, Rndm, its random octave / key / transpose when their "step" is on); it
 	//   never changes the table (in the ensemble its step number is stuck at 0). The resonator's clock also steps through
@@ -508,64 +516,19 @@
 	//   degrees. Random transpose: U(-T, T) rounded to a multiple of its Q, semitones (also added to the resonator's index).
 	//   A value that is never drawn again (step off) is what the ensemble drew when it was loaded: the "Draw" controls
 	//   (defaults: what the offline renders of the ensemble always give: one octave up on both sets, resonator key + 2).
-	// Scale tables: rows of `tabs` below (the tables the ensemble's presets use, and a few common ones).
-	//
-	// PolyComb 1.7's pitch law (the older ensemble; each set on its own: Tonal Mode "Manual 1.7", "Scales 1.7" or
-	// "Harmonic 1.7"; decoded from PolyComb_1.7.ens and checked against it voice by voice: spec neutral_old.md 3.8).
-	// No Mapping, no sequencer. For voice V (1 .. Voices):
-	//   place   W = V, or with Map Wave "Triangle" (1.7's "circular") 1 + Voices / 2 - |V - Voices / 2|;
-	//           bent: Wc = Voices x (W / Voices) ^ Map Bend
-	//   index   Map Step x Wc (Step -12 .. 12, hundredths; nothing is rounded)
-	//   X       index + 60 + Trans + Global Trans (semitones here)
-	//   Manual  12 x octave of X + the table's value for the whole part of X in its octave (the row of Scale)
-	//   Scales  X + the row's offset for the pitch class of X rounded (halves to the even number): a fractional X keeps
-	//           its fraction
-	//   Harmonic  the index is a harmonic number over Harmonic Base: Base + 12 log2(index), below 0: Base - 12 log2|index|,
-	//           0: Base; held in -127 .. 127. Trans and Global Trans are not used.
-	//   then    as above: + detune + Pitch + Fine + the played note - 60 + Global Pitch + LFO 2 + the sine vibrato.
-	//           Pitch Quantize (PolyComb 6): Tonal Mode + detune rounded to a multiple of it, before the rest.
-	//   Detune  1.7 draws from a generator that starts from the same seed every time the ensemble is loaded and takes
-	//           25 values at loading and at every note-on and note-off (voice V gets the V-th after the first; the
-	//           oscillator, the resonator and the RingMod have one generator each: the same values). So a note after
-	//           loading always has the same detune pattern, the next ones go on through the sequence, and the pattern
-	//           changes when a note ends (measured on 1.7). Played here from a table of the first 16 draws, then again.
-	//   Gate Trans  ("gate trns") the played note counted from 60 goes to Global Trans, not to the Global Pitch: the
-	//           note moves the voices through the table instead of transposing them (both laws; measured on 1.7).
-	//   MONO LFO "Transpose" reaches only the oscillators' X (24 x LFO), "Interval" only their Step (12 x LFO).
-	//
-	// PolyComb 6 / 7 (the versions between 1.7 and today's; read from their structure, spec era_bc.md 7; they cannot
-	// be rendered, so this part is checked against the spec's reference script, not against Reaktor):
-	//   Index Law   "PolyComb 6": the index is rounded: the oscillators' is Step x round(Wc / Repeat) ("rept": each
-	//               index for that many voices), the resonators' round(Step x Wc) (their own rept is not here: no
-	//               preset uses it; their Harmonic number stays Step x Wc, unrounded). "PolyComb 7": and the
-	//               oscillators' place is W = V - 1. "Circular" does nothing in 6 / 7.
-	//   Tonal Mode  "Scales Chords 6": PolyComb 6's sequencer. The index + Trans + Global Trans is a degree of the
-	//               table of the clock's step (up to four tables, each with its key and trans; the "SC ..." rows
-	//               are what its table builder makes of its chord list); a fraction is cut off. Then + the played
-	//               note counted from 60 (so the voices move two semitones per key), + trans + the random
-	//               transpose, through the Gliss low-pass, and after it + 12 x Octave + the random octave; the first
-	//               voice can sit Seq Sub octaves lower. Its draws: random key, transpose and octave on every tick
-	//               (the Step switches on) and, late in PolyComb 6, transpose and octave on every note (Seq Note Draw).
-	//               "Sequence 7": today's sequencer as it is, fed with the legacy index instead of the Mapping
-	//               (also PolyComb 6's sequencer switched off: with the Chromatic table it passes the index).
-	//   Osc Slots   the oscillator's clock steps through the tables as the resonator's does (PolyComb 6 .. 10
-	//               before "quad 24"; in today's ensemble its step is stuck at the first), and with more than one
-	//               slot it draws its random octave, key and transpose again at each step back to the first.
-	//               Steps 2 .. 4 share their tables with the resonators (no preset has them apart, but for one trans).
 	pitchPart = {
 		var gpitch, glide, oscpitch, oscoct8, oscfine, osclfo2, oscdet, oscvib, oscvibrate;
 		var combpitch, comboct8, combfine, comblfo2, combdet, combvib, combvibrate;
 		var monoPitch, monoTrans, monoInterval;
-		var ext, tabs, tab, dtab, pgeo, pset, pseq, ptab, os, cs, oscmode, combmode, gatetrns;
-		var glissCoef, mapping, octaves, tone, harmonic, vibs, stepOf, buffer;
+		var ext, tabs, tab, dtab, pgeo, poff, pset, pseq, ptab, os, cs, gatetrns, oscMode, combMode;
+		var glissCoef, mapping, octaves, tone, harmonic, keymap, vibs, stepOf, buffer;
 		var gp, oscTick, combTick, combLen, combStep, combWrap, t;
 		var oscM, combM, oscOct, combOct, oscKey, oscTr, combKey, oscSeq, combSeq, oscTM, combTM;
 		var detDraw, oscDetTrig, combDetTrig, oscDetAmt, combDetAmt, oscVib, combVib, oscAdd, combAdd, oscDet;
-		var noteRel, gtr, law17, det17, draws17, events17, osc17, comb17, quant, combDet;
+		var noteRel, gtr, combDet, noteRaw, quant;
 		var pmot, glideOn, settled, oscGT, combGT, detOnce, onceTrig, oscQ, combQ, oscS, combS, staticOf, glided;
-		var vibSin, modPitch, modComb, legIdx, oscIdx, combIdx, oscLen, oscStep, oscWrap;
-		var oscLegSeq, combLegSeq, osc5, comb5, noteRaw, noteDrawO, noteDrawC, tab17;
-		var oAddr, oSize, oKey, oTr, cAddr, cSize, cKey, cTr, oBuf, cBuf, o17, c17;
+		var vibSin, modPitch, modComb, oscLen, oscStep, oscWrap, noteDrawO, noteDrawC;
+		var oAddr, oSize, oKey, oTr, cAddr, cSize, cKey, cTr, oBuf, cBuf;
 
 		tabs = [
 			["Hirajoshi", [0, 2, 3, 7, 8]], ["Kumai", [0, 2, 3, 7, 9]], ["Min Pent", [0, 3, 5, 7, 10]], ["Maj Pent", [0, 2, 4, 7, 9]],
@@ -624,28 +587,31 @@
 		// \ext, per note (the node sends it with the note): [0] Played notes: 0 off, 1 the oscillators, 2 the resonators,
 		//   3 both (every voice of that set plays its own note instead of its law); [1 .. 15] (the held notes as a table:
 		//   later); [16 .. 39] each voice's note; [40, 41] spare. Its defaults leave everything as it was.
+		// \ext, per note (the node sends it with the note): [0] Played notes: 0 off, 1 the oscillators, 2 the resonators,
+		//   3 both (every voice of that set plays its own note instead of its law); [1 .. 15] (the held notes as a table:
+		//   later); [16 .. 39] each voice's note; [40, 41] spare. Its defaults leave everything as it was.
 		ext = \ext.kr([0, 0, 0] ++ (0 ! 12) ++ [0] ++ (60 ! nv) ++ [0, 0]);
 		// The pitch map, packed (the polycombBetaBox node computes these from its pitch map at frame rate:
 		// src/nodes/boxSynths/polycombBetaBox/scPolycombBetaPitch.h, which names every slot; the defaults: state "A").
-		//   \pgeo  each voice's place before Step: [0 .. 23] the oscillators, [24 .. 47] the resonators (see the index chain)
+		//   \pgeo  per voice: [0 .. 23] the oscillators, [24 .. 47] the resonators: the shape's place, or Custom's own step
+		//   \poff  per voice, the same layout: semitones added to the voice's note after the law (Custom's offsets)
 		//   \pset  32 settings per set (the oscillators' at 0, the resonators' at 32):
-		//          0 law (the Tonal Modes below: 0 Sequence, 1 Harmonic, 2 Manual 1.7, 3 Scales 1.7, 4 Harmonic 1.7,
-		//          5 Scales Chords 6, 6 Sequence 7) | 1 index chain (0 Mapping, 1 Step x voices x place, 2 Step x place,
-		//          3 round(Step x place)) | 2 Step | 3 random index | 4 reverse | 5 group | 6 random index on the clock |
-		//          7 Shift (degrees or semitones: Trans, with Global Trans and the table's key folded in) | 8 octave |
-		//          9 harmonic base | 10 round pitch | 11 first voice lower | 12 .. 15 random octave: range, start, on the
-		//          clock, each voice | 16 random octave (and transpose) on every note | 17 .. 19 random key: range, start,
-		//          on the clock | 20 .. 22 random transpose: range, quantum, on the clock | 23 glide between scale notes |
-		//          24 detune on the clock | 25 steps this set walks (1: its own scale only) | 26 detune wide (semitones, added
-		//          to the set's Detune) | 27 .. 31 spare
+		//          0 law (0 scale steps, 1 harmonic series, 2 key map) | 1 Custom (\pgeo is each voice's own step) | 2 Step |
+		//          3 random index | 4 reverse | 5 group | 6 random index on the clock | 7 Shift (degrees or semitones) |
+		//          8 octave | 9 lowest note | 10 Key follow - 1 (scale steps: the played note added once more) | 11 key map: whole keys | 12 .. 15 random octave: range, start, on the clock, each voice |
+		//          16 random octave (and transpose) on every note | 17 .. 19 random key: range, start, on the clock (the
+		//          resonators: of their clock) | 20 .. 22 random transpose: range, quantum, on the clock | 23 glide between
+		//          scale notes | 24 detune on the clock | 25 steps this set walks (1: its own scale only) | 26 detune wide
+		//          (semitones, added to the set's Detune) | 27 round pitch | 28 .. 31 spare
 		//   \pseq  0 beats per tick of the resonators' clock | 1 of the oscillators' clock | 2 Gate Trans | 3 .. 5 spare |
 		//          6 + 8 step + 4 set + [table address, table size, inversion (degrees), root (semitones)], steps 1 .. 8
 		//          (step 1: each set's own scale) | 70 .. 79 spare
 		//   \ptab  12 tables x (size, 32 values): user tables. A table's address: a row r of `tabs` at 12 r, \ptab's
 		//          table t at 744 + 33 t + 1 (read from the buffer below at address - 744).
 		pgeo = \pgeo.kr(((0 .. 23) ! 2).flat);
-		pset = \pset.kr([0, 0, 0, 23, 0, 0, 0, -5, 3, 60, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 3, 1, 0.126, 1, 1, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 23, 0, 0, 0, -5, 3, 60, 0, 0, 2, 1, 0, 0, 0, 3, 2, 0, 0, 3, 0, 0.0631, 1, 1, 0, 0, 0, 0, 0, 0]);
+		poff = \poff.kr(0 ! 48);
+		pset = \pset.kr([0, 0, 0, 23, 0, 0, 0, -5, 3, 0, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 3, 1, 0.126, 1, 1, 0, 0, 0, 0, 0, 0,
+			0, 0, 0, 23, 0, 0, 0, -5, 3, 0, 0, 0, 2, 1, 0, 0, 0, 3, 2, 0, 0, 3, 0, 0.0631, 1, 1, 0, 0, 0, 0, 0, 0]);
 		pseq = \pseq.kr([16, 16, 0, 0, 0, 0] ++ [0, 5, 0, 0, 0, 5, 0, 0, 144, 4, 0, 0, 144, 4, 0, -1] ++ ([144, 4, 0, 0] ! 4).flat
 			++ ([0, 5, 0, 0] ! 8).flat ++ (0 ! 10));
 		ptab = \ptab.kr(0 ! 396);
@@ -659,7 +625,7 @@
 		ClearBuf(dtab);
 		BufWr.kr(ptab, dtab, 0);
 		os = { |k| pset[k] }; cs = { |k| pset[32 + k] };
-		oscmode = os.(0); combmode = cs.(0);
+		oscMode = os.(0).round.clip(0, 2); combMode = cs.(0).round.clip(0, 2);
 		gatetrns = pseq[2];
 		// the table a set reads: [buffer, the address there]
 		buffer = { |address| var dyn = address > 743.5; [Select.kr(dyn, [tab, dtab]), address - (744 * dyn)] };
@@ -685,8 +651,8 @@
 
 		// from the MODULATORS block (Mono LFO 1 / 2 "send to" pitch destinations; 0..1 x amount x the factor):
 		monoPitch = monoPitchSt;        // semitones, "pitch" (autopitch + autopitch2): added to the Global Pitch
-		monoTrans = monoTransDeg;       // scale degrees, "trans" (autotrans + autotrans2): added to Shift; the oscillator's index gets it twice
-		monoInterval = monoIntervalSt;  // "interval" (autointerval + autointerv2): added to the Mapping Step of both sets
+		monoTrans = monoTransDeg;       // "trans" (autotrans + autotrans2): the oscillators' index, scale degrees / key map semitones
+		monoInterval = monoIntervalSt;  // "interval" (autointerval + autointerv2): added to the oscillators' Step
 
 		// ── the played note and the Global Pitch (the note counted from 60) ──
 		noteRel = OnePole.kr(pitch, exp(-1 / (glide.max(0.0002) * ControlRate.ir)) * (1 - first)) - 60;
@@ -707,36 +673,21 @@
 		oscLen = os.(25).round.clip(1, 8);
 		oscStep = (PulseCount.kr(oscTick) - 1).max(0) % oscLen;
 		oscWrap = (oscStep < 0.5) * (oscLen > 1.5);
-		// the Tonal Modes that feed the sequencer with the legacy index (5 Scales&Chords 6, 6 Sequence 7)
-		oscLegSeq = oscmode > 4.5; combLegSeq = combmode > 4.5;
-		osc5 = InRange.kr(oscmode, 4.5, 5.5); comb5 = InRange.kr(combmode, 4.5, 5.5);
-		noteRaw = pitch - 60;
 		noteDrawO = redraw * os.(16); noteDrawC = redraw * cs.(16);
 
-		// ── the legacy index of every voice (1.7, 6, 7): Step (+ Mono LFO Interval: the oscillators) times the node's
-		//    place, as the set's index chain says ──
-		legIdx = { |chain, step, geo|
-			vnum.collect { |v, i|
-				var g = geo[i];
-				Select.kr(chain - 1, [step * nvoices * g, step * g, (step * g).round])
-			}
-		};
-		oscIdx = legIdx.(os.(1), os.(2) + monoInterval, pgeo[0 .. 23]);
-		combIdx = legIdx.(cs.(1), cs.(2), pgeo[24 .. 47]);
-
-		// ── Mapping: voice -> index (the node's place of each voice x Step + the random index) ──
-		mapping = { |step, rnd, inv, q, trig, geo|
-			var st = (step + monoInterval).max(0), pd = st * nvoices;
+		// ── the index: voice -> step (the node's place of each voice x Step + the random index; Custom: + its own step) ──
+		mapping = { |step, interval, rnd, inv, q, trig, geo, custom|
+			var stu = step + interval, st = stu.max(0), pd = st * nvoices, shaped = 1 - custom;
 			vnum.collect { |v, i|
 				var w = geo[i];
 				var r = TRand.kr(0, 1, trig);
-				var x = (r * rnd) + (w * st);
+				var x = (r * rnd) + ((w * st) * shaped);
 				if(probe) { probeU.add(r) };
-				(Select.kr(inv, [x, pd - x]) % 128).round.round(q)
+				(Select.kr(inv, [x, pd - x]) % 128).round.round(q) + ((w * stu) * custom)
 			}
 		};
-		oscM = mapping.(os.(2), os.(3), os.(4), os.(5), redraw + (oscTick * os.(6)), pgeo[0 .. 23]);
-		combM = mapping.(cs.(2), cs.(3), cs.(4), cs.(5), redraw + (oscTick * cs.(6)), pgeo[24 .. 47]);
+		oscM = mapping.(os.(2), monoInterval, os.(3), os.(4), os.(5), redraw + (oscTick * os.(6)), pgeo[0 .. 23], os.(1));
+		combM = mapping.(cs.(2), 0, cs.(3), cs.(4), cs.(5), redraw + (oscTick * cs.(6)), pgeo[24 .. 47], cs.(1));
 
 		// ── the sequencers' random octave, key and transpose ──
 		// 12 x (octave + random octave) per voice; before the first draw the random octave is `frozen`
@@ -747,11 +698,11 @@
 			var own = poly * has, base = 12 * oct;
 			vnum.collect { var r = Select.kr(own, [common, draw.value]); if(probe) { probeOct.add(r) }; (12 * r) + base }
 		};
-		// (the oscillator's clock with more than one step draws at the step back to the first, as the resonator's;
-		// Scales&Chords 6 draws the resonators' random key on every tick; "on every note": on every note too)
+		// (the oscillator's clock with more than one step draws at the step back to the first, as the resonator's; the
+		// resonators' random key "on the clock" on every tick of theirs; "on every note": on every note too)
 		// (made in this order so that scsynth runs the random draws in the order the builds before the pitch map did:
 		// with the server's generator seeded, the null renders compare them sample for sample)
-		t = combTick * (combWrap + comb5).min(1);
+		t = combTick * (combWrap + cs.(19)).min(1);
 		combKey = Select.kr(SetResetFF.kr(t, 0), [cs.(18), TRand.kr(cs.(17).neg, cs.(17), t).round]);
 		t = oscTick * (os.(19) + oscWrap).min(1);
 		oscKey = TRand.kr(os.(17).neg, os.(17), t).round * SetResetFF.kr(t, 0);
@@ -760,24 +711,32 @@
 		oscTr = TRand.kr(os.(20).neg, os.(20), t).round(os.(21)) * SetResetFF.kr(t, 0);
 		combOct = octaves.(cs.(8), cs.(12), (combTick * (cs.(14) + combWrap).min(1)) + noteDrawC, cs.(15), cs.(13));
 
-		// ── Tonal Mode ──
+		// ── the law ──
 		glissCoef = { |gliss| exp(-2pi / (gliss.max(0.0001) * ControlRate.ir)) * (1 - first) };
-		// Sequence: index + add = scale degree in the table at `base` of `n` notes; + octs + post semitones; the Gliss low-pass
-		// `late` (Scales&Chords 6): the octaves are added after the low-pass; `sub`: the first voice that many octaves lower
-		tone = { |m, add, buf, base, n, octs, post, coef, late, sub|
+		// Scale steps: index + add = scale degree in the table at `base` of `n` notes; + octs + post semitones; the Gliss low-pass
+		tone = { |m, add, buf, base, n, octs, post, coef|
 			m.collect { |mi, i|
 				var x = mi + add;
 				var o = (x / n).floor;
-				var oc = if(i == 0) { octs[i] - (12 * sub) } { octs[i] };
-				OnePole.kr((12 * o) + Index.kr(buf, base + (x - (n * o))) + (oc * (1 - late)) + post, coef) + (oc * late)
+				OnePole.kr((12 * o) + Index.kr(buf, base + (x - (n * o))) + octs[i] + post, coef)
 			}
 		};
-		// Harmonic: harmonic number m over the base p0 (60 + trans + the resonator's octaves)
-		harmonic = { |m, trans|
+		// Harmonic series: harmonic number m over the base p0 (60 + trans + the set's octaves); below 0: below the base
+		harmonic = { |m, trans, octs|
 			var base = 60 + trans;
 			m.collect { |mi, i|
-				var p0 = combOct[i] + base;
-				Select.kr(mi > 0, [p0, (p0 + (12 * mi.max(1).log2)).clip(-127, 127)])
+				var p0 = octs[i] + base;
+				(p0 + (12 * mi.abs.max(1e-9).log2 * mi.sign)).clip(-127, 127)
+			}
+		};
+		// Key map: index + add (semitones) -> the note the table gives the nearest key (a half to the even one), its fraction kept
+		keymap = { |m, add, buf, base, octs, whole|
+			m.collect { |mi, i|
+				var x0 = mi + add, x = Select.kr(whole, [x0, (x0 + 0.0001).floor]);      // (Whole keys: the key below)
+				var lo = x.floor;
+				var xr = Select.kr(((x - lo) - 0.5).abs < 0.0002, [(x + 0.5).floor, 2 * ((lo + 1) * 0.5).floor]);
+				var c = (xr - (12 * (xr / 12).floor)).clip(0, 11);
+				x + Index.kr(buf, base + c) - c + octs[i]
 			}
 		};
 		// the step each set is on: its table (address, size), inversion and root
@@ -785,78 +744,19 @@
 		oAddr = stepOf.(0, oscStep, 0); oSize = stepOf.(0, oscStep, 1); oKey = stepOf.(0, oscStep, 2); oTr = stepOf.(0, oscStep, 3);
 		cAddr = stepOf.(1, combStep, 0); cSize = stepOf.(1, combStep, 1); cKey = stepOf.(1, combStep, 2); cTr = stepOf.(1, combStep, 3);
 		oBuf = buffer.(oAddr); cBuf = buffer.(cAddr);
-		// (the legacy sequencer modes: the index is the legacy law's, a fraction is cut off by the table (a hair added:
-		// a whole index stays whole in single precision, as in the 1.7 law's Manual tables); the MONO LFO's "Transpose"
-		// reaches the oscillators once and the resonators not at all, as in the 1.7 law)
-		oscSeq = tone.(oscM.collect { |m, i| Select.kr(oscLegSeq, [m, oscIdx[i]]) },
-			oscKey + os.(7) + gtr + (monoTrans * (2 - oscLegSeq)) + oKey + (0.0001 * oscLegSeq), oBuf[0], oBuf[1], oSize,
-			oscOct, oTr + oscTr + (noteRaw * osc5), glissCoef.(os.(23)), osc5, os.(11));
-		combSeq = tone.(combM.collect { |m, i| Select.kr(combLegSeq, [m, combIdx[i]]) },
-			combKey + cs.(7) + gtr + (monoTrans * (1 - combLegSeq)) + oscTr + cKey + (0.0001 * combLegSeq), cBuf[0], cBuf[1], cSize,
-			combOct, cTr + (noteRaw * comb5), glissCoef.(cs.(23)), comb5, cs.(11));
-		t = InRange.kr(oscmode, 0.5, 1.5);
-		oscTM = harmonic.(oscM, os.(7)).collect { |h, i| Select.kr(t, [oscSeq[i], h]) };
-		t = InRange.kr(combmode, 0.5, 1.5);
-		combTM = harmonic.(combM, cs.(7)).collect { |h, i| Select.kr(t, [combSeq[i], h]) };
-
-		// ── PolyComb 1.7's law (Tonal Mode 2 Manual, 3 Scales, 4 Harmonic): see the head of this block; the set's own
-		//    table (step 1). (The resonators' Harmonic 1.7 reads 1.7's unrounded index whatever the Law: the node's chain) ──
-		law17 = { |mode, idxs, trans, base, buf|
-			var add = 60 + trans + gtr, tb = buf[1];
-			var which = (mode - 2).clip(0, 2);
-			idxs.collect { |idx|
-				var x = idx + add;
-				// Manual: the table by the whole part of X in its octave (a hair added: a whole X stays whole in single precision)
-				var xe = x + 0.0001, o = (xe / 12).floor;
-				var man = (12 * o) + Index.kr(buf[0], tb + (xe - (12 * o)).floor.clip(0, 11));
-				// Scales: the offset of the nearest pitch class (a half goes to the even one, as the ensemble's rounding)
-				var lo = x.floor;
-				var xr = Select.kr(((x - lo) - 0.5).abs < 0.0002, [(x + 0.5).floor, 2 * ((lo + 1) * 0.5).floor]);
-				var c = (xr - (12 * (xr / 12).floor)).clip(0, 11);
-				var fit = x + Index.kr(buf[0], tb + c) - c;
-				var harm = (base + (12 * idx.abs.max(1e-9).log2 * idx.sign)).clip(-127, 127);
-				Select.kr(which, [man, fit, harm])
-			}
-		};
-		osc17 = oscmode > 1.5;             // every legacy mode: the legacy detune draws, no clock redraw
-		comb17 = combmode > 1.5;
-		o17 = buffer.(pseq[6]); c17 = buffer.(pseq[10]);
-		t = law17.(oscmode, oscIdx, os.(7) + monoTrans, os.(9), o17);
-		tab17 = InRange.kr(oscmode, 1.5, 4.5);
-		oscTM = oscTM.collect { |x, i| Select.kr(tab17, [x, t[i]]) };
-		t = law17.(combmode, combIdx, cs.(7), cs.(9), c17);
-		tab17 = InRange.kr(combmode, 1.5, 4.5);
-		combTM = combTM.collect { |x, i| Select.kr(tab17, [x, t[i]]) };
-		// Played notes: the voice's own note in place of the set's Tonal Mode (and of the played note: what follows
-		// adds it, so it is taken off here); tuning, detune and vibrato stay
+		// (post: + the played note once more with Key follow 2, \pset slot 10)
+		noteRaw = pitch - 60;
+		oscSeq = tone.(oscM, oscKey + os.(7) + gtr + monoTrans + oKey, oBuf[0], oBuf[1], oSize, oscOct, oTr + oscTr + (noteRaw * os.(10)), glissCoef.(os.(23)));
+		combSeq = tone.(combM, combKey + cs.(7) + gtr + oscTr + cKey, cBuf[0], cBuf[1], cSize, combOct, cTr + (noteRaw * cs.(10)), glissCoef.(cs.(23)));
+		oscTM = [oscSeq, harmonic.(oscM, os.(7), oscOct), keymap.(oscM, 60 + (os.(7) + monoTrans) + gtr, oBuf[0], oBuf[1], oscOct, os.(11))].flop
+			.collect { |x, i| Select.kr(oscMode, x) + poff[i] };
+		combTM = [combSeq, harmonic.(combM, cs.(7), combOct), keymap.(combM, 60 + cs.(7) + gtr, cBuf[0], cBuf[1], combOct, cs.(11))].flop
+			.collect { |x, i| Select.kr(combMode, x) + poff[24 + i] };
+		// Played notes: the voice's own note in place of the set's law (and of the played note: what follows adds it, so it
+		// is taken off here); tuning, detune and vibrato stay
 		t = ext[0].round;
 		oscTM = oscTM.collect { |x, i| Select.kr(InRange.kr(t, 0.5, 1.5) + (t > 2.5), [x, ext[16 + i] - (noteRel * (1 - gatetrns))]) };
 		combTM = combTM.collect { |x, i| Select.kr(t > 1.5, [x, ext[16 + i] - (noteRel * (1 - gatetrns))]) };
-		// its detune draws: the ensemble's generator (seed 9; x 1103515245 + 12345 as a signed 32-bit number / 2^31),
-		// 25 values per event (loading, then every note-on and note-off); row = the event, column = the voice
-		draws17 = LocalBuf.newFrom([
-			-0.65956, 0.33935, 0.41112, 0.67450, 0.41303, -0.59725, 0.21810, 0.49332, -0.93085, -0.23837, 0.90214, -0.88673, -0.06986, -0.29731, -0.49866, -0.01135, 0.41369, 0.19019, -0.28986, -0.59738, 0.36746, -0.00181, -0.89811, -0.71403,
-			-0.88582, 0.94318, -0.45833, 0.68639, -0.74194, 0.56867, 0.46907, -0.70878, -0.13998, -0.21465, -0.61852, -0.97889, -0.65884, 0.27468, -0.98922, -0.26784, -0.95936, 0.46167, 0.79299, 0.98708, 0.63304, -0.18061, -0.37159, -0.77797,
-			0.07787, 0.21004, 0.86468, -0.94227, 0.30602, 0.51427, -0.87780, -0.08927, 0.33528, -0.45273, -0.34216, 0.46442, 0.49394, -0.05889, -0.12499, -0.44848, -0.87936, -0.50685, 0.02755, 0.38920, 0.82599, -0.75741, -0.12520, 0.05315,
-			-0.82211, 0.10051, -0.80824, -0.66918, 0.16875, -0.78597, 0.32435, -0.58663, 0.21648, 0.15273, 0.56712, -0.59976, 0.61648, 0.30437, 0.13061, 0.17996, -0.87341, 0.16809, -0.56766, -0.55843, 0.73500, -0.62718, -0.83152, 0.29760,
-			0.27194, -0.81175, 0.40497, -0.59370, 0.83276, -0.48524, 0.05282, 0.27846, 0.03973, 0.35616, -0.81421, -0.89936, 0.53008, -0.54929, 0.83163, -0.91914, 0.68056, 0.58959, -0.09809, -0.89300, -0.13576, 0.66127, -0.16561, 0.33698,
-			0.06098, -0.95390, -0.86143, 0.78440, 0.80930, 0.66560, 0.47258, 0.81265, 0.22340, 0.51334, -0.68683, -0.33951, -0.51522, -0.20120, -0.80105, 0.79278, -0.05272, 0.50318, 0.50879, 0.02931, -0.47098, 0.91640, 0.55587, -0.88409,
-			0.29709, -0.90601, 0.21562, -0.26609, -0.87550, 0.32957, 0.53838, -0.90673, 0.91078, 0.03341, -0.17175, 0.91611, -0.95725, -0.15429, 0.92676, -0.17649, -0.37845, 0.36824, -0.86883, -0.63372, 0.76921, 0.13737, -0.43355, 0.62990,
-			-0.92833, -0.71040, -0.32670, -0.27985, 0.48795, 0.34525, -0.35453, 0.04064, -0.72066, -0.50891, 0.92349, 0.34496, -0.65076, -0.18800, 0.11587, 0.60765, 0.89488, 0.94164, 0.27481, -0.28408, -0.36571, 0.11013, 0.16119, -0.83118,
-			-0.26324, -0.09389, 0.99309, 0.38545, 0.78626, -0.08741, -0.15539, 0.06149, 0.60758, -0.65868, 0.76414, 0.81729, -0.52619, 0.02408, -0.44388, -0.04128, -0.45803, -0.85130, 0.25921, 0.73460, -0.54842, -0.44079, -0.32253, -0.20794,
-			0.01502, 0.44072, -0.67463, 0.07736, -0.74720, -0.43690, -0.48814, -0.31206, -0.80518, 0.96825, 0.32869, 0.09651, 0.14763, -0.04982, -0.65577, 0.99864, 0.33458, -0.96164, -0.42219, -0.17445, -0.39379, 0.23588, -0.97847, -0.06169,
-			0.09943, 0.91804, 0.21076, 0.69746, -0.37024, -0.61221, 0.71978, -0.38985, 0.44153, 0.49976, 0.76179, 0.95844, 0.18111, 0.37920, 0.91415, 0.66675, -0.33875, -0.55365, 0.36023, 0.53106, -0.31873, -0.62039, 0.19690, 0.79836,
-			0.89721, 0.94320, -0.32617, 0.44099, -0.04907, -0.03105, -0.90042, -0.43347, -0.57433, 0.06197, -0.35147, -0.05720, 0.93867, -0.14720, 0.87733, 0.41145, 0.83202, 0.31553, 0.98197, -0.63171, -0.04763, -0.93640, -0.90002, 0.50738,
-			-0.34079, -0.89731, 0.00052, -0.77893, 0.65524, -0.77834, 0.58116, 0.99691, 0.58824, -0.64732, -0.49870, -0.17620, 0.64144, -0.61859, 0.83020, 0.87737, 0.19636, -0.62590, 0.06361, 0.29503, -0.00812, -0.02256, 0.51234, 0.09046,
-			0.87101, 0.43887, -0.39487, -0.49678, 0.61633, -0.58930, 0.59065, -0.70600, 0.74606, -0.16067, 0.51585, -0.45470, 0.43724, -0.82652, 0.19211, 0.74089, -0.38776, -0.28461, -0.68917, 0.68212, -0.18883, 0.52887, 0.98675, -0.97614,
-			-0.59204, -0.09903, -0.83199, -0.58487, 0.37484, 0.13715, -0.26691, 0.01690, -0.32421, 0.30501, -0.68129, 0.68137, 0.74401, -0.95546, -0.21614, -0.81154, 0.09784, -0.49508, 0.75745, -0.37837, -0.35652, 0.89174, -0.39986, -0.73426,
-			0.67639, 0.53604, 0.02633, -0.23029, 0.56121, 0.17311, -0.78584, -0.63963, 0.79433, 0.13097, 0.03878, -0.90171, 0.92790, 0.99484, -0.34524, 0.33078, 0.61330, -0.68548, 0.10444, -0.65114, -0.47267, 0.86685, -0.99907, -0.35504]);
-		events17 = PulseCount.kr(gateK * started) + PulseCount.kr(Changed.kr(pitch) * gateK * Delay1.kr(gateK))
-			+ PulseCount.kr((Delay1.kr(gateK) - gateK).max(0));
-		t = (events17 % 16) * 24;
-		det17 = vnum.collect { |v, i| Index.kr(draws17, t + i) };
-		// Pitch Quantize (PolyComb 6): Tonal Mode + detune, rounded
-		quant = { |x, q| Select.kr(q > 0, [x, (x / q.max(0.01)).round * q]) };
 
 		// ── detune (one draw per voice for both sets), Tr-Poly, the sum ──
 		detDraw = vnum.collect { TRand.kr(-1, 1, redraw + oscTick) };
@@ -879,14 +779,13 @@
 		combDetTrig = Select.kr(detOnce, [combDetTrig, onceTrig]);
 		oscAdd = gp + oscpitch + (12 * oscoct8) + oscfine + (oscsinevib * SinOsc.kr(oscsinevibrate));   // (the sine: PolyComb 1.7's oscillator vibrato)
 		combAdd = gp + combpitch + (12 * comboct8) + combfine + mOne.(\mcombpitch);
-		// (detune drawn once replaces the 1.7 laws' draw sequence too: PolycombBox's harmonic series plays the 1.7 law)
-		t = osc17 * (1 - detOnce);
-		oscDet = vnum.collect { |v, i| Select.kr(t, [Latch.kr(detDraw[i], oscDetTrig), det17[i]]) };      // the oscillators' detune draw (1.7's RingMod detunes by the same one)
-		t = comb17 * (1 - detOnce);
-		combDet = vnum.collect { |v, i| Select.kr(t, [Latch.kr(detDraw[i], combDetTrig), det17[i]]) };
+		oscDet = vnum.collect { |v, i| Latch.kr(detDraw[i], oscDetTrig) };      // the oscillators' detune draw (1.7's RingMod detunes by the same one)
+		combDet = vnum.collect { |v, i| Latch.kr(detDraw[i], combDetTrig) };
 		if(probe) { probeRest = [oscKey, combKey, oscTr, oscStep, combStep] };
-		oscQ = vnum.collect { |v, i| quant.(oscTM[i] + (oscDetAmt[i] * oscDet[i]), os.(10)) };
-		combQ = vnum.collect { |v, i| quant.(combTM[i] + (combDetAmt[i] * combDet[i]), cs.(10)) };
+		// Round pitch: the law + offset + detune rounded
+		quant = { |x, q| Select.kr(q > 0, [x, (x / q.max(0.01)).round * q]) };
+		oscQ = vnum.collect { |v, i| quant.(oscTM[i] + (oscDetAmt[i] * oscDet[i]), os.(27)) };
+		combQ = vnum.collect { |v, i| quant.(combTM[i] + (combDetAmt[i] * combDet[i]), cs.(27)) };
 		// PolycombBox's glide per voice (Lag, 60 dB time, at least 0.02 s): on what stays put between notes, the law + detune +
 		// the played note + the pitch knobs, not on vibrato, LFO 2, DELTA or modulation. Added as (lagged - unlagged): with
 		// the glide off the lag time is 0 and that is exactly 0. (No glide in the first blocks: a voice starts on its note.)
@@ -900,24 +799,25 @@
 		[
 			vnum.collect { |v, i| (oscQ[i] + oscAdd + (osclfo2 * u2[i]) + oscVib[i] + (oscdelta * delta[i]) + modPitch[i]) + glided.(oscQ[i], oscS, oscGT) },
 			vnum.collect { |v, i| (combQ[i] + combAdd + (comblfo2 * u2[i]) + combVib[i] + (combdelta * delta[i]) + modPitch[i] + modComb[i]) + glided.(combQ[i], combS, combGT) },
-			combTM,      // Damp2 reads the Resonator Pitch Set's own pitch: its Tonal Mode output
+			combTM,      // Damp2 reads the Resonator Pitch Set's own pitch: its law's output
 			gp,          // the Global Pitch (the note counted from 60 + the knobs; the first voice's modulation): the SubOSC's pitch
 			oscDet,
-			osc17, comb17
+			os.(9), cs.(9)   // the lowest notes
 		]
 	}.value;
 	oscPitch = pitchPart[0]; combPitch = pitchPart[1]; combPt = pitchPart[2]; gpAll = pitchPart[3]; oscDetDraw = pitchPart[4];
-	oscLaw17 = pitchPart[5]; combLaw17 = pitchPart[6];
+	oscLow = pitchPart[5]; combLow = pitchPart[6];
 	// The probe build (~pitchProbe = true, never installed): every voice's pitches and what was drawn, into the buffer
 	// \probebuf, one frame per quarter second of the synth's life (the last block of it)
 	if(probe) {
 		BufWr.kr(oscPitch ++ combPitch ++ probeU.asArray ++ probeOct.asArray ++ probeRest, \probebuf.kr(0),
 			(Sweep.kr(0, 1) / 0.25).floor.clip(0, 63), 0);
 	};
-	// (the 1.7 law has voices far below pitch 0: negative steps. 1.7 does not hold them: an oscillator there is as good
-	// as standing still, and its comb's delay goes on up to one second: so the legacy loop here, ReaktorComb.arLegacy)
-	oscFreq = oscPitch.clip(oscLaw17 * -140, 135).midicps;
-	combFreq = combPitch.clip(combLaw17 * -37, 135).midicps;
+	// (each set's Lowest note: 0, or for the presets of PolyComb 1.7 .. 7, which let a voice fall far below pitch 0 with
+	// negative steps, -140 / -37: an oscillator there is as good as standing still, and its comb's delay goes on up to one
+	// second: so the legacy loop here, ReaktorComb.arLegacy)
+	oscFreq = oscPitch.clip(oscLow, 135).midicps;
+	combFreq = combPitch.clip(combLow, 135).midicps;
 
 	// ══ AUDIO PATH (decoded and checked against the ensemble: spec osc_filters.md) ══════════════════════════════════
 	// From the MODULATORS block, Mono LFO 1 / 2 by destination (0..1 x amount x the factor given):

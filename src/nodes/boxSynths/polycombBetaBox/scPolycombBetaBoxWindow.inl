@@ -350,7 +350,10 @@ inline pcbPitch::Map scPolycombBetaBox::pitchMap() {
     return pcbPitch::fromParams([this](const std::string& key, float& v) {
         if(!mapByKey.count(key)) return false;
         v = mapValue(key); return true;
-    }, mapDefaults);
+    }, mapDefaults, [this](const std::string& key, std::vector<float>& v) {
+        if(!mapByKey.count(key)) return false;
+        v = mapVector(key); return true;
+    });
 }
 inline pcbPitch::Tuning scPolycombBetaBox::pitchTuning() {
     pcbPitch::Tuning tu;
@@ -684,8 +687,9 @@ inline void scPolycombBetaBox::drawGraphic(int graphic, float w, ImU32 color) {
 
 // ── The Pitch tab: PolycombBox's map columns over the pitch map ──────────────
 // What a PolycombBox user knows: per set a map in three columns (1 the scale, 2 which step each voice plays, 3 tuning
-// and vibrato) and the notes it makes. Only what a sound uses is drawn: the older PolyComb versions' rules sit behind
-// the Law chip, the Harmony steps and the moving parts (Motion) are one line each until a sound uses them.
+// and vibrato) and the notes it makes. One law for every sound (older presets come in as Custom shapes where their
+// PolyComb version placed the voices its own way); the Harmony steps and the moving parts (Motion) are one line each
+// until a sound uses them.
 
 // a map setting (scPolycombBetaPitch.h fields()) with its own tooltip
 inline void scPolycombBetaBox::mapControl(const std::string& key, const char* label, float w, const char* fmt, bool log) {
@@ -804,10 +808,11 @@ inline void scPolycombBetaBox::combined(const char* id, const char* label, float
 inline void scPolycombBetaBox::drawPitchTab(float w) {
     const float z = scBoxLayout::zoom(), savedLabel = ui.labelW;
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(6 * z, 3 * z));
-    // the instrument: the Law chip, then what moves every voice at once
-    drawLawChip();
+    // the instrument: what moves every voice at once
     const float right = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
+    bool firstItem = true;
     auto next = [&](float width) {
+        if(firstItem) { firstItem = false; return; }
         if(ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + 12 * z + width <= right) ImGui::SameLine(0, 12 * z);
     };
     const float sw = 190 * z;
@@ -842,64 +847,6 @@ inline void scPolycombBetaBox::drawPitchTab(float w) {
     ImGui::PopStyleVar();
 }
 
-// The Law chip: which PolyComb version's pitch rules play, and the details only those rules have
-inline void scPolycombBetaBox::drawLawChip() {
-    const float z = scBoxLayout::zoom();
-    static const char* laws[] = {"PolyComb 10", "PolyComb 1.7", "PolyComb 6", "PolyComb 7"};
-    const int law = std::clamp(int(mapValue("Pitch_Law")), 0, 3);
-    const std::string label = std::string("Law: ") + laws[law] + "  v";
-    if(ImGui::Button(label.c_str())) ImGui::OpenPopup("##pcbetaLaw");
-    if(ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
-        ImGui::SetTooltip("The PolyComb version whose pitch rules this sound plays.\nOlder presets keep their own; the details are in here.");
-    if(!ImGui::BeginPopup("##pcbetaLaw")) return;
-    const float pw = 300 * z;
-    ui.labelW = 110;
-    {
-        const int before = law;
-        mapControl("Pitch_Law", "Law", pw);
-        const int after = std::clamp(int(mapValue("Pitch_Law")), 0, 3);
-        if(after != before) {   // the maps follow the version's rules
-            for(const char* p : {"Osc_Map_", "Comb_Map_"}) {
-                const std::string P = p;
-                const int notes = int(mapValue(P + "Notes"));
-                if(notes == pcbPitch::ScaleSteps) setMapValue(P + "Rules", after == pcbPitch::PolyComb10 ? 0 : after == pcbPitch::PolyComb7 ? 2 : 1);
-                if(notes == pcbPitch::Harmonics) setMapValue(P + "Rules", after == pcbPitch::PolyComb10 ? 0 : 1);
-            }
-        }
-    }
-    ImGui::Separator();
-    for(int s = 0; s < 2; ++s) {
-        const std::string P = s == 0 ? "Osc_Map_" : "Comb_Map_";
-        const int notes = int(mapValue(P + "Notes"));
-        ImGui::PushID(s);
-        ImGui::TextDisabled("%s", s == 0 ? "Oscillators" : "Resonators");
-        static const std::vector<std::vector<const char*>> rules = {
-            {"PolyComb 10", "Scales & Chords (6)", "Sequence (7)"}, {"PolyComb 10", "PolyComb 1.7"}, {"Drop the fraction (Manual)", "Keep it (Scales)"}};
-        if(notes <= pcbPitch::KeyMap) {
-            const auto& names = rules[notes];
-            int v = std::clamp(int(mapValue(P + "Rules")), 0, (int)names.size() - 1);
-            ui.labelled("Rules", P + "Rules", pw);
-            if(ImGui::Combo("##rules", &v, names.data(), (int)names.size())) setMapValue(P + "Rules", float(v));
-            if(ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
-                ImGui::SetTooltip("Scale: PolyComb 10's sequencer, PolyComb 6's Scales & Chords (octaves after the glide, the played note inside)\n"
-                                  "or PolyComb 7's. Harmonic series: PolyComb 10 (over the resonators' octave) or 1.7 (its own base note).\n"
-                                  "Key map: between two keys, drop the fraction or keep it.");
-        }
-        if(law != pcbPitch::PolyComb10 || mapValue(P + "Round") != 0.0f) mapControl(P + "Round", "Round pitch", pw, "%.1f st");
-        if(notes == pcbPitch::ScaleSteps) mapControl(P + "First_Lower", "First voice lower", pw, "%.0f oct");
-        ImGui::PopID();
-    }
-    ImGui::Separator();
-    if(law >= pcbPitch::PolyComb6) mapControl("Pitch_Repeat", "Repeat", pw, "%.0f voices");
-    mapControl("Pitch_Gate_Trans", "Played note as scale steps", pw);
-    if(law != pcbPitch::PolyComb10) {
-        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + pw);
-        ImGui::TextDisabled("Under %s the voices' detune follows PolyComb 1.7's fixed sequence of draws, new on every note-on and note-off.", laws[law]);
-        ImGui::PopTextWrapPos();
-    }
-    ImGui::EndPopup();
-}
-
 inline void scPolycombBetaBox::drawMapCard(int s, float w) {
     const float z = scBoxLayout::zoom();
     const ImU32 accent = s == 0 ? IM_COL32(150, 165, 255, 255) : IM_COL32(236, 178, 96, 255);
@@ -915,9 +862,8 @@ inline void scPolycombBetaBox::drawMapCard(int s, float w) {
     const float* p = arrays.set.data() + pcbPitch::SET_STRIDE * s;
     const bool stepping = p[pcbPitch::S_STEPS] > 1.5f;
     const bool octDrawn = set.octOnClock || stepping || set.octOnNote;
-    const bool sc6 = pcbPitch::modeOf(map, s) == 5;
     const float octExtra = octDrawn ? 0.0f : set.octStart;
-    const float keyExtra = (s == 1 && !(stepping || sc6)) ? set.keyStart : 0.0f;
+    const float keyExtra = (s == 1 && stepsLaw && !(stepping || set.keyOnClock)) ? set.keyStart : 0.0f;
     ImGui::PushID(P.c_str());
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4 * z, 1 * z));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(5 * z, 2 * z));
@@ -931,7 +877,7 @@ inline void scPolycombBetaBox::drawMapCard(int s, float w) {
     if(stepsLaw || keyMap) {
         tableCombo(P, "Scale", col);
         ui.labelW = 45;
-        mapControl(P + "Root", "Root", col, "%+.0f st");
+        if(stepsLaw) mapControl(P + "Root", "Root", col, "%+.0f st");
         std::vector<float> table = set.table.dynamic() ? set.table.notes() : (set.table.row < (int)lib.rows.size() ? lib.rows[set.table.row] : std::vector<float>{0});
         const int mask = pcbPitch::maskOf(table);
         // (a bank scale or chord inside the octave shows on the keyboard too: drawing on it makes it a User scale)
@@ -977,9 +923,7 @@ inline void scPolycombBetaBox::drawMapCard(int s, float w) {
         }
         ImGui::Dummy(ImVec2(col, h));
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("A voice's step is a harmonic number: 1, 2, 3 ... = the base note x 1, 2, 3 (2x = +12 st, 4x = +24 st)");
-        ui.labelW = 66;
-        if(set.flavour == 1) mapControl(P + "Base", "Base note", col, "%.0f");
-        else ImGui::TextDisabled("Base: 60 + Shift + the resonators' octave");
+        ImGui::TextDisabled("Base: 60 + Shift + Octave");
     } else {
         std::string held;
         for(float n : heldNotes) held += scPitchMapView::noteName(n) + " ";
@@ -995,40 +939,60 @@ inline void scPolycombBetaBox::drawMapCard(int s, float w) {
         combined("shift", stepsLaw ? "Degree shift" : "Shift", col, set.shift + keyExtra, -24, 24, stepsLaw ? "%+.0f deg" : "%+.1f st",
                  stepsLaw ? "Moves every voice along the scale, in scale degrees" : "Moves every voice, in semitones (before the key map / on the harmonic base)",
                  [this, shiftKey, keyExtra](float v){ setMapValue(shiftKey, v - keyExtra); }, {shiftKey});
-        if(stepsLaw || keyMap || (harmonic && s == 1)) {
+        {
             const std::string octKey = P + "Octave";
             combined("octave", "Octave", col, set.octave + octExtra, 0, 9, "%.0f",
-                     harmonic ? "Octaves of the harmonic series' base (the resonators' octave lifts both sets' harmonics)" : "Octaves added after the scale",
+                     harmonic ? "Octaves of the harmonic series' base" : "Octaves added after the scale or key map",
                      [this, octKey, octExtra](float v){ setMapValue(octKey, v - octExtra); }, {octKey});
         }
     }
     ImGui::EndGroup();
     ImGui::SameLine(0, gap);
-    // 2  which step each voice plays
+    // 2  which step each voice plays: a shape over the voices, or Custom (each voice's step and offset, drawn)
     ImGui::BeginGroup();
     ImGui::TextColored(ImColor(accent), "2  INDEX GEOMETRY");
     if(played) ImGui::BeginDisabled();
+    const bool custom = set.shape == pcbPitch::Custom;
     const auto indices = pcbPitch::indexOf(arrays, scValue("voices"), s, 0.0f);
-    scPitchMapView::indices(indices, col, 64 * z, z, accent);
+    if(custom) customBars(s, P + "Custom", col, 64 * z, false, accent);
+    else scPitchMapView::indices(indices, col, 64 * z, z, accent);
     ui.labelW = 60;
-    mapControl(P + "Shape", "Shape", col);
+    {
+        const int before = set.shape;
+        mapControl(P + "Shape", "Shape", col);
+        if(before != pcbPitch::Custom && int(std::lround(mapValue(P + "Shape"))) == pcbPitch::Custom) {
+            // Custom starts from what the shape played: each voice's step (Step 1, the reversal already in it), no offsets
+            std::vector<float> steps(pcbPitch::NV, 0.0f);
+            const auto all = pcbPitch::indexOf(arrays, float(pcbPitch::NV), s, 0.0f);
+            for(int v = 0; v < pcbPitch::NV; ++v) steps[v] = v < (int)indices.size() ? indices[v] : all[v];
+            setMapVector(P + "Custom", steps);
+            setMapVector(P + "Offsets", std::vector<float>(pcbPitch::NV, 0.0f));
+            setMapValue(P + "Step", 1.0f);
+            setMapValue(P + "Reverse", 0.0f);
+        }
+    }
     mapControl(P + "Step", "Step", col, "%.2f");
     {   // the rest only when a sound uses it, or opened
-        const int chain = (int)std::lround(p[pcbPitch::S_CHAIN]);
-        const bool legacy = chain != 0;
-        const bool used = (!legacy && (std::abs(set.waves - 1) > 1e-6f || set.reverse || set.group > 0)) || (legacy && std::abs(set.bend - 1) > 1e-6f)
-                       || (s == 0 && chain == 2 && map.repeat > 1);
+        bool offsets = false;
+        for(float o : set.offsets) offsets = offsets || o != 0.0f;
+        const bool used = (!custom && (std::abs(set.waves - 1) > 1e-6f || set.reverse || set.group > 0)) || (custom && (offsets || set.reverse))
+                       || set.lowest != 0.0f || set.keyFollow != 1.0f || set.wholeKeys || set.roundPitch > 0;
         ImGui::SetNextItemOpen(used, ImGuiCond_Once);
         if(ImGui::TreeNodeEx("More##geometry", ImGuiTreeNodeFlags_SpanAvailWidth)) {
             ui.labelW = 78;
-            if(!legacy) {
+            if(custom) {
+                ImGui::TextDisabled("Each voice's offset (semitones)");
+                customBars(s, P + "Offsets", col, 48 * z, true, accent);
+                mapControl(P + "Reverse", "Reverse", col);
+            } else {
                 mapControl(P + "Waves", "Num waves", col - 10 * z, "%.2f");
                 mapControl(P + "Reverse", "Reverse", col);
                 mapControl(P + "Group", "Group size", col - 10 * z, set.group > 0 ? "%.0f" : "off");
-            } else {
-                mapControl(P + "Bend", "Bend", col - 10 * z, "%.2f");
-                if(s == 0 && chain == 2) mapControl("Pitch_Repeat", "Repeat", col - 10 * z, "%.0f voices");
             }
+            if(stepsLaw || set.keyFollow != 1.0f) mapControl(P + "Key_Follow", "Key follow", col - 10 * z, "%.2f x");
+            if(keyMap || set.wholeKeys) mapControl(P + "Whole_Keys", "Whole keys");
+            mapControl(P + "Round", "Round pitch", col - 10 * z, set.roundPitch > 0 ? "%.1f st" : "off");
+            mapControl(P + "Lowest", "Lowest note", col - 10 * z, "%.0f");
             ImGui::TreePop();
         }
     }
@@ -1072,6 +1036,57 @@ inline void scPolycombBetaBox::drawMapCard(int s, float w) {
     ImGui::TextColored(ImColor(accent), "GENERATED NOTES  /  %d voices, for a played C3", (int)noteValues.size());
     scPitchMapView::result(noteValues, indices, w, 120 * z, z, accent);
     ImGui::PopStyleVar(2);
+    ImGui::PopID();
+}
+
+// Custom's lists drawn as bars, one per voice (the sounding ones lit): drag to draw. Steps snap to whole steps and
+// offsets to octaves; Shift: fine (a tenth of a step / one semitone); right-click a bar to type its value.
+inline void scPolycombBetaBox::customBars(int s, const std::string& key, float w, float h, bool offsets, ImU32 color) {
+    const float z = scBoxLayout::zoom();
+    std::vector<float> values = mapVector(key);
+    const int voices = pcbPitch::voicesOf(scValue("voices"));
+    ImGui::PushID(key.c_str());
+    const ImVec2 a = ImGui::GetCursorScreenPos(), b(a.x + w, a.y + h);
+    auto* dl = ImGui::GetWindowDrawList();
+    scPitchMapView::frame(dl, a, b, z);
+    // the range shown: what the bars hold, at least 0 .. 12 (steps) or -24 .. 24 (offsets)
+    float lo = offsets ? -24.0f : 0.0f, hi = offsets ? 24.0f : 12.0f;
+    for(int v = 0; v < voices; ++v) { lo = std::min(lo, values[v]); hi = std::max(hi, values[v]); }
+    if(!offsets) { lo = std::floor(lo); hi = std::ceil(hi); }
+    else { lo = 12.0f * std::floor(lo / 12.0f); hi = 12.0f * std::ceil(hi / 12.0f); }
+    const float span = std::max(1.0f, hi - lo), cell = w / pcbPitch::NV, pad = 3 * z;
+    auto y = [&](float x) { return b.y - pad - (x - lo) / span * (h - 2 * pad); };
+    dl->AddLine(ImVec2(a.x, y(0)), ImVec2(b.x, y(0)), IM_COL32(102, 121, 142, 150));
+    for(int v = 0; v < pcbPitch::NV; ++v) {
+        const float x0 = a.x + v * cell + 1, x1 = a.x + (v + 1) * cell - 1;
+        const ImU32 c = v < voices ? color : scBoxPal::header;
+        dl->AddRectFilled(ImVec2(x0, std::min(y(values[v]), y(0))), ImVec2(x1, std::max(y(values[v]), y(0))), (c & 0x00FFFFFF) | 0x50000000);
+        dl->AddLine(ImVec2(x0, y(values[v])), ImVec2(x1, y(values[v])), c, 2 * z);
+    }
+    ImGui::InvisibleButton("##bars", ImVec2(w, h));
+    bool changed = false;
+    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    const int at = std::clamp(int((mouse.x - a.x) / cell), 0, pcbPitch::NV - 1);
+    if(ImGui::IsItemActive() && ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        const bool fine = ImGui::GetIO().KeyShift;
+        float x = lo + (b.y - pad - mouse.y) / (h - 2 * pad) * span;
+        const float q = offsets ? (fine ? 1.0f : 12.0f) : (fine ? 0.1f : 1.0f);
+        x = std::round(x / q) * q;
+        if(values[at] != x) { values[at] = x; changed = true; }
+    }
+    if(ImGui::IsItemHovered())
+        ImGui::SetTooltip(offsets ? "Voice %d: %+g semitones after the law\nDrag: octaves; Shift: semitones; right-click: type"
+                                  : "Voice %d: step %g (x Step)\nDrag: whole steps; Shift: tenths; right-click: type", at + 1, values[at]);
+    static int typing = 0;
+    if(ImGui::IsItemClicked(ImGuiMouseButton_Right)) { typing = at; ImGui::OpenPopup("##type"); }
+    if(ImGui::BeginPopup("##type")) {
+        ImGui::Text("Voice %d", typing + 1);
+        float x = values[typing];
+        ImGui::SetNextItemWidth(120 * z);
+        if(ImGui::InputFloat("##value", &x, offsets ? 12.0f : 1.0f, offsets ? 1.0f : 0.1f, "%.4g")) { values[typing] = x; changed = true; }
+        ImGui::EndPopup();
+    }
+    if(changed) setMapVector(key, values);
     ImGui::PopID();
 }
 
@@ -1135,19 +1150,18 @@ inline void scPolycombBetaBox::drawMotion(float w) {
     std::vector<Item> items;
     for(int s = 0; s < 2; ++s) {
         const auto& t = map.set[s];
-        const int mode = pcbPitch::modeOf(map, s);
         const bool stepping = t.follows && map.steps > 1;
         const std::string who = s == 0 ? " (osc)" : " (res)";
         items.push_back({"Voice glide" + who, s, 6, t.voiceGlide > 0 || (map.vibLaw == 1 && t.vibRandom > 0)});
         if(t.notes == pcbPitch::PlayedNotes) continue;
-        if(mode <= 1) items.push_back({"Random index" + who, s, 0, t.randomIndex > 0});
+        items.push_back({"Random index" + who, s, 0, t.randomIndex > 0});
         if(t.notes == pcbPitch::ScaleSteps) {
             items.push_back({"Random octave" + who, s, 1, t.octRandom > 0 && (t.octOnClock || stepping || t.octOnNote)});
-            items.push_back({"Random key" + who, s, 2, t.keyRandom > 0 && (s == 0 ? (t.keyOnClock || stepping) : (stepping || mode == 5))});
+            items.push_back({"Random key" + who, s, 2, t.keyRandom > 0 && (t.keyOnClock || stepping)});
             if(s == 0) items.push_back({"Random transpose" + who, s, 3, t.trRandom > 0 && (t.trOnClock || stepping || t.octOnNote)});
             items.push_back({"Scale glide" + who, s, 4, t.glide > 0.0011f});
         }
-        if(mode <= 1) items.push_back({"Detune redraw" + who, s, 5, t.detuneOnClock && (soundValue(s == 0 ? "Osc_Detune" : "Comb_Detune", 0) + t.detuneWide) > 0});
+        items.push_back({"Detune redraw" + who, s, 5, t.detuneOnClock && (soundValue(s == 0 ? "Osc_Detune" : "Comb_Detune", 0) + t.detuneWide) > 0});
     }
     std::string summary;
     for(const auto& it : items) if(it.active) summary += (summary.empty() ? "" : ", ") + it.title;
@@ -1181,7 +1195,8 @@ inline void scPolycombBetaBox::drawMotion(float w) {
             case 1: mapControl(P + "Oct_Random", "Up to", cw, "%.0f oct"); mapControl(P + "Oct_Start", "First value", cw, "%.0f oct");
                     mapControl(P + "Oct_Clock", "On the clock"); mapControl(P + "On_Note", "On every note"); mapControl(P + "Oct_Each", "Each voice its own"); break;
             case 2: mapControl(P + "Key_Random", "Up to", cw, "%.0f deg");
-                    if(it.set == 0) mapControl(P + "Key_Clock", "On the clock"); else mapControl(P + "Key_Start", "First value", cw, "%+.0f deg"); break;
+                    mapControl(P + "Key_Clock", it.set == 0 ? "On the clock" : "On the steps' clock");
+                    if(it.set == 1) mapControl(P + "Key_Start", "First value", cw, "%+.0f deg"); break;
             case 3: mapControl(P + "Tr_Random", "Up to", cw, "%.0f st"); mapControl(P + "Tr_Q", "In steps of", cw, "%.0f st"); mapControl(P + "Tr_Clock", "On the clock"); break;
             case 4: mapControl(P + "Glide", "Time", cw, "%.4f s", true); break;
             case 5: mapControl(P + "Detune_Clock", "On the clock"); break;
@@ -1202,7 +1217,14 @@ inline void scPolycombBetaBox::drawMotion(float w) {
         mapControl("Pitch_Redraw_Beats", "Every", cw, "%.2f beats", true);
         ImGui::EndGroup();
     }
-    if(!mono.empty()) ImGui::TextDisabled("%s (set in the Modulation tab)", mono.c_str());
+    if(map.gateTrans || showAllMotion) {   // (no preset uses it: the played note through the scale)
+        if(any) ImGui::SameLine(0, 12 * z);
+        ImGui::BeginGroup();
+        ImGui::TextColored(ImColor(map.gateTrans ? color : scBoxPal::textDim), "Played note");
+        mapControl("Pitch_Gate_Trans", "As scale steps");
+        ImGui::EndGroup();
+    }
+    if(!mono.empty()) ImGui::TextDisabled("%s (set in the Modulation tab; Transpose and Interval move the oscillators' map)", mono.c_str());
     ImGui::Checkbox("Show everything##motion", &showAllMotion);
     if(ImGui::IsItemHovered()) ImGui::SetTooltip("Show the motion this sound does not use, to switch it on");
     ImGui::TreePop();

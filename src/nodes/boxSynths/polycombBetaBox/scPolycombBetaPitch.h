@@ -4,53 +4,55 @@
 //  ofxOceanodeSuperCollider
 //
 //  polycombBetaBox's pitch: one PITCH MAP per set (the oscillators, the
-//  resonators), as tools/polycombbeta/pitchdesign/DESIGN.md describes it, and
-//  the arrays the SynthDef reads (polycombbetabox.scd, PITCH block):
+//  resonators), all under ONE law (PolyComb 10's), and the arrays the SynthDef
+//  reads (polycombbetabox.scd and polycombBetaParts.scd, PITCH block):
 //
-//      Map            what a person edits: per set the Notes law and its table,
-//                     Root, Shift, Octave; which step each voice plays (Shape,
-//                     Step, Waves, Reverse, Group, Bend); what moves (random
-//                     index / octave / key / transpose, glide between scale
-//                     notes, redraws on the clock); and for the instrument the
-//                     Law (the PolyComb version whose rules play), the Harmony
+//      Map            what a person edits: per set the Notes law (Scale steps,
+//                     Harmonic series, Key map, Incoming pitches) and its table,
+//                     Root, Shift, Octave; which step each voice plays (Shape:
+//                     Ramp / Triangle / Sine over the voices, or Custom: each
+//                     voice's own step and its own offset in semitones); four
+//                     general details (Lowest note, Key follow, Whole keys, Round
+//                     pitch); what moves (random index / octave / key / transpose,
+//                     glide between scale notes, redraws on the clock); the Harmony
 //                     steps and their clocks.
-//      migrate()      the older controls (Tonal Mode, Mapping, Sequence, Legacy
-//                     sequencer ...) -> a Map, value for value: a preset plays
-//                     the same notes afterwards.
-//      pitchArrays()  a Map -> \pgeo \pset \pseq \ptab: the static part (each
-//                     voice's place over the voices, the tables, the settings),
-//                     computed here at frame rate. The SynthDef keeps every
-//                     moving part (random draws, clocks, steps, glides, Mono LFO
-//                     to pitch) and the laws' arithmetic, unchanged.
+//      migrate()      a sound saved before the single law -> a Map that plays the
+//                     same notes: a version-1 map (Law + Rules, scPolycombBetaPitchV1.h)
+//                     or the controls before the map. What those laws did with the
+//                     voices at rest (1.7's places from 1, its circle and bend, PolyComb
+//                     6 / 7's rounded places and Repeat, a first voice lower, 1.7's own
+//                     harmonic base) is baked into the map: Shift, a Ramp where one gives
+//                     the same numbers, else Custom (steps x Step, offsets).
+//      pitchArrays()  a Map -> \pgeo \poff \pset \pseq \ptab: the static part, at
+//                     frame rate. The SynthDef keeps every moving part (random draws,
+//                     clocks, steps, glides, Mono LFO to pitch) and the law itself.
 //      notes()        the SynthDef's PITCH block again, here (float32, the same
-//                     operations): each voice's note for given draws. The
-//                     window draws it; tools/polycombbeta/pitchdesign/notes_test
-//                     checks it against the ensembles' laws for every bank
-//                     preset (tools/polycomb/ensemble_pitch.py) and against the
-//                     SynthDef itself (an NRT probe build).
+//                     operations): each voice's note for given draws (the window;
+//                     tools/polycombbeta/pitchdesign/onelaw_test.py).
 //
 //  Plain C++ (no openFrameworks): the native test compiles it alone.
 //
-//  The arrays (all plain NamedControls of the SynthDef, sent only when they
-//  change; at synth creation they are /s_new arguments):
-//    \pgeo  48   each voice's place before Step: [0..23] oscillators, [24..47]
-//                resonators. Mapping (index chain 0): the wave over the voices
-//                rounded (Saw / Triangle / Sinus, Waves). Legacy chains: 1
-//                (1.7) (place / voices) ^ Bend; 2 (PolyComb 6 / 7 oscillators)
-//                round(voices x ((place - from0) / voices) ^ Bend / Repeat);
-//                3 (PolyComb 6 / 7 resonators) voices x (place / voices) ^ Bend.
-//                The SynthDef multiplies by Step (+ Mono LFO Interval) as before.
-//    \pset  64   32 settings per set (SetSlot below), oscillators at 0.
-//    \pseq  80   the clocks, Gate Trans, and per step and set the table's
-//                address and size, the step's inversion and root (SeqSlot).
-//    \ptab  396  12 tables x (size, 32 values): tables that are not rows of the
-//                SynthDef's constant library (user tables, the global bank's scales
-//                and chords: at most 9 at once, see pitchArrays). A table's address:
-//                a library row r at 12 r, a \ptab table t at 744 + 33 t + 1.
-//    \ext   42   per note (the node, with the note's timetag): [0] Played notes
-//                (1 the oscillators, 2 the resonators, 3 both), [16..39] each
-//                voice's played note (ExtSlot).
+//  The arrays (plain NamedControls of the SynthDef, sent only when they change; at
+//  synth creation they are /s_new arguments):
+//    \pgeo  48   per voice, [0..23] oscillators, [24..47] resonators: the shape's place
+//                before Step (Ramp / Triangle / Sine over the voices, rounded), or with
+//                Custom the voice's own step (any number: added after the index's
+//                rounding, so a fraction or a negative step plays as it is).
+//    \poff  48   per voice, semitones added to the voice's note after the law (Custom).
 //
+//  Exactness: the C++ here rounds every product and sum on its own, as scsynth does (fp contract off below), so the
+//  notes it computes are the SynthDef's to the bit; the migration compares them bit for bit.
+//    \pset  64   32 settings per set (SetSlot below), oscillators at 0.
+//    \pseq  80   the clocks, Gate Trans, and per step and set the table's address and
+//                size, the step's inversion and root (SeqSlot).
+//    \ptab  396  12 tables x (size, 32 values): user tables and the global bank's.
+//                A table's address: a library row r at 12 r, a \ptab table t at
+//                744 + 33 t + 1.
+//    \ext   42   per note: [0] Played notes (1 the oscillators, 2 the resonators,
+//                3 both), [16..39] each voice's played note (ExtSlot).
+//
+
+#include "scPolycombBetaPitchV1.h"
 
 #include <algorithm>
 #include <array>
@@ -62,26 +64,30 @@
 #include <string>
 #include <vector>
 
+// (float32 as scsynth computes it: every product and sum rounded on its own, never fused into one)
+#pragma float_control(push)
+#pragma clang fp contract(off)
 namespace pcbPitch {
 
 constexpr int NV = 24;
 constexpr int LIB_ROWS = 62, LIB_SIZE = LIB_ROWS * 12;     // the SynthDef's constant tables: 62 rows of 12
 constexpr int USER_A_ROW = 60, USER_B_ROW = 61;            // (their last two rows: what User A / B held before)
 constexpr int DYN_TABLES = 12, DYN_STRIDE = 33, DYN_BASE = LIB_SIZE;
-constexpr int GEO_SIZE = 2 * NV, SET_STRIDE = 32, SET_SIZE = 2 * SET_STRIDE, SEQ_SIZE = 80;
+constexpr int GEO_SIZE = 2 * NV, OFF_SIZE = 2 * NV, SET_STRIDE = 32, SET_SIZE = 2 * SET_STRIDE, SEQ_SIZE = 80;
 constexpr int TAB_SIZE = DYN_TABLES * DYN_STRIDE, EXT_SIZE = 42, MAX_STEPS = 8;
 
 // \pset, per set (oscillators at 0, resonators at SET_STRIDE)
 enum SetSlot {
-    S_MODE,          // the law as the SynthDef computes it (its Tonal Modes: 0 Sequence, 1 Harmonic, 2 Manual 1.7, 3 Scales 1.7, 4 Harmonic 1.7, 5 Scales Chords 6, 6 Sequence 7)
-    S_CHAIN,         // the index: 0 Mapping (mod 128, rounded, Group), 1 Step x voices x place, 2 Step x place, 3 round(Step x place)
+    S_MODE,          // the law: 0 scale steps, 1 harmonic series, 2 key map
+    S_CUSTOM,        // 1: \pgeo holds each voice's own step (Custom), added after the index's rounding
     S_STEP, S_RANDOM, S_REVERSE, S_GROUP,
     S_RANDOM_CLOCK,  // the random index drawn again on the oscillators' clock
-    S_SHIFT,         // degrees (scale steps), semitones (harmonics, key map)
-    S_OCTAVE,        // octaves after the table (and, of the resonators, the harmonics' base octave)
-    S_BASE,          // Harmonics 1.7: the pitch of harmonic 1
-    S_ROUND,         // round pitch: the law + detune rounded to a multiple of this (0: off)
-    S_FIRST_LOWER,   // scale steps: the first voice this many octaves lower
+    S_SHIFT,         // degrees (scale steps), semitones (harmonics: on the base 60; key map: before the map)
+    S_OCTAVE,        // octaves after the law (the harmonic series: of its base)
+    S_LOWEST,        // the lowest note a voice plays (a lower one is held there): 0, or the older laws' -140 / -37
+    S_KEY_EXTRA,     // scale steps: the played note added once more (Key follow - 1: PolyComb 6's Scales & Chords followed it twice)
+    S_WHOLE_KEYS,    // key map: the index taken down to its whole key (a fraction dropped) before the map
+
     S_OCT_RANGE, S_OCT_START, S_OCT_CLOCK, S_OCT_EACH,
     S_ON_NOTE,       // the random octave (and the oscillators' random transpose) drawn again on every note
     S_KEY_RANGE, S_KEY_START, S_KEY_CLOCK,
@@ -90,6 +96,7 @@ enum SetSlot {
     S_DETUNE_CLOCK,  // the detune drawn again on the oscillators' clock
     S_STEPS,         // how many Harmony steps this set walks through (1: stays on its own scale)
     S_DETUNE_WIDE,   // semitones added to the set's Detune (the older "rndm" detune; the window shows the sum)
+    S_ROUND,         // round pitch: the law + offset + detune rounded to a multiple of this (0: off)
     SET_SLOTS_USED
 };
 // \pseq
@@ -100,99 +107,43 @@ inline int seqAt(int step, int set, int field) { return Q_STEPS0 + 8 * step + 4 
 enum ExtSlot { E_PLAYED, E_EXTRA, E_HELD_SIZE, E_HELD0 = 3, E_HELD_ROOT = 15, E_VOICES = 16 };
 
 // ── the library: the SynthDef's constant tables (polycombBetaBoxData::scales) ─────────────────────────
-struct Library {
-    std::vector<std::vector<float>> rows;
-    std::array<float, LIB_SIZE> flat{};   // as the SynthDef's LocalBuf: 12 values a row, unused ones 0
-    int size(int row) const { return row >= 0 && row < (int)rows.size() ? std::max(1, (int)rows[row].size()) : 1; }
-};
-// "[[0.0,2.0,...],[...]]" -> rows (the generator's format: numbers only)
-inline std::vector<std::vector<float>> parseRows(const char* text) {
-    std::vector<std::vector<float>> rows;
-    int depth = 0;
-    const char* p = text;
-    while(*p) {
-        if(*p == '[') { if(++depth == 2) rows.emplace_back(); ++p; }
-        else if(*p == ']') { --depth; ++p; }
-        else if(depth == 2 && (std::isdigit((unsigned char)*p) || *p == '-' || *p == '.')) {
-            char* end = nullptr;
-            const float v = std::strtof(p, &end);
-            rows.back().push_back(v);
-            p = end > p ? end : p + 1;
-        } else ++p;
-    }
-    return rows;
-}
-inline Library makeLibrary(const char* scalesJson) {
-    Library lib;
-    lib.rows = parseRows(scalesJson);
-    for(int r = 0; r < std::min<int>(LIB_ROWS, (int)lib.rows.size()); ++r)
-        for(int k = 0; k < std::min<int>(12, (int)lib.rows[r].size()); ++k) lib.flat[12 * r + k] = lib.rows[r][k];
-    return lib;
-}
+using pcbPitchV1::Library;
+using pcbPitchV1::parseRows;
+using pcbPitchV1::makeLibrary;
+using pcbPitchV1::parseNames;
+using pcbPitchV1::maskOf;
+using pcbPitchV1::bankNotes;
+using pcbPitchV1::bankBits;
+using pcbPitchV1::BANK_BITS;
+using pcbPitchV1::BANK_MAX;
+using pcbPitchV1::Table;
 
 // ── SuperCollider's float operations (scsynth: SC_InlineUnaryOp.h / SC_InlineBinaryOp.h) ─────────────
 inline float scRound(float x, float q = 1.0f) { return q == 0.0f ? x : std::floor(x / q + 0.5f) * q; }
 inline float scFrac(float x) { return x - std::floor(x); }
-inline float scPow(float a, float b) { return a >= 0.0f ? std::pow(a, b) : -std::pow(-a, b); }
 inline float scMod(float a, float b) { return b == 0.0f ? a : a - b * std::floor(a / b); }   // (b > 0 here)
+inline float scSign(float x) { return x > 0.0f ? 1.0f : x < 0.0f ? -1.0f : 0.0f; }
 inline float clip(float x, float lo, float hi) { return std::min(hi, std::max(lo, x)); }
 
 // ── the map ────────────────────────────────────────────────────────────────────────────────────────────
 enum Notes { ScaleSteps, Harmonics, KeyMap, PlayedNotes };
-enum Shape { Ramp, Triangle, Sine, Circle };
-enum Law { PolyComb10, PolyComb17, PolyComb6, PolyComb7 };
-
-// The global bank's scales and chords (Supercollider/Pitchclass scales.txt / chords.txt, the files ChordBox and
-// PolycombBox read) reach past the octave (m9: 0 3 7 10 14): a bank table keeps its notes as a set of semitones
-// 0 .. 23, bit k = k semitones above the root (an exact whole number in a float and in the saved JSON). The table
-// holds the notes themselves, not the line of the file: editing the files never changes a saved sound.
-constexpr int BANK_BITS = 24, BANK_MAX = (1 << BANK_BITS) - 1;
-inline std::vector<float> bankNotes(int bits) {
-    std::vector<float> n;
-    for(int k = 0; k < BANK_BITS; ++k) if((bits >> k) & 1) n.push_back(float(k));
-    if(n.empty()) n.push_back(0.0f);
-    return n;
-}
-// a bank entry's notes as such a set: 0 when they cannot be one (a fraction, below 0, above 23)
-inline int bankBits(const std::vector<float>& notes) {
-    int bits = 0;
-    for(float n : notes) {
-        if(n != std::floor(n) || n < 0 || n >= float(BANK_BITS)) return 0;
-        bits |= 1 << int(n);
-    }
-    return bits;
-}
-
-// a table: a row of the library, a user table (bit k: semitone k), or a scale / chord of the global bank (its notes)
-struct Table {
-    enum { USER_ROW = -1, BANK_ROW = -2 };
-    int row = 0;
-    int mask = 0;
-    int bank = 0;                          // BANK_ROW: the notes (bankNotes)
-    bool user() const { return row == USER_ROW; }
-    bool isBank() const { return row == BANK_ROW; }
-    bool dynamic() const { return row < 0; }   // not a row of the SynthDef's library: travels in \ptab
-    std::vector<float> notes() const {
-        if(isBank()) return bankNotes(bank);
-        std::vector<float> n;
-        for(int k = 0; k < 12; ++k) if((mask >> k) & 1) n.push_back(float(k));
-        if(n.empty()) n.push_back(0.0f);
-        return n;
-    }
-    bool operator==(const Table& o) const { return row == o.row && (row >= 0 || (isBank() ? bank == o.bank : mask == o.mask)); }
-};
+enum Shape { Ramp, Triangle, Sine, Custom };
 
 struct Set {
     int notes = ScaleSteps;
-    int flavour = 0;          // Scale steps: 0 PolyComb 10, 1 Scales&Chords 6, 2 Sequence 7 | Harmonics: 0 PolyComb 10, 1 PolyComb 1.7 | Key map: 0 drop the fraction, 1 keep it
     Table table;              // the map's own scale (Harmony step 1)
-    float root = 0;           // semitones after the table
+    float root = 0;           // semitones after the table (scale steps)
     float inversion = 0;      // degrees added to the index while on step 1 of the Harmony steps (with the steps off it is part of Shift)
-    float shift = -5, octave = 3, base = 60;
+    float shift = -5, octave = 3;
     int shape = Ramp;
-    float step = 0, waves = 1, group = 0, bend = 1;
+    float step = 0, waves = 1, group = 0;
     bool reverse = false;
-    float roundPitch = 0, firstLower = 0;
+    std::array<float, NV> custom{};   // Custom: each voice's own step (any number)
+    std::array<float, NV> offsets{};  // Custom: each voice's offset, semitones, after the law
+    float lowest = 0;         // the lowest note a voice plays (older presets: -140 the oscillators, -37 the resonators)
+    float keyFollow = 1;      // scale steps: semitones the voices move per semitone of the played note (PolyComb 6's Scales & Chords: 2)
+    bool wholeKeys = false;   // key map: a fraction of the index dropped (the key below) instead of kept (PolyComb 1.7's Manual tables)
+    float roundPitch = 0;     // the note (with its detune) rounded to a multiple of this many semitones (0: off)
     // motion
     float randomIndex = 23; bool randomOnClock = false;
     float octRandom = 2, octStart = 1; bool octOnClock = false, octEachVoice = false, octOnNote = false;
@@ -205,12 +156,11 @@ struct Set {
     // PolycombBox's motion (\pmot; 0: the ensemble's behaviour)
     float voiceGlide = 0;     // seconds: each voice glides to a new note (Lag, 60 dB time, at least 0.02 s); 0 none
     float vibRandom = 0;      // PolycombBox's vibrato law: each voice's rate Vib Rate x (1 + a random -this .. this)
+    Set() { for(int v = 0; v < NV; ++v) custom[v] = float(v); }
 };
 struct Step { Table table; float inversion = 0, root = 0, oscRoot = 0; };   // oscRoot: the oscillators' root offset
 struct Map {
-    int law = PolyComb10;     // the PolyComb version's rules (1.7 / 6 / 7: the legacy index; 6 / 7 round it)
     std::array<Set, 2> set;
-    float repeat = 1;         // PolyComb 6 / 7: the oscillators' index the same for this many voices
     bool gateTrans = false;   // the played note as scale steps (Global Trans) instead of a transposition
     int steps = 1;            // Harmony steps (1: off)
     float stepBeats = 16;     // the resonators' clock: their steps and draws
@@ -232,109 +182,22 @@ inline float voiceNote(const std::vector<float>& notes, int v, int rule) {
     if(rule == 2) return notes[v % n] + 12.0f * float(v / n);
     return notes[v % n];
 }
-
-// the SynthDef's law of a set
+// the SynthDef's law of a set (Played notes: replaced by the voices' notes; the law under it does not matter)
 inline int modeOf(const Map& m, int s) {
-    const Set& t = m.set[s];
-    switch(t.notes) {
-        case ScaleSteps: return t.flavour == 1 ? 5 : t.flavour == 2 ? 6 : 0;
-        case Harmonics:  return t.flavour == 1 ? 4 : 1;
-        case KeyMap:     return t.flavour == 1 ? 3 : 2;
-        default:         return m.law == PolyComb10 ? 0 : 2;   // Played notes: the law only picks the detune draws
-    }
-}
-inline int mapLawOf(const Map& m) { return m.law >= PolyComb6 ? m.law - 1 : 0; }   // the legacy index: 0 1.7, 1 PolyComb 6, 2 PolyComb 7
-// the Tonal Modes that read Global Trans (the scale-step and key-map laws)
-inline bool readsGlobalTrans(int mode) { return mode == 0 || mode == 2 || mode == 3 || mode == 5 || mode == 6; }
-
-// ── the old controls -> a map ───────────────────────────────────────────────────────────────────────────
-// `old`: a SynthDef control's value by its name (\oscmode ...), its default when the sound does not store it.
-// The Box's own: Incoming Pitches (0 off, 1 the oscillators, 2 the resonators, 3 both), User Scale A / B.
-inline Map migrate(const std::function<float(const char*)>& old, int incoming = 0, int userA = 2741, int userB = 137) {
-    Map m;
-    auto i = [&](const char* k) { return int(std::lround(old(k))); };
-    auto b = [&](const char* k) { return old(k) > 0.5f; };
-    const int modes[2] = {i("oscmode"), i("combmode")};
-    const int maplaw = std::clamp(i("maplaw"), 0, 2);
-    const bool legacy = modes[0] >= 2 || modes[1] >= 2;
-    m.law = legacy ? PolyComb17 + maplaw : PolyComb10;
-    m.repeat = old("oscmaprept");
-    m.gateTrans = b("gatetrns");
-    const int oscSlots = std::clamp(i("oscslots"), 1, 4), combSlots = std::clamp(i("combslots"), 1, 4);
-    m.steps = std::max(oscSlots, combSlots);
-    m.stepBeats = old("combtick");
-    m.redrawBeats = old("osctick");
-    auto table = [&](int row) {
-        Table t;
-        if(row == USER_A_ROW || row == USER_B_ROW) { t.row = -1; t.mask = row == USER_A_ROW ? userA : userB; }
-        else t.row = std::clamp(row, 0, LIB_ROWS - 1);
-        return t;
-    };
-    const float gtrans = old("gtrans");
-    for(int s = 0; s < 2; ++s) {
-        const std::string p = s == 0 ? "osc" : "comb";
-        auto v = [&](const char* k) { return old((p + k).c_str()); };
-        auto vi = [&](const char* k) { return int(std::lround(v(k))); };
-        Set& t = m.set[s];
-        const int mode = std::clamp(modes[s], 0, 6);
-        static const int notesOf[7] = {ScaleSteps, Harmonics, KeyMap, KeyMap, Harmonics, ScaleSteps, ScaleSteps};
-        static const int flavourOf[7] = {0, 0, 0, 1, 1, 1, 2};
-        t.notes = notesOf[mode]; t.flavour = flavourOf[mode];
-        if(incoming == 3 || incoming == s + 1) t.notes = PlayedNotes;   // (Played notes keeps the flavour for when it is switched back)
-        t.table = table(vi("scale"));
-        t.root = v("scaletrans");
-        t.follows = (s == 0 ? oscSlots : combSlots) > 1;
-        // Shift: Trans (+ Global Trans where the law reads it; + the table's key while the set does not step:
-        // a key of the first step otherwise). Whole numbers in every preset: the sums are exact.
-        t.shift = v("trans");
-        if(readsGlobalTrans(mode)) t.shift = t.shift + gtrans;
-        if(t.follows) t.inversion = v("scalekey");
-        else t.shift = t.shift + v("scalekey");
-        t.octave = v("oct");
-        t.base = v("base");
-        const int wave = vi("mapwave");
-        t.shape = mode <= 1 ? std::clamp(wave, 0, 2) : (wave == 1 ? Circle : Ramp);
-        t.step = v("step"); t.waves = v("maplen"); t.group = v("mapq"); t.bend = v("mapbend");
-        t.reverse = vi("inv") != 0;
-        t.roundPitch = v("quant");
-        t.firstLower = v("seqsub");
-        t.randomIndex = v("rand"); t.randomOnClock = vi("randtick") != 0;
-        t.octRandom = v("octrand"); t.octStart = v("octdraw"); t.octOnClock = vi("octstep") != 0; t.octEachVoice = vi("octpoly") != 0;
-        t.octOnNote = old("seqnotedraw") > (s == 0 ? 0.5f : 1.5f);
-        t.keyRandom = v("keyrand");
-        t.keyStart = s == 1 ? old("combkeydraw") : 0.0f;
-        t.keyOnClock = s == 0 ? i("osckeystep") != 0 : false;
-        t.trRandom = s == 0 ? old("osctrrand") : 0.0f;
-        t.trQ = s == 0 ? old("osctrq") : 3.0f;
-        t.trOnClock = s == 0 ? i("osctrstep") != 0 : false;
-        t.glide = v("gliss");
-        t.detuneOnClock = vi("dettick") != 0;
-        t.detuneWide = v("detrnd");
-    }
-    // steps 2 .. 4 (the older sequencers' Scale 2, Seq Scale 3 / 4)
-    m.step[1].table = table(i("combscale2"));
-    m.step[1].inversion = old("combscale2key");
-    m.step[1].root = old("combscale2trans");
-    m.step[1].oscRoot = old("oscscale2trans") - old("combscale2trans");
-    m.step[2].table = table(i("seqscale3")); m.step[2].inversion = old("seqscale3key"); m.step[2].root = old("seqscale3trans");
-    m.step[3].table = table(i("seqscale4")); m.step[3].inversion = old("seqscale4key"); m.step[3].root = old("seqscale4trans");
-    return m;
+    const int n = m.set[s].notes;
+    return n == Harmonics ? 1 : n == KeyMap ? 2 : 0;
 }
 
 // ── the map as parameters (the node's controls, its snapshots, the bank files) ─────────────────────────
 // One table for the node, the bank converter and the tests (pitch_native "fields"). Keys: Osc_Map_* / Comb_Map_*
 // per set, Pitch_* for the instrument; a saved sound with them carries "Pitch_Map_Version" (MAP_VERSION). A sound
-// without it is older: its Tonal Mode / Mapping / Sequence controls go through migrate().
-constexpr int MAP_VERSION = 1;
+// with version 1 (Law and Rules) or without the marker (the older controls) goes through migrate().
+constexpr int MAP_VERSION = 2;
 constexpr const char* MAP_MARKER = "Pitch_Map_Version";
 constexpr int USER_TABLE = LIB_ROWS;     // the Scale choice "User": the map's own notes (its User mask)
 constexpr int BANK_TABLE = LIB_ROWS + 1; // the Scale choice "a scale or chord of the global bank": the notes in its _Bank field
-// the Scale field's value of a table, and back (the bank's notes and the User mask are fields of their own)
-inline float scaleValue(const Table& t) { return float(t.user() ? USER_TABLE : t.isBank() ? BANK_TABLE : t.row); }
-inline void putScale(Table& t, float v) {
-    const int r = int(std::lround(v));
-    t.row = r == USER_TABLE ? Table::USER_ROW : r >= BANK_TABLE ? Table::BANK_ROW : std::clamp(r, 0, LIB_ROWS - 1);
-}
+using pcbPitchV1::scaleValue;
+using pcbPitchV1::putScale;
 enum FieldKind { KFloat, KInt, KBool };
 struct Field {
     std::string key, label, tip;
@@ -360,7 +223,6 @@ inline const std::vector<Field>& fields() {
 #define PCB_I(member) [s](const Map& m) { return float(m.set[s].member); }, [s](Map& m, float v) { m.set[s].member = int(std::lround(v)); }
 #define PCB_B(member) [s](const Map& m) { return m.set[s].member ? 1.0f : 0.0f; }, [s, onoff](Map& m, float v) { m.set[s].member = onoff(v); }
         add(p + "Notes", who + " Map", KInt, 0, 3, s, "What a voice's step means: a scale degree, a harmonic number, a key of the 12 (key map), or the notes played on the Pitch input", PCB_I(notes));
-        add(p + "Rules", who + " Rules", KInt, 0, 2, s, "Which PolyComb version's rules the law follows (Law chip)", PCB_I(flavour));
         add(p + "Scale", who + " Scale", KInt, 0, BANK_TABLE, s, "The scale or chord: User (the notes drawn on the keyboard), one of the global bank's scales and chords, or PolyComb's own tables",
             [s](const Map& m) { return scaleValue(m.set[s].table); }, [s](Map& m, float v) { putScale(m.set[s].table, v); });
         add(p + "User", who + " User Notes", KInt, 1, 4095, s, "The User scale's notes (bit k: k semitones above the root)",
@@ -368,18 +230,18 @@ inline const std::vector<Field>& fields() {
         add(p + "Bank", who + " Bank Notes", KInt, 0, BANK_MAX, s, "The notes of the scale or chord picked from the global bank (bit k: k semitones above the root, up to 23)",
             [s](const Map& m) { return float(m.set[s].table.bank); }, [s](Map& m, float v) { m.set[s].table.bank = std::clamp(int(std::lround(v)), 0, BANK_MAX); });
         add(p + "Root", who + " Root", KFloat, -12, 12, s, "Semitones added after the scale: its key", PCB_F(root));
-        add(p + "Shift", who + " Shift", KFloat, -48, 48, s, "Moves every voice along the map: scale degrees (Scale), semitones (Harmonic series, Key map)", PCB_F(shift));
+        add(p + "Shift", who + " Shift", KFloat, -127, 127, s, "Moves every voice along the map: scale degrees (Scale), semitones (Harmonic series: on its base, 60; Key map: before the map)", PCB_F(shift));
         add(p + "Inversion", who + " Step 1 Inversion", KFloat, -12, 12, s, "Degrees added while the Harmony steps play step 1", PCB_F(inversion));
-        add(p + "Octave", who + " Octave", KFloat, 0, 8, s, "Octaves added after the scale (the resonators' also lift the harmonic series)", PCB_F(octave));
-        add(p + "Base", who + " Base Note", KFloat, 0, 127, s, "Harmonic series (PolyComb 1.7): the note of harmonic 1", PCB_F(base));
-        add(p + "Shape", who + " Index Shape", KInt, 0, 3, s, "How the steps run across the voices: Ramp, Triangle, Sine, Circle (1.7)", PCB_I(shape));
-        add(p + "Step", who + " Step", KFloat, -12, 12, s, "Steps of the scale (or harmonics) between neighbouring voices", PCB_F(step));
+        add(p + "Octave", who + " Octave", KFloat, -8, 8, s, "Octaves added after the scale or key map (the resonators' also lift the harmonic series)", PCB_F(octave));
+        add(p + "Shape", who + " Index Shape", KInt, 0, 3, s, "How the steps run across the voices: Ramp, Triangle, Sine, or Custom (each voice's own step and offset, drawn)", PCB_I(shape));
+        add(p + "Step", who + " Step", KFloat, -12, 12, s, "Steps of the scale (or harmonics) between neighbouring voices; Custom: the drawn steps times this", PCB_F(step));
         add(p + "Waves", who + " Num Waves", KFloat, 0.1f, 16, s, "How many times the shape runs across the voices", PCB_F(waves));
         add(p + "Reverse", who + " Reverse", KBool, 0, 1, s, "The voices take the steps from the last one", PCB_B(reverse));
         add(p + "Group", who + " Group Size", KFloat, 0, 12, s, "Rounds every voice's step to a multiple of this (0: off)", PCB_F(group));
-        add(p + "Bend", who + " Bend", KFloat, 1, 6, s, "PolyComb 1.7 / 6 / 7: the voices' places raised to this power (1: even)", PCB_F(bend));
-        add(p + "Round", who + " Round Pitch", KFloat, 0, 12, s, "Rounds each note (with its detune) to a multiple of this many semitones (0: off)", PCB_F(roundPitch));
-        add(p + "First_Lower", who + " First Voice Lower", KFloat, 0, 4, s, "The first voice this many octaves lower", PCB_F(firstLower));
+        add(p + "Lowest", who + " Lowest Note", KFloat, -140, 60, s, "A voice never plays below this note: a lower one is held here (0: 8.2 Hz; PolyComb 1.7 .. 7 let the oscillators fall to -140, the resonators to -37)", PCB_F(lowest));
+        add(p + "Round", who + " Round Pitch", KFloat, 0, 12, s, "Rounds each note, with its detune and what moves it, to a multiple of this many semitones (0: off)", PCB_F(roundPitch));
+        add(p + "Whole_Keys", who + " Whole Keys", KBool, 0, 1, s, "Key map: between two keys, take the key below and drop the fraction (PolyComb 1.7's Manual tables) instead of the nearest key with the fraction kept", PCB_B(wholeKeys));
+        add(p + "Key_Follow", who + " Key Follow", KFloat, 0, 2, s, "Scale steps: how many semitones the voices move for each semitone of the played note (1; PolyComb 6's Scales & Chords: 2)", PCB_F(keyFollow));
         add(p + "Random", who + " Random Index", KFloat, 0, 127, s, "Each voice a random 0 .. this many steps higher, drawn again on every note", PCB_F(randomIndex));
         add(p + "Random_Clock", who + " Random Index On Clock", KBool, 0, 1, s, "The random index is also drawn again on every tick of the redraw clock", PCB_B(randomOnClock));
         add(p + "Oct_Random", who + " Random Octave", KFloat, 0, 4, s, "A random 0 .. this many octaves up", PCB_F(octRandom));
@@ -389,7 +251,7 @@ inline const std::vector<Field>& fields() {
         add(p + "On_Note", who + " Redraw On Note", KBool, 0, 1, s, "The random octave (and transpose) are drawn again on every note", PCB_B(octOnNote));
         add(p + "Key_Random", who + " Random Key", KFloat, 0, 12, s, "A random -this .. this degrees for all voices", PCB_F(keyRandom));
         add(p + "Key_Start", who + " Random Key Start", KFloat, -12, 12, s, "The random key before its first draw", PCB_F(keyStart));
-        add(p + "Key_Clock", who + " Random Key On Clock", KBool, 0, 1, s, "The random key is drawn again on every tick", PCB_B(keyOnClock));
+        add(p + "Key_Clock", who + " Random Key On Clock", KBool, 0, 1, s, "The random key is drawn again on every tick (the resonators: of the steps' clock)", PCB_B(keyOnClock));
         add(p + "Tr_Random", who + " Random Transpose", KFloat, 0, 12, s, "A random -this .. this semitones for all voices (also moves the resonators' steps)", PCB_F(trRandom));
         add(p + "Tr_Q", who + " Random Transpose Step", KFloat, 0, 12, s, "The random transpose rounded to a multiple of this", PCB_F(trQ));
         add(p + "Tr_Clock", who + " Random Transpose On Clock", KBool, 0, 1, s, "The random transpose is drawn again on every tick", PCB_B(trOnClock));
@@ -403,10 +265,6 @@ inline const std::vector<Field>& fields() {
 #undef PCB_I
 #undef PCB_B
     }
-    add("Pitch_Law", "Pitch Law", KInt, 0, 3, -1, "The PolyComb version whose pitch rules play: 10, 1.7, 6 or 7 (older presets keep theirs; changing it changes the sound)",
-        [](const Map& m) { return float(m.law); }, [](Map& m, float v) { m.law = std::clamp(int(std::lround(v)), 0, 3); });
-    add("Pitch_Repeat", "Pitch Repeat", KFloat, 1, 6, -1, "PolyComb 6 / 7: the oscillators' step stays the same for this many voices",
-        [](const Map& m) { return m.repeat; }, [](Map& m, float v) { m.repeat = v; });
     add("Pitch_Gate_Trans", "Played Note As Steps", KBool, 0, 1, -1, "The played note moves the voices through the scale instead of transposing them",
         [](const Map& m) { return m.gateTrans ? 1.0f : 0.0f; }, [](Map& m, float v) { m.gateTrans = v > 0.5f; });
     add("Pitch_Steps", "Harmony Steps", KInt, 1, MAX_STEPS, -1, "How many Harmony steps (1: off)",
@@ -439,15 +297,46 @@ inline const std::vector<Field>& fields() {
     }
     return f;
 }
-// a map from its parameters (missing ones: the map `base`)
-inline Map fromParams(const std::function<bool(const std::string&, float&)>& value, Map base = Map()) {
+// The Custom shape's two lists per set: 24 values each (a vector parameter of the node, saved as a JSON array)
+struct VectorField {
+    std::string key, label, tip;
+    int set = 0;
+    bool offsets = false;            // false: the voices' steps, true: their offsets (semitones)
+    float min = -256, max = 256;
+    std::array<float, NV>& of(Map& m) const { return offsets ? m.set[set].offsets : m.set[set].custom; }
+    const std::array<float, NV>& of(const Map& m) const { return offsets ? m.set[set].offsets : m.set[set].custom; }
+};
+inline const std::vector<VectorField>& vectorFields() {
+    static const std::vector<VectorField> f = [] {
+        std::vector<VectorField> out;
+        for(int s = 0; s < 2; ++s) {
+            const std::string p = s == 0 ? "Osc_Map_" : "Comb_Map_";
+            const std::string who = s == 0 ? "Oscillators" : "Resonators";
+            out.push_back({p + "Custom", who + " Custom Steps", "Custom: each voice's own step (scale degrees, harmonic numbers or keys), times Step", s, false, -256, 256});
+            out.push_back({p + "Offsets", who + " Custom Offsets", "Custom: each voice's offset after the law, semitones (12 = an octave)", s, true, -96, 96});
+        }
+        return out;
+    }();
+    return f;
+}
+// a map from its parameters (missing ones: the map `base`); vectors: a list of 24 by key
+inline Map fromParams(const std::function<bool(const std::string&, float&)>& value, Map base = Map(),
+                      const std::function<bool(const std::string&, std::vector<float>&)>& vector = nullptr) {
     for(const auto& f : fields()) { float v; if(value(f.key, v)) f.put(base, v); }
+    if(vector)
+        for(const auto& f : vectorFields()) {
+            std::vector<float> v;
+            if(!vector(f.key, v)) continue;
+            auto& to = f.of(base);
+            for(int i = 0; i < NV; ++i) if(i < (int)v.size()) to[i] = v[i];
+        }
     return base;
 }
 
 // ── a map -> the SynthDef's arrays ─────────────────────────────────────────────────────────────────────
 struct Arrays {
     std::array<float, GEO_SIZE> geo{};
+    std::array<float, OFF_SIZE> off{};
     std::array<float, SET_SIZE> set{};
     std::array<float, SEQ_SIZE> seq{};
     std::array<float, TAB_SIZE> tab{};
@@ -455,42 +344,30 @@ struct Arrays {
 };
 inline int voicesOf(float voices) { return std::clamp(int(scRound(voices)), 1, NV); }
 
-// each voice's place before Step, as the PITCH block made it from the Mapping / legacy controls (float32, the same operations)
-inline int chainOf(const Map& m, int s) {
-    const int mode = modeOf(m, s);
-    if(mode <= 1) return 0;
-    if(s == 1 && mode == 4) return 1;                    // the resonators' Harmonic 1.7 reads the unrounded index
-    return mapLawOf(m) == 0 ? 1 : (s == 0 ? 2 : 3);
-}
+// each voice's place before Step: the shape over the voices, rounded (float32, the SynthDef's operations), or Custom's
+// own steps (Reverse: taken from the last sounding voice)
 inline void geometry(const Map& m, int s, float voices, float* out) {
     const Set& t = m.set[s];
-    const float n = float(voicesOf(voices));
-    const int chain = chainOf(m, s);
-    const float half = n * 0.5f;
-    if(chain == 0) {
-        const float l = std::max(t.waves, 0.1f);
-        const float k = n / (2.0f * l);
-        for(int v = 1; v <= NV; ++v) {
-            const float p = scFrac((float(v - 1) / n) * l);
-            const float saw = (2.0f * p) - 1.0f;
-            const int shape = t.shape == Circle ? Triangle : t.shape;
-            const float sel = shape == Ramp ? saw : shape == Triangle ? std::fabs(saw) : std::sin(6.2831855f * p) * 0.5f;
-            out[v - 1] = s == 1 ? scRound((sel * k) + half) : scRound((sel + 1.0f) * k);
-        }
+    const int nv = voicesOf(voices);
+    const float n = float(nv);
+    if(t.shape == Custom) {
+        for(int v = 0; v < NV; ++v) out[v] = t.reverse && v < nv ? t.custom[nv - 1 - v] : t.custom[v];
         return;
     }
-    const bool circ = t.shape == Circle || t.shape == Triangle;   // (the legacy laws: Map Wave "Triangle" = 1.7's circular)
-    const float from0 = (s == 0 && mapLawOf(m) == 2) ? 1.0f : 0.0f;
-    const float r = std::max(m.repeat, 1.0f);
+    const float half = n * 0.5f;
+    const float l = std::max(t.waves, 0.1f);
+    const float k = n / (2.0f * l);
+    const int shape = std::clamp(t.shape, 0, 2);
     for(int v = 1; v <= NV; ++v) {
-        const float w = circ ? (1.0f + half) - std::fabs(float(v) - half) : float(v);
-        if(chain == 1) out[v - 1] = scPow(w / n, t.bend);
-        else if(chain == 2) out[v - 1] = scRound((n * scPow((w - from0) / n, t.bend)) / r);
-        else out[v - 1] = n * scPow(w / n, t.bend);
+        const float p = scFrac((float(v - 1) / n) * l);
+        const float saw = (2.0f * p) - 1.0f;
+        const float sel = shape == Ramp ? saw : shape == Triangle ? std::fabs(saw) : std::sin(6.2831855f * p) * 0.5f;
+        out[v - 1] = s == 1 ? scRound((sel * k) + half) : scRound((sel + 1.0f) * k);
     }
 }
 inline Arrays pitchArrays(const Map& m, float voices, const Library& lib) {
     Arrays a;
+    const int nv = voicesOf(voices);
     int dynamic = 0;
     auto place = [&](const Table& t, float& address, float& size) {
         if(!t.dynamic()) { address = float(12 * std::clamp(t.row, 0, LIB_ROWS - 1)); size = float(lib.size(t.row)); return; }
@@ -503,13 +380,17 @@ inline Arrays pitchArrays(const Map& m, float voices, const Library& lib) {
     };
     for(int s = 0; s < 2; ++s) {
         const Set& t = m.set[s];
+        const bool custom = t.shape == Custom;
         float* p = a.set.data() + SET_STRIDE * s;
         geometry(m, s, voices, a.geo.data() + NV * s);
+        for(int v = 0; v < NV; ++v) a.off[NV * s + v] = custom ? (t.reverse && v < nv ? t.offsets[nv - 1 - v] : t.offsets[v]) : 0.0f;
         p[S_MODE] = float(modeOf(m, s));
-        p[S_CHAIN] = float(chainOf(m, s));
-        p[S_STEP] = t.step; p[S_RANDOM] = t.randomIndex; p[S_REVERSE] = t.reverse ? 1.0f : 0.0f; p[S_GROUP] = t.group;
+        p[S_CUSTOM] = custom ? 1.0f : 0.0f;
+        p[S_STEP] = t.step; p[S_RANDOM] = t.randomIndex; p[S_REVERSE] = (t.reverse && !custom) ? 1.0f : 0.0f; p[S_GROUP] = t.group;
         p[S_RANDOM_CLOCK] = t.randomOnClock ? 1.0f : 0.0f;
-        p[S_SHIFT] = t.shift; p[S_OCTAVE] = t.octave; p[S_BASE] = t.base; p[S_ROUND] = t.roundPitch; p[S_FIRST_LOWER] = t.firstLower;
+        p[S_SHIFT] = t.shift; p[S_OCTAVE] = t.octave; p[S_LOWEST] = t.lowest; p[S_KEY_EXTRA] = t.keyFollow - 1.0f;
+        p[S_WHOLE_KEYS] = t.wholeKeys ? 1.0f : 0.0f;
+        p[S_ROUND] = t.roundPitch;
         p[S_OCT_RANGE] = t.octRandom; p[S_OCT_START] = t.octStart; p[S_OCT_CLOCK] = t.octOnClock ? 1.0f : 0.0f;
         p[S_OCT_EACH] = t.octEachVoice ? 1.0f : 0.0f; p[S_ON_NOTE] = t.octOnNote ? 1.0f : 0.0f;
         p[S_KEY_RANGE] = t.keyRandom; p[S_KEY_START] = t.keyStart; p[S_KEY_CLOCK] = t.keyOnClock ? 1.0f : 0.0f;
@@ -553,8 +434,8 @@ struct Tuning {
     std::array<float, 2> pitch{}, octave8{}, setFine{};
     std::array<float, NV> incoming{};   // Played notes: each voice's
 };
-// The draws the window and ensemble_pitch.py assume: before the clocks draw, the start values; once a clock (or a
-// note) draws them, the most likely octave and key / transpose 0
+// The draws the window assumes: before the clocks draw, the start values; once a clock (or a note) draws them, the
+// most likely octave and key / transpose 0
 inline Draws staticDraws(const Arrays& a, float u = 0.5f) {
     Draws d;
     for(int s = 0; s < 2; ++s) {
@@ -566,8 +447,7 @@ inline Draws staticDraws(const Arrays& a, float u = 0.5f) {
         d.key[s] = 0.0f;
     }
     const float* c = a.set.data() + SET_STRIDE;
-    const bool comb5 = std::lround(c[S_MODE]) == 5;
-    d.key[1] = (c[S_STEPS] > 1.5f || comb5) ? 0.0f : c[S_KEY_START];
+    d.key[1] = (c[S_STEPS] > 1.5f || c[S_KEY_CLOCK] > 0.5f) ? 0.0f : c[S_KEY_START];
     return d;
 }
 // Index.kr on the table a set reads: the library's buffer, or \ptab's for an address from 744 on (read at
@@ -578,16 +458,31 @@ inline float tableAt(const Library& lib, const Arrays& a, float address, float i
     const int i = int(base + index);
     return dyn ? a.tab[std::clamp(i, 0, TAB_SIZE - 1)] : lib.flat[std::clamp(i, 0, LIB_SIZE - 1)];
 }
-// every voice's oscillator and resonator note, as the SynthDef's PITCH block makes it with these draws: the law,
-// round pitch, the tuning; without detune, vibratos, LFO 2, DELTA, glides (settled) and the Mono LFOs
+// each voice's index (the step it plays), as the SynthDef computes it: the shape's place x Step (at least 0) through
+// the index's chain (+ the random index, reversed, modulo 128, rounded, rounded to Group), then + Custom's own step x
+// Step (any sign). (The SynthDef adds the Mono LFO's Interval to the oscillators' Step: 0 here.)
+inline float indexAt(const Arrays& a, float nf, int s, int v, float u) {
+    const float* p = a.set.data() + SET_STRIDE * s;
+    const float cu = p[S_CUSTOM] > 0.5f ? 1.0f : 0.0f;
+    const float step = p[S_STEP] + 0.0f;
+    const float stp = std::max(step, 0.0f);
+    const float pd = stp * nf;
+    const float g = a.geo[NV * s + v];
+    const float ws = g * stp;
+    float xm = (u * p[S_RANDOM]) + (ws * (1.0f - cu));
+    if(p[S_REVERSE] > 0.5f) xm = pd - xm;
+    return scRound(scRound(scMod(xm, 128.0f)), p[S_GROUP]) + ((g * step) * cu);
+}
+// every voice's oscillator and resonator note, as the SynthDef's PITCH block makes it with these draws: the law, the
+// voice's offset, the tuning; without detune, vibratos, LFO 2, DELTA, glides (settled) and the Mono LFOs
 inline std::array<std::vector<float>, 2> notes(const Arrays& a, float voices, const Library& lib, const Tuning& tu, const Draws& d) {
     std::array<std::vector<float>, 2> out;
     const int n = voicesOf(voices);
     const float nf = float(n);
     const float gateTrans = a.seq[Q_GATE_TRANS];
     const float noteRel = tu.played - 60.0f;
-    const float gtr = noteRel * gateTrans;
     const float noteRaw = tu.played - 60.0f;
+    const float gtr = noteRel * gateTrans;
     const float gp = (noteRel * (1.0f - gateTrans)) + tu.transpose + 0.0f + tu.gpitch + 0.0f + ((tu.fine - 0.5f) * 2.0f) + ((tu.bend - 0.5f) * 24.0f);
     std::array<std::array<float, NV>, 2> octs;
     for(int s = 0; s < 2; ++s) {
@@ -596,60 +491,32 @@ inline std::array<std::vector<float>, 2> notes(const Arrays& a, float voices, co
     }
     for(int s = 0; s < 2; ++s) {
         const float* p = a.set.data() + SET_STRIDE * s;
-        const int mode = int(std::lround(p[S_MODE]));
-        const int chain = int(std::lround(p[S_CHAIN]));
-        const bool legSeq = mode > 4, x5 = mode == 5;
+        const int mode = std::clamp(int(std::lround(p[S_MODE])), 0, 2);
         const int st = std::clamp(d.step[s], 0, MAX_STEPS - 1);
         const float address = a.seq[seqAt(st, s, F_ADDRESS)], size = a.seq[seqAt(st, s, F_SIZE)];
         const float inversion = a.seq[seqAt(st, s, F_INVERSION)], root = a.seq[seqAt(st, s, F_ROOT)];
-        const float address0 = a.seq[seqAt(0, s, F_ADDRESS)];   // (the 1.7 laws read the map's own table)
         out[s].resize(n);
         for(int v = 0; v < n; ++v) {
-            const float g = a.geo[NV * s + v];
-            // the index
-            float x;
-            if(chain == 0) {
-                const float stp = std::max(p[S_STEP] + 0.0f, 0.0f);
-                const float pd = stp * nf;
-                float xm = (d.u[s][v] * p[S_RANDOM]) + (g * stp);
-                if(p[S_REVERSE] > 0.5f) xm = pd - xm;
-                x = scRound(scRound(scMod(xm, 128.0f)), p[S_GROUP]);
-            } else {
-                const float stp = p[S_STEP];
-                x = chain == 1 ? stp * nf * g : chain == 2 ? stp * g : scRound(stp * g);
-            }
+            const float x = indexAt(a, nf, s, v, d.u[s][v]);
             float tm;
-            if(mode == 1) {                                        // Harmonic: over 60 + Shift + the resonators' octaves
-                const float p0 = octs[1][v] + (60.0f + p[S_SHIFT]);
-                tm = x > 0.0f ? clip(p0 + (12.0f * std::log2(std::max(x, 1.0f))), -127.0f, 127.0f) : p0;
-            } else if(mode == 0 || legSeq) {                       // scale steps
-                const float key = d.key[s];
-                const float mt = 0.0f;
-                const float add = key + p[S_SHIFT] + gtr + mt + inversion + (legSeq ? 0.0001f : 0.0f) + (s == 1 ? d.transpose : 0.0f);
+            if(mode == 1) {                                        // harmonic series over 60 + Shift + the set's octaves
+                const float p0 = octs[s][v] + (60.0f + p[S_SHIFT]);
+                tm = clip(p0 + ((12.0f * std::log2(std::max(std::fabs(x), 1e-9f))) * scSign(x)), -127.0f, 127.0f);
+            } else if(mode == 0) {                                 // scale steps
+                const float add = d.key[s] + p[S_SHIFT] + gtr + 0.0f + inversion + (s == 1 ? d.transpose : 0.0f);
                 const float xi = x + add;
                 const float o = std::floor(xi / size);
-                float oc = octs[s][v];
-                if(v == 0) oc = oc - (12.0f * p[S_FIRST_LOWER]);
-                const float post = root + (s == 0 ? d.transpose : 0.0f) + (noteRaw * (x5 ? 1.0f : 0.0f));
-                const float value = (12.0f * o) + tableAt(lib, a, address, xi - (size * o));
-                tm = x5 ? (value + post) + oc : value + oc + post;
-            } else {                                               // the 1.7 laws (2 Manual, 3 Scales, 4 Harmonic)
-                const float addv = 60.0f + p[S_SHIFT] + gtr;
-                const float xi = x + addv;
-                if(mode == 2) {
-                    const float xe = xi + 0.0001f, o = std::floor(xe / 12.0f);
-                    tm = (12.0f * o) + tableAt(lib, a, address0, clip(std::floor(xe - (12.0f * o)), 0.0f, 11.0f));
-                } else if(mode == 3) {
-                    const float lo = std::floor(xi);
-                    const float xr = std::fabs((xi - lo) - 0.5f) < 0.0002f ? 2.0f * std::floor((lo + 1.0f) * 0.5f) : std::floor(xi + 0.5f);
-                    const float c = clip(xr - (12.0f * std::floor(xr / 12.0f)), 0.0f, 11.0f);
-                    tm = xi + tableAt(lib, a, address0, c) - c;
-                } else {
-                    const float h = x;
-                    const float sign = h > 0.0f ? 1.0f : h < 0.0f ? -1.0f : 0.0f;
-                    tm = clip(p[S_BASE] + (12.0f * std::log2(std::max(std::fabs(h), 1e-9f)) * sign), -127.0f, 127.0f);
-                }
+                const float post = root + (s == 0 ? d.transpose : 0.0f) + (noteRaw * p[S_KEY_EXTRA]);
+                tm = (12.0f * o) + tableAt(lib, a, address, xi - (size * o)) + octs[s][v] + post;
+            } else {                                               // key map: the nearest key's note, a fraction kept (or the key below)
+                const float x0 = x + (60.0f + p[S_SHIFT] + gtr);
+                const float xi = p[S_WHOLE_KEYS] > 0.5f ? std::floor(x0 + 0.0001f) : x0;
+                const float lo = std::floor(xi);
+                const float xr = std::fabs((xi - lo) - 0.5f) < 0.0002f ? 2.0f * std::floor((lo + 1.0f) * 0.5f) : std::floor(xi + 0.5f);
+                const float c = clip(xr - (12.0f * std::floor(xr / 12.0f)), 0.0f, 11.0f);
+                tm = ((xi + tableAt(lib, a, address, c)) - c) + octs[s][v];
             }
+            tm = tm + a.off[NV * s + v];
             if((a.played >> s) & 1) tm = tu.incoming[v] - (noteRel * (1.0f - gateTrans));
             const float q = p[S_ROUND];
             const float tq = q > 0.0f ? scRound(tm / std::max(q, 0.01f)) * q : tm;
@@ -658,45 +525,181 @@ inline std::array<std::vector<float>, 2> notes(const Arrays& a, float voices, co
     }
     return out;
 }
-
-// every sounding voice's index (the step it plays) for a random index u, as the SynthDef computes it: the map's picture
+// every sounding voice's index (the step it plays) for a random index u: the map's picture
 inline std::vector<float> indexOf(const Arrays& a, float voices, int s, float u = 0.0f) {
     const int n = voicesOf(voices);
-    const float nf = float(n);
-    const float* p = a.set.data() + SET_STRIDE * s;
-    const int chain = int(std::lround(p[S_CHAIN]));
     std::vector<float> out(n);
-    for(int v = 0; v < n; ++v) {
+    for(int v = 0; v < n; ++v) out[v] = indexAt(a, float(n), s, v, u);
+    return out;
+}
+
+// ── older sounds -> the single law ─────────────────────────────────────────────────────────────────────
+// What a version-1 set played at rest (scPolycombBetaPitchV1.h: the law of its Law and Rules, held note C3, the
+// draws at their start values), for every voice, without the tuning after the law.
+struct MigrationReport { int customSets = 0, rampSets = 0, offsetVoices = 0, unmatched = 0; };
+namespace detail {
+inline std::array<float, NV> legacyIndex(const pcbPitchV1::Map& m, int s, float voices, const Library& lib) {
+    using namespace pcbPitchV1;
+    const auto a = pcbPitchV1::pitchArrays(m, voices, lib);
+    const float* p = a.set.data() + SET_STRIDE * s;
+    const float nf = float(pcbPitchV1::voicesOf(voices));
+    const int chain = int(std::lround(p[S_CHAIN]));
+    std::array<float, NV> idx{};
+    for(int v = 0; v < NV; ++v) {
         const float g = a.geo[NV * s + v];
-        if(chain == 0) {
-            const float stp = std::max(p[S_STEP], 0.0f), pd = stp * nf;
-            float xm = (u * p[S_RANDOM]) + (g * stp);
-            if(p[S_REVERSE] > 0.5f) xm = pd - xm;
-            out[v] = scRound(scRound(scMod(xm, 128.0f)), p[S_GROUP]);
-        } else out[v] = chain == 1 ? p[S_STEP] * nf * g : chain == 2 ? p[S_STEP] * g : scRound(p[S_STEP] * g);
+        const float stp = p[S_STEP];
+        idx[v] = chain == 1 ? stp * nf * g : chain == 2 ? stp * g : pcbPitchV1::scRound(stp * g);
     }
-    return out;
+    return idx;
 }
-// "[\"Hirajoshi\", ...]" -> names (the generator's format)
-inline std::vector<std::string> parseNames(const char* text) {
-    std::vector<std::string> out;
-    for(const char* p = text; *p; ++p) {
-        if(*p != '"') continue;
-        std::string s;
-        for(++p; *p && *p != '"'; ++p) s += *p;
-        out.push_back(s);
-        if(!*p) break;
-    }
-    return out;
+inline Tuning neutral() { return Tuning(); }
 }
-// a table's pitch classes as a User mask, when it is one (sorted, distinct whole notes 0..11): 0 otherwise
-inline int maskOf(const std::vector<float>& notes) {
-    int mask = 0; float last = -1;
-    for(float n : notes) {
-        if(n != std::floor(n) || n < 0 || n > 11 || n <= last) return 0;
-        mask |= 1 << int(n); last = n;
+
+// A version-1 map -> the single law, for a sound of `voices` voices. A set under PolyComb 10's rules keeps its
+// settings (a harmonic oscillator set takes the resonators' octave settings: PolyComb 10 lifted it by those). A set
+// under the older rules plays, at rest, the notes it played: its law becomes the single law's (Scales&Chords 6 /
+// Sequence 7 -> Scale steps, Scales&Chords 6 with Key follow 2 and the resonators' random key on their clock;
+// Harmonic 1.7 -> Harmonic series with its base in Shift; Manual 1.7 -> Key map with Whole keys, Scales 1.7 -> Key
+// map), its voices' steps a Ramp where one gives exactly the same steps, else Custom (the steps the older index law
+// gave each voice, as places x the older Step where the products are exact), and what is left over (a first voice
+// lower, a step the older sequencers cut) the voices' offsets. Its random index is 0 (the older index had none), its
+// octaves 0 where the older law had none, the detune no longer drawn on the clock (1.7 never did), its Lowest note
+// the older laws' -140 / -37, its Round pitch kept. Not kept: PolyComb 6's octaves added after the scale glide, the
+// 1.7 detune draw sequence (the detune is drawn per note as in PolyComb 10).
+// `interval`: a Mono LFO moves the oscillators' Step (Interval): their steps are kept as Custom x Step, so the LFO
+// still scales them as before.
+inline Map migrate(const pcbPitchV1::Map& old, float voices, const Library& lib, MigrationReport* report = nullptr, bool interval = false) {
+    Map m;
+    m.gateTrans = old.gateTrans; m.steps = old.steps; m.stepBeats = old.stepBeats; m.redrawBeats = old.redrawBeats;
+    for(int k = 0; k < MAX_STEPS; ++k) { m.step[k].table = old.step[k].table; m.step[k].inversion = old.step[k].inversion; m.step[k].root = old.step[k].root; m.step[k].oscRoot = old.step[k].oscRoot; }
+    m.vibLaw = old.vibLaw; m.detuneOnce = old.detuneOnce; m.extraVoices = old.extraVoices;
+    int modes[2];
+    bool legacy[2];
+    for(int s = 0; s < 2; ++s) {
+        const auto& o = old.set[s];
+        Set& t = m.set[s];
+        t.table = o.table; t.root = o.root; t.inversion = o.inversion; t.shift = o.shift; t.octave = o.octave;
+        t.step = o.step; t.waves = o.waves; t.group = o.group; t.reverse = o.reverse;
+        t.randomIndex = o.randomIndex; t.randomOnClock = o.randomOnClock;
+        t.octRandom = o.octRandom; t.octStart = o.octStart; t.octOnClock = o.octOnClock; t.octEachVoice = o.octEachVoice; t.octOnNote = o.octOnNote;
+        t.keyRandom = o.keyRandom; t.keyStart = o.keyStart; t.keyOnClock = o.keyOnClock;
+        t.trRandom = o.trRandom; t.trQ = o.trQ; t.trOnClock = o.trOnClock;
+        t.glide = o.glide; t.detuneOnClock = o.detuneOnClock; t.detuneWide = o.detuneWide; t.follows = o.follows;
+        t.voiceGlide = o.voiceGlide; t.vibRandom = o.vibRandom;
+        modes[s] = pcbPitchV1::modeOf(old, s);
+        legacy[s] = o.notes != pcbPitchV1::PlayedNotes && (modes[s] >= 2 || pcbPitchV1::chainOf(old, s) != 0);
+        t.notes = o.notes == pcbPitchV1::PlayedNotes ? PlayedNotes : (modes[s] == 1 || modes[s] == 4) ? Harmonics : (modes[s] == 2 || modes[s] == 3) ? KeyMap : ScaleSteps;
+        // PolyComb 10's shapes (its Circle was its Triangle); a played-notes set keeps a plain shape
+        t.shape = o.shape == pcbPitchV1::Circle ? (o.notes == pcbPitchV1::PlayedNotes || modes[s] >= 2 ? Ramp : Triangle) : std::clamp(o.shape, 0, 2);
+        // Scales&Chords 6 drew the resonators' random key on every tick of their clock (the general switch) and added the
+        // played note once more inside its scale (Key follow 2)
+        if(s == 1 && modes[s] == 5) t.keyOnClock = true;
+        if(modes[s] == 5) t.keyFollow = 2;
+        // Manual 1.7 took the key below (a fraction dropped): Whole keys
+        t.wholeKeys = modes[s] == 2;
+        t.roundPitch = o.roundPitch;
+        if(legacy[s]) { t.randomIndex = 0; t.randomOnClock = false; t.detuneOnClock = false; }
+        // the older laws let a voice fall below note 0 (the 1.7 detune draws and this were their only other marks)
+        t.lowest = modes[s] > 1 ? (s == 0 ? -140.0f : -37.0f) : 0.0f;
+        // the older key map and harmonic laws added no octaves of the set's own
+        if(legacy[s] && t.notes != ScaleSteps) { t.octave = 0; t.octRandom = 0; t.octStart = 0; }
     }
-    return mask;
+    // PolyComb 10's harmonic series over the RESONATORS' octaves (both sets): a harmonic oscillator set takes the
+    // resonators' octave settings as its own (its own were not used by that law)
+    if(!legacy[0] && m.set[0].notes == Harmonics) {
+        Set& o = m.set[0]; const Set& c = m.set[1];
+        o.octave = c.octave; o.octRandom = c.octRandom; o.octStart = c.octStart; o.octOnClock = c.octOnClock; o.octEachVoice = c.octEachVoice;
+        o.octOnNote = c.octOnNote;
+        // (a resonator clock that draws the octave: the oscillators' clock draws theirs now; the steps' tick when both follow)
+    }
+    const float n = float(voicesOf(voices));
+    for(int s = 0; s < 2; ++s) {
+        if(!legacy[s]) continue;
+        Set& t = m.set[s];
+        if(report) report->customSets++;
+        const auto idx = detail::legacyIndex(old, s, voices, lib);
+        // the notes the older law played at rest
+        const auto oa = pcbPitchV1::pitchArrays(old, voices, lib);
+        pcbPitchV1::Tuning otu;
+        const auto target = pcbPitchV1::notes(oa, voices, lib, otu, pcbPitchV1::staticDraws(oa))[s];
+        // Harmonic 1.7: its own base (Base) -> Shift (the set's octaves are 0)
+        if(modes[s] == 4) t.shift = old.set[s].base - 60.0f;
+        const float oldStep = old.set[s].step;
+        t.step = 1; t.group = 0; t.reverse = false; t.waves = 1;
+        t.shape = Custom;
+        for(int v = 0; v < NV; ++v) {
+            float c = idx[v];
+            if(modes[s] == 5 || modes[s] == 6) {    // the older sequencers cut a fraction off (with their hair)
+                if(c != std::floor(c)) c = std::floor(c + 0.0001f);
+            }
+            t.custom[v] = c;
+            t.offsets[v] = 0.0f;
+        }
+        // a Ramp where it gives the same steps (scale steps and key maps: from 0, the first voice's step in Shift; not
+        // under a Mono LFO's Interval: a Ramp counts its places from 0, the older laws from 1)
+        if(t.notes != Harmonics && !(interval && s == 0)) {
+            const float first = t.custom[0], k = t.custom[1] - t.custom[0];
+            bool ramp = k >= 0 && k == std::floor(k) && first == std::floor(first) && k * 23.0f < 127.5f;
+            for(int v = 0; v < NV && ramp; ++v) ramp = t.custom[v] == first + k * float(v);
+            if(ramp) {
+                Map probe = m;
+                Set& r = probe.set[s];
+                r.shape = Ramp; r.step = k; r.shift = t.shift + first;
+                const auto pa = pitchArrays(probe, voices, lib);
+                const auto got = notes(pa, voices, lib, detail::neutral(), staticDraws(pa))[s];
+                for(int v = 0; v < (int)n && ramp; ++v) ramp = got[v] == target[v];
+                if(ramp) { t = r; if(report) { report->customSets--; report->rampSets++; } continue; }
+            }
+        }
+        // Custom x the older Step where the products give the very same steps: the bars are then the voices' places
+        // and Step keeps its meaning. Under a Mono LFO's Interval (the oscillators) always, so the LFO still scales the
+        // steps as before: a voice whose step no product gives exactly keeps the nearest, its offset makes up the rest.
+        const bool keepStep = interval && s == 0;
+        if(oldStep != 0.0f && oldStep != 1.0f) {
+            std::array<float, NV> places{};
+            bool exact = true;
+            for(int v = 0; v < NV; ++v) {
+                const float want = t.custom[v];
+                const float c = want / oldStep;
+                places[v] = c;
+                bool found = false;
+                for(int k = 0; k <= 8 && !found; ++k) {
+                    for(float dir : {1.0f, -1.0f}) {
+                        float y = c;
+                        for(int j = 0; j < k; ++j) y = std::nextafter(y, dir * INFINITY);
+                        if(y * oldStep == want) { places[v] = y; found = true; break; }
+                    }
+                }
+                exact = exact && found;
+            }
+            if(exact || keepStep) { t.custom = places; t.step = oldStep; }
+        } else if(oldStep == 0.0f && keepStep) {
+            // Step 0: every voice on the first step at rest, the LFO's Interval spreads them: the bars are the places
+            const auto oa2 = pcbPitchV1::pitchArrays(old, voices, lib);
+            const float* q = oa2.set.data() + pcbPitchV1::SET_STRIDE * s;
+            const int chain = int(std::lround(q[pcbPitchV1::S_CHAIN]));
+            for(int v = 0; v < NV; ++v) {
+                const float g = oa2.geo[NV * s + v];
+                t.custom[v] = chain == 1 ? n * g : g;
+            }
+            t.step = 0.0f;
+        }
+        // what is left (a first voice lower, round pitch, ...): the voices' offsets
+        auto pa = pitchArrays(m, voices, lib);
+        auto got = notes(pa, voices, lib, detail::neutral(), staticDraws(pa))[s];
+        for(int v = 0; v < (int)n; ++v)
+            if(got[v] != target[v]) { t.offsets[v] = target[v] - got[v]; if(report) report->offsetVoices++; }
+        pa = pitchArrays(m, voices, lib);
+        got = notes(pa, voices, lib, detail::neutral(), staticDraws(pa))[s];
+        for(int v = 0; v < (int)n; ++v) if(got[v] != target[v] && report) report->unmatched++;
+    }
+    return m;
+}
+// The controls before the map (Tonal Mode, Mapping, Sequence ...: an old sound) -> the single law
+inline Map migrateControls(const std::function<float(const char*)>& old, int incoming, int userA, int userB, float voices, const Library& lib,
+                           MigrationReport* report = nullptr, bool interval = false) {
+    return migrate(pcbPitchV1::migrate(old, incoming, userA, userB), voices, lib, report, interval);
 }
 
 } // namespace pcbPitch
+#pragma float_control(pop)
