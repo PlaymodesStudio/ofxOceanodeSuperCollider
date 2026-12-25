@@ -24,6 +24,7 @@
 
 namespace physical {
 
+constexpr int NWASH = 5;       // Wash: bands of the diffuse top of a struck metal
 constexpr int MAXM = 160;      // (a cymbal's dense bank; every other model stops at 48 by its own count or B Modes)
 constexpr int NMODELS = 19;
 constexpr int NFAMILIES = 6;
@@ -45,7 +46,7 @@ constexpr double kTilt0 = 0.64;   // the brightness tilt at the default B Bright
     X(drift, 0) X(driftrate, 0.3) X(freeze, 0) \
     X(damper, 0) X(radiator, 0) X(radmix, 0.5) X(radtune, 0) X(tremrate, 0) X(tremdepth, 0.5) \
     X(jawari, 0) X(symp, 0) X(sympset, 0) X(sympdecay, 3) X(sympbright, 0.5) X(sympshimmer, 3) \
-    X(bristles, 0)
+    X(bristles, 0) X(wash, 0) X(washdecay, 1) X(washtone, 0)
 
 enum Param {
     P_EXT_IN = 0,

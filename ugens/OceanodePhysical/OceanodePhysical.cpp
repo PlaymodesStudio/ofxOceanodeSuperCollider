@@ -55,6 +55,7 @@ constexpr double kcas = 12;         // cascade: low modes into the upper modes
 constexpr double krat = 1.0;        // rattle into the modes
 constexpr double kair = 0.25;       // the mouthpiece's breath noise into the pickups
 constexpr double kjaw = 1.5;        // jawari: the bridge's buzz into the pickups at 1
+constexpr double kwash = 0.5;       // Wash at 1 into the pickups (calibrated against real rides)
 constexpr double ksymIn = 0.6;      // the voice into the sympathetic strings (energy-normalised)
 constexpr double ksymOut = 1.2;     // the sympathetic strings into the pickups
 constexpr double ksymCap = 0.3;     // their soft ceiling (sat: at most ~0.3 x 1 per side)
@@ -120,6 +121,11 @@ struct PhysicalVoice : public Unit {
     int nb, armed, armCount;
     double armPrev, prevStrk;
     double sclp, vdc, vrx;
+    // Wash: the diffuse top of a struck metal (a cymbal's thousands of crowded high modes, heard
+    // as noise): per band its envelope, filter state (two channels) and coefficients; its own
+    // noise generator, so the voice's draws stay as they were
+    double wenv[NWASH], wclick, wz[2][NWASH][4], wb0[NWASH], wa1[NWASH], wa2[NWASH], wd[NWASH], wdc, wg[NWASH];
+    uint32_t wseed;
     // the modes: k at k, its doublet partner at MAXM + k; act lists the running ones
     double my1[2 * MAXM], my2[2 * MAXM], mfr[2 * MAXM], mdr[MAXM];
     double ma1[2 * MAXM], ma2[2 * MAXM], mgi[2 * MAXM], mgx[2 * MAXM];
@@ -146,6 +152,11 @@ struct PhysicalVoice : public Unit {
 
 static void PhysicalVoice_next(PhysicalVoice* unit, int inNumSamples);
 
+static void clearWash(PhysicalVoice* u) {
+    for (int b = 0; b < NWASH; ++b) { u->wenv[b] = 0; for (int c = 0; c < 2; ++c) for (int j = 0; j < 4; ++j) u->wz[c][b][j] = 0; }
+    u->wclick = 0;
+}
+
 static void clearState(PhysicalVoice* u) {
     std::memset(u->mem, 0, sizeof(float) * (3 * NA + NJ + 2 * NT + NSYM * NSY));
     u->jx = u->jpk = u->jb = 0;
@@ -157,6 +168,7 @@ static void clearState(PhysicalVoice* u) {
     for (int k = 0; k < 2 * MAXM; ++k) u->my1[k] = u->my2[k] = u->mfr[k] = 0;
     u->lpa = 0; std::memset(u->ap, 0, sizeof(u->ap));
     u->nutrefl = u->brefl = u->ya = u->sc = u->sclp = u->enve = 0;
+    clearWash(u);
 }
 
 static void PhysicalVoice_Ctor(PhysicalVoice* unit) {
@@ -194,6 +206,9 @@ static void PhysicalVoice_Ctor(PhysicalVoice* unit) {
     unit->apc = 0; unit->pda = 1; unit->ga = 0.99; unit->bla = 0; unit->la0 = 100; unit->fa0 = 220; unit->fb0 = 220;
     unit->lfac = 1; unit->rn = -1; unit->rbs = -1; unit->mcount = 1; unit->kcut = 2;
     unit->first = true;
+    unit->wseed = 0x9E3779B9u; clearWash(unit);
+    for (int b = 0; b < NWASH; ++b) { unit->wb0[b] = unit->wa1[b] = unit->wa2[b] = unit->wg[b] = 0; unit->wd[b] = 0; }
+    unit->wdc = 0;
     SETCALC(PhysicalVoice_next);
     PhysicalVoice_next(unit, 1);
     // the first call must not count as time passed
@@ -221,10 +236,16 @@ static void PhysicalVoice_next(PhysicalVoice* u, int n) {
 #undef PHYSICAL_DEFAULT
     };
     const int nin = int(unit->mNumInputs);
-    // A SynthDef built before Bristles has its family weights where Bristles now is: such a
-    // def (exactly the old count of inputs plus the weights) reads Bristles' default
-    const bool beforeBristles = nin == P_COUNT - 1 + NFAMILIES;
-    auto in = [&](int p) { return p < nin && !(beforeBristles && p == P_bristles) ? double(IN0(p)) : defaults[p]; };
+    // A SynthDef built before an appended input has its family weights where that input now
+    // is: such a def (exactly an older count of inputs plus the weights) reads the newer
+    // inputs' defaults, and its weights where it has them. Before Bristles: P_COUNT - 4
+    // inputs (its weights were never read); before Wash (Wash, Wash Decay, Wash Tone):
+    // P_COUNT - 3, weights read after them as that build did.
+    int np = nin, famAt = -1;
+    if (nin >= P_COUNT + NFAMILIES) { np = P_COUNT; famAt = P_COUNT; }
+    else if (nin == P_COUNT - 3 + NFAMILIES) { np = P_COUNT - 3; famAt = np; }
+    else if (nin == P_COUNT - 4 + NFAMILIES) { np = P_COUNT - 4; }
+    auto in = [&](int p) { return p < np ? double(IN0(p)) : defaults[p]; };
 
     // ── block ───────────────────────────────────────────────────────────────
     double cur[P_COUNT];
@@ -240,6 +261,27 @@ static void PhysicalVoice_next(PhysicalVoice* u, int n) {
     u->dmp += ((u->damped && P(P_hold) < 0.5 ? 1.0 : 0.0) - u->dmp) * 0.25;
     const double sdamp = u->dmp * std::pow(clip(P(P_damper), 0, 1), 2) * 138;   // 1: rings stop within ~50 ms
     auto damped = [&](double t60) { return sdamp > 0 ? 6.91 / (6.91 / t60 + sdamp) : t60; };
+    // Wash: on only while asked for or still sounding (off, nothing runs: old sounds unchanged)
+    const double washAmt = clip(P(P_wash), 0, 1);
+    bool washOn = washAmt > 0;
+    if (!washOn) { double e = u->wclick; for (int b = 0; b < NWASH; ++b) e += u->wenv[b]; if (e > 0) clearWash(u); }
+    if (washOn) {
+        // bands from 12 to 58 x the body's pitch (C4: 3..15 kHz), Wash Tone moves them an octave
+        // either way; broad (Q 1.4). Each dies on its own: the top fastest (real rides: 5-9 kHz
+        // -20 dB in 0.2..1.1 s, 9-16 kHz 0.1..1 s, measured 2026-12-25), scaled by B Decay and
+        // Wash Decay; the damper stops it with the modes. The click: the stick's contact, ~30 ms.
+        static const double wr[NWASH] = {12, 18, 27, 40, 58}, wgain[NWASH] = {0.18, 0.32, 0.65, 1.0, 0.9};
+        const double tone = clip(P(P_washtone), -1, 1), wdec = std::max(P(P_washdecay), 0.01);
+        for (int b = 0; b < NWASH; ++b) {
+            const double fc = clip(u->fb0 * wr[b] * std::pow(2.0, tone), 800, 0.45 * sr);
+            const double w = 2 * M_PI * fc / sr, al = std::sin(w) / (2 * 1.4), a0 = 1 + al;
+            u->wb0[b] = al / a0; u->wa1[b] = -2 * std::cos(w) / a0; u->wa2[b] = (1 - al) / a0;
+            const double t60 = damped(std::max(P(P_bdecay) * wdec * 0.3 * std::pow(4000 / fc, 0.7), 0.01));
+            u->wd[b] = std::exp(-6.91 / (t60 * sr));
+            u->wg[b] = wgain[b] * std::pow(fc / 6000, 0.5 * tone);
+        }
+        u->wdc = std::exp(-6.91 / (damped(0.03 * std::sqrt(wdec)) * sr));
+    }
 
     // resonator A: a waveguide split at the contact into a nut-side and a
     // bridge-side segment. bore: 0 string (-1, -1), 0.5 closed tube (+1, -1,
@@ -279,7 +321,7 @@ static void PhysicalVoice_next(PhysicalVoice* u, int n) {
         bd.family = P(P_bfamily); bd.shape = P(P_bshape); bd.stretch = P(P_bstretch);
         bd.material = mat; bd.bdecay = P(P_bdecay); bd.freeze = P(P_freeze); bd.bright = P(P_bbright);
         bd.f0 = u->fb0;
-        if(u->mNumInputs>=P_COUNT+NFAMILIES)for(int family=0;family<NFAMILIES;++family)familyWeights[family]=IN0(P_COUNT+family);
+        if(famAt>=0)for(int family=0;family<NFAMILIES;++family)familyWeights[family]=IN0(famAt+family);
         familyWeights=normalizeFamilies(familyWeights);
         for(int family=0;family<NFAMILIES;++family)if(familyWeights[family]>0){
             auto own=bd;own.family=family;familyCaps[family]=clip(P(P_bmodes),1,std::max(1,modeCount(own)));
@@ -586,6 +628,30 @@ static void PhysicalVoice_next(PhysicalVoice* u, int n) {
             u->st = 0; u->nb = 0;
             u->gap = u->stlen * (4 + 30 * v[P_mass]);
         }
+        // Wash: each strike adds to it (a cymbal already ringing gets louder, it does not restart);
+        // harder strikes brighter
+        double wo1 = 0, wo2 = 0;
+        if (washOn) {
+            if (fire) {
+                const double a = std::pow(u->samp, 1.3);
+                for (int b = 0; b < NWASH; ++b) u->wenv[b] += 0.6 * a;
+                u->wclick += a * (0.8 + 2.0 * u->hard * u->hard);
+            }
+            static const double cw[NWASH] = {0.15, 0.35, 0.7, 1.0, 1.0};
+            auto wn = [&]() { uint32_t x = u->wseed; x ^= x << 13; x ^= x >> 17; x ^= x << 5; u->wseed = x; return double(int32_t(x)) * (1.0 / 2147483648.0); };
+            const double n1 = wn(), n2 = wn();
+            for (int b = 0; b < NWASH; ++b) {
+                const double g = u->wg[b] * (u->wenv[b] + cw[b] * u->wclick);
+                double* z = u->wz[0][b];
+                double y = u->wb0[b] * (n1 - z[1]) - u->wa1[b] * z[2] - u->wa2[b] * z[3];
+                z[1] = z[0]; z[0] = n1; z[3] = z[2]; z[2] = y; wo1 += g * y;
+                z = u->wz[1][b];
+                y = u->wb0[b] * (n2 - z[1]) - u->wa1[b] * z[2] - u->wa2[b] * z[3];
+                z[1] = z[0]; z[0] = n2; z[3] = z[2]; z[2] = y; wo2 += g * y;
+                u->wenv[b] *= u->wd[b];
+            }
+            u->wclick *= u->wdc;
+        }
         double fstrike = 0;
         if (u->st < u->stlen) {
             fstrike = std::sin(M_PI * u->st / u->stlen) * u->samp * (M_PI / (2 * u->stlen)) * (1 + u->hard * u->hard * 0.6 * rnd2());
@@ -688,6 +754,7 @@ static void PhysicalVoice_next(PhysicalVoice* u, int n) {
         const double buzz = runA && jaw > 0 ? jaw * kjaw * (1 - lb) * u->jb : 0.0;
         double x1 = lin(lb, pa1, o1 * u->bnorm) + air + buzz;
         double x2 = lin(lb, pa2, o2 * u->bnorm) + air + buzz;
+        if (washOn) { const double k = kwash * washAmt * lb * exb; x1 += k * wo1; x2 += k * wo2; }
         u->enve += (std::fabs(x1) - u->enve) * 0.001;
         if (sympOn) {
             const double xin = 0.5 * (x1 + x2);

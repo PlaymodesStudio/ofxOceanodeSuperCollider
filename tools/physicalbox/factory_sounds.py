@@ -86,7 +86,7 @@ S = [
     # Cymbals and brushes: the Cymbal body (Family 5, Shape 0.5: up to 160 dense modes, the wash at 2..7 kHz),
     # matched band by band to real rides and a real brush stroke (Freesound, 2026-12-25); brushes on it with short decays
     ("Crash cymbal", {"excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 1, "bmodes": 160, "bdecay": 3, "bbright": 0.8, "hardness": 0.85, "mass": 0.3, "pos": 0.8, "split": 20, "beat": 5, "cascade": 0.6}),
-    ("Ride cymbal", {"excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 1, "bmodes": 160, "bdecay": 3.5, "bbright": 0.85, "hardness": 0.95, "mass": 0.12, "pos": 0.35, "split": 12, "beat": 3}),
+    ("Ride cymbal", {"excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 1, "bmodes": 160, "bdecay": 6, "bbright": 0.45, "hardness": 0.95, "mass": 0.12, "pos": 0.35, "split": 6, "beat": 3, "wash": 1}),
     ("Brushed cymbal", {"strike": 0, "scrape": 1, "scrapespeed": 0.5, "rough": 0.9, "grit": 0.3, "bristles": 0.6, "atk": 0.05, "rel": 0.25, "excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 1, "bmodes": 160, "bdecay": 1.5, "bbright": 0.8, "pos": 0.6, "split": 15}),
     ("Hi-hat", {"excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 1, "bmodes": 160, "bdecay": 0.3, "bbright": 1.0, "hardness": 0.8, "mass": 0.1, "pos": 0.6, "split": 30, "beat": 12, "damper": 0.8}),
     ("Sizzle cymbal", {"excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 1, "bmodes": 160, "bdecay": 3.5, "bbright": 0.9, "hardness": 0.75, "mass": 0.2, "pos": 0.6, "split": 15, "beat": 4, "cascade": 0.3, "rattle": 0.5, "rattleth": 0.03}),
