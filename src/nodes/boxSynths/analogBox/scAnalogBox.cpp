@@ -633,6 +633,7 @@ void scAnalogBox::sendOsc(ServerState& st, VoiceBank& bank, int k) {
     vec( "level", O.level.get());
     updates.set("mslave", mod(st, TSlave)); updates.set("mpw", mod(st, TWidth)); updates.set("mskew", mod(st, TSkew));
     updates.set("mround", mod(st, TRound)); updates.set("mfm", mod(st, TFm));
+    sleepControls(st, bank, updates);
     updates.send();
 }
 
@@ -711,6 +712,7 @@ void scAnalogBox::sendFilterK(ServerState& st, VoiceBank& bank, int k) {
     updates.set("mcut", mod(st, cuts[k])); updates.set("mres", mod(st, ress[k]));
     // Drive and Filter Fb modulation: every filter
     updates.set("mdrive", mod(st, TDrive)); updates.set("mfb", mod(st, TFb));
+    sleepControls(st, bank, updates);
     updates.send();
 }
 
@@ -728,14 +730,41 @@ void scAnalogBox::sendAmp(ServerState& st, VoiceBank& bank) {
     scSynthControlBatch updates(s,st.server);
     updates.set("in", bank.filtBus ? bank.filtBus->index : 0);
     updates.set("out", bank.voiceBus ? bank.voiceBus->index : 0);
-    updates.set("vca", ampMorph.vcaAmount(vcaOn()));
-    updates.set("drone", ampMorph.droneAmount());
+    const float vca = ampMorph.vcaAmount(vcaOn()), drone = ampMorph.droneAmount();
+    updates.set("vca", vca);
+    updates.set("drone", drone);
     updates.set("gate", st.gateBus ? st.gateBus->index : 0);
     updates.set("vel", src(st, SRC_VEL));
     updates.set("velsens", modulation.voiceValues(velSens));
     updates.set("level", master.get());
     updates.set("mamp", mod(st, TAmp));
     updates.send();
+    // silent voices may sleep only when this ABAmp's level is the Amp envelope
+    // alone (fully VCA, not droning): with any drone path a voice is heard
+    // after its note. The SynthDefs wait 0.1 s before sleeping (ABAmp's own
+    // 1/30 s crossfade into the VCA path ends first); waking is immediate
+    bank.sleep = (st.gateBus && vca >= 0.9999f && drone <= 0.0001f) ? 1.0f : 0.0f;
+    for(int k = 0; k < MAX_OSCS; ++k){
+        if(!bank.osc[k]) continue;
+        scSynthControlBatch u(bank.osc[k], st.server, &bank.oscSent[k]);
+        sleepControls(st, bank, u);
+        u.send();
+    }
+    for(int k = 0; k < MAX_FILTERS; ++k){
+        auto* f = k == 0 ? bank.filter : bank.moreFilters[k - 1];
+        if(!f) continue;
+        scSynthControlBatch u(f, st.server, &bank.filterSent[k]);
+        sleepControls(st, bank, u);
+        u.send();
+    }
+}
+
+// What an oscillator / filter needs to know its voices are silent: the gate
+// bus, the Amp modulation bus and the bank's sleep flag (analogBox.scd, awake)
+void scAnalogBox::sleepControls(ServerState& st, VoiceBank& bank, scSynthControlBatch& updates) {
+    updates.set("gate", st.gateBus ? st.gateBus->index : 0);
+    updates.set("mamp", mod(st, TAmp));
+    updates.set("sleep", bank.sleep);
 }
 
 void scAnalogBox::sendSpread(ServerState& st) {

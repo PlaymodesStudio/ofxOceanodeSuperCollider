@@ -161,7 +161,7 @@ const HalfbandTaps<HB1_TAPS>& halfband1() {
 // MorphOsc
 // ════════════════════════════════════════════════════════════════════════════
 
-enum { kFreq, kPm, kSkew, kRound, kPw, kCentered, kSync };
+enum { kFreq, kPm, kSkew, kRound, kPw, kCentered, kSync, kAwake };
 
 struct MorphOsc : public Unit {
     double phase, master, prevPhi;
@@ -179,7 +179,29 @@ struct MorphOsc : public Unit {
     double bp[MAX_BP], bpJump[MAX_BP], bpSlope[MAX_BP];
     int numBp;
     bool primed;
+    float held;                    // while asleep: the output's mean (below)
+    int warm;                      // samples left before it may sleep
 };
+
+// The optional awake input (after the last one the UGen always had): a block
+// whose samples are all <= 0 computes nothing, holds a value and keeps every
+// state as it was, so waking continues where it stopped (a silent voice:
+// AnalogBox passes its gate / Amp envelope). Absent: always awake.
+// MorphOsc holds its output's mean (a LeakDC after it then drains to the
+// waveform's own DC: no thump when the waveform resumes); AnalogFilter its last
+// value. Neither sleeps in its first 0.1 s (`warm`), so the state downstream
+// is settled before a voice's first note.
+static inline bool asleep(Unit* unit, int index, int inNumSamples, int& warm) {
+    if ((int)unit->mNumInputs <= index) return false;
+    if (warm > 0) { warm -= inNumSamples; return false; }
+    if (INRATE(index) != calc_FullRate) return IN0(index) <= 0.f;
+    const float* a = IN(index);
+    for (int i = 0; i < inNumSamples; i++) if (a[i] > 0.f) return false;
+    return true;
+}
+static inline void holdOut(float* out, float v, int inNumSamples) {
+    for (int i = 0; i < inNumSamples; i++) out[i] = v;
+}
 
 static void MorphOsc_next(MorphOsc* unit, int inNumSamples);
 
@@ -187,17 +209,50 @@ static inline double morphValue(const MorphOsc* unit, double phi) {
     return shapeAt(unit->warp(frac(phi)), unit->shape.round) * 2.0 - 1.0;
 }
 
-// The smallest phase whose warped value reaches `target` (the warp only
-// rises, except the one drop narrowing makes, itself a breakpoint)
-static double inverseWarp(const Warp& w, double target) {
+// The phases where the width stage changes slope (it is straight between
+// them, up to the window's end), sorted, in 0..end
+static int widthKnots(const Warp& w, double* k) {
     const double end = w.windowEnd();
-    if (w(end) < target) return -1;
-    double lo = 0, hi = end;
-    for (int k = 0; k < 48; k++) {
-        const double mid = 0.5 * (lo + hi);
-        if (w(mid) >= target) hi = mid; else lo = mid;
+    int n = 0;
+    k[n++] = 0.0;
+    if (w.pw < 0.5) {
+        if (w.centered) { k[n++] = w.lo; k[n++] = w.hi; }
+        else k[n++] = std::min(std::max(w.pw * 2, 1e-7), 1.0);
+    } else if (w.pw < 0.99999) {
+        k[n++] = std::max(w.leftMax, 1e-7); k[n++] = w.midpoint; k[n++] = std::min(w.rightMin, 1 - 1e-7);
     }
-    return hi;
+    k[n++] = end;
+    for (int i = 0; i < n; i++) k[i] = clampd(k[i], 0.0, end);
+    std::sort(k, k + n);
+    return n;
+}
+
+// The smallest phase in the knots' span where f (rising, straight between the
+// knots) reaches target, or -1: exact, where a bisection took 48 evaluations
+template<class F>
+static double inverseRising(F f, const double* k, int n, double target) {
+    double a = k[0], fa = f(a);
+    if (fa >= target) return a;
+    for (int i = 1; i < n; i++) {
+        const double b = k[i], fb = f(b);
+        if (fb >= target) {
+            if (b <= a || fb <= fa) return b;
+            return clampd(a + (target - fa) / (fb - fa) * (b - a), a, b);
+        }
+        a = b; fa = fb;
+    }
+    return -1;
+}
+
+// The smallest phase whose warped value reaches `target` (the warp only
+// rises, except the one drop narrowing makes, itself a breakpoint).
+// skew bends the warp where the width stage crosses its threshold: a knot too
+static double inverseWarp(const Warp& w, double target) {
+    double k[8];
+    int n = widthKnots(w, k);
+    const double t = inverseRising([&](double p) { return w.width(p); }, k, n, w.threshold);
+    if (t >= 0) { k[n++] = t; std::sort(k, k + n); }
+    return inverseRising(w, k, n, target);
 }
 
 // Breakpoints of the shape now, with their step and corner sizes
@@ -214,16 +269,11 @@ static void MorphOsc_breakpoints(MorphOsc* unit, double dt) {
     }
     // the skew threshold, then the shape's own corners / edges (0.25, 0.5, 0.75)
     {
-        Warp widthOnly = w;
-        // the width stage alone: find where it reaches the threshold
-        double lo = 0, hi = w.windowEnd();
-        if (w.width(hi) >= w.threshold) {
-            for (int k = 0; k < 48; k++) {
-                const double mid = 0.5 * (lo + hi);
-                if (widthOnly.width(mid) >= w.threshold) hi = mid; else lo = mid;
-            }
-            cand[n++] = hi;
-        }
+        // the width stage alone: where it reaches the threshold
+        double k[8];
+        const int nk = widthKnots(w, k);
+        const double t = inverseRising([&](double p) { return w.width(p); }, k, nk, w.threshold);
+        if (t >= 0) cand[n++] = t;
     }
     for (double target : {0.25, 0.5, 0.75}) {
         const double p = inverseWarp(w, target);
@@ -264,6 +314,8 @@ static void MorphOsc_Ctor(MorphOsc* unit) {
     unit->hist1Pos = 0;
     unit->numBp = 0;
     unit->primed = false;
+    unit->held = 0.f;
+    unit->warm = (int)(SAMPLERATE * 0.1);
     halfband();
     halfband1();
     SETCALC(MorphOsc_next);
@@ -276,6 +328,7 @@ static void MorphOsc_Ctor(MorphOsc* unit) {
     unit->histPos = 0;
     std::fill(unit->hist1, unit->hist1 + HB1_TAPS * 2, 0.0f);
     unit->hist1Pos = 0;
+    unit->held = 0.f;
 }
 
 // Corrections for a phase segment a -> a + d (d may be negative: PM) lasting
@@ -301,6 +354,11 @@ static inline void MorphOsc_cross(MorphOsc* unit, double a, double d, double dur
 
 void MorphOsc_next(MorphOsc* unit, int inNumSamples) {
     float* out = OUT(0);
+    // asleep: the phases stay where they stopped, so the waveform (and the
+    // filters after it, asleep too) resume seamlessly. (Moving the phase on by
+    // the time slept, as if free-running, was tried: the jump is remembered by a
+    // comb / resonant filter and heard a period into the next note.)
+    if (asleep(unit, kAwake, inNumSamples, unit->warm)) { holdOut(out, unit->held, inNumSamples); return; }
     const double sr2 = SAMPLERATE * OVERSAMPLE;   // (the oversampled rate)
     // the shape: control rate (its first sample when audio rate)
     ShapeParams s;
@@ -390,13 +448,18 @@ void MorphOsc_next(MorphOsc* unit, int inNumSamples) {
         for (int j = 0; j < HB_TAPS; j += 2) acc += taps[j] * x[j];   // odd offsets from the centre (the even ones are 0)
         out[i] = zapgremlins(acc);
     }
+    // the mean (a one-pole over ~50 ms of block means): held while asleep
+    double sum = 0;
+    for (int i = 0; i < inNumSamples; i++) sum += out[i];
+    const double a = 1.0 - std::exp(-inNumSamples / (0.05 * SAMPLERATE));
+    unit->held = zapgremlins((float)(unit->held + a * (sum / inNumSamples - unit->held)));
 }
 
 // ════════════════════════════════════════════════════════════════════════════
 // AnalogFilter
 // ════════════════════════════════════════════════════════════════════════════
 
-enum { fIn, fFreq, fRes, fMode, fType, fDrive, fSat, fFeedback };
+enum { fIn, fFreq, fRes, fMode, fType, fDrive, fSat, fFeedback, fAwake };
 
 struct AnalogFilter : public Unit {
     double s1, s2, s3, s4;      // ladder stage states / SVF integrators (stage 1: s1 s2, stage 2: s3 s4)
@@ -405,6 +468,8 @@ struct AnalogFilter : public Unit {
     float* line;                 // the comb's delay line (a power of two, >= 0.11 s)
     int lineMask, writePos;
     double damp, dcIn, dcOut;    // the comb's loop low-pass and DC block
+    float held;                  // the last output (held while asleep: the awake input, as MorphOsc's)
+    int warm;
 };
 
 static void AnalogFilter_next(AnalogFilter* unit, int inNumSamples);
@@ -422,10 +487,13 @@ static void AnalogFilter_Ctor(AnalogFilter* unit) {
     unit->fbLow = 0;
     unit->lastFc = -1;
     unit->g = 0;
+    unit->held = 0.f;
+    unit->warm = (int)(SAMPLERATE * 0.1);
     SETCALC(AnalogFilter_next);
     AnalogFilter_next(unit, 1);
     unit->s1 = unit->s2 = unit->s3 = unit->s4 = 0;
     unit->lastOut = 0;
+    unit->held = 0.f;
 }
 
 static void AnalogFilter_Dtor(AnalogFilter* unit) {
@@ -450,6 +518,7 @@ static inline double softSat(double x, double amount) {
 
 void AnalogFilter_next(AnalogFilter* unit, int inNumSamples) {
     float* out = OUT(0);
+    if (asleep(unit, fAwake, inNumSamples, unit->warm)) { holdOut(out, unit->held, inNumSamples); return; }
     const double sr = SAMPLERATE;
     const int mode = std::clamp((int)IN0(fMode), 0, unit->line ? 4 : 3);
     const int type = std::clamp((int)IN0(fType), 0, 3);
@@ -603,6 +672,7 @@ void AnalogFilter_next(AnalogFilter* unit, int inNumSamples) {
     unit->lastOut = lastOut;
     unit->fbLow = flush(fbLow);
     unit->damp = flush(unit->damp); unit->dcOut = flush(unit->dcOut);
+    unit->held = out[inNumSamples - 1];
 }
 
 // ReaktorComb: the original PolyComb's comb (its Comb Filter macro and Core

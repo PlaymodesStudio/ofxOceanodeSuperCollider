@@ -161,6 +161,9 @@ private:
     struct VoiceBank {
         ofxSCBus* panScratch = nullptr;
         float offset = 0; // -0.5 .. +0.5 of the requested cents span
+        // 1: silent voices sleep in the oscillators / filters (\sleep): set with
+        // the VCA / Drone values sendAmp gives this bank's ABAmp, so they always agree
+        float sleep = 0;
         std::array<ofxSCSynth*, MAX_OSCS> osc{};        // ABOsc, one per oscillator in use
         std::array<bool, MAX_OSCS> oscMorph{};          //   true: it is ABOscMorph (two MorphOscs, Sync morphing)
         std::vector<Retiring> retiring;                 // swapped-out oscillators, fading
@@ -268,6 +271,7 @@ private:
     int filters() const { return std::clamp(filterCount.get(), 1, MAX_FILTERS); }
     void sendAmp(ServerState& st);
     void sendAmp(ServerState& st, VoiceBank& bank);
+    void sleepControls(ServerState& st, VoiceBank& bank, scSynthControlBatch& updates);
     void sendSpread(ServerState& st);
     void sendSpread(ServerState& st, VoiceBank& bank);
     bool noiseWanted() const;

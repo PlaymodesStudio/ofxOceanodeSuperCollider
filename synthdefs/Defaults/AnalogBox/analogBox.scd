@@ -29,6 +29,14 @@ File.mkdir(root); File.mkdir(dir);
     var kl = { |name, def| NamedControl.kr(name, def ! n, 1/30 ! n, fixedLag: true) };
     var modIn = { |name| In.kr(NamedControl.kr(name, 0), n) };
     var base = { In.kr(\note.kr(0) + n, n) };        // the note before vibrato and modulation (key tracking)
+    // a voice that cannot be heard sleeps: MorphOsc / AnalogFilter compute nothing
+    // (their state kept, the last value held). \sleep 1 (the C++: an envelope is
+    // the VCA and the box is not droning): a voice is awake while its gate (\gate,
+    // audio) is open or its Amp modulation (\mamp) is above -100 dB; both are
+    // written earlier in the same block, so a note wakes its voice on time.
+    // \sleep 0 (default): always awake; its rise is lagged (0.1 s: ABAmp's VCA
+    // crossfade ends first), its fall wakes at once
+    var awake = { (In.ar(\gate.kr(0), n) > 0) + K2A.ar((In.kr(\mamp.kr(0), n).abs > 0.00001) + (\sleep.kr(0, 0.1) < 0.999)) };
 
     // The note: glide, transpose, a random detune per voice, vibrato (a rate per voice), modulation
     // the pitch: Oceanode values, or an audio cable (\pitch_ar mapped, \pitch_sel 1)
@@ -70,13 +78,14 @@ File.mkdir(root); File.mkdir(dir);
             var round = (kl.(\round, 0.5) + modIn.(\mround)).clip(0, 1);
             var pw = (kl.(\pw, 0.5) + modIn.(\mpw)).clip(0.001, 1);
             var sync = In.kr(\syncfreq.kr(0), n);
+            var aw = awake.();
             var osc = if(morph) {
                 LinXFade2.ar(
-                    MorphOsc.ar(freq, pm, skew, round, pw, \centered.kr(1), 0),
-                    MorphOsc.ar(freq, pm, skew, round, pw, \centered.kr(1), sync),
+                    MorphOsc.ar(freq, pm, skew, round, pw, \centered.kr(1), 0, aw),
+                    MorphOsc.ar(freq, pm, skew, round, pw, \centered.kr(1), sync, aw),
                     \sync.kr(0, 0.03) * 2 - 1)
             } {
-                MorphOsc.ar(freq, pm, skew, round, pw, \centered.kr(1), sync * (\sync.kr(0) > 0.5))
+                MorphOsc.ar(freq, pm, skew, round, pw, \centered.kr(1), sync * (\sync.kr(0) > 0.5), aw)
             };
             // \fadein (s, > 0): rises from silence when created, on the same curve as
             // \presence's lag (a swap: the old synth's \presence -> 0 the complement)
@@ -116,7 +125,7 @@ File.mkdir(root); File.mkdir(dir);
         var res = (kl.(\res, 0.2) + modIn.(\mres)).clip(0, 1);
         var driveDb = (kl.(\drive, 0) + modIn.(\mdrive)).clip(0, 48);
         var fb = (kl.(\fb, 0) + modIn.(\mfb)).clip(0, 1);
-        var y = AnalogFilter.ar(sig, fc, res, \mode.kr(3), \type.kr(0), driveDb.dbamp, kl.(\sat, 0), fb);
+        var y = AnalogFilter.ar(sig, fc, res, \mode.kr(3), \type.kr(0), driveDb.dbamp, kl.(\sat, 0), fb, awake.());
         // the window: each voice's cutoff (note) and resonance now (\vis: control, 2 x 16)
         Out.kr(\vis.kr(0), (cut.clip(0, 140).asArray ++ (0 ! (16 - n)) ++ res.asArray) * \vison.kr(1));
         Out.ar(\out.kr(0), LinXFade2.ar(sig, y, \on.kr(1, 0.03) * 2 - 1) * Lag.kr(kl.(\level, 1), 0.05));
