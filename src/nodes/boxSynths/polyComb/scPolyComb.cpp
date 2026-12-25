@@ -178,7 +178,7 @@ void scPolyComb::setup() {
     vec(transpose, "Transpose", 0, -48, 48);               reg(transpose, toPitch);
     vec(detune, "Detune", 0, 0, 1);                        reg(detune, toPitch);
     scramble.set("Scramble", false);                       reg(scramble, [this, toPitch]() { updateScramble(); toPitch(); });
-    expandPitch.set("Expand Pitches", false);               reg(expandPitch, toPitch);
+    expandPitch.set("Expand Pitches", false);               reg(expandPitch, [this, toPitch]() { toPitch(); forStates([this](ofxSCServer*, ServerState& st){ sendGate(st); }); });
     for(const auto& c : controls) if(c.key == "Expand_Pitches") pitchDefaults[c.key] = c.save();   // older patches: off, as before
     vibRate.set("Vib Rate", 5.0f, 0.0f, 20.0f);            reg(vibRate, toPitch);
     vibRand.set("Vib Rate Random", 0.0f, 0.0f, 1.0f);      reg(vibRand, toPitch);
@@ -531,7 +531,9 @@ void scPolyComb::setup() {
         randomizeMapSeedsOnGate(v);
         // A following map's scale changes with the held notes: its pitches go
         // out before the gate (inside the same timetag when scheduled)
-        if(updateFollowNotes() && anyMapFollows())
+        // Expand: a new held note re-lays the copies, their pitches go first too
+        const auto before = expansionMap.src;   // the layout before this gate
+        if((updateFollowNotes() && anyMapFollows()) || expansion().src != before)
             forStates([this](ofxSCServer*, ServerState& st){ sendPitch(st, true); });
         toGate();
     }));
@@ -654,7 +656,10 @@ void scPolyComb::sendGate(ServerState& st, bool notesOnly) {
         return;
     }
     scSynthControlBatch controls(s, st.server);
-    controls.set("gate", expand(gate.get(), n()));
+    auto gates = expand(gate.get(), n());
+    const auto& ex = expansion();   // an octave copy opens and closes with its played note
+    if((int)ex.src.size() == n()) { const auto g = gates; for(int i = 0; i < n(); i++) gates[i] = g[ex.src[i]]; }
+    controls.set("gate", gates);
     controls.set("drone", droning() ? 1.0f : 0.0f);
     // During playback only the gate changes. Bus wiring and cable mappings
     // are sent on creation/reconnection, outside the note's scheduling budget.
@@ -1681,15 +1686,52 @@ std::vector<float> scPolyComb::panPositions() const {
 }
 
 // The incoming pitches over the voices: as many as there are; the rest repeat
-// the last, or (Expand) the whole vector again, 12 semitones up each time.
+// the last, or (Expand) the held notes again, 12 semitones up each time.
 std::vector<float> scPolyComb::spreadPitch(const std::vector<float>& v) const {
     const int nv = nIn();
     if(v.empty()) return std::vector<float>(nv, 60.0f);
+    const auto& ex = expansion();
+    const auto full = expand(v, nv);
     std::vector<float> out(nv);
-    const int k = (int)v.size();
     for(int i = 0; i < nv; i++)
-        out[i] = i < k ? v[i] : expandPitch.get() ? v[i % k] + 12.0f * (i / k) : v.back();
+        out[i] = (int)ex.src.size() == nv ? full[ex.src[i]] + 12.0f * ex.oct[i] : full[i];
     return out;
+}
+
+// Which notes play: the slots under Pitch's length with an open gate (a short
+// Gate repeats its last). Held voices keep their slot; every other voice copies
+// them in turn, an octave higher each round. Re-laid only when a note starts,
+// so a release keeps its pitches and closes its copies with it.
+const scPolyComb::Expansion& scPolyComb::expansion() const {
+    const int nv = nIn();
+    const int k = std::min((int)pitch.get().size(), nv);
+    if(!expandPitch.get() || allocating() || k <= 0 || nv <= 0) {
+        expansionMap = {}; expansionHeld.clear();
+        return expansionMap;
+    }
+    const auto g = expand(gate.get(), nv);
+    std::vector<int> held;
+    for(int i = 0; i < k; i++) if(g[i] > 0.0f) held.push_back(i);
+    bool relay = (int)expansionMap.src.size() != nv;
+    for(int h : held) if(std::find(expansionHeld.begin(), expansionHeld.end(), h) == expansionHeld.end()) relay = true;
+    if(!relay) return expansionMap;
+    if(held.empty()) {   // nothing held (a fresh layout): the previous notes, else all of Pitch
+        for(int h : expansionHeld) if(h < k) held.push_back(h);
+        if(held.empty()) for(int i = 0; i < k; i++) held.push_back(i);
+    }
+    expansionHeld = held;
+    const int hc = (int)held.size();
+    expansionMap.src.assign(nv, 0);
+    expansionMap.oct.assign(nv, 0);
+    std::vector<bool> isHeld(nv, false);
+    for(int h : held) isHeld[h] = true;
+    for(int i = 0, j = hc; i < nv; i++) {
+        if(isHeld[i]) { expansionMap.src[i] = i; continue; }
+        expansionMap.src[i] = held[j % hc];
+        expansionMap.oct[i] = j / hc;
+        j++;
+    }
+    return expansionMap;
 }
 // ... then scrambled over the voices
 std::vector<float> scPolyComb::processedPitch() const {

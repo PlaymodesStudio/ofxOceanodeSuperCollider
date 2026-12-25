@@ -269,6 +269,13 @@ private:
     void rebuildOutput();
     std::vector<float> processedPitch() const;
     std::vector<float> spreadPitch(const std::vector<float>& v) const;
+    // Expand Pitches over the held notes (open gates), not the vector's length:
+    // a piano roll sends full-width Pitch/Gate with only some slots playing.
+    // Per voice: the slot it copies and how many octaves up (empty: Expand off / pooled).
+    struct Expansion { std::vector<int> src, oct; };
+    const Expansion& expansion() const;   // refreshed on a new held note, kept through releases
+    mutable Expansion expansionMap;
+    mutable std::vector<int> expansionHeld;
     // ── Pitch & Harmony: the internal pitch maps (External off) ──────────────
     struct MapParams {
         ofParameter<int> scaleSelection, shape, mode, quantize, indexSymmetry, indexSeed, indexCycleShift, version;
