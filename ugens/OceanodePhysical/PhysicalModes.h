@@ -44,7 +44,8 @@ constexpr double kTilt0 = 0.64;   // the brightness tilt at the default B Bright
     X(rattle, 0) X(rattleth, 0.3) X(tension, 0) X(cascade, 0) \
     X(drift, 0) X(driftrate, 0.3) X(freeze, 0) \
     X(damper, 0) X(radiator, 0) X(radmix, 0.5) X(radtune, 0) X(tremrate, 0) X(tremdepth, 0.5) \
-    X(jawari, 0) X(symp, 0) X(sympset, 0) X(sympdecay, 3) X(sympbright, 0.5) X(sympshimmer, 3)
+    X(jawari, 0) X(symp, 0) X(sympset, 0) X(sympdecay, 3) X(sympbright, 0.5) X(sympshimmer, 3) \
+    X(bristles, 0)
 
 enum Param {
     P_EXT_IN = 0,

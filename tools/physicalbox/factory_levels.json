@@ -48,7 +48,7 @@
  "Wood block": 5.5,
  "Crash cymbal": 3.5,
  "Ride cymbal": 1.0,
- "Brushed cymbal": 7.5,
+ "Brushed cymbal": 8.0,
  "Hi-hat": -1.5,
  "Sizzle cymbal": 2.5,
  "Metal shimmer pad": -7.5,
@@ -62,6 +62,6 @@
  "Taraf rain": -0.5,
  "Geiger hats": -1.5,
  "Drum circle": 15.5,
- "Brushed snare": 11.0,
- "Brush tap": 18.0
+ "Brushed snare": 10.5,
+ "Brush tap": 17.5
 }

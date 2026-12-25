@@ -100,7 +100,7 @@ const std::vector<Factory>& factorySounds() {
         {"Wood block", {{"excite", 1}, {"listen", 1}, {"bfamily", 5}, {"bshape", 1}, {"material", 0}, {"bdecay", 1}, {"hardness", 0.9f}, {"level", 5.5f}}},
         {"Crash cymbal", {{"excite", 1}, {"listen", 1}, {"bfamily", 5}, {"bshape", 0.5f}, {"material", 1}, {"bmodes", 160}, {"bdecay", 3}, {"bbright", 0.8f}, {"hardness", 0.85f}, {"mass", 0.3f}, {"pos", 0.8f}, {"split", 20}, {"beat", 5}, {"cascade", 0.6f}, {"level", 3.5f}}},
         {"Ride cymbal", {{"excite", 1}, {"listen", 1}, {"bfamily", 5}, {"bshape", 0.5f}, {"material", 1}, {"bmodes", 160}, {"bdecay", 3.5f}, {"bbright", 0.85f}, {"hardness", 0.95f}, {"mass", 0.12f}, {"pos", 0.35f}, {"split", 12}, {"beat", 3}, {"level", 1.0f}}},
-        {"Brushed cymbal", {{"strike", 0}, {"scrape", 1}, {"scrapespeed", 0.5f}, {"rough", 0.9f}, {"grit", 0.3f}, {"atk", 0.05f}, {"rel", 0.25f}, {"excite", 1}, {"listen", 1}, {"bfamily", 5}, {"bshape", 0.5f}, {"material", 1}, {"bmodes", 160}, {"bdecay", 1.5f}, {"bbright", 0.8f}, {"pos", 0.6f}, {"split", 15}, {"level", 7.5f}}},
+        {"Brushed cymbal", {{"strike", 0}, {"scrape", 1}, {"scrapespeed", 0.5f}, {"rough", 0.9f}, {"grit", 0.3f}, {"bristles", 0.6f}, {"atk", 0.05f}, {"rel", 0.25f}, {"excite", 1}, {"listen", 1}, {"bfamily", 5}, {"bshape", 0.5f}, {"material", 1}, {"bmodes", 160}, {"bdecay", 1.5f}, {"bbright", 0.8f}, {"pos", 0.6f}, {"split", 15}, {"level", 8.0f}}},
         {"Hi-hat", {{"excite", 1}, {"listen", 1}, {"bfamily", 5}, {"bshape", 0.5f}, {"material", 1}, {"bmodes", 160}, {"bdecay", 0.3f}, {"bbright", 1.0f}, {"hardness", 0.8f}, {"mass", 0.1f}, {"pos", 0.6f}, {"split", 30}, {"beat", 12}, {"damper", 0.8f}, {"level", -1.5f}}},
         {"Sizzle cymbal", {{"excite", 1}, {"listen", 1}, {"bfamily", 5}, {"bshape", 0.5f}, {"material", 1}, {"bmodes", 160}, {"bdecay", 3.5f}, {"bbright", 0.9f}, {"hardness", 0.75f}, {"mass", 0.2f}, {"pos", 0.6f}, {"split", 15}, {"beat", 4}, {"cascade", 0.3f}, {"rattle", 0.5f}, {"rattleth", 0.03f}, {"level", 2.5f}}},
         {"Metal shimmer pad", {{"strike", 0}, {"bow", 1}, {"bowpress", 0.35f}, {"bowspeed", 0.5f}, {"atk", 1.2f}, {"rel", 3}, {"excite", 1}, {"listen", 1}, {"bfamily", 5}, {"bshape", 0}, {"material", 1}, {"bdecay", 4}, {"bmodes", 48}, {"bbright", 0.9f}, {"split", 12}, {"beat", 2}, {"drift", 0.5f}, {"symp", 0.8f}, {"sympset", 7}, {"sympdecay", 5}, {"sympbright", 0.9f}, {"sympshimmer", 30}, {"level", -7.5f}}},
@@ -115,8 +115,8 @@ const std::vector<Factory>& factorySounds() {
         {"Geiger hats", {{"Pulse", 1}, {"excite", 1}, {"listen", 1}, {"bfamily", 5}, {"bshape", 0.5f}, {"material", 1}, {"bmodes", 160}, {"bdecay", 0.3f}, {"bbright", 1.0f}, {"hardness", 0.8f}, {"mass", 0.1f}, {"pos", 0.6f}, {"split", 30}, {"beat", 12}, {"damper", 0.8f}, {"Pulse_Rate", 9}, {"Pulse_Chaos", 1}, {"Pulse_Cluster", 0.6f}, {"Pulse_Link", 0}, {"Pulse_Length", 0.1f}, {"Pulse_Velocity_Jitter", 0.8f}, {"level", -1.5f}}},
         {"Drum circle", {{"Pulse", 1}, {"excite", 1}, {"listen", 1}, {"bfamily", 4}, {"bshape", 1}, {"material", 0.2f}, {"bdecay", 0.8f}, {"hardness", 0.3f}, {"mass", 0.6f}, {"pos", 0.7f}, {"radiator", 4}, {"radmix", 0.5f}, {"Pulse_Sync", 1}, {"Pulse_Beats", 0.25f}, {"Pulse_Chance", 0.6f}, {"Pulse_Cluster", 0.3f}, {"Pulse_Link", 0.3f}, {"Pulse_Velocity_Jitter", 0.6f}, {"level", 15.5f}}},
         // (added 2026-12-25 at the end: slot numbers of the sounds before them stay)
-        {"Brushed snare", {{"strike", 0}, {"scrape", 1}, {"scrapespeed", 0.6f}, {"rough", 1}, {"grit", 0.3f}, {"atk", 0.08f}, {"rel", 0.1f}, {"excite", 1}, {"listen", 1}, {"bfamily", 5}, {"bshape", 0.5f}, {"material", 0.8f}, {"bmodes", 160}, {"bdecay", 0.12f}, {"bbright", 0.55f}, {"pos", 0.6f}, {"split", 20}, {"rattle", 0.3f}, {"rattleth", 0.02f}, {"level", 11.0f}}},
-        {"Brush tap", {{"strike", 1}, {"hardness", 0.45f}, {"mass", 0.4f}, {"scrape", 0.7f}, {"scrapespeed", 0.4f}, {"rough", 1}, {"grit", 0.2f}, {"atk", 0.01f}, {"rel", 0.1f}, {"excite", 1}, {"listen", 1}, {"bfamily", 5}, {"bshape", 0.5f}, {"material", 0.8f}, {"bmodes", 160}, {"bdecay", 0.15f}, {"bbright", 0.55f}, {"pos", 0.5f}, {"split", 20}, {"level", 18.0f}}},
+        {"Brushed snare", {{"strike", 0}, {"scrape", 1}, {"scrapespeed", 0.6f}, {"rough", 1}, {"grit", 0.3f}, {"bristles", 0.6f}, {"atk", 0.08f}, {"rel", 0.1f}, {"excite", 1}, {"listen", 1}, {"bfamily", 5}, {"bshape", 0.5f}, {"material", 0.8f}, {"bmodes", 160}, {"bdecay", 0.12f}, {"bbright", 0.55f}, {"pos", 0.6f}, {"split", 20}, {"rattle", 0.3f}, {"rattleth", 0.02f}, {"level", 10.5f}}},
+        {"Brush tap", {{"strike", 1}, {"hardness", 0.45f}, {"mass", 0.4f}, {"scrape", 0.7f}, {"scrapespeed", 0.4f}, {"rough", 1}, {"grit", 0.2f}, {"bristles", 0.5f}, {"atk", 0.01f}, {"rel", 0.1f}, {"excite", 1}, {"listen", 1}, {"bfamily", 5}, {"bshape", 0.5f}, {"material", 0.8f}, {"bmodes", 160}, {"bdecay", 0.15f}, {"bbright", 0.55f}, {"pos", 0.5f}, {"split", 20}, {"level", 17.5f}}},
     };
     return f;
 }
@@ -254,6 +254,7 @@ void scPhysicalBox::setup() {
     addSound("Roughness", "rough", d("rough"), 0, 1, "Scrape");
     addSound("Grit", "grit", d("grit"), 0, 1, "Scrape");
     addSound("Chatter", "chatter", d("chatter"), 0, 1, "Scrape");
+    addSound("Bristles", "bristles", d("bristles"), 0, 1, "Scrape");   // (0: one rough point; 1: a brush's fine tips)
     addSound("Position", "pos", d("pos"), 0, 1, "Contact");
     addSound("Position Y", "posy", d("posy"), 0, 1, "Contact");
     addSound("Ext In", "ext", d("ext"), 0, 1, "Contact");

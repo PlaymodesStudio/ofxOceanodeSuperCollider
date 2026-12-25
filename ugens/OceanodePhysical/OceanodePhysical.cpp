@@ -221,7 +221,10 @@ static void PhysicalVoice_next(PhysicalVoice* u, int n) {
 #undef PHYSICAL_DEFAULT
     };
     const int nin = int(unit->mNumInputs);
-    auto in = [&](int p) { return p < nin ? double(IN0(p)) : defaults[p]; };
+    // A SynthDef built before Bristles has its family weights where Bristles now is: such a
+    // def (exactly the old count of inputs plus the weights) reads Bristles' default
+    const bool beforeBristles = nin == P_COUNT - 1 + NFAMILIES;
+    auto in = [&](int p) { return p < nin && !(beforeBristles && p == P_bristles) ? double(IN0(p)) : defaults[p]; };
 
     // ── block ───────────────────────────────────────────────────────────────
     double cur[P_COUNT];
@@ -470,7 +473,7 @@ static void PhysicalVoice_next(PhysicalVoice* u, int n) {
     const double invN = 1.0 / n;
     // the inputs read inside the loop, ramped from the last block's values
     static const int ramped[] = {P_freq, P_tension, P_pos, P_rattle, P_rattleth, P_hardness, P_mass, P_bounce,
-        P_strike, P_scrape, P_scrapespeed, P_rough, P_grit, P_chatter, P_ext, P_bow, P_bowspeed, P_bowpress,
+        P_strike, P_scrape, P_scrapespeed, P_rough, P_grit, P_chatter, P_bristles, P_ext, P_bow, P_bowspeed, P_bowpress,
         P_rosin, P_blow, P_breath, P_blowtype, P_jetratio, P_turb, P_cascade, P_pick1, P_pick2, P_listen, P_hold, P_air};
     double v[P_COUNT], dv[P_COUNT];
     for (int p : ramped) { v[p] = u->last[p]; dv[p] = (cur[p] - u->last[p]) * invN; }
@@ -595,13 +598,20 @@ static void PhysicalVoice_next(PhysicalVoice* u, int n) {
 
         // scrape: micro-impacts; chatter lets the object's motion trigger more
         const double sspd = v[P_scrapespeed] * u->envf;
-        const double dens = sspd * (30 + 4000 * v[P_rough]);
+        double dens = sspd * (30 + 4000 * v[P_rough]);
+        // Bristles: a brush's many fine tips, not one rough point: up to 25 times the impacts, each
+        // 1/sqrt as large (the same power), so the scrape turns from crackle to a fine hiss
+        // (real brush sweeps measure as near-smooth noise: kurtosis 3.1..3.4)
+        const double brist = clip(v[P_bristles], 0, 1);
+        double bristGain = 1;
+        if (brist > 0) { const double m = 1 + 24 * brist; dens *= m; bristGain = 1 / std::sqrt(m); }
         const double prob = dens / sr * (1 + v[P_chatter] * std::fabs(vr) * 20);
         // Once the gate is let go the impacts get smaller as well as fewer (the envelope
         // below 0.25), or the tail crackles at full size; below -60 dB none (the envelope
         // only nears 0). While the gate is up nothing changes. The draws stay in order.
         // (a branch, not a gain of 1: under fast-math a product would round the held stroke differently)
         double imp = rnd1() < prob ? rnd2() * (0.3 + 0.7 * rnd1()) : 0;
+        if (brist > 0) imp *= bristGain;   // (a branch: at 0 nothing is rounded differently)
         if (lvl <= 0) imp *= u->envf > 0.001 ? std::min(1.0, 4 * u->envf) : 0.0;
         u->sclp = (1 - u->scgc) * imp + u->scgc * u->sclp;
         const double fscrape = v[P_scrape] * (u->sclp * (1 + 4 * v[P_grit]) + rnd2() * 0.02 * sspd);

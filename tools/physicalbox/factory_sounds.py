@@ -87,7 +87,7 @@ S = [
     # matched band by band to real rides and a real brush stroke (Freesound, 2026-12-25); brushes on it with short decays
     ("Crash cymbal", {"excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 1, "bmodes": 160, "bdecay": 3, "bbright": 0.8, "hardness": 0.85, "mass": 0.3, "pos": 0.8, "split": 20, "beat": 5, "cascade": 0.6}),
     ("Ride cymbal", {"excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 1, "bmodes": 160, "bdecay": 3.5, "bbright": 0.85, "hardness": 0.95, "mass": 0.12, "pos": 0.35, "split": 12, "beat": 3}),
-    ("Brushed cymbal", {"strike": 0, "scrape": 1, "scrapespeed": 0.5, "rough": 0.9, "grit": 0.3, "atk": 0.05, "rel": 0.25, "excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 1, "bmodes": 160, "bdecay": 1.5, "bbright": 0.8, "pos": 0.6, "split": 15}),
+    ("Brushed cymbal", {"strike": 0, "scrape": 1, "scrapespeed": 0.5, "rough": 0.9, "grit": 0.3, "bristles": 0.6, "atk": 0.05, "rel": 0.25, "excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 1, "bmodes": 160, "bdecay": 1.5, "bbright": 0.8, "pos": 0.6, "split": 15}),
     ("Hi-hat", {"excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 1, "bmodes": 160, "bdecay": 0.3, "bbright": 1.0, "hardness": 0.8, "mass": 0.1, "pos": 0.6, "split": 30, "beat": 12, "damper": 0.8}),
     ("Sizzle cymbal", {"excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 1, "bmodes": 160, "bdecay": 3.5, "bbright": 0.9, "hardness": 0.75, "mass": 0.2, "pos": 0.6, "split": 15, "beat": 4, "cascade": 0.3, "rattle": 0.5, "rattleth": 0.03}),
     ("Metal shimmer pad", {"strike": 0, "bow": 1, "bowpress": 0.35, "bowspeed": 0.5, "atk": 1.2, "rel": 3, "excite": 1, "listen": 1, "bfamily": 5, "bshape": 0,
@@ -111,8 +111,8 @@ S = [
     ("Drum circle", {**PULSE, "excite": 1, "listen": 1, "bfamily": 4, "bshape": 1, "material": 0.2, "bdecay": 0.8, "hardness": 0.3, "mass": 0.6, "pos": 0.7, "radiator": 4, "radmix": 0.5,
                      "Pulse_Sync": True, "Pulse_Beats": 0.25, "Pulse_Chance": 0.6, "Pulse_Cluster": 0.3, "Pulse_Link": 0.3, "Pulse_Velocity_Jitter": 0.6}),
     # (added 2026-12-25 at the end: slot numbers of the sounds before them stay)
-    ("Brushed snare", {"strike": 0, "scrape": 1, "scrapespeed": 0.6, "rough": 1, "grit": 0.3, "atk": 0.08, "rel": 0.1, "excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 0.8, "bmodes": 160, "bdecay": 0.12, "bbright": 0.55, "pos": 0.6, "split": 20, "rattle": 0.3, "rattleth": 0.02}),
-    ("Brush tap", {"strike": 1, "hardness": 0.45, "mass": 0.4, "scrape": 0.7, "scrapespeed": 0.4, "rough": 1, "grit": 0.2, "atk": 0.01, "rel": 0.1, "excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 0.8, "bmodes": 160, "bdecay": 0.15, "bbright": 0.55, "pos": 0.5, "split": 20}),
+    ("Brushed snare", {"strike": 0, "scrape": 1, "scrapespeed": 0.6, "rough": 1, "grit": 0.3, "bristles": 0.6, "atk": 0.08, "rel": 0.1, "excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 0.8, "bmodes": 160, "bdecay": 0.12, "bbright": 0.55, "pos": 0.6, "split": 20, "rattle": 0.3, "rattleth": 0.02}),
+    ("Brush tap", {"strike": 1, "hardness": 0.45, "mass": 0.4, "scrape": 0.7, "scrapespeed": 0.4, "rough": 1, "grit": 0.2, "bristles": 0.5, "atk": 0.01, "rel": 0.1, "excite": 1, "listen": 1, "bfamily": 5, "bshape": 0.5, "material": 0.8, "bmodes": 160, "bdecay": 0.15, "bbright": 0.55, "pos": 0.5, "split": 20}),
 ]
 
 LEVEL = {}   # filled by "levels" and pasted back here
