@@ -307,6 +307,7 @@ private:
     std::map<ofxSCServer*, int> inputBuses;                   // Trig/Gate Audio
     float bpm = 120.0f;
     float nextMeterRead = 0.0f;
+    float meterWantedUntil = 0.0f;   // a timeline Drum Grid's Mix tab reads the meters
     float nextSettleRead = 0.0f;
     ofEventListeners nodeListeners;
     ofEventListener dragListener;

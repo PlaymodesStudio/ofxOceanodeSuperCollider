@@ -864,7 +864,20 @@ bool scDrumKitBox::getTimelineInstrument(ofxOceanodeTimelineInstrument& out) {
         out.rowColors[ch] = ofColor(c[0], c[1], c[2]);
         colored[ch] = true;
     }
-
+#ifdef OFXOCEANODE_HAS_TIMELINE_MIXER
+    // the pads' strips, for the timeline Drum Grid's Mix tab
+    out.mixer.clear();
+    for(auto& up : pads) {
+        Pad& p = *up;
+        const auto* c = padRGB[p.index % 8];
+        ofxOceanodeTimelineInstrument::MixerStrip m;
+        m.name = p.name; m.color = ofColor(c[0], c[1], c[2]); m.row = padChannel(p);
+        m.level = &p.F("Level"); m.pan = &p.F("Pan"); m.mute = &p.B("Mute"); m.solo = &p.B("Solo"); m.meter = p.meter;
+        out.mixer.push_back(m);
+    }
+    out.mixerMaster = &gain;
+    out.wantMeters = [this]() { meterWantedUntil = ofGetElapsedTimef() + 0.5f; };
+#endif
     return true;
 }
 #endif
@@ -1276,8 +1289,8 @@ void scDrumKitBox::update(ofEventArgs&) {
             p.sample->path.empty() ? browser.getDir() : std::filesystem::path(p.sample->path).parent_path().string());
         if(r.bSuccess) { loadSample(p, r.getPath()); if(!p.B("Sample On").get()) p.B("Sample On") = true; }
     }
-    // hits and meters, while the window is shown
-    if(showWindow.get()) {
+    // hits and meters, while the window is shown (or a timeline Mix tab)
+    if(showWindow.get() || now < meterWantedUntil) {
         const bool read = now >= nextMeterRead;
         if(read) nextMeterRead = now + 1.0f / 30.0f;
         for(auto& up : pads) {

@@ -261,6 +261,7 @@ private:
     float bpm = 120.0f;
     float sentBpm = -1.0f, sentStageBpm = -1.0f;   // setBpm's last tempo and the stages' (-1: none yet)
     float nextMeterRead = 0.0f;
+    float meterWantedUntil = 0.0f;   // a timeline Drum Grid's Mix tab reads the meters
     ofEventListeners nodeListeners;
     ofEventListener dragListener;
 

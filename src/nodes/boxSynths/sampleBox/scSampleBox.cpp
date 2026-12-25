@@ -1024,6 +1024,20 @@ bool scSampleBox::getTimelineInstrument(ofxOceanodeTimelineInstrument& out) {
         w.pitchChangesLength = resample;
 #endif
     }
+#ifdef OFXOCEANODE_HAS_TIMELINE_MIXER
+    // the pads' strips, for the timeline Drum Grid's Mix tab
+    out.mixer.clear();
+    for(auto& up : pads) {
+        Pad& p = *up;
+        const auto* rgb = padRGB[p.index % 8];
+        ofxOceanodeTimelineInstrument::MixerStrip m;
+        m.name = p.name; m.color = ofColor(rgb[0], rgb[1], rgb[2]); m.row = padChannel(p);
+        m.level = &p.level; m.pan = &p.pan; m.mute = &p.mute; m.solo = &p.solo; m.meter = p.meter;
+        out.mixer.push_back(m);
+    }
+    out.mixerMaster = &gain;
+    out.wantMeters = [this]() { meterWantedUntil = ofGetElapsedTimef() + 0.5f; };
+#endif
     return true;
 }
 #endif
@@ -1448,7 +1462,7 @@ void scSampleBox::update(ofEventArgs&) {
     }
     // Playheads (the selected pad) and meters, while the window is shown
     for(auto& p : pads) { p->playheads.clear(); }
-    if(showWindow.get()) {
+    if(showWindow.get() || ofGetElapsedTimef() < meterWantedUntil) {   // or a timeline Mix tab
         const float now = ofGetElapsedTimef();
         const bool read = now >= nextMeterRead;
         if(read) nextMeterRead = now + 1.0f / 30.0f;
