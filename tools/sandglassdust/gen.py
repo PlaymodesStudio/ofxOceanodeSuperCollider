@@ -509,6 +509,26 @@ def prism_graph(mc, canvas, tr, x0, y0, nums, idx=11, P=PRISM):
     return sub, 12, ttl, lanes
 
 
+# Prism on ONE note lane: a local copy of the PRISM library macro's design (macros/prism_design.py)
+sys.path.insert(0,os.path.join(HERE,'macros')); import prism_design as PD
+def prism_track_onelane(mc, canvas, tr, x0, y0, nums, idx=11):
+    """Prism as 6 voices driven by one ordinary note lane (Pitch, Gate, Velocity of each voice; the note track allocates the
+    voices as Prism does: a free voice, else the oldest, which goes on ringing at the new pitch). Nodes as in the PRISM library
+    macro (prism_design.build), without its Pitch / Gate / Velocity routers: the lane is bound to the Formula's pitch / gate / vel.
+    Returns (last node key, columns used, timeline track, lanes) as prism_graph does; the caller cables `last`'s Out onwards."""
+    K = PD.build(mc, x0, y0, routers=False, nums=nums)
+    fm = K['formula']
+    ttl = track(STRIPNAMES[idx], idx, channelSource=fm, channelCanvas=canvas)
+    bp = binding('%s::%s/pitch' % (canvas, fm), VF, '60')
+    bg = binding('%s::%s/gate' % (canvas, fm), VF, '0')
+    bv = binding('%s::%s/vel' % (canvas, fm), VF, '1')
+    ttl['bindings'] += [bp, bg, bv]
+    ttl['noteGroups'].append({"id": uid('notes'), "name": tr['name'], "pitch": bp['id'], "gate": bg['id'], "velocity": bv['id'],
+                              "duration": "", "durationDecided": False, "filter": "", "filterDecided": False, "stutter": "",
+                              "stutterDecided": False, "expanded": False, "rowHeight": 48.0, "voices": PD.V})
+    lanes = [note_lane(tr, bp['id'], bg['id'], bv['id'])]       # the notes as played: pitch, length, velocity
+    return K['out'], 14, ttl, lanes
+
 # ---------- OhmBoyz (track 11) as regular SynthDefs: tools/sandglassdust/ohmboyz/REPORT.md ----------
 # One mono echo of 0.75 beat, feedback 0.5, a resonant low pass in the loop swept by a 32-beat triangle, a pan LFO and the
 # plugin's limiter inside the loop. Against the plugin on Prism's output: -33.4 dB (echo alone), -39.6 dB (whole output).
@@ -844,7 +864,7 @@ for tr in [TS[i-1] for i in ACTIVE]:
             return g
         l,l0=level_curve(ttl,idx,ssgate,tr['vol']); lanes.append(l); strip(idx,l0,BLOCKS,hp=112.0)
     elif NATIVE and idx==11:                      # Arpegi: Prism -> OhmBoyz as SynthDefs, in stereo (the user's choice: REAPER summed it to mono, left only)
-        nums={}; last,ncol,ttl,lanes=prism_graph(mc,canvas,tr,X(0)[0],X(0)[1],nums)
+        nums={}; last,ncol,ttl,lanes=prism_track_onelane(mc,canvas,tr,X(0)[0],X(0)[1],nums)   # one note lane, 6 voices (macros/README.md)
         x=X(0)[0]+460.0*ncol
         echo,ecol=ohmboyz_graph(mc,last,ohmboyz_params(),x,X(0)[1],nums)
         x+=460.0*ecol
