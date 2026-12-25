@@ -15,6 +15,10 @@
 //   buzz      the string slapping the fingerboard on hard plucks (the growl)
 //   body      body modes against the bridge's own sound; bodysize scales them
 //   damp      how fast the finger mutes after the gate falls (s)
+//   snap      the click as the string slips off the finger, with the flesh's noise (the attack's bite)
+//   hiloss    how long the highs ring (s at 1.5 kHz): short = the bite fades in tens of ms
+//   glide     cents sharp at the start of a full pluck, settling over glidetime (the string's
+//             stretch); negative scoops up into the note
 //   slide     glide time when the pitch changes (a slide on a held gate)
 //   vibrato   depth in cents, vibrate its rate, vibdelay its fade-in after the start
 // One voice per note (Voice Mode) or a fixed slot: on a fixed slot a held gate
@@ -22,6 +26,7 @@
 ~synthCreator.value("DoubleBass", {|n|
 	var pitch, gate, levels, pluck, bow, pluckpos, finger, bowforce, bowspeed, bowpos, rosin;
 	var sustain, brightness, buzz, body, bodysize, damp, pol, thump, slide, vibrato, vibrate, vibdelay;
+	var snap, hiloss, glide, glidetime;
 	var on, vib, freq, sig;
 
 	pitch = OceanodeParameter.ar(\pitch, 33, n, 12, 84, "vf");
@@ -43,6 +48,10 @@
 	damp = OceanodeParameterLag.kr(\damp, 0.25, n, 0.01, 5, "vf", 1/30, true);
 	pol = OceanodeParameterLag.kr(\pol, 1.5, n, 0, 10, "vf", 1/30, true);
 	thump = OceanodeParameterLag.kr(\thump, 0.3, n, 0, 1, "vf", 1/30, true);
+	snap = OceanodeParameterLag.kr(\snap, 0.5, n, 0, 1, "vf", 1/30, true);
+	hiloss = OceanodeParameterLag.kr(\hiloss, 0.18, n, 0.02, 5, "vf", 1/30, true);
+	glide = OceanodeParameterLag.kr(\glide, 20, n, -60, 60, "vf", 1/30, true);
+	glidetime = OceanodeParameterLag.kr(\glidetime, 0.08, n, 0.005, 1, "vf", 1/30, true);
 	slide = OceanodeParameter.kr(\slide, 0, n, 0, 2, "vf");
 	vibrato = OceanodeParameterLag.kr(\vibrato, 0, n, 0, 50, "vf", 1/30, true);
 	vibrate = OceanodeParameterLag.kr(\vibrate, 5, n, 0.5, 10, "vf", 1/30, true);
@@ -54,7 +63,7 @@
 	freq = (Lag.ar(pitch, slide) + K2A.ar(vib)).midicps;
 
 	sig = BassVoice.ar(freq, gate, pluck, bow, pluckpos, finger, bowforce, bowspeed, bowpos, rosin,
-		sustain, brightness, buzz, body, bodysize, damp, pol, thump);
+		sustain, brightness, buzz, body, bodysize, damp, pol, thump, snap, glide, glidetime, hiloss);
 
 	OceanodeVoice.mark(velocity: false, floor: 0.0005);
 	Out.ar(OceanodeOutput.kr(\out), sig * levels);

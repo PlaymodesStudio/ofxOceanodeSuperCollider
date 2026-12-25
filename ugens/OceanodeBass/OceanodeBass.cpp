@@ -24,6 +24,13 @@
 //  little under 60 Hz); partials -35 dB by 300..500 Hz, -55 dB by 1 kHz; ring
 //  times about 8 s low, 3.5 s at 500 Hz, 2 s at 2 kHz.
 //
+//  The attack (measured on University of Iowa ff pizzicato, 2026-12-25): as the string slips off
+//  the finger it snaps (a short sharp pulse, Snap, with the flesh's noise), so the first 15 ms
+//  carry 1..12 kHz 10..20 dB above what is left at 40..100 ms; a second, steeper loss in the
+//  loop (Hi Loss: ring time at 1.5 kHz) takes those highs away within tens of ms. A big swing
+//  stretches the string: the note starts Glide cents sharp and settles over Glide Time
+//  (negative: it scoops up into the note, as the jazz notes measured do).
+//
 //  gate is a level: rising, the finger plucks at that level (Pluck > 0); while up,
 //  the bow draws at Bow x the level; falling, the finger mutes the string (Damp s).
 //  freq may glide while the gate is up: a slide, no new pluck.
@@ -39,9 +46,11 @@ static InterfaceTable* ft;
 namespace {
 
 enum In { I_FREQ, I_GATE, I_PLUCK, I_BOW, I_PPOS, I_PWIDTH, I_BFORCE, I_BSPEED, I_BPOS, I_ROSIN,
-          I_T60LO, I_T60HI, I_BUZZ, I_BODY, I_BODYSIZE, I_DAMP, I_POL, I_THUMP, I_COUNT };
+          I_T60LO, I_T60HI, I_BUZZ, I_BODY, I_BODYSIZE, I_DAMP, I_POL, I_THUMP,
+          I_SNAP, I_GLIDE, I_GLIDET, I_HILOSS, I_COUNT };
 const double kDefaults[I_COUNT] = {55, 0, 1, 0, 0.42, 3.5, 0.5, 0.5, 0.13, 0.3,
-                                   8, 3.5, 0.2, 0.7, 1, 0.25, 1.5, 0.3};
+                                   8, 3.5, 0.2, 0.7, 1, 0.25, 1.5, 0.3,
+                                   0.5, 20, 0.08, 0.18};
 
 constexpr int NL = 8192;          // each delay line (25 Hz at 96 kHz fits)
 constexpr int NBODY = 36;
@@ -50,14 +59,16 @@ inline double clip(double x, double lo, double hi) { return x < lo ? lo : (x > h
 inline double sat(double x) { const double c = clip(x, -3, 3); return c * (27 + c * c) / (27 + 9 * c * c); }
 // phase delay of the one-pole lowpass y = (1-a) x + a y1 at w (samples)
 inline double lppd(double a, double w) { return std::atan2(a * std::sin(w), 1 - a * std::cos(w)) / w; }
-// d samples behind the write position wp (cubic)
+// d samples behind the write position wp: third-order Lagrange, read between its middle two
+// points (a delay of 1..2 past the nearest), where its gain stays at or under 1 (a loop's
+// interpolation must not lift any frequency)
 inline double rdc(const float* b, int wp, double d) {
     double p = wp - d; while (p < 0) p += NL;
     const int i = int(p); const double x = p - i;
     const int i0 = (i - 1 + NL) % NL, i1 = i % NL, i2 = (i + 1) % NL, i3 = (i + 2) % NL;
     const double y0 = b[i0], y1 = b[i1], y2 = b[i2], y3 = b[i3];
-    const double c1 = 0.5 * (y2 - y0), c2 = y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3, c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
-    return ((c3 * x + c2) * x + c1) * x + y1;
+    const double xm1 = x - 1, xm2 = x - 2, xp1 = x + 1;
+    return -x * xm1 * xm2 / 6 * y0 + xp1 * xm1 * xm2 / 2 * y1 - xp1 * x * xm2 / 2 * y2 + xp1 * x * xm1 / 6 * y3;
 }
 inline float clean(double v) { return std::fabs(v) < 1e-18 ? 0.f : float(v); }
 
@@ -96,6 +107,8 @@ struct BassVoice : public Unit {
     double prevg, vel, damping, bowEnv;
     int armed, armCount; double armPrev;   // a pluck waits for the gate to settle
     double pt, pw, pamp;        // the pluck pulse: time, width (samples), amount
+    double sn, snw, snamp, fnz, fnzlp, glide;   // the snap, the flesh noise, the tension glide
+    double h2[2];               // the loop's second, steeper loss (the highs)
     double thump;               // finger noise burst level
     double by1[NBODY], by2[NBODY], bb0[NBODY], ba1[NBODY], ba2[NBODY], bx1, bx2;
     double bsize;
@@ -131,6 +144,8 @@ static void BassVoice_Ctor(BassVoice* unit) {
     unit->prevg = 0; unit->vel = 0; unit->damping = 0; unit->bowEnv = 0;
     unit->armed = 0; unit->armCount = 0; unit->armPrev = 0;
     unit->pt = 1e9; unit->pw = 100; unit->pamp = 0; unit->thump = 0;
+    unit->sn = 1e9; unit->snw = 10; unit->snamp = 0; unit->fnz = unit->fnzlp = 0; unit->glide = 0;
+    unit->h2[0] = unit->h2[1] = 0;
     for (int k = 0; k < NBODY; ++k) unit->by1[k] = unit->by2[k] = 0;
     unit->bx1 = unit->bx2 = 0; unit->bsize = -1;
     unit->dc1 = unit->dc2 = unit->olp = unit->olp2 = 0;
@@ -171,9 +186,12 @@ static void BassVoice_next(BassVoice* u, int n) {
     const double thumpAmt = clip(cur[I_THUMP], 0, 1);
     const double dampT = std::max(cur[I_DAMP], 0.01);
     const double bowAtk = std::exp(-1 / (0.06 * sr)), bowRel = std::exp(-1 / (0.03 * sr));
-    // the bridge passes little above 1.5 kHz (two poles: measured on Iowa arco and pizzicato notes)
-    const double outLp = std::exp(-2 * M_PI * 1500 / sr);
+    const double outLp = std::exp(-2 * M_PI * 2500 / sr), outLp2 = std::exp(-2 * M_PI * 6000 / sr);
     const double dcC = 1 - 2 * M_PI * 20 / sr;
+    const double snap = clip(cur[I_SNAP], 0, 1);
+    const double glideAmt = clip(cur[I_GLIDE], -100, 100) * (M_LN2 / 1200);   // cents, as a ratio - 1
+    const double glideD = std::exp(-1 / (std::max(cur[I_GLIDET], 0.005) * sr));
+    const double fnzC = 1 - std::exp(-2 * M_PI * 1000 / sr), fnzD = std::exp(-1 / (0.008 * sr));
     // a body radiates little below its air mode: the bridge's own force is high-passed there (Butterworth)
     double hb0, hb1, hb2, ha1, ha2;
     {
@@ -182,7 +200,8 @@ static void BassVoice_next(BassVoice* u, int n) {
     }
 
     // the loop filter of each polarisation, fitted to the two ring times at this note
-    double a[2], g0[2], L[2], xc[2];
+    double a[2], g0[2], L[2], xc[2], b2[2];
+    const double t3 = clip(cur[I_HILOSS], 0.02, 20);
     const double f0 = clip(cur[I_FREQ], 20, sr * 0.2);
     const double t1 = std::max(cur[I_T60LO], 0.05), t2 = clip(cur[I_T60HI], 0.02, t1);
     for (int p = 0; p < 2; ++p) {
@@ -202,12 +221,26 @@ static void BassVoice_next(BassVoice* u, int n) {
             aa = clip(aa, 0, 0.95);
         }
         a[p] = aa;
-        const double mag1 = (1 - aa) / std::sqrt(1 - 2 * aa * c1 + aa * aa);
+        // the second loss: a one-pole whose cut makes 1.5 kHz ring Hi Loss s (when the first one
+        // leaves it ringing longer); |Hb|^2 = (1-b)^2 / (1 - 2 b c + b^2) = gx^2
+        double bb = 0;
+        {
+            const double w3 = 2 * M_PI * std::min(1500.0, sr * 0.4) / sr, c3 = std::cos(w3);
+            const double g3 = std::pow(0.001, N / (sr * (p ? t3 * 0.75 : t3)));
+            const double m3 = gl / ((1 - aa) / std::sqrt(1 - 2 * aa * c1 + aa * aa)) * (1 - aa) / std::sqrt(1 - 2 * aa * c3 + aa * aa);
+            const double gx = g3 / std::max(m3, 1e-9);
+            if (gx < 0.999999) {
+                const double G = gx * gx, A = 1 - G, B = 1 - G * c3;
+                bb = clip((B - std::sqrt(std::max(B * B - A * A, 0.0))) / A, 0, 0.95);
+            }
+        }
+        b2[p] = bb;
+        const double mag1 = (1 - aa) / std::sqrt(1 - 2 * aa * c1 + aa * aa) * (1 - bb) / std::sqrt(1 - 2 * bb * c1 + bb * bb);
         g0[p] = std::min(gl / mag1, 0.99999);
         // the contact: plucked at Pluck Pos, bowed at Bow Pos (when bowing)
         const double x = clip(bow > 0.001 ? cur[I_BPOS] : cur[I_PPOS], 0.02, 0.5);
         xc[p] = x;
-        L[p] = N - lppd(aa, w1);
+        L[p] = N - lppd(aa, w1) - lppd(bb, w1);
     }
 
     // ── samples ──
@@ -231,6 +264,8 @@ static void BassVoice_next(BassVoice* u, int n) {
                     // (Finger is its width at A2; the thick low strings take a wider, darker pluck: measured)
                     u->pt = 0; u->pw = std::max(clip(cur[I_PWIDTH], 0.3, 20) * std::pow(110 / f0, 0.6) * 0.001 * sr * (1.15 - 0.3 * g), 4.0);
                     u->pamp = pluck * g; u->thump = thumpAmt * g;
+                    u->glide = g * g;                  // the swing's stretch (its square)
+                    u->sn = -1;                        // the snap waits for the release
                 }
             }
         }
@@ -246,24 +281,41 @@ static void BassVoice_next(BassVoice* u, int n) {
         if (u->pt < u->pw) {
             fp = u->pamp * (1 - std::cos(2 * M_PI * u->pt / u->pw)) / u->pw * 2.5;
             u->pt += 1;
+            // released: the string slips off the fingertip (a 0.1..0.4 ms snap) and the flesh rubs
+            if (u->pt >= u->pw && u->sn < 0 && snap > 0) {
+                u->sn = 0; u->snw = std::max((0.0001 + 0.0003 * (1 - snap)) * sr, 2.0);
+                // (a harder pluck snaps relatively brighter: the snap goes with the level squared)
+                u->snamp = snap * u->pamp * std::min(u->vel * 1.25, 1.25); u->fnz = snap * u->pamp * std::min(u->vel * 1.25, 1.25);
+            }
+        }
+        if (u->sn >= 0 && u->sn < u->snw) {
+            fp += u->snamp * std::sin(M_PI * u->sn / u->snw) * (M_PI / (2 * u->snw)) * 0.9;
+            u->sn += 1;
         }
         const double noise = rnd2();
         u->thump *= 0.9985;
+        // the flesh's noise, above 1 kHz, about 10 ms
+        u->fnzlp += (noise - u->fnzlp) * fnzC;
+        fp += (noise - u->fnzlp) * u->fnz * 0.04;
+        u->fnz *= fnzD;
+        const double gtune = 1 + glideAmt * u->glide;
+        u->glide *= glideD;
         // the bow's velocity, with the rosin's grain
         const double vb = vbowMax * u->bowEnv * (1 + rosin * 0.35 * noise);
 
         double bridgeSum = 0;
         for (int p = 0; p < 2; ++p) {
-            const double Lp = L[p] / tune;
+            const double Lp = L[p] / (tune * gtune);
             const double Lb = std::max(xc[p] * Lp, 2.0), Ln = std::max(Lp - Lb, 2.0);
             // waves arriving at the contact: from the nut (inverted at the rigid end), from the bridge (through the loop filter)
             const double vn = -rdc(u->ln[p], u->w, Ln);
             const double braw = rdc(u->lb[p], u->w, Lb);
             u->lp[p] = (1 - a[p]) * braw + a[p] * u->lp[p];
+            u->h2[p] = (1 - b2[p]) * u->lp[p] + b2[p] * u->h2[p];
             // the finger muting after release: the loop gain falls to ring Damp s
             const double gd = std::pow(0.001, Lp / (sr * dampT));
             const double gl = g0[p] * (1 - u->damping * (1 - gd));
-            const double vbr = -gl * u->lp[p];
+            const double vbr = -gl * u->h2[p];
             const double vs = vn + vbr;                        // string velocity at the contact
 
             // excitation at the contact: the finger (split by polarisation: 70 % across, 30 % towards the board)
@@ -284,7 +336,7 @@ static void BassVoice_next(BassVoice* u, int n) {
             u->ln[p][u->w] = clean(sat(vbr + inj));
             u->lb[p][u->w] = clean(sat(vn + inj));
             // the bridge feels the wave arriving from the contact
-            bridgeSum += u->lp[p] * (p ? 0.6 : 1.0);
+            bridgeSum += braw * (p ? 0.6 : 1.0);   // (the wave arriving: the snap's highs still in it)
         }
         if (++u->w >= NL) u->w = 0;
 
@@ -299,15 +351,16 @@ static void BassVoice_next(BassVoice* u, int n) {
         const double hp = hb0 * xb + hb1 * u->hx1 + hb2 * u->hx2 - ha1 * u->hy1 - ha2 * u->hy2;
         u->hx2 = u->hx1; u->hx1 = xb; u->hy2 = u->hy1; u->hy1 = hp;
         double o = body * yb * 6 + (1 - body) * hp;
-        // what the bridge passes on: dark above 1.5 kHz; no DC
+        // what the bridge passes on: dark above 2.5 kHz, more so above 6 kHz; no DC
         u->olp = (1 - outLp) * o + outLp * u->olp;
-        u->olp2 = (1 - outLp) * u->olp + outLp * u->olp2;
+        u->olp2 = (1 - outLp2) * u->olp + outLp2 * u->olp2;
         const double d = u->olp2 - u->dc1 + dcC * u->dc2; u->dc1 = u->olp2; u->dc2 = d;
         double s = d * 6;   // (a full pluck peaks near 0.5: headroom under the soft clip)
         if (!std::isfinite(s) || std::fabs(s) > 100) {
             std::memset(u->mem, 0, sizeof(float) * 4 * NL);
             for (int k = 0; k < NBODY; ++k) u->by1[k] = u->by2[k] = 0;
             u->lp[0] = u->lp[1] = u->y[0] = u->y[1] = u->olp = u->olp2 = u->dc1 = u->dc2 = 0;
+            u->h2[0] = u->h2[1] = 0;
             u->hx1 = u->hx2 = u->hy1 = u->hy2 = 0; s = 0;
         }
         out[i] = float(sat(s));
