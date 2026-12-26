@@ -59,6 +59,11 @@ void ofxOceanodeSuperColliderController::startTimelineRender(){
     joinFinishedNRTThread();
 
     timelineRenderRun = s;
+    timelineRenderRun.cycles = std::max(1, s.cycles);
+    if(timelineRenderRun.cycles > 1){
+        timelineRenderRun.outBeat = s.inBeat + (s.outBeat - s.inBeat) * timelineRenderRun.cycles;
+        timelineRenderRun.loopable = false;
+    }
     if(timelineRenderRun.loopable){
         // The tail is the loop ringing into its own start: no new notes in it
         timelineRenderRun.stopAtOut = true;
@@ -95,7 +100,8 @@ void ofxOceanodeSuperColliderController::startTimelineRender(){
     nrtRemoveDC = timelineRenderRun.removeDC;
 
     // Before arming: the timelines schedule ahead, across a loop's wrap too.
-    host.suspendLoops(true);
+    // Several cycles: the loops stay on and play In..Out again each time.
+    host.suspendLoops(timelineRenderRun.cycles <= 1);
     // The capture starts at the transport's start, beat 0 at time 0, or a
     // pre-roll before In, that beat at time 0.
     timelineRenderStartBeat = 0.0;
@@ -148,6 +154,7 @@ void ofxOceanodeSuperColliderController::pollAutoRender(){
     settings.beatsPerBar = json.value("beatsPerBar", 4.0);
     settings.tailSeconds = json.value("tail", 2.0f);
     settings.keepScore = json.value("keepScore", true);
+    settings.cycles = json.value("cycles", 1);
     settings.onGlobalClock = true;
     ofLogNotice("Render") << "autorender.json: rendering " << settings.inBeat << ".." << settings.outBeat << " to " << settings.path;
     openTimelineRender(settings);
@@ -548,6 +555,11 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
         ImGui::SameLine();
         ImGui::Checkbox("Remove DC", &s.removeDC);
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("A 3.5 Hz DC blocker over the render (LeakDC-style)");
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 5.0f);
+        if(ImGui::InputInt("Cycles", &s.cycles)) s.cycles = std::clamp(s.cycles, 1, 64);
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Plays In..Out this many times with the timeline's loop on:\n"
+                                                     "chances and mutations roll again each time");
         ImGui::SameLine();
         ImGui::Checkbox("Keep Score", &s.keepScore);
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("Leave the SuperCollider score (<name>_fullrender.wav.osc) and its\n"

@@ -250,6 +250,10 @@ private:
         // Leave the scores (.osc) beside the render even when it succeeds:
         // what a render that sounds wrong is diagnosed from.
         bool keepScore = false;
+        // Times the loop plays: above 1 the timelines keep looping (In..Out
+        // being the loop) and the render runs that many lengths, so per-repeat
+        // chances and mutations are heard changing.
+        int cycles = 1;
         // Stop the transport at Out, so the tail is only releases and
         // reverbs ringing out; off, the project plays on through the tail.
         bool stopAtOut = true;
