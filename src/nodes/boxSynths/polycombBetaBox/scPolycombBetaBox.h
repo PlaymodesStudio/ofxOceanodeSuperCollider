@@ -211,6 +211,7 @@ private:
         std::vector<ofxSCSynth*> voices;     // PolycombBetaVoice<Channels>, voice 1 .. (as many as sound)
         ofxSCSynth* outSynth = nullptr;      // PolycombBetaOut<Channels> (last)
         ofxSCSynth* delta = nullptr;         // PolycombBetaDelta: the source "Delta", only while routed (head of the route group)
+        ofxSCSynth* voiceEnv = nullptr;      // PolycombBetaVoiceEnv: Voice Gates' per-voice envelopes, only while on (after the shared synth)
         scSynthControlBatch::Cache deltaSent;
         scSynthControlBatch::Cache sent;     // what the voice group was last sent (cleared with it)
         scSynthControlBatch::Cache full;     // every control the voice group holds now: a synth made later starts with them
@@ -221,6 +222,9 @@ private:
         ofxSCBus* voiceBus = nullptr;        // audio, Channels: the voices' sum, read by the out synth
         int out = -1, builtChannels = 0;
         bool created = false;
+        int followSent = -1;                 // the held set (followSerial) this server's follow arrays were sent for
+        float gateLevelSent = -1.0f;         // \gatelevel the notes were last sent for
+        int followOnSent = -1;               // whether a set followed the held notes when the notes were last sent
     };
 
     std::vector<serverManager*> servers;
@@ -281,6 +285,19 @@ private:
     enum { IncomingVoices = 12 };          // keys held at once while a set plays the incoming pitches (keyboard, timeline)
     mutable std::vector<float> heldNotes;  // the notes laid over the voices: re-laid when a note starts, kept through releases
     mutable std::vector<float> lastGates, lastPitches;   // the Gate / Pitch vectors heldNotes was last checked against
+    // PolycombBox's ways with notes (2026-12-26). Follow Input (a map's Osc/Comb_Map_Follow_Input): the held notes (open gates'
+    // pitches, sorted, each once; kept through releases) make the following set's scale, and the lowest is the played note.
+    // Voice Gates (\voicegates): every voice its own lane of Gate / Pitch (PolycombBox's voices), its own envelope
+    // (PolycombBetaVoiceEnv). Gate Level (\gatelevel): the gate's level reaches the synth (its \gate), not just 1.
+    std::vector<float> followNotes;
+    int followSerial = 0;                                 // counts the held sets (a server compares it with its followSent)
+    std::vector<int> laneSrc, laneOct, laneHeld;          // Voice Gates + Extra Voices "Octave up": PolycombBox's expansion
+    float soundSc(const std::string& sc) const;           // a sound control's value by its SynthDef name (const)
+    bool followsInput() const;                            // a set follows the held notes (scale steps)
+    bool updateFollowNotes();                             // the held notes now; true when they changed
+    float playedNote() const;                             // the note sent as \pitch: the first Pitch value, or the lowest held one
+    void voiceLanes(std::vector<float>& notes, std::vector<float>& levels);   // Voice Gates: each voice's note and gate level
+    void updateVoiceEnv(ofxSCServer*, State&);
     ofParameter<void> resetLFOs;
     ofParameter<int> channels;
     ofParameter<float> master;
@@ -702,7 +719,8 @@ inline std::string scPolycombBetaBox::synthdefFile(const std::string& name) cons
 // The sound's builds for a channel count: the shared synth, the voice, the out synth (the installed ones)
 inline std::vector<std::string> scPolycombBetaBox::soundSynthdefFiles(int channelCount) const {
     std::vector<std::string> files;
-    for(const auto& name : {std::string("PolycombBetaShared"), "PolycombBetaVoice" + ofToString(channelCount), "PolycombBetaOut" + ofToString(channelCount)}) {
+    for(const auto& name : {std::string("PolycombBetaShared"), "PolycombBetaVoice" + ofToString(channelCount), "PolycombBetaOut" + ofToString(channelCount),
+                            std::string("PolycombBetaVoiceEnv")}) {
         const auto file = synthdefFile(name);
         if(!file.empty()) files.push_back(file);
     }
@@ -782,10 +800,22 @@ inline void scPolycombBetaBox::sendNotes(ofxSCServer* server, State& st, unsigne
     auto now = scheduled.inEffectNow();   // not a scheduled send: the notes as they stand now
     // Incoming Pitches: several notes can be held (one gate each): the instrument's one gate is open while any is
     float level = scGateVoices::at(gate.get(), 0, 0.0f);
-    if(playedNotes() != 0) for(float g : gate.get()) level = std::max(level, g);
-    const float note = scGateVoices::at(pitch.get(), 0, 60.0f);
-    const float open = level > 0.0f || drone.get() ? 1.0f : 0.0f;
-    const std::vector<float> levels(ModVoices, level);   // every modulation voice the one gate
+    const bool voiceGates = soundSc("voicegates") > 0.5f;
+    if(playedNotes() != 0 || voiceGates) for(float g : gate.get()) level = std::max(level, g);
+    const bool follow = followsInput();
+    if(follow && (fields & (NoteGate | NotePitch))) updateFollowNotes();
+    const bool followChanged = follow && st.followSent != followSerial;
+    if(follow) st.followSent = followSerial;
+    st.gateLevelSent = soundSc("gatelevel"); st.followOnSent = follow ? 1 : 0;
+    const float note = playedNote();
+    // Gate Level: the level itself (1 while droning); else 1 for any open gate
+    const float open = drone.get() ? 1.0f : level > 0.0f ? (soundSc("gatelevel") > 0.5f ? level : 1.0f) : 0.0f;
+    std::vector<float> levels(ModVoices, level);   // every modulation voice the one gate
+    std::vector<float> laneNotes, laneLevels;
+    if(voiceGates) {   // each voice its own lane (the modulation's voices too: Mod Voices "One per voice" is voice for voice)
+        voiceLanes(laneNotes, laneLevels);
+        for(int v = 0; v < int(ModVoices); ++v) levels[v] = v < (int)laneLevels.size() ? laneLevels[v] : 0.0f;
+    }
     const int group = st.groups[SlVoice]->nodeID;
     // a value for the voice group (and what it holds now)
     auto setn = [&](const char* name, const std::vector<float>& v) {
@@ -797,10 +827,25 @@ inline void scPolycombBetaBox::sendNotes(ofxSCServer* server, State& st, unsigne
     };
     if(fields & (NoteGate | NotePitch)) {
         ofxOscBundle bundle;
-        if(fields & NotePitch) bundle.addMessage(setn("pitch", {note}));
+        if((fields & NotePitch) || followChanged) bundle.addMessage(setn("pitch", {note}));
         // every voice's own note (the keys held now), with the same timetag
         if(playedNotes() != 0) bundle.addMessage(setn("ext", extValues()));
+        // Follow Input: a new held set is a new scale for the following set(s), in the same bundle as its note
+        if(followChanged) {
+            pcbPitch::Map map = pitchMap();
+            map.audition = auditionStep;
+            pcbPitch::applyFollow(map, followNotes);
+            const auto arrays = pcbPitch::pitchArrays(map, scValue("voices"), pitchLibrary());
+            bundle.addMessage(setn("pseq", std::vector<float>(arrays.seq.begin(), arrays.seq.end())));
+            bundle.addMessage(setn("ptab", std::vector<float>(arrays.tab.begin(), arrays.tab.end())));
+        }
         if(fields & NoteGate) {
+            // Voice Gates: each voice's gate level (PolycombBetaVoiceEnv reads them)
+            if(voiceGates) {
+                std::vector<float> vg(ModVoices, 0.0f);
+                for(int v = 0; v < int(ModVoices) && v < (int)laneLevels.size(); ++v) vg[v] = drone.get() ? 1.0f : laneLevels[v];
+                bundle.addMessage(setn("vgate", vg));
+            }
             bundle.addMessage(setn("gate", {open}));
             if(st.gate->isCreated()) {
                 bundle.addMessage(scGateVoices::setn(st.gate, "gate", levels));
@@ -879,6 +924,7 @@ inline void scPolycombBetaBox::sendSound(ofxSCServer* server, State& st) {
     {   // the pitch map, packed (scPolycombBetaPitch.h): what the SynthDef's PITCH block reads
         pcbPitch::Map map = pitchMap();
         map.audition = auditionStep;   // (a Harmony step the window holds: not a setting)
+        if(followsInput()) pcbPitch::applyFollow(map, followNotes);   // (Follow Input: the held notes' scale)
         const auto arrays = pcbPitch::pitchArrays(map, scValue("voices"), pitchLibrary());
         batch.set("pgeo", std::vector<float>(arrays.geo.begin(), arrays.geo.end()));
         batch.set("poff", std::vector<float>(arrays.off.begin(), arrays.off.end()));
@@ -902,6 +948,87 @@ inline void scPolycombBetaBox::sendSound(ofxSCServer* server, State& st) {
     batch.send();
     syncVoices(server, st);   // (a new Voices count: voice synths made or freed, with what was just sent)
     updateDelta(server, st);
+    updateVoiceEnv(server, st);
+    // Gate Level or Follow Input switched: the notes again (the gate's level / the played note and the held set's scale)
+    if(soundSc("gatelevel") != st.gateLevelSent || (followsInput() ? 1 : 0) != st.followOnSent) {
+        st.followSent = -1;
+        sendNotes(server, st, NoteGate | NotePitch);
+    }
+}
+// Voice Gates: PolycombBetaVoiceEnv while it is on (right after the shared synth: it writes the voices' envelopes over the
+// shared synth's 1s), freed when it goes (the shared synth's 1s come back the next block)
+inline void scPolycombBetaBox::updateVoiceEnv(ofxSCServer* server, State& st) {
+    if(!st.created || !st.shared || !st.shared->isCreationRequested() || !st.shareBus) return;
+    const bool wanted = soundSc("voicegates") > 0.5f;
+    if(!wanted) {
+        if(st.voiceEnv) { st.voiceEnv->free(); delete st.voiceEnv; st.voiceEnv = nullptr; }
+        return;
+    }
+    if(st.voiceEnv) return;
+    if(st.full.find("vgate") == st.full.end()) for(auto& [s, other] : states) if(&other == &st) sendNotes(s, st, NoteGate);
+    st.voiceEnv = new ofxSCSynth("PolycombBetaVoiceEnv", server);
+    creationArguments(st.voiceEnv, st);
+    st.voiceEnv->set("sbus", st.shareBus->index);
+    st.voiceEnv->createAndRun(3, st.shared->nodeID, true);   // (after the shared synth)
+}
+inline float scPolycombBetaBox::soundSc(const std::string& sc) const {
+    for(const auto& c : sound) if(c->sc == sc) return c->value();
+    return 0.0f;
+}
+inline bool scPolycombBetaBox::followsInput() const {
+    for(const char* k : {"Osc_Map_Follow_Input", "Comb_Map_Follow_Input"}) if(mapValue(k) > 0.5f) return true;
+    return false;
+}
+// the held notes as PolycombBox finds them (scPolyCombPitchMap.h heldNotes): over the sounding voices, Pitch and Gate
+// spread with their last value, each open gate's pitch rounded, sorted, each once; nothing held: the last set stays
+inline bool scPolycombBetaBox::updateFollowNotes() {
+    const int n = soundVoices();
+    const auto& p = pitch.get(); const auto& g = gate.get();
+    std::vector<float> held;
+    for(int i = 0; i < n; ++i) {
+        const float gi = g.empty() ? 0.0f : g[std::min((size_t)i, g.size() - 1)];
+        if(gi <= 0.0f || p.empty()) continue;
+        const float x = std::round(p[std::min((size_t)i, p.size() - 1)]);
+        if(std::find(held.begin(), held.end(), x) == held.end()) held.push_back(x);
+    }
+    std::sort(held.begin(), held.end());
+    if(held.empty() || held == followNotes) return false;
+    followNotes = held;
+    ++followSerial;
+    return true;
+}
+inline float scPolycombBetaBox::playedNote() const {
+    if(followsInput() && !followNotes.empty()) return followNotes.front();
+    return scGateVoices::at(pitch.get(), 0, 60.0f);
+}
+// Voice Gates: voice v plays lane v of Pitch / Gate (a short vector repeats its last value), as PolycombBox's voices; with
+// Extra Voices "Octave up" PolycombBox's expansion (the voices beyond the held lanes copy them an octave up each round,
+// re-laid when a new lane opens, kept through releases)
+inline void scPolycombBetaBox::voiceLanes(std::vector<float>& notes, std::vector<float>& levels) {
+    const int n = soundVoices();
+    const auto& p = pitch.get(); const auto& g = gate.get();
+    auto at = [](const std::vector<float>& v, int i, float d) { return v.empty() ? d : v[std::min((size_t)i, v.size() - 1)]; };
+    notes.assign(n, 60.0f); levels.assign(n, 0.0f);
+    for(int i = 0; i < n; ++i) { notes[i] = at(p, i, 60.0f); levels[i] = std::max(0.0f, at(g, i, 0.0f)); }
+    const int k = std::min((int)p.size(), n);
+    if(int(std::lround(mapValue("Pitch_Extra_Voices"))) != 2 || k <= 0) { laneSrc.clear(); laneHeld.clear(); return; }
+    std::vector<int> held;
+    for(int i = 0; i < k; ++i) if(at(g, i, 0.0f) > 0.0f) held.push_back(i);
+    bool relay = (int)laneSrc.size() != n;
+    for(int h : held) if(std::find(laneHeld.begin(), laneHeld.end(), h) == laneHeld.end()) relay = true;
+    if(relay) {
+        if(held.empty()) { for(int h : laneHeld) if(h < k) held.push_back(h); if(held.empty()) for(int i = 0; i < k; ++i) held.push_back(i); }
+        laneHeld = held;
+        const int hc = (int)held.size();
+        laneSrc.assign(n, 0); laneOct.assign(n, 0);
+        std::vector<bool> isHeld(n, false);
+        for(int h : held) isHeld[h] = true;
+        for(int i = 0, j = hc; i < n; ++i) {
+            if(isHeld[i]) { laneSrc[i] = i; continue; }
+            laneSrc[i] = held[j % hc]; laneOct[i] = j / hc; ++j;
+        }
+    }
+    for(int i = 0; i < n; ++i) { notes[i] = at(p, laneSrc[i], 60.0f) + 12.0f * float(laneOct[i]); levels[i] = std::max(0.0f, at(g, laneSrc[i], 0.0f)); }
 }
 // Delta, the source: PolycombBetaDelta while any route reads it (first in the route group: after the LFOs it reads,
 // before the routes), its bus zeroed when it goes
@@ -996,6 +1123,12 @@ inline std::vector<float> scPolycombBetaBox::extValues() const {
         if(!heldNotes.empty()) notes = heldNotes;
     }
     const bool played = playedNotes() != 0;
+    if(played && soundSc("voicegates") > 0.5f) {   // Voice Gates: each voice its own lane (voiceLanes)
+        std::vector<float> lane, lv;
+        const_cast<scPolycombBetaBox*>(this)->voiceLanes(lane, lv);
+        for(int v = 0; v < 24; ++v) e[pcbPitch::E_VOICES + v] = lane.empty() ? 60.0f : lane[std::min((size_t)v, lane.size() - 1)];
+        return e;
+    }
     // (more voices than notes: the map's Extra Voices rule: repeat, the last note, or an octave up each round)
     const int rule = int(std::lround(mapValue("Pitch_Extra_Voices")));
     for(int v = 0; v < 24; ++v) e[pcbPitch::E_VOICES + v] = played && !notes.empty() ? pcbPitch::voiceNote(notes, v, rule) : 60.0f;
@@ -1013,7 +1146,8 @@ inline void scPolycombBetaBox::setEngine(int e) {
     struct Law { const char* sc; float polyComb, polycombBox; };
     static const Law laws[] = {
         {"oscwave", 0, 9}, {"oscshape", 1, 0}, {"pretype", 2, 7}, {"posttype", 2, 6}, {"combtype", 0, 2}, {"combpostsat", 1, 2},
-        {"mixlaw", 1, 0}, {"combextra", 0, 0}, {"combdc", 0, 0}, {"shaper", 0, 1}, {"tremlaw", 0, 1}, {"panlaw", 0, 3}};
+        {"mixlaw", 1, 0}, {"combextra", 0, 0}, {"combdc", 0, 0}, {"shaper", 0, 1}, {"tremlaw", 0, 1}, {"panlaw", 0, 3},
+        {"amplaw", 0, 1}, {"gatelevel", 0, 1}, {"voicegates", 0, 1}};
     for(const auto& l : laws)
         for(auto& c : sound) if(c->sc == l.sc) {
             const float v = e == 1 ? l.polycombBox : l.polyComb;
@@ -1098,6 +1232,7 @@ inline void scPolycombBetaBox::release(ofxSCServer* server, State& st) {
     st.voices.clear();
     delete st.outSynth; st.outSynth = nullptr;
     delete st.delta; st.delta = nullptr; st.deltaSent.clear();
+    delete st.voiceEnv; st.voiceEnv = nullptr;
     st.sent.clear(); st.full.clear(); st.gateMap = st.pitchMap = -1;
     for(auto*& g : st.groups) { delete g; g = nullptr; }
     delete st.root; st.root = nullptr; st.created = false;

@@ -12,6 +12,9 @@
 //   PolycombBetaOut<n>      once, last: \vbus + SubOSC (it follows the sum's peak), x the amp envelope, the outputs' 8 Hz high-
 //                           pass, out.
 //
+//   PolycombBetaVoiceEnv    Voice Gates (PolycombBox): every voice's own amp envelope on its own gate (\vgate), only while
+//                           it is on, right after the shared synth (to \sbus + 964; else 1 there: the voices' factor).
+//
 //   PolycombBetaDelta       the node's source "Delta" (only while routed, first in its route group): per modulation voice
 //                           (24 channels) how much two of the node's LFOs moved (the ensemble's DELTA), to the source bus.
 //
@@ -26,8 +29,9 @@
 //
 // The shared bus (\sbus, control): the shared synth's values for the others (`shareKeys`, ShareOut / ShareIn of
 // OceanodeAnalog: 2 x shareKeys.size channels from \sbus, this block's values then the block before's), and from
-// \sbus + 448 the 396 values of \ptab (the user tables), then \pgeo (48), the voices' played notes (24) and \poff (48): a
-// voice reads its own. The node allocates 1024 channels (scPolycombBetaBox.h,
+// \sbus + 448 the 396 values of \ptab (the user tables), then \pgeo (48), the voices' played notes (24), \poff (48) and
+// the voices' own amp envelopes (24: 1, or PolycombBetaVoiceEnv's while Voice Gates is on): a voice reads its own. \sbus + 1000 (n channels): the voices add their
+// places on the outputs there (PolycombBox's Sub, placed as the voices; PolycombBetaOut reads the sum). The node allocates 1024 channels (scPolycombBetaBox.h,
 // SharedBusChannels). Everything that is the same for every voice is made there once: the voices read it whole, as
 // the 24-voice synth's voices read it (sclang folds a sum used once into the sum that uses it: a voice making it again
 // would round its pitch otherwise), and a voice does only its own work.
@@ -75,7 +79,9 @@ shareKeys = [
 	\penv, \env, \topL, \topA, \modOn, \modEach, \modCount, \modOwn, \mboxOn, \mboxB, \nvoices, \cutLo, \cutHi,
 	// the audio path's switches and amounts
 	\oscpwB, \shapeOn, \fmFreqRatio, \satL, \oscErrOn, \ringExp, \ringAmtB, \legacyComb, \comb2On, \colorOn, \combOutL, \preOff, \postOff, \preSvfT, \preBoxT, \postBoxT, \shaperOn, \trR, \trInv, \boxPan, \regular,
-	\driveC, \shaperPan, \postSel, \boxHalf, \boxDen
+	\driveC, \shaperPan, \postSel, \boxHalf, \boxDen,
+	// PolycombBox's amp envelope per voice (Voice Gates), Gate Level, its Sub (2026-12-26)
+	\aA, \aD, \aS, \aR, \aCA, \aCD, \aCR, \vel, \glOn, \ampc, \subOn, \subP, \subA
 ];
 if(2 * shareKeys.size > ptabOffset) { Error("polycombBetaParts: the shared values reach \\ptab's place").throw };
 
@@ -96,6 +102,7 @@ SynthDef(\PolycombBetaShared, {
 	var gtr, noteRaw, stepOf, oAddr, oKey, oTr, cAddr, cKey, cTr, trans17, buffer, staticOf;
 	var dirOf, follow, combRound, combGlide, combShiftT, trDeg, trSemi;
 	var vel, adsr;
+	var amplaw, ampK, ampE, gatelevel, voicegates, velA, sublaw, subOn, subE, sublevel, subvelsens, nc;
 
 	pitch = OceanodeParameter.kr(\pitch, 57, 1, 0, 127, "vf").asArray[0];
 	gate = OceanodeParameter.kr(\gate, 1, 1, 0, 1, "vf").asArray[0];
@@ -289,18 +296,47 @@ SynthDef(\PolycombBetaShared, {
 	vel = velocity / 127;
 	adsr = { |a, d, s, r| EnvGen.kr(Env([0, 1, s, 0], [a, d * 7, r * 7], [\lin, -7, -7], 2), gateK) };
 	v[\penv] = adsr.(postenva, postenvd, postenvs, postenvr) * vel;
+	// PolycombBox's amp envelope, Gate Level, Voice Gates (polycombbetabox.scd's envelopes): what the voices need for their
+	// own envelopes, and the one in Amp
+	// (these new controls in one Control unit, as the voices read theirs: a unit per control would cost every sound a little)
+	nc = {
+		var spec = [\amplaw, 0, \gatelevel, 0, \voicegates, 0, \ampca, -4, \ampcd, -4, \ampcr, -4, \sublaw, 0, \subtrans, -12,
+			\subatk, 0.01, \subdec, 0.5, \subsus, 1, \subrel, 0.5, \subca, -4, \subcd, -4, \subcr, -4, \subvelsens, 0.5, \sublevel, 0];
+		var names = spec[0, 2 ..], outs = Control.names(names).kr(spec[1, 3 ..]), e = ();
+		names.do { |name, i| e[name] = outs[i] };
+		e
+	}.value;
+	amplaw = nc[\amplaw]; gatelevel = nc[\gatelevel]; voicegates = nc[\voicegates];
+	ampK = Select.kr(amplaw, [7, 1]);
+	v[\aA] = attack; v[\aD] = decay * ampK; v[\aS] = sustain; v[\aR] = release * ampK;
+	v[\aCA] = Select.kr(amplaw, [0, nc[\ampca]]); v[\aCD] = Select.kr(amplaw, [-7, nc[\ampcd]]);
+	v[\aCR] = Select.kr(amplaw, [-7, nc[\ampcr]]);
+	// (both laws in one envelope: EnvGen plays a curve of 0 as its straight line, so law 0 is `adsr`'s, sample for sample)
+	ampE = { |g| EnvGen.kr(Env([0, 1, sustain, 0], [attack, v[\aD], v[\aR]], [v[\aCA], v[\aCD], v[\aCR]], 2), g) };
+	velA = vel * Select.kr(gatelevel, [1, Gate.kr(gate, gate > 0)]);
+	v[\vel] = vel; v[\glOn] = gatelevel; v[\ampc] = ampcurve;
 	modGain = [mLevel.collect { |m| (1 + m).max(0) }, mAmp.collect { |m| (1 + m).clip(0, 2) }].collect { |g|
 		g.collect { |x, i| if(i == 0) { x } { x * (vnum[i] <= nvoices) } }.reduce(\max)
 	};
 	v[\topL] = modGain[0]; v[\topA] = modGain[1];
-	v[\env] = (adsr.(attack, decay, sustain, release) * vel * level.max(0)).pow(ampcurve)
+	// (Voice Gates: each voice's own envelope is PolycombBetaVoiceEnv's; the one here keeps Level)
+	v[\env] = Select.kr(voicegates, [(ampE.(gateK) * velA * level.max(0)).pow(ampcurve), level.max(0).pow(ampcurve)])
 		* modGain[0] * modGain[1];
+	// PolycombBox's Sub (polycombbetabox.scd's): its pitch, and its level before the voices' places
+	sublaw = nc[\sublaw];
+	subOn = sublaw > 0.5;
+	v[\subOn] = subOn;
+	v[\subP] = Lag.kr(pitch + nc[\subtrans], 0.02);
+	subE = EnvGen.kr(Env.adsr(nc[\subatk], nc[\subdec], nc[\subsus], nc[\subrel], 1, [nc[\subca], nc[\subcd], nc[\subcr]]), gateK);
+	sublevel = nc[\sublevel]; subvelsens = nc[\subvelsens];
+	v[\subA] = sublevel * level.max(0) * subE * ((1 - subvelsens) + (velA.clip(0, 1) * subvelsens)) / nvoices;
 
 	if(shareKeys.any { |k| v[k].isNil }) { Error("PolycombBetaShared: no value for " ++ shareKeys.select { |k| v[k].isNil }).throw };
 	ShareOut.kr(\sbus.kr(0), shareKeys.collect { |k| v[k] });
 	// the user tables, then each voice's places (\pgeo: the oscillators', the resonators'), played note (\ext 16 .. 39) and
 	// offsets (\poff: the oscillators', the resonators')
-	ReplaceOut.kr(\sbus.kr(0) + ptabOffset, ptab ++ \pgeo.kr(((0 .. 23) ! 2).flat) ++ ext[16 .. 39] ++ \poff.kr(0 ! 48));
+	ReplaceOut.kr(\sbus.kr(0) + ptabOffset, ptab ++ \pgeo.kr(((0 .. 23) ! 2).flat) ++ ext[16 .. 39] ++ \poff.kr(0 ! 48) ++ (1 ! 24));
+	// (the voices' own envelopes: 1 here; PolycombBetaVoiceEnv, after this synth while Voice Gates is on, writes them over)
 }).writeDefFile(dir);
 
 chans.do { |n|
@@ -325,6 +361,7 @@ SynthDef(("PolycombBetaVoice" ++ n).asSymbol, {
 	var cutV, detV, vibaV, resV, mixV, modLvl, mBox, mFm, mPan, mTD, mTR, boxGains, panTrig, p2fErr;
 	var mPostCut, mOscPitch, mFmDepth, mOscLevel, mPreLevel, mCombWet, mCombColor, mSat, mPwm, mRing;
 	var preF, postF, xs, combmix;
+	var vEnv;
 
 	// every control in one Control (one unit for all of them, not one per control: a voice is cheap only if this is)
 	c = {
@@ -339,7 +376,7 @@ SynthDef(("PolycombBetaVoice" ++ n).asSymbol, {
 			\shaper, 0, \tremlaw, 0, \mpitch, 0, \mcut, 0,
 			\mprecut, 0, \mres, 0, \mmix, 0, \mcombpitch, 0, \mdetune, 0, \mviba, 0, \mlevel, 0, \mamp, 0,
 			\mpostcut, 0, \moscpitch, 0, \mfmdepth, 0, \mosclevel, 0, \mprelevel, 0, \mcombwet, 0, \mcombcolor, 0, \msat, 0,
-			\mpwm, 0, \mring, 0, \osc2on, 0, \osc2wave, 10, \osc2mix, 0.5, \osc2pitch, 0
+			\mpwm, 0, \mring, 0, \osc2on, 0, \osc2wave, 10, \osc2mix, 0.5, \osc2pitch, 0, \combowndet, 0, \combdamp, 0
 		];
 		var names = spec[0, 2 ..], outs = Control.names(names).kr(spec[1, 3 ..]), e = ();
 		names.do { |name, i| e[name] = outs[i] };
@@ -545,7 +582,7 @@ SynthDef(("PolycombBetaVoice" ++ n).asSymbol, {
 	}.value;
 	oscPitch = pitchPart[0]; combPitch = pitchPart[1]; combPt = pitchPart[2]; oscDetDraw = pitchPart[3];
 	oscFreq = oscPitch.clip(s.(\oscLow), 135).midicps;      // (each set's Lowest note)
-	combFreq = combPitch.clip(s.(\combLow), 135).midicps;
+	// (the resonators' frequency: per voice in the audio path, fD)
 
 	// ══ AUDIO PATH (polycombbetabox.scd's) ══
 	p2fErr = { |p|
@@ -554,11 +591,13 @@ SynthDef(("PolycombBetaVoice" ++ n).asSymbol, {
 	};
 	panTrig = first + Changed.kr(stereo) + (redraw * (panlaw > 1.5));
 
+	// Voice Gates (PolycombBox): this voice's own amp envelope (PolycombBetaVoiceEnv's, after \poff on the shared bus); else 1
+	vEnv = In.kr(ptabBus + 516 + (vi - 1), 1).asArray[0];
 	// this voice's Level / Amp factor over the largest among the sounding voices (that one is in the amp envelope)
 	modLvl = vnum.collect { |v, i|
 		[[(1 + mLevel[i]).max(0), s.(\topL)], [(1 + mAmp[i]).clip(0, 2), s.(\topA)]].collect { |xt|
 			var x = xt[0], top = xt[1]; Select.kr(top > 0, [1, x / top.max(1e-9)])
-		}.reduce('*')
+		}.reduce('*') * vEnv
 	};
 
 	sig = vnum.collect { |v, i|
@@ -570,8 +609,11 @@ SynthDef(("PolycombBetaVoice" ++ n).asSymbol, {
 		// Source 2 (polycombbetabox.scd's): off, its oscillator idles and the first source passes as it is
 		var osc2on = c[\osc2on], osc2pitch = c[\osc2pitch], osc2wave = c[\osc2wave], osc2mix = c[\osc2mix];
 		var r2 = osc2pitch.midiratio, of2 = of * r2;
+		var treR;      // (the pre tremolo's rate draw: PolycombBox's Comb Detune reuses it)
 		var tre = { |depth, rate|
-			onepole.((1 - depth) + (depth * (SinOsc.kr(Rand(0, 1) * rate, Rand(0, 2pi)) + 1) * 0.5), 8.18)
+			var a = 1 - depth, r;
+			r = Rand(0, 1); treR = r;
+			onepole.(a + (depth * (SinOsc.kr(r * rate, Rand(0, 2pi)) + 1) * 0.5), 8.18)
 		};
 		var trePost = { |depth, rate|
 			var r = Rand(0, 1), ens = r * rate, ph = Rand(0, 2pi);
@@ -583,22 +625,25 @@ SynthDef(("PolycombBetaVoice" ++ n).asSymbol, {
 		var pr = combPitch[i];
 		var col = color + mCombColor[i];
 		var lpA = ((0.8 * pr) + 36 + (60 * (127 - col) / 127)).clip(0, 140).midicps;
-		var xin, y, wA, wB, wC, m, w;
+		var xin, y, wA, wB, wC, m, w, prD, fD;
 		x = PolyCombOsc.arMix(x, osc2mix, osc2on, of2, osc2wave, pw, shp, of2 * s.(\fmFreqRatio), dep * r2, s.(\regular));
 		x = x * (osclevel + mOscLevel[i]).clip(0, 4) * (1 - (osckey * oscPitch[i] / 127));
 		x = PolyCombRing.ar(x, oscFreq[i], ringratio, ringdet * oscDetDraw[i], s.(\ringExp), (s.(\ringAmtB) + mRing[i]).clip(0, 1));
 		preF = (precut + mPre[i]).clip(0, 136).midicps;
 		x = Select.ar(s.(\preOff), [ReaktorSVF4.ar(x, preF, preres, s.(\preSvfT)), PolyCombBoxFilter.ar(x, preF.clip(20, 20000), preres, s.(\preBoxT))]);
 		x = x * tre.(pretrem, pretremrate) * (1 + mPreLevel[i]).max(0);
+		// PolycombBox's Comb Detune (polycombbetabox.scd's): the resonator's own draw x Comb Own Detune, on every circuit
+		prD = pr + (c[\combowndet] * ((2 * treR) - 1));
+		fD = prD.clip(s.(\combLow), 135).midicps;
 		xin = OnePoleGate.ar(x, 1 - (2pi * 3464 * SampleDur.ir), s.(\comb2On));
 		xin = xin - OnePoleGate.ar(xin, exp(-2pi * 8.18 * SampleDur.ir), s.(\comb2On));
-		y = ReaktorComb2.arExact(xin, combFreq[i] * p2fErr.(pr).midiratio, combgain, lpA, 131.7, combshelf, s.(\comb2On));
+		y = ReaktorComb2.arExact(xin, fD * p2fErr.(prD).midiratio, combgain, lpA, 131.7, combshelf, s.(\comb2On));
 		wA = y - OnePoleGate.ar(y, exp(-2pi * 8.18 * SampleDur.ir), s.(\comb2On));
-		wB = ReaktorColorComb.arSat(x, combFreq[i] / (1 + (combextra * combFreq[i] * SampleDur.ir)), combfb, (127 - col).clip(0, 140).midicps, 0, s.(\satL), s.(\colorOn));
+		wB = ReaktorColorComb.arSat(x, fD / (1 + (combextra * fD * SampleDur.ir)), combfb, (127 - col).clip(0, 140).midicps, 0, s.(\satL), s.(\colorOn));
 		w = Select.ar(combtype, [wA, wB]);
 		w = w * (1 + mCombWet[i]).max(0);
 		m = mixV[i];
-		wC = ReaktorComb.arLegacy(x, combFreq[i], combfb, s.(\satL), m, s.(\combOutL), mixlaw, combextra, combdc, s.(\legacyComb));
+		wC = ReaktorComb.arLegacy(x, fD, combfb, s.(\satL), m, s.(\combOutL), mixlaw, combextra, combdc, s.(\legacyComb), c[\combdamp]);
 		x = Select.ar(mixlaw, [(x * (1 - m)) + (w * m), (x * (m * 0.5pi).cos) + (w * (m * 0.5pi).sin)]);
 		x = Select.ar(s.(\legacyComb), [x, wC]);
 		x = x * (1 - (combkey * (combPt[i].clip(36, 96) - 36) / 60));
@@ -607,9 +652,7 @@ SynthDef(("PolycombBetaVoice" ++ n).asSymbol, {
 		x = ReaktorSVF4.arMix(x, postF, resV[i], Select.kr(s.(\postOff), [Select.kr(postrnd, [s.(\postSel), TRand.kr(0, 5, redraw)]), -1]));
 		x = Select.ar(s.(\postOff), [x, PolyCombBoxFilter.ar(xs, postF.clip(20, 20000), resV[i], s.(\postBoxT))]);
 		x = x * (1 + mSat[i]).max(0);
-		xs = x.clip(-4, 4);
-		xs = xs * (1 - (xs.abs / 8));
-		x = Select.ar(shaper, [xs, PolyCombShaper.ar(x, s.(\driveC), s.(\shaperPan), s.(\shaperOn)), x]);
+		x = PolyCombEnd.ar(x, s.(\driveC), s.(\shaperPan), shaper);      // (polycombbetabox.scd's end stage: only the one chosen runs)
 		x * trePost.(posttrem + mTD[i], posttremrate + mTR[i]) * ((v <= nvoices) * modLvl[i]) / nvoices
 	};
 
@@ -640,6 +683,8 @@ SynthDef(("PolycombBetaVoice" ++ n).asSymbol, {
 		n.collect { |c| sig[i] * Select.kr(s.(\boxPan), [if(n > 1) { (1 - (p - c).abs).max(0) } { 1 }, boxGains[i][c]]) }
 	}[0];
 	Out.ar(c[\vbus], outs);
+	// (PolycombBox's Sub: this voice's places, added up over the voices at \sbus + 1000 for PolycombBetaOut)
+	Out.kr(c[\sbus] + 1000, boxGains[0]);      // (only the voices that sound are made)
 }).writeDefFile(dir);
 
 // ══ PolycombBetaOut<n> ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -650,18 +695,38 @@ SynthDef(("PolycombBetaOut" ++ n).asSymbol, {
 	var outs = In.ar(\vbus.kr(0), n).asArray;
 	var sublevel = f.(\sublevel, 0, 0, 4), suboct = f.(\suboct, 1, 0, 4), subsemi = f.(\subsemi, 0, 0, 12);
 	var subrelease = f.(\subrelease, 1, 0.001, 10), outgain = f.(\outgain, 0, -60, 48);
-	var subSine, hpCoef;
+	var subSine, hpCoef, subG;
 	// SubOSC: on each output a sine as loud as Sub Level x that output's peak, before Amp
-	subSine = SinOsc.ar((s.(\gp) + 12 + (12 * suboct) + subsemi).clip(0, 135).midicps);
+	// (Sub Law "PolycombBox": the sine at the played note + Sub Transpose, no follower; polycombbetabox.scd)
+	subSine = SinOsc.ar(Select.kr(s.(\subOn), [s.(\gp) + 12 + (12 * suboct) + subsemi, s.(\subP)]).clip(0, 135).midicps);
 	outs = outs.collect { |o|
-		o + (subSine * (sublevel + s.(\monoSub)) * OnePole.ar(PeakFollower.ar(o, exp(-1 / (subrelease * SampleRate.ir))), exp(-2pi * 8.18 * SampleDur.ir)))
+		o + (subSine * Select.kr(s.(\subOn), [sublevel + s.(\monoSub), 0]) * OnePole.ar(PeakFollower.ar(o, exp(-1 / (subrelease * SampleRate.ir))), exp(-2pi * 8.18 * SampleDur.ir)))
 	};
 	outs = outs * (s.(\env) * outgain.dbamp);
 	hpCoef = Select.kr(s.(\boxPan), [exp(-2pi * 8.18 * SampleDur.ir), 0.995]);
 	outs = (outs - OnePole.ar(outs, hpCoef)) * Select.kr(s.(\boxPan), [1, 1 / 0.995]);
+	// PolycombBox's Sub: after Amp and the high-pass, x the sum of the voices' places (\sbus + 1000)
+	subG = In.kr(\sbus.kr(0) + 1000, n).asArray;
+	outs = outs.collect { |o, c| Select.ar(s.(\subOn), [o, o + (subSine * (s.(\subA) * subG[c]))]) };
 	Out.ar(OceanodeOutput.kr(\out), outs);
 }).writeDefFile(dir);
 };
+
+// ══ PolycombBetaVoiceEnv ════════════════════════════════════════════════════════════════════════════════════════════
+// Voice Gates (PolycombBox: every voice its own gate and amp envelope), made by the node only while it is on, right after
+// the shared synth: each voice's envelope (the Amp Law's, as the shared synth's) on its gate in \vgate (24 levels, the
+// node's), x Velocity (x the gate's held level with Gate Level), to Amp Curve's power, written over the shared synth's 1s
+// at \sbus + 964 for the voices. (So the voices pay one bus read for it when it is off.)
+SynthDef(\PolycombBetaVoiceEnv, {
+	var sh = ShareIn.kr(\sbus.kr(0), shareKeys.size);
+	var s = { |key| sh[shareKeys.indexOf(key)] };
+	var g = \vgate.kr(0 ! 24);
+	var env = g.collect { |x|
+		(EnvGen.kr(Env([0, 1, s.(\aS), 0], [s.(\aA), s.(\aD), s.(\aR)], [s.(\aCA), s.(\aCD), s.(\aCR)], 2), x > 0)
+			* s.(\vel) * Select.kr(s.(\glOn), [1, Gate.kr(x, x > 0)])).pow(s.(\ampc))
+	};
+	ReplaceOut.kr(\sbus.kr(0) + ptabOffset + 516, env);
+}).writeDefFile(dir);
 
 // ══ PolycombBetaDelta ════════════════════════════════════════════════════════════════════════════════════════════════
 // The node's source "Delta" (the ensemble's DELTA), per modulation voice: x = LFO A x \deltalfo1 + LFO B x \deltalfo2 (two
@@ -676,5 +741,5 @@ SynthDef(\PolycombBetaDelta, {
 		\deltapow.kr(1), \deltalp.kr(0)) };
 	Out.kr(\out.kr(0), d);
 }).writeDefFile(dir);
-"polycombBetaParts: wrote PolycombBetaShared, PolycombBetaDelta, PolycombBetaVoice / PolycombBetaOut %".format(chans).postln;
+"polycombBetaParts: wrote PolycombBetaShared, PolycombBetaVoiceEnv, PolycombBetaDelta, PolycombBetaVoice / PolycombBetaOut %".format(chans).postln;
 )

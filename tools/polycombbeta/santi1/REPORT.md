@@ -440,3 +440,129 @@ first source's x its pitch ratio (Reaktor's pitch-to-frequency error is the firs
 core (four control-rate products per voice); on: +0.2..0.9 % (White), +0.9..2.1 % (SuperSaw) with 11..24 voices.
 (Both sides read the LFO port's Modulation build:
 the app's ModLfoX builds of 2026-12-26 need a UGen, OceanodeGraph, that is not installed.)
+
+---
+
+## 9. Every PolycombBox sound (2026-12-26): census, the last features, the match
+
+The census now counts **58** PolycombBox sounds (6 SANTI_1, 3 `Presets/`, 49 nodes saved in patches; none in `Macros/`).
+Read-only: `census.py`, `dump_presets.py`, PolycombBox's source (scPolyComb.cpp, its SynthDefs). What they use that
+polycombBetaBox could not play before this step, and what was added (every addition at the ensemble's behaviour by default):
+
+| PolycombBox (sounds) | polycombBetaBox now | Where it runs |
+|---|---|---|
+| Amp Env.adsr, curves -4 or changed (all 58; 4 change curves) | **Amp Law** "PolycombBox" + **Amp Attack / Decay / Release Curve** (`amplaw`, `ampca/cd/cr`): Env([0,1,S,0], [A, D, R], [cA, cD, cR], 2). Law 0 is the same EnvGen with curve 0 / -7 and times x 7 (EnvGen plays a curve of 0 as its straight line: the old samples) | Shared synth / single synth |
+| the gate's level sets the note's level (31 gated sounds; Vel Sens has no audible effect in PolycombBox: its velocity is the level x 1) | **Gate Level** (`gatelevel`): the node sends the level as `\gate`, the envelope x the level held (Gate.kr, as ModGate's) | Shared synth + node |
+| each voice its own gate and envelope (gated + Incoming pitches: chords from the timeline) | **Voice Gates** (`voicegates`): the node sends `\vgate` (each voice's lane of Gate) and lays Pitch out lane by lane (PolycombBox's expansion for "Octave up"); **PolycombBetaVoiceEnv**, made only while on, writes each voice's envelope over the shared synth's 1s (the voices pay one bus read) | parts + node (the generic synth has one gate) |
+| Comb Damp (4) | **Comb Damp** (`combdamp`): ReaktorComb.arLegacy's loop low-pass (the plugin always had the input; the class passed 0) | voice |
+| Comb Detune (5) | **Comb Own Detune** (`combowndet`): a second -1..1 draw per voice, once: the pre tremolo's rate draw, made anyway (no draw added: the random sequence of every preset unchanged) | voice |
+| Sub (2) | **Sub Law** "PolycombBox" + Sub Transpose, Attack, Decay, Sustain, Env Release, three curves, Sub Vel Sens: the SubOSC's sine at the played note + transpose (0.02 s lag), its Env.adsr, Sub Level x Level x vel, placed as the voices (each voice adds its places at `\sbus + 1000`), after Amp and the high-pass (PolycombBox adds it after LeakDC). The 1.7 follower is zeroed while on | Shared + Out (+1 Out.kr per voice) |
+| Follow Input (18 FUTURE_GARAGE sounds) | map field **Osc/Comb_Map_Follow_Input**: the node takes the held notes (PolycombBox's heldNotes), gives the following set a User table of their pitch classes from the lowest and sends the lowest as the played note (PolycombBox's root + followRoot come to exactly that), the table and note in one bundle | node (scPolycombBetaPitch.h applyFollow) |
+| map geometry: Span, Scramble, the resonators' own map (2), First, Tones, Cycle Shift on harmonics (none left) | converter: **Custom offsets** from PolycombBox's own map code (preset_null_test's helper), Scale steps over Chromatic | converter only |
+| Comb Pitch with played pitches (2: -38.91), comb never below 20 Hz | converter: the resonators' tuning; their Lowest note 20 Hz (PCCombR clips at 20 Hz) | converter |
+| Saw without FM (3) | converter: PolycombBox's Saw.ar is half a +-1 ramp (renders: 6.0 dB): wave 0 at half level | converter |
+
+Inaudible in PolycombBox itself (left out): Comb Tone (PCCombR ignores it), Filter_Env / Spread_Mode / Mod_* (DEBUG 15's old
+keys, not migrated by the node), FM Ratio Snap (GUI only), Delta Mix B (no Delta route). Never used by any of the 58: FM
+feedback, Key Track, Ring Mod, Blur, Placement / Spread Center, Pink, Sub vibrato, Comb Mode "fixed" with played pitches,
+more than 24 voices.
+
+CPU gain on the way: **PolyCombEnd** (OceanodeAnalog), the end stage as one unit computing only the chosen of Saturator /
+sine shaper / nothing (before: the saturator's five audio operations, PolyCombShaper and a Select ran whatever Shaper was);
+the dead Clip of the old resonator frequency removed. Both sample for sample.
+
+Proofs (scratch `pbcompat/`): (a) all 522 presets (6 banks + the 128 library snapshots), parts and single synth, draws off
+and on, new build + new plugin vs the installed: 2088 renders bit-identical; the pitch model (notes_cmp, 9396 note records,
+4698 array lines): 0 bits differ; OceanodeAnalog's 94 UGen cases old vs new plugin: 0. (b)/(c) `r58.py` renders every
+sound on PolycombBox and converted (parts, the node's synths, 2 seeds, 30 s; drones: a note change; gated: notes with
+levels 1 / 0.55 / 0.8, chords with staggered lanes), `cmp58.py` / `featcmp.py`:
+
+| # | Sound | | Uses (beyond the SANTI_1 set) | Level dB | Worst band dB | Chroma (PB-PB) | Env corr (PB-PB) | Converts |
+|---|---|---|---|---|---|---|---|---|
+| 0 | SANTI_1/Grisey | D | - | +0.08 | 1.1 | 0.994 (0.993) | 0.87 (0.91) | exact settings; statistics (random draws) |
+| 1 | SANTI_1/MOVING SAWS | D | - | +0.13 | 0.6 | 0.994 (0.995) | 0.85 (0.86) | exact settings; statistics (random draws) |
+| 2 | SANTI_1/CRUSTACIS | D | index random | -1.14 | 4.4 | 0.150 (-0.046) | 0.12 (-0.00) | statistics (index scatter drawn per note) |
+| 3 | SANTI_1/MOVING SAWS2 | D | - | -0.10 | 0.4 | 0.982 (0.983) | 0.86 (0.86) | exact settings; statistics (random draws) |
+| 4 | SANTI_1/MASS | D | - | -0.02 | 0.3 | 0.993 (0.994) | 0.93 (0.94) | exact settings; statistics (random draws) |
+| 5 | SANTI_1/TREMOLO | D | - | +0.06 | 0.2 | 0.995 (0.999) | 0.92 (0.92) | exact settings; statistics (random draws) |
+| 6 | Presets/sandglassdust MASS | D | comb damp, sub, comb pitch offset | +0.11 | 2.2 | 0.915 (0.962) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 7 | Presets/sandglassdust PolyComb A | D | comb damp, map geometry (span, scramble, comb map), Saw (no FM) | +0.05 | 1.0 | 0.998 (0.999) | 0.95 (0.97) | exact settings; statistics (random draws) |
+| 8 | Presets/sandglassdust PolyComb B | D | comb damp, map geometry (span, scramble, comb map), Saw (no FM) | -0.09 | 0.6 | 1.000 (1.000) | 0.99 (1.00) | exact settings; statistics (random draws) |
+| 9 | DEBUG/15--polycomb #1 | G | gated (amp law, gate level, voice gates), Saw (no FM) | +0.69 | 1.5 | 0.989 (1.000) | 1.00 (1.00) | exact settings; statistics (random draws); old keys of DEBUG/15 inaudible in PB too |
+| 10 | DEBUG/16--allnewstuff #1 | G | gated (amp law, gate level, voice gates), comb detune | +0.01 | 0.6 | 0.979 (0.981) | 1.00 (1.00) | exact settings; statistics (random draws); Comb Tone inaudible in PB (PCCombR) |
+| 11 | DEBUG/17--polycombtests #1 | D | - | -0.06 | 0.4 | 0.995 (0.985) | 0.79 (0.82) | exact settings; statistics (random draws) |
+| 12 | DEBUG/17--polycombtests #2 | G | gated (amp law, gate level, voice gates), comb detune, two sources | -0.14 | 0.6 | 0.993 (0.985) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 13 | DEBUG/21--stmpipe #1 | D | - | +0.04 | 0.4 | 0.985 (0.974) | 0.94 (0.93) | exact settings; statistics (random draws) |
+| 14 | DEBUG/23--polycommorph #1 | D | - | +0.05 | 0.5 | 0.997 (0.997) | 0.81 (0.88) | exact settings; statistics (random draws) |
+| 15 | DEBUG/26--fmtsts #1 | D | - | +0.04 | 0.8 | 0.971 (0.991) | 0.83 (0.86) | exact settings; statistics (random draws) |
+| 16 | DEBUG/27--globalpitch #1 | D | - | -0.12 | 0.3 | 0.998 (0.999) | 0.83 (0.83) | exact settings; statistics (random draws) |
+| 17 | DEBUG/27--globalpitch #2 | D | comb detune, two sources | +0.14 | 0.3 | 0.998 (0.997) | 0.82 (0.84) | exact settings; statistics (random draws) |
+| 18 | DEBUG/30--STEAMING_STONES_rndmBeat #1 | D | - | -0.09 | 0.7 | 0.991 (0.974) | 0.94 (0.93) | exact settings; statistics (random draws) |
+| 19 | DEBUG/55--FUTURE_GARAGE_2step/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates) | -0.16 | 1.6 | 0.993 (0.984) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 20 | DEBUG/56--FUTURE_GARAGE_mute_track/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates) | -0.17 | 2.4 | 0.987 (0.984) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 21 | DEBUG/57--FUTURE_GARAGE_scifi/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates) | +0.13 | 2.2 | 0.987 (0.984) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 22 | DEBUG/58--FUTURE_GARAGE_follow/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates) | -0.12 | 1.3 | 0.977 (0.984) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 23 | DEBUG/59--FUTURE_GARAGE_303/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates) | -0.18 | 2.2 | 0.983 (0.984) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 24 | DEBUG/60--FUTURE_GARAGE_followcomb/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | -0.14 | 1.4 | 0.997 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 25 | DEBUG/61--FUTURE_GARAGE_rootsub/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | +0.28 | 1.9 | 0.996 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 26 | DEBUG/62--FUTURE_GARAGE_newbass/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | -0.23 | 1.3 | 0.994 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 27 | DEBUG/63--FUTURE_GARAGE_punchbass/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | -0.27 | 1.5 | 0.996 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 28 | DEBUG/64--FUTURE_GARAGE_loudbass/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | -0.44 | 1.4 | 0.994 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 29 | DEBUG/65--FUTURE_GARAGE_bassfix/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | +0.09 | 1.4 | 0.995 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 30 | DEBUG/66--FUTURE_GARAGE_longbass/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | +0.19 | 2.1 | 0.989 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 31 | DEBUG/67--FUTURE_GARAGE_supersaw/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | +0.30 | 1.9 | 0.995 (0.997) | 0.98 (0.99) | exact settings; statistics (random draws) |
+| 32 | DEBUG/68--FUTURE_GARAGE_revfix/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | +0.15 | 1.5 | 0.991 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 33 | DEBUG/69--FUTURE_GARAGE_fxtrack/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | +0.23 | 1.3 | 0.992 (0.997) | 0.98 (0.99) | exact settings; statistics (random draws) |
+| 34 | DEBUG/70--FUTURE_GARAGE_soloChance/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | +0.28 | 2.6 | 0.995 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 35 | DEBUG/71--FUTURE_GARAGE_stutterbars/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | +0.48 | 1.5 | 0.993 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 36 | DEBUG/72--FUTURE_GARAGE_barFx/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | +0.10 | 1.2 | 0.998 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 37 | DEBUG/73--FUTURE_GARAGE_micromutes/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | +0.26 | 1.2 | 0.991 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 38 | DEBUG/74--FUTURE_GARAGE_kicksub/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | -0.03 | 1.6 | 0.994 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 39 | DEBUG/75--FUTURE_GARAGE_micromutes_kicksub/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | +0.14 | 1.8 | 0.997 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 40 | DEBUG/76--A_BOX_FULL_OF_BOXES_conversiontest #1 | D | - | +0.07 | 0.6 | 0.998 (0.999) | 0.81 (0.83) | exact settings; statistics (random draws) |
+| 41 | DEBUG/76--A_BOX_FULL_OF_BOXES_conversiontest #2 | D | comb detune, two sources | +0.25 | 0.3 | 0.998 (0.997) | 0.85 (0.84) | exact settings; statistics (random draws) |
+| 42 | DEBUG/88--JAZZ_NOIR_rideSamples/Macro_1 #1 | G | gated (amp law, gate level, voice gates), expand pitches | +0.34 | 0.8 | 0.986 (0.990) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 43 | DEBUG/90--JAZZ_NOIR_lineCliche/Macro_1 #1 | D | expand pitches | +0.06 | 0.5 | 0.996 (0.999) | 0.82 (0.84) | exact settings; statistics (random draws) |
+| 44 | DEBUG/92--JAZZ_NOIR_lament/Macro_1 #1 | D | expand pitches | +0.07 | 0.5 | 0.997 (0.999) | 0.80 (0.83) | exact settings; statistics (random draws) |
+| 45 | DEBUG/93--FUTGAR_x4/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | +0.13 | 2.2 | 0.990 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 46 | GENERATIVE_MUSIC/194--A_BOX_FULL_OF_BOXES #1 | D | - | -0.03 | 0.5 | 0.996 (0.999) | 0.82 (0.83) | exact settings; statistics (random draws) |
+| 47 | GENERATIVE_MUSIC/194--A_BOX_FULL_OF_BOXES #2 | D | comb detune, two sources | +0.27 | 0.6 | 1.000 (0.997) | 0.84 (0.84) | exact settings; statistics (random draws) |
+| 48 | GENERATIVE_MUSIC/195--GRISEY #1 | D | - | -0.05 | 1.0 | 1.000 (0.996) | 0.77 (0.81) | exact settings; statistics (random draws) |
+| 49 | GENERATIVE_MUSIC/198--STEAMING_STONES #1 | G | gated (amp law, gate level, voice gates) | +0.08 | 0.7 | 0.920 (0.922) | 1.00 (1.00) | exact settings; statistics (random draws) |
+| 50 | GENERATIVE_MUSIC/200--TREMOLO_STRINGS #1 | D | - | -0.03 | 0.4 | 0.996 (0.997) | 0.80 (0.88) | exact settings; statistics (random draws) |
+| 51 | GENERATIVE_MUSIC/201--BLOOBS #1 | D | - | +0.06 | 0.2 | 0.995 (0.997) | 0.90 (0.89) | exact settings; statistics (random draws) |
+| 52 | GENERATIVE_MUSIC/202--TRANSCENDANCE #1 | G | gated (amp law, gate level, voice gates), amp curves | +0.18 | 0.8 | 0.992 (0.978) | 0.98 (0.98) | exact settings; statistics (random draws) |
+| 53 | GENERATIVE_MUSIC/203--TRANSCENDANCE_DAW/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), amp curves | +0.13 | 0.5 | 0.997 (0.978) | 0.98 (0.98) | exact settings; statistics (random draws) |
+| 54 | GENERATIVE_MUSIC/204--FUTGAR/Macro_1/Macro_2 #1 | G | gated (amp law, gate level, voice gates), follow input | +0.21 | 1.7 | 0.999 (0.997) | 0.99 (0.99) | exact settings; statistics (random draws) |
+| 55 | GENERATIVE_MUSIC/205--SANDGLASSDUST/Macro_1/Macro_15 #1 | D | comb damp, sub, comb pitch offset | +0.07 | 1.6 | 0.854 (0.877) | 0.96 (0.96) | exact settings; statistics (random draws) |
+| 56 | GENERATIVE_MUSIC/206--BOHREN/Macro_1 #1 | G | gated (amp law, gate level, voice gates), amp curves, expand pitches | -0.10 | 1.0 | 0.979 (0.981) | 0.99 (0.98) | exact settings; statistics (random draws) |
+| 57 | TRANSCENDANCE/1--TRANSCENDANCE #1 | D | amp curves | -0.23 | 0.4 | 0.993 (0.990) | 0.95 (0.97) | exact settings; statistics (random draws) |
+
+Per feature, before (the converter and builds before this step) and after (`featcmp.py`; worst over the sounds using it):
+
+| Feature (sounds) | before: max abs level / worst band / min chroma | after |
+|---|---|---|
+| gated: Amp Law + Gate Level + Voice Gates (31) | 9.6 dB / 10.5 dB / 0.62 | 0.69 dB / 2.6 dB / 0.92 (PB-PB 0.92) |
+| amp curves changed (4) | 3.7 / 7.0 / 0.84 | 0.23 / 1.0 / 0.98 |
+| Comb Damp (4) | 14.5 / 17.5 / -0.23 | 0.11 / 2.2 / 0.85 (PB-PB 0.88) |
+| Comb Own Detune (5) | 3.4 / 4.4 / 0.89 | 0.27 / 0.6 / 0.98 |
+| Sub (2) and Comb Pitch with played pitches (2) | 14.5 / 14.4 / -0.23 | 0.11 / 2.2 / 0.85 |
+| Follow Input (18) | 4.9 / 6.6 / 0.62 | 0.48 / 2.6 / 0.99 |
+| map geometry -> Custom (2) | 11.7 / 17.5 / 0.01 | 0.09 / 1.0 / 1.00 |
+| Saw without FM (3) | 11.7 / 17.5 / 0.01 | 0.69 / 1.5 / 0.99 |
+
+(The worst bands after are bands 40 dB or less below the level where PolycombBox's two seeds differ as much; envelope
+correlation of the gated sounds 0.98-1.00, as PolycombBox with itself.)
+
+CPU (`cpu.py`, NRT, best of 5, % of a core, installed vs new): the node's voice synths (parts) Selected/0 +0.01, 2018/19
++0.05, Selected/57 +0.03, 2018/3 +0.06, Grisey +0.06, TREMOLO +0.04, MASS +0.02, where the installed build against itself
+moves by up to 0.08: within measurement noise. The generic single synth (the "SC PolycombBetaBox*" node) +0.05 .. +0.16
+(its new controls are one Control unit each, and its Sub sums the 24 voices' places). Converted sounds against
+PolycombBox playing them (`cpu58.py`): Grisey -0.26, TREMOLO -0.35, sandglassdust MASS +0.10, PolyComb A +0.63,
+FUTURE_GARAGE 2step +0.02, TRANSCENDANCE -0.04, BOHREN -0.01.
+
+Not 100 %: random draws inside the synths (detune, vibrato and tremolo rates, SuperSaw phases, noise) are PolycombBox's
+distributions, not its values (it draws them too, per load); CRUSTACIS's index scatter is drawn per note here; envelopes
+run at control rate (PolycombBox's amp envelope is audio rate); Follow Input with several held notes and Voice Gates are
+node code (rendered here through an emulation of the node, single notes for Follow Input), not yet run in the app; Voice
+Gates only on the node's voice synths (the generic synth has one gate); the Sub follows the instrument's one gate.

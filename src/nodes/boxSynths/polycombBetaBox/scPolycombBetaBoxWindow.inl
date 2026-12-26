@@ -221,13 +221,14 @@ inline const std::vector<scPolycombBetaBox::LayoutColumn>& scPolycombBetaBox::la
              {"FM", GNone, osc, {"FM_Index", "FM_Ratio", "FM_Depth"}}},
             {{"Pre filter", GPre, flt, {"Pre_Type", "Pre_Cut", "Pre_Resonance"}},
              {"Tremolo", GNone, flt, {"Pre_Tremolo", "Pre_Tremolo_Rate", "Post_Tremolo", "Post_Tremolo_Rate", "Trem_Law", "Trem_Random", "Trem_Roundness"}}},
-            {{"Resonator", GComb, res, {"Comb_Type", "Comb_Gain", "Comb_Feedback", "Comb_Saturation", "Comb_Shelf", "Comb_Color", "Comb_Key"}},
+            {{"Resonator", GComb, res, {"Comb_Type", "Comb_Gain", "Comb_Feedback", "Comb_Damp", "Comb_Own_Detune", "Comb_Saturation", "Comb_Shelf", "Comb_Color", "Comb_Key"}},
              {"Resonator mix", GNone, res, {"Comb_Mix", "Comb_Mix_Law"}}},
             {{"Post filter", GPost, flt, {"Cut", "Post_Type", "Post_Type_Random", "Post_Resonance"}},
              {"Cutoff envelope", GPostEnv, flt, {"Post_Env", "Post_Env_Attack", "Post_Env_Decay", "Post_Env_Sustain", "Post_Env_Release"}},
              // the end of the voice's chain (an effect on each voice): not the oscillator's Shape (curve)
              {"Fold (sine shaper)", GNone, flt, {"Shaper", "Drive", "Shaper_Mix"}}},
-            {{"Amp", GAmpEnv, amp, {"Attack", "Decay", "Sustain", "Release", "Amp_Curve", "Level", "Velocity"}},
+            {{"Amp", GAmpEnv, amp, {"Attack", "Decay", "Sustain", "Release", "Amp_Law", "Amp_Attack_Curve", "Amp_Decay_Curve", "Amp_Release_Curve",
+                                    "Amp_Curve", "Level", "Velocity", "Gate_Level", "Voice_Gates"}},
              {"Voices", GVoices, amp, {"Voices", "Stereo", "Tempo"}}},
         },
         {   // Pitch: drawn by drawPitchTab(); listed so that the Legacy tab leaves these out
@@ -321,6 +322,13 @@ inline bool scPolycombBetaBox::engineKeyShown(const std::string& key) {
     if(key == "Drive" || key == "Shaper_Mix") return int(soundValue("Shaper", 0)) == 1;
     if(key == "Trem_Law") return box || soundValue("Trem_Law", 0) != 0;
     if(key == "Trem_Random" || key == "Trem_Roundness") return int(soundValue("Trem_Law", 0)) == 1;
+    // (2026-12-26) the amp envelope's law beside its times, its curves only with PolycombBox's law; Gate Level / Voice Gates
+    // beside Velocity; Comb Damp (Loop 1.7's loop) and Comb Own Detune beside Feedback; the Sub's law with the SubOSC (Legacy)
+    if(key == "Amp_Law" || key == "Gate_Level" || key == "Voice_Gates" || key == "Comb_Own_Detune") return box || soundValue(key, 0) != 0;
+    if(key == "Amp_Attack_Curve" || key == "Amp_Decay_Curve" || key == "Amp_Release_Curve") return int(soundValue("Amp_Law", 0)) == 1;
+    if(key == "Comb_Damp") return int(soundValue("Comb_Type", 0)) == 2 && (box || soundValue(key, 0) != 0);
+    if(key == "Sub_Octave" || key == "Sub_Semitones" || key == "Sub_Release") return int(soundValue("Sub_Law", 0)) == 0;
+    if(key.rfind("Sub_", 0) == 0 && key != "Sub_Law" && key != "Sub_Level") return int(soundValue("Sub_Law", 0)) == 1;
     // (FM Index is shown always: PolycombBox's FM model is the default for new sounds; Source 2: drawSource2())
     if(key == "Source_2" || key == "Source_2_Wave" || key == "Source_Mix" || key == "Source_2_Pitch") return false;
     return true;
@@ -924,6 +932,8 @@ inline void scPolycombBetaBox::drawMapCard(int s, float w) {
         tableCombo(P, "Scale", col);
         ui.labelW = 45;
         if(stepsLaw) mapControl(P + "Root", "Root", col, "%+.0f st");
+        // PolycombBox's Follow Input: offered with the PolycombBox engine, or while on
+        if(stepsLaw && (engine.get() == 1 || set.followInput)) mapControl(P + "Follow_Input", "Follow input");
         std::vector<float> table = set.table.dynamic() ? set.table.notes() : (set.table.row < (int)lib.rows.size() ? lib.rows[set.table.row] : std::vector<float>{0});
         const int mask = pcbPitch::maskOf(table);
         // (a bank scale or chord inside the octave shows on the keyboard too: drawing on it makes it a User scale)
@@ -1725,7 +1735,7 @@ inline void scPolycombBetaBox::drawLegacyTab(float w) {
     for(int s = 0; s < n; ++s) {
         if(s > 0) { if(startsColumn[s]) scBoxLayout::nextCol(); else ImGui::Spacing(); }
         ui.sectionHeader(names[s].c_str(), cw, nullptr, IM_COL32(150, 150, 160, 255));
-        for(auto* c : members[names[s]]) drawControl(*c, cw);
+        for(auto* c : members[names[s]]) if(engineKeyShown(c->key())) drawControl(*c, cw);   // (the Sub's law: its own controls)
     }
     ImGui::EndGroup();
     ui.labelW = 70;

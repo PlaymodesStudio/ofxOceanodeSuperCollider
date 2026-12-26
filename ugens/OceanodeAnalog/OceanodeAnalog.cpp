@@ -2509,6 +2509,55 @@ static void PolyCombShaper_Dtor(PolyCombShaper* unit) {
     if (unit->buf) RTFree(unit->mWorld, unit->buf);
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// PolyCombEnd.ar(in, drive, pan, mode): polycombBetaBox's end stage in one unit, computing only the chosen one (2026-12-26;
+// what Select.ar(mode, [saturator, PolyCombShaper.ar(in, drive, pan, mode == 1), in]) gave, sample for sample, while that
+// computed the saturator's five operations whatever the mode):
+//   mode 0  the ensemble's Saturator: c = clip(in, -4, 4), c * (1 - |c| / 8)  (SC's Clip, abs, the division as SC's
+//           BinaryOp makes it: times 1 / 8, then 1 - that, times c)
+//   mode 1  PolyCombShaper (the sine shaper), its state and drive ramp as PolyCombShaper's with on > 0.5
+//   mode 2  the input as it is
+// mode as Select's index (truncated, held in 0 .. 2).
+// ════════════════════════════════════════════════════════════════════════════
+struct PolyCombEnd : public PolyCombShaper {};
+static void PolyCombEnd_next(PolyCombEnd* unit, int inNumSamples) {
+    SC_EXACT_FP
+    const float* in = IN(0);
+    float* out = OUT(0);
+    const int mode = sc_clip((int32)IN0(3), 0, 2);
+    if (mode != 1) {
+        unit->ready = false;
+        if (mode == 0) {
+            const float r8 = 1.f / 8.f;
+            for (int i = 0; i < inNumSamples; ++i) {
+                const float c = sc_clip(in[i], -4.f, 4.f);
+                const float a = std::fabs(c) * r8;
+                out[i] = c * (1.f - a);
+            }
+        } else if (out != in) std::copy(in, in + inNumSamples, out);
+        return;
+    }
+    if (!unit->buf) { if (out != in) std::copy(in, in + inNumSamples, out); return; }
+    const float drive = IN0(1), pan = IN0(2);
+    if (!unit->ready) { unit->drive = drive; unit->xf.ctor(pan); unit->ready = true; }
+    float* sh = unit->buf;
+    float d = unit->drive;
+    const float slope = (drive - d) * unit->mRate->mSlopeFactor;
+    for (int i = 0; i < inNumSamples; ++i) { const float x = in[i] * d; sh[i] = scSinf(x); d += slope; }
+    unit->drive = drive;
+    unit->xf.next(unit, in, sh, out, inNumSamples, pan);
+}
+static void PolyCombEnd_Ctor(PolyCombEnd* unit) {
+    unit->ready = false;
+    unit->drive = IN0(1);
+    unit->buf = (float*)RTAlloc(unit->mWorld, BUFLENGTH * sizeof(float));
+    SETCALC(PolyCombEnd_next);
+    OUT0(0) = IN0(0);
+}
+static void PolyCombEnd_Dtor(PolyCombEnd* unit) {
+    if (unit->buf) RTFree(unit->mWorld, unit->buf);
+}
+
 // ShareOut / ShareIn: control values one synth makes for synths after it in the same group (polycombBetaBox: its shared
 // synth for its voice synths). scsynth makes a synth's units at its first block, in the order the synths run: a voice
 // made with the shared synth is made after the shared synth has run its first block. Its units must still start from
@@ -2565,6 +2614,7 @@ PluginLoad(OceanodeAnalog) {
     DefineDtorUnit(PolyCombDelta);
     DefineDtorUnit(PolyCombBoxFilter);
     DefineDtorUnit(PolyCombShaper);
+    DefineDtorUnit(PolyCombEnd);
     DefineSimpleUnit(OnePoleGate);
     DefineSimpleUnit(ShareOut);
     DefineSimpleUnit(ShareIn);

@@ -4,6 +4,7 @@
     python3.14 pb_to_beta.py                         # SANTI_1 -> banks/Santi.json in the app (validated by bank.check_bank)
     python3.14 pb_to_beta.py --out DIR --name Santi   # elsewhere
     python3.14 pb_to_beta.py --print TREMOLO          # one converted slot as JSON
+    python3.14 pb_to_beta.py --all --out DIR --name PolycombBox   # every PolycombBox sound of the app (58) as one bank
 
     convert(snap) -> (slot, notes)     snap: a PolycombBox bank slot ({"name", "controls", "matrix", "params", "lfos",
                                        "envs", "exts", "voices"}) or a saved node ({"controls": ...}); slot: a
@@ -11,7 +12,8 @@
                                        not be carried over exactly
 
 What goes where (REPORT.md §4; every PolycombBox stage onto the switch of Beta's stage at the same place):
-  source       SuperSaw / White / Dust / Saw / Tri / Pulse / Sine / Imp / Pink: Osc Wave 9 / 10 / 11 / 1 / 3 / 2 / 4 / 7 / 10.
+  source       SuperSaw / White / Dust / Saw / Tri / Pulse / Sine / Imp / Pink: Osc Wave 9 / 10 / 11 / 1 / 3 / 2 / 4 / 7 / 10
+               (Saw without FM: SC's Saw.ar, half a +-1 ramp: wave 0 at half level).
                One source: Osc Level = its level x Osc Amp. Two (PolycombBox adds its oscillators: SuperSaw + White):
                the louder as Osc Wave, the other as Source 2 (Source 2 Wave, Source 2 on), Source Mix = l2 / (l1 + l2),
                Osc Level = (l1 + l2) x Osc Amp: l1 x src1 + l2 x src2 exactly (Beta mixes linearly; a third and more
@@ -19,14 +21,20 @@ What goes where (REPORT.md §4; every PolycombBox stage onto the switch of Beta'
                of the source that reads it; Osc Shaper Direct
   FM           FM Index = FM Amount (0 with FM off), FM Ratio = 12 log2(ratio); the ensemble's FM Depth / FM LFO 2 at 0
   filters      Pre Type 7 + type (Classic) / 19 + type (1.7), Off (6) when off; Post likewise, Cut = (Post Cutoff - 20) / 100
-  comb         Comb Type Loop 1.7 with Comb Post Saturator Classic (PCCombR's ReaktorComb call); off: mix 0, saturator off
+  comb         Comb Type Loop 1.7 with Comb Post Saturator Classic (PCCombR's ReaktorComb call); off: mix 0, saturator off;
+               Comb Damp, Comb Own Detune (= Comb Detune); the resonators' Lowest note 20 Hz (PCCombR's clip); their tuning
+               + Comb Pitch (played pitches) + Comb Map Transpose / Fine Tune + Comb Transpose
   shaper       Shaper "Sine shaper", Drive, Shaper Mix; off: Shaper Off (no saturation at all)
   tremolo      Trem Law PolycombBox, Post Tremolo = Trem Depth, Rate, Trem Random, Trem Roundness
   spread       Pan Law Box spread, Stereo = Spread (Placement 0 only)
-  amp          Velocity 127 (drone level), Attack, Decay / Release as time constants (curve -4 over T ~ T / 4), Sustain,
-               Level = Master 0.8 (PolycombBox's default; not part of a snapshot)
+  amp          Amp Law PolycombBox: Attack / Decay / Sustain / Release and the three curves as they are; Velocity 127;
+               Level = Master 0.8 (PolycombBox's default; not part of a snapshot); gated sounds: Gate Level and Voice Gates
+               on (each voice its own gate and envelope, the gate's level scaling it: PCAmp's law, Vel Sens inaudible there)
+  sub          Sub On: Sub Law PolycombBox, Sub Level, Sub Transpose + Fine Tune, its envelope and curves, Sub Vel Sens = Vel Sens
   pitch        the map (Harmonic -> Harmonic series 1.7 over Harmonic Base; Table -> Scale steps over the table;
-               Off -> Scale steps over Chromatic), the resonators following it; Pitch External -> Incoming pitches on both
+               Off -> Scale steps over Chromatic), the resonators following it; Follow Input (Table) -> the map's Follow
+               Input; any other geometry (Span, First, Scramble, Tones, Cycle Shift on harmonics, the resonators' own map
+               ...) -> Custom offsets from PolycombBox's own map code (tools/polycomb/preset_null_test.py's helper); Pitch External -> Incoming pitches on both
                maps, Extra voices "Last note" (Expand Pitches: "Octave up"); Glide / Comb Glide -> Voice Glide;
                Detune -> both sets' detune, drawn once; vibrato -> the oscillators' vibrato, PolycombBox law + random
   modulation   LFO / envelope / external settings verbatim, \\modon 3 (Mod Voices "One per voice"), the matrix onto
@@ -42,6 +50,7 @@ import argparse, json, math, os, pathlib, sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / 'tools/polycombbeta')); sys.path.insert(0, str(ROOT / 'tools/polycombbeta/pitchdesign'))
+sys.path.insert(0, str(ROOT / 'tools/polycomb')); sys.path.insert(0, str(HERE))
 import bank                                                       # noqa: E402
 import lfobanks                                                   # noqa: E402
 import mapbanks, pitchlib                                         # noqa: E402
@@ -67,6 +76,12 @@ BETA_SOURCES = 23                    # the shared sources (no Delta)
 # PolycombBox target -> Beta target (None: no counterpart)
 TARGET_MAP = {0: 0, 1: 10, 3: 2, 5: 5, 7: 4, 9: 1, 12: 9, 13: 11}
 MOD = 'polycombBetaMod'
+import dump_presets                                               # noqa: E402  (PolycombBox's defaults, read from its source)
+PB_DEFAULTS = dump_presets.defaults()
+# PolycombBox map settings whose non-default values only its own map code can place (-> Custom offsets)
+GEOMETRY = [('Skew', -1.0), ('Waves', 1.0), ('Num_Waves', 1.0), ('Symmetry', 0), ('Comb', 0.0), ('Pow', 0.0), ('Offset', 0.0), ('Span', 0.0),
+            ('Degree_Offset', 0.0), ('Index_Quantize', 0.0), ('First', 1.0), ('Shape', 0), ('Bend', 1.0), ('Octave_Jump', 1.0),
+            ('Root', 0.0), ('Roundness', 0.0), ('PW', 0.5), ('Invert', 0)]
 SOURCES = [('SuperSaw', 9), ('White', 10), ('Dust', 11), ('Saw', 1), ('Tri', 3), ('Pulse', 2), ('Sine', 4), ('Imp', 7), ('Pink', 10)]
 
 
@@ -101,7 +116,9 @@ def convert(snap):
     node['Engine'] = 1; node['Mod_Voices'] = 1
     drone = on('Drone') or int(g('Env_Mode', g('Gate_Mode', 0))) == 2
     node['Drone'] = drone
-    if not drone: notes.append('gated sound: the gate level / Vel Sens law is not carried over (Velocity 127)')
+    # gated: every voice its own gate and envelope (Voice Gates), the gate's level scaling it (Gate Level): PolycombBox's
+    # PCAmp is env x (level (1 - Vel Sens) + velocity x Vel Sens), and its velocity is the level x 1, so Vel Sens is inaudible
+    if not drone: sc.update(gatelevel=1, voicegates=1)
     sc.update(osckey=0, osclfo1=0, oscshape=0, ringamt=0, premod1=0, premod2=0, pretrem=0, combmixlfo1=0, combmixmod=0,
               combkey=0, postmod1=0, postmod2=0, postenv=0, postrnd=0, presatlfo1=0, posttremlfo1=0, fmamp=0, fmlfo2=0,
               mono1amt=0, mono2amt=0, osclfo2=0, comblfo2=0, viba=0, detune=0, combvib=0, sublevel=0, deltagain=0,
@@ -109,6 +126,10 @@ def convert(snap):
 
     # ── source(s): PolycombBox adds its oscillators, each x its level, then x Osc Amp ──
     levels = [(g(k, 1.0 if k == 'Saw' else 0.0), k, w) for k, w in SOURCES]
+    # PolycombBox's Saw without FM is SC's band-limited Saw.ar, half a +-1 ramp (renders: 6.0 dB below); with FM on it is
+    # LFSaw (+-1, LeakDC): the ensemble's Saw (wave 0, band-limited) at half level / SawFM (wave 1) at full level
+    if not on('FM_On'):
+        levels = [((l * 0.5, k, 0) if k == 'Saw' else (l, k, w)) for l, k, w in levels]
     used = sorted([x for x in levels if x[0] > 1e-4], key=lambda x: -x[0])     # (the louder first; a tie keeps the list's order)
     lvl, key, wave = used[0] if used else (0.0, 'Saw', 1)
     if len(used) > 2: notes.append('%d sources (%s): the two loudest only (Source 2)' % (len(used), ', '.join(u[1] for u in used)))
@@ -147,10 +168,16 @@ def convert(snap):
     sc.update(combtype=2, mixlaw=0, combextra=0, combdc=0, combfb=g('Comb_Feedback', 0.7), combsat=g('Comb_Sat_Level', 12.0))
     if on('Comb_On'): sc.update(combpostsat=2, combmix=g('Comb_Mix', 1.0))
     else: sc.update(combpostsat=0, combmix=0)
-    if g('Comb_Damp', 0.0) > 1e-6: notes.append('Comb Damp %.2f: not carried over' % g('Comb_Damp', 0))
-    if g('Comb_Detune', 0.0) > 1e-6: notes.append('Comb Detune %.2f (the resonators\' own extra detune): not carried over' % g('Comb_Detune', 0))
-    if on('Ring_On'): notes.append('Ring modulator: not carried over')
-    if on('Sub_On'): notes.append('Sub oscillator: not carried over')
+    sc['combdamp'] = max(0.0, min(0.99, g('Comb_Damp', 0.0)))                  # (PCCombR's damp, the same UGen input)
+    sc['combowndet'] = max(0.0, min(1.0, g('Comb_Detune', 0.0)))               # (its own draw per voice, once)
+    if on('Ring_On') and g('Ring_Mix', 1.0) > 1e-6: notes.append('Ring modulator: not carried over')
+    # the Sub (PCSub): Sub Law PolycombBox
+    if on('Sub_On') and g('Sub_Level', 0.25) > 1e-6:
+        sc.update(sublaw=1, sublevel=g('Sub_Level', 0.25), subtrans=g('Sub_Transpose', -12.0) + g('Sub_Fine_Tune', 0.0),
+                  subatk=max(0.001, g('Sub_Attack', 0.01)), subdec=max(0.001, g('Sub_Decay', 0.5)), subsus=g('Sub_Sustain', 1.0),
+                  subrel=max(0.001, g('Sub_Release', 0.5)), subca=g('Sub_Attack_Curve', -4.0), subcd=g('Sub_Decay_Curve', -4.0),
+                  subcr=g('Sub_Release_Curve', -4.0), subvelsens=g('Vel_Sens', 0.5))
+        if g('Sub_Vib_Amount', 0.0) > 1e-6: notes.append('Sub vibrato: not carried over')
     # ── shaper ──
     if on('Shaper_On'): sc.update(shaper=1, drive=g('Drive', 1.0), shapermix=g('Shaper_Mix', 1.0))
     else: sc.update(shaper=2)
@@ -160,9 +187,11 @@ def convert(snap):
     # ── spread ──
     if int(g('Placement', 0)) != 0 or abs(g('Spread_Center', 0.0)) > 1e-6: notes.append('Placement / Spread Center: played as an even spread')
     sc['stereo'] = g('Spread', 1.0)
-    # ── amp ──
-    sc.update(velocity=127, attack=max(0.001, g('Amp_Attack', 0.01)), decay=max(0.001, g('Amp_Decay', 0.3) / 4),
-              sustain=g('Amp_Sustain', 0.8), release=max(0.001, g('Amp_Release', 1.0) / 4), level=0.8)
+    # ── amp: PolycombBox's Env.adsr (Amp Law PolycombBox: times in seconds, its curves) ──
+    sc.update(velocity=127, amplaw=1, attack=max(0.001, g('Amp_Attack', 0.01)), decay=max(0.001, g('Amp_Decay', 0.3)),
+              sustain=g('Amp_Sustain', 0.8), release=max(0.001, g('Amp_Release', 1.0)), level=0.8,
+              ampca=max(-12.0, min(12.0, g('Amp_Attack_Curve', -4.0))), ampcd=max(-12.0, min(12.0, g('Amp_Decay_Curve', -4.0))),
+              ampcr=max(-12.0, min(12.0, g('Amp_Release_Curve', -4.0))))
 
     # ── pitch: the map ──
     m = {'Pitch_Law': 0, 'Pitch_Steps': 1, 'Pitch_Vibrato_Law': 1, 'Pitch_Detune_Once': True}
@@ -174,6 +203,7 @@ def convert(snap):
                   P + 'Follows': False, P + 'Reverse': False, P + 'Group': 0.0, P + 'Waves': 1.0, P + 'Shape': 0, P + 'Bend': 1.0,
                   P + 'Round': 0.0, P + 'First_Lower': 0.0, P + 'Root': 0.0, P + 'Inversion': 0.0})
     transpose = 0.0
+    custom, follow = [], False
     if external:
         for P in ('Osc_Map_', 'Comb_Map_'): m[P + 'Notes'] = 3
         m['Pitch_Extra_Voices'] = 2 if on('Expand_Pitches') else 1
@@ -182,11 +212,23 @@ def convert(snap):
         mode = int(round(g('Osc_Map_Mode', 0))); step = g('Osc_Map_Interval', 3.0); cs = int(round(g('Osc_Map_Cycle_Shift', 0)))
         rnd = g('Osc_Map_Index_Random', 0.0)
         transpose = g('Osc_Map_Transpose', 0.0)
-        for k, d in (('Osc_Map_Skew', -1.0), ('Osc_Map_Waves', 1.0), ('Osc_Map_Symmetry', 0), ('Osc_Map_Comb', 0.0), ('Osc_Map_Pow', 0.0),
-                     ('Osc_Map_Offset', 0.0), ('Osc_Map_Span', 0.0), ('Osc_Map_Degree_Offset', 0.0), ('Osc_Map_Index_Quantize', 0.0)):
-            if k in c and abs(g(k, d) - d) > 1e-6: notes.append('%s = %g: not carried over (the map\'s geometry)' % (k, g(k, d)))
+        # the map's geometry beyond Interval / Cycle Shift / Table / Harmonic base (Span, First, Scramble, Tones, the resonators'
+        # own map ...): the voices' notes as PolycombBox's own code makes them (its map helper) become Custom offsets (below)
+        for P in ('Osc_Map_', 'Comb_Map_'):
+            if P == 'Comb_Map_' and not on('Comb_Map_On'): continue
+            for k, d0 in GEOMETRY:
+                d = first(PB_DEFAULTS.get(P + k, d0), d0)
+                if (P + k) in c and abs(g(P + k, d) - d) > 1e-6: custom.append('%s%s %g' % (P, k, g(P + k, d)))
+            if int(round(g(P + 'Mode', 0))) == 2: custom.append(P + 'Mode Tones')
+        if on('Scramble'): custom.append('Scramble')
+        if on('Comb_Map_On'): custom.append('the resonators\' own map')
+        if on('Osc_Map_Follow_Input') and int(round(g('Osc_Map_Mode', 0))) in (1, 3):
+            follow = True                              # (Table: Follow Input; Harmonic ignores it, as PolycombBox)
+            if int(round(g('Osc_Map_Mode', 0))) == 3: follow = False
+        elif on('Osc_Map_Follow_Input'): notes.append('Follow Input on a %s map: played with its own scale' % ['Semitones', '', 'Tones'][int(round(g('Osc_Map_Mode', 0)))])
+        if rnd > 0 or follow: custom = []              # (moving maps stay on the law)
         if mode == 3:                                  # harmonic series: harmonic Interval x (voice + Cycle Shift)
-            if cs != 1: notes.append('Harmonic map with Cycle Shift %d: played from harmonic 1' % cs)
+            if cs != 1 and not custom and not rnd: custom.append('Harmonic with Cycle Shift %d' % cs)
             for P in ('Osc_Map_', 'Comb_Map_'):
                 m.update({P + 'Notes': 1, P + 'Rules': 1, P + 'Base': g('Osc_Map_Harmonic_Base', 36.0), P + 'Step': step, P + 'Shift': 0.0,
                           P + 'Octave': 0.0})
@@ -216,7 +258,18 @@ def convert(snap):
     sc.update(oscpitch=transpose - 12 * octs, oscoct8=octs, oscfine=fine, combpitch=transpose - 12 * octs, comboct8=octs, combfine=fine)
     if any(abs(x) > 1e-6 for x in (c.get('Transpose') or [0])) if isinstance(c.get('Transpose'), list) else abs(g('Transpose', 0)) > 1e-6:
         node['Transpose'] = g('Transpose', 0.0)
-    if on('Comb_Map_On') and not external: notes.append('the resonators\' own map: they follow the oscillators here')
+    # the resonators' tuning after the oscillators' notes (PolycombBox: Comb Pitch (played pitches) + Comb Map Transpose / Fine
+    # Tune + Comb Transpose, when they follow the voice's note; Comb Mode "fixed" with played pitches: not here)
+    cshift = g('Comb_Map_Transpose', 0.0) + g('Comb_Map_Fine_Tune', 0.0) + g('Comb_Transpose', 0.0)
+    if external:
+        cshift += g('Comb_Pitch', 0.0)
+        if int(round(g('Comb_Mode', 0))) == 1: notes.append('Comb Mode fixed note with played pitches: the resonators follow the notes here')
+    if abs(cshift) > 1e-6 and not (on('Comb_Map_On') and not external):
+        ct = transpose + cshift
+        co = math.trunc(ct / 12) if abs(ct) > 12 else 0
+        cw = ct - 12 * co
+        cf = cw - max(-12.0, min(12.0, round(cw))) if abs(cw - round(cw)) > 1e-6 else 0.0
+        sc.update(combpitch=cw - cf, comboct8=co, combfine=fine + cf)
     # motion
     det = g('Detune', 0.0)
     sc.update(oscdet=min(1.0, det), combdet=min(1.0, det), oscvib=g('Vib_Amount', 0.0), oscvibrate=g('Vib_Rate', 5.0))
@@ -304,8 +357,30 @@ def convert(snap):
         ctl[k] = v
     name = str(snap.get('name', 'PolycombBox sound'))
     ctl = mapbanks.migrate_slot(ctl)                 # (the single law: Pitch_Map_Version 2)
+    if follow:                                       # Follow Input (scale steps over the held notes)
+        ctl['Osc_Map_Follow_Input'] = True; ctl['Comb_Map_Follow_Input'] = True
+    if custom:
+        # Custom: each voice's note at a played 60 from PolycombBox's own map code (preset_null_test's helper: its migration,
+        # control steps, map, scramble), as offsets over 60 (Scale steps, Chromatic, Octave 5, every step 0); the resonators
+        # likewise from its resonator pitches (its own map, or the oscillators' + the Comb Map Transpose / Fine Tune)
+        import preset_null_test as PNT
+        prep = PNT.prepare([('x', {'controls': c, 'voices': n})], n, 60.0)[0]
+        for P, key in (('Osc_Map_', 'osc'), ('Comb_Map_', 'res')):
+            pit = [float(x) for x in prep[key]][:n]
+            ctl.update({P + 'Notes': 0, P + 'Scale': 8, P + 'Shape': 3, P + 'Step': 1.0, P + 'Shift': 0.0, P + 'Octave': 5.0, P + 'Root': 0.0,
+                        P + 'Random': 0.0, P + 'Waves': 1.0, P + 'Reverse': False, P + 'Group': 0.0, P + 'Key_Follow': 1.0, P + 'Lowest': 0.0,
+                        P + 'Round': 0.0, P + 'Custom': [0.0] * 24, P + 'Offsets': [p - 60.0 for p in pit] + [0.0] * (24 - len(pit))})
+        ctl['Comb_Map_Follow_Osc'] = False
+        for x in ('Osc_Pitch', 'Osc_Octave', 'Osc_Fine', 'Comb_Pitch', 'Comb_Octave', 'Comb_Fine'): ctl[x] = 0.0
+        if on('Comb_Map_On'): ctl['Comb_Detune'] = 0.0      # (its own map: no share of the oscillators' detune draw)
+        notes.append('map geometry (%s): exact, as Custom offsets' % ', '.join(custom))
+    # PolycombBox's comb never goes below 20 Hz (PCCombR: midicps.clip(20, 20000)): the resonators' Lowest note there (and the
+    # oscillators' when the resonators follow them, as they then take the oscillators' Lowest note)
+    LOW20 = 12 * math.log2(20.0 / 440.0) + 69
+    ctl['Comb_Map_Lowest'] = LOW20
+    if ctl.get('Comb_Map_Follow_Osc'): ctl['Osc_Map_Lowest'] = max(float(ctl.get('Osc_Map_Lowest', 0.0)), LOW20)
     ctl, _ = lfobanks.migrate(ctl)                   # (the node's LFO format: LFO_Version 2)
-    return {'name': name, 'importNote': 'PolycombBox, SANTI_1 "%s" (Engine PolycombBox)' % name, 'controls': ctl,
+    return {'name': name, 'importNote': 'PolycombBox "%s" (Engine PolycombBox)' % name, 'controls': ctl,
             '_mapping': mapping}, notes
 
 
@@ -313,8 +388,17 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--src', default=str(PB_BANK)); ap.add_argument('--out', default=str(APP_BANKS)); ap.add_argument('--name', default='Santi')
     ap.add_argument('--print')
+    ap.add_argument('--all', action='store_true', help='every PolycombBox sound of the app (census.py: SANTI_1, Presets/, the nodes saved in patches)')
     a = ap.parse_args()
-    snaps = [s for s in json.load(open(a.src))['slots'] if isinstance(s, dict)]
+    if a.all:
+        import importlib.util as iu        # (this folder's census.py: another census module is on the path)
+        sp = iu.spec_from_file_location('census_santi1', str(HERE / 'census.py')); census = iu.module_from_spec(sp); sp.loader.exec_module(census)
+        snaps = []
+        for name, s in census.snaps():
+            short = name.replace('patch/', '').replace('/SC_polycombBox_', ' #').replace('.json', '')
+            snaps.append(dict(s, name=short[-60:]))
+    else:
+        snaps = [s for s in json.load(open(a.src))['slots'] if isinstance(s, dict)]
     slots = []
     for s in snaps:
         slot, notes = convert(s)

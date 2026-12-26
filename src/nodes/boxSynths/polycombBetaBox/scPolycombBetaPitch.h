@@ -172,6 +172,8 @@ struct Set {
     // PolycombBox's motion (\pmot; 0: the ensemble's behaviour)
     float voiceGlide = 0;     // seconds: each voice glides to a new note (Lag, 60 dB time, at least 0.02 s); 0 none
     float vibRandom = 0;      // PolycombBox's vibrato law: each voice's rate Vib Rate x (1 + a random -this .. this)
+    bool followInput = false; // PolycombBox's Follow Input (scale steps): the table is the held notes' pitch classes from the lowest,
+                              // the voices on the lowest held note (the node: applyFollow, before pitchArrays)
     Set() { for(int v = 0; v < NV; ++v) custom[v] = float(v); }
 };
 struct Step { Table table; float inversion = 0, root = 0, oscRoot = 0; };   // oscRoot: the oscillators' root offset
@@ -204,6 +206,23 @@ inline float voiceNote(const std::vector<float>& notes, int v, int rule) {
     if(rule == 1) return notes[std::min(v, n - 1)];
     if(rule == 2) return notes[v % n] + 12.0f * float(v / n);
     return notes[v % n];
+}
+// PolycombBox's Follow Input (scPolyCombPitchMap.h follow / followRoot): the held notes (sorted, each once) -> each following
+// set (scale steps) plays a User table of their pitch classes counted from the lowest one's; the node then sends the lowest held
+// note as the played note (its own pitch classes and octave: PolycombBox's root + followRoot come to exactly that note).
+// Returns whether any set follows (with notes held).
+inline bool applyFollow(Map& m, const std::vector<float>& held) {
+    if(held.empty()) return false;
+    bool any = false;
+    for(auto& t : m.set) {
+        if(!t.followInput || t.notes != ScaleSteps) continue;
+        const float low = held.front();
+        int mask = 0;
+        for(float n : held) { float pc = std::fmod(n - low, 12.0f); if(pc < 0) pc += 12.0f; mask |= 1 << (int(std::lround(pc)) % 12); }
+        t.table.row = Table::USER_ROW; t.table.mask = mask;
+        any = true;
+    }
+    return any;
 }
 // the SynthDef's law of a set (Played notes: replaced by the voices' notes; the law under it does not matter)
 inline int modeOf(const Map& m, int s) {
@@ -294,6 +313,9 @@ inline const std::vector<Field>& fields() {
         if(s == 0) add(p + "Tr_Dir", who + " Random Transpose Direction", KInt, 0, 2, s, "Where the random transpose goes: up or down, up only (POLYCOMB 2025's |x|), or down only", PCB_I(trDir));
         else add(p + "Tr_Semitones", who + " Random Transpose In Semitones", KBool, 0, 1, s,
                  "The oscillators' random transpose moves the resonators by the same semitones, after their scale (as it moves the oscillators), instead of by scale degrees of their index", PCB_B(trSemitones));
+        // (2026-12-26, added last) PolycombBox's Follow Input
+        add(p + "Follow_Input", who + " Follow Input", KBool, 0, 1, s,
+            "Scale steps: the scale is the notes held on the Pitch input (from the lowest held note), and the voices sit on the lowest held note (PolycombBox)", PCB_B(followInput));
 #undef PCB_F
 #undef PCB_I
 #undef PCB_B

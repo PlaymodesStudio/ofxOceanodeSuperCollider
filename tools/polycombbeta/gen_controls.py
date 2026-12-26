@@ -213,6 +213,34 @@ EXACT = {
                      "so the timbre stays alike up and down the voices. Added to Classic Hz."}),
     # Source 2 (2026-12-26): drawn by the window as its own row under the oscillator ("+ Source 2")
     "osc2on":       ("Source 2", "Oscillator", "Source 2", {}),
+    # PolycombBox's amp, gates, resonator and sub (2026-12-26; each at the ensemble's behaviour by default)
+    "amplaw":       ("Amp Law", "Amp", "Law", {"description":
+                     "The amp envelope: the ensemble's (a straight attack, Decay / Release as time constants) or PolycombBox's "
+                     "(Env.adsr: Attack / Decay / Release in seconds, with the three curves)"}),
+    "ampca":        ("Amp Attack Curve", "Amp", "Attack Curve", {"fmt": "%.1f"}),
+    "ampcd":        ("Amp Decay Curve", "Amp", "Decay Curve", {"fmt": "%.1f"}),
+    "ampcr":        ("Amp Release Curve", "Amp", "Release Curve", {"fmt": "%.1f"}),
+    "gatelevel":    ("Gate Level", "Amp", "Gate Level", {"description":
+                     "PolycombBox: the gate's level sets the note's level (a gate rising to 0.2 plays at 0.2); off: Velocity alone"}),
+    "voicegates":   ("Voice Gates", "Amp", "Voice Gates", {"description":
+                     "PolycombBox: every voice its own gate and amp envelope (Incoming pitches: each voice plays its lane of "
+                     "the Pitch / Gate vectors, as PolycombBox's voices do); off: one envelope for all voices"}),
+    "combowndet":   ("Comb Own Detune", "Resonator", "Own Detune", {"fmt": "%.3f st", "description":
+                     "PolycombBox's Comb Detune: each resonator voice a second random detune of its own, drawn once"}),
+    "combdamp":     ("Comb Damp", "Resonator", "Damp", {"fmt": "%.3f", "description":
+                     "PolycombBox's Comb Damp (Loop 1.7): a one-pole low-pass in the loop (0: none)"}),
+    "sublaw":       ("Sub Law", "Legacy", "Sub Law", {"description":
+                     "SubOSC: PolyComb 1.7's (a sine following each output's level) or PolycombBox's Sub (a sine at the "
+                     "played note + Sub Transpose with its own envelope, Sub Level x Level)"}),
+    "subtrans":     ("Sub Transpose", "Legacy", "Sub Transpose", {"fmt": "%.2f st"}),
+    "subatk":       ("Sub Attack", "Legacy", "Sub Attack", {"log": True, "fmt": "%.3f s"}),
+    "subdec":       ("Sub Decay", "Legacy", "Sub Decay", {"log": True, "fmt": "%.3f s"}),
+    "subsus":       ("Sub Sustain", "Legacy", "Sub Sustain", {}),
+    "subrel":       ("Sub Env Release", "Legacy", "Sub Env Release", {"log": True, "fmt": "%.3f s"}),
+    "subca":        ("Sub Attack Curve", "Legacy", "Sub Attack Curve", {"fmt": "%.1f"}),
+    "subcd":        ("Sub Decay Curve", "Legacy", "Sub Decay Curve", {"fmt": "%.1f"}),
+    "subcr":        ("Sub Release Curve", "Legacy", "Sub Release Curve", {"fmt": "%.1f"}),
+    "subvelsens":   ("Sub Vel Sens", "Legacy", "Sub Vel Sens", {}),
     "osc2wave":     ("Source 2 Wave", "Oscillator", "Wave 2", {}),
     "osc2mix":      ("Source Mix", "Oscillator", "Mix 1/2", {"fmt": "%.2f"}),
     "osc2pitch":    ("Source 2 Pitch", "Oscillator", "Pitch 2", {"fmt": "%+.2f st"}),

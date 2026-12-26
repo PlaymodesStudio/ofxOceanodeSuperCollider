@@ -29,9 +29,11 @@ ReaktorComb : UGen {
     // PolyComb 1.7 / 6 / 7: law 0 linear, 1 equal power (dry / wet); extra: samples added to the loop;
     // dc: Hz of a high-pass on what goes round the loop (0: none). This variant's line reaches one second (freq down to 1 Hz)
     // active: at or below 0.5 the UGen outputs zeros and computes nothing (its state kept)
-    *arLegacy { arg in = 0.0, freq = 440.0, fb = 0.9, level = 1.0, mix = 1.0, outLevel = 1.0, law = 0, extra = 0, dc = 0, active;
-        ^if(active.isNil) { this.multiNew('audio', in, freq, fb, level, mix, outLevel, 0, law, extra, dc) }
-            { this.multiNew('audio', in, freq, fb, level, mix, outLevel, 0, law, extra, dc, active) }
+    // damp (2026-12-26, after active): the loop's one-pole low-pass, as ar's damp (PolycombBox's Comb Damp; 0: none, the
+    // same samples). The plugin always had the input here; the class passed 0
+    *arLegacy { arg in = 0.0, freq = 440.0, fb = 0.9, level = 1.0, mix = 1.0, outLevel = 1.0, law = 0, extra = 0, dc = 0, active, damp = 0;
+        ^if(active.isNil) { this.multiNew('audio', in, freq, fb, level, mix, outLevel, damp, law, extra, dc) }
+            { this.multiNew('audio', in, freq, fb, level, mix, outLevel, damp, law, extra, dc, active) }
     }
     checkInputs { ^this.checkValidInputs }
 }
@@ -168,6 +170,15 @@ PolyCombDelta : UGen {
 PolyCombShaper : UGen {
     *ar { arg in = 0.0, drive = 1.0, pan = 1.0, on = 1;
         ^this.multiNew('audio', in, drive, pan, on)
+    }
+    checkInputs { ^this.checkValidInputs }
+}
+
+// PolyCombEnd: polycombBetaBox's end stage, only the chosen one computed: mode 0 the ensemble's Saturator
+// (c = in.clip(-4, 4); c * (1 - |c| / 8)), 1 PolyCombShaper (the sine shaper: drive, pan), 2 the input as it is
+PolyCombEnd : UGen {
+    *ar { arg in = 0.0, drive = 1.0, pan = 1.0, mode = 0;
+        ^this.multiNew('audio', in, drive, pan, mode)
     }
     checkInputs { ^this.checkValidInputs }
 }
