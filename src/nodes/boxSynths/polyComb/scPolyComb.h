@@ -371,6 +371,8 @@ private:
     // ── Filters ──────────────────────────────────────────────────────────────
     ofParameter<int> fType, postType;
     ofParameter<int> filterModel, postFilterModel; // 0 classic, 1 the original PolyComb's ladder (PCFilterR)
+    struct TypedFilter { int type = -1; float changedAt = -100.0f; float generalUntil = -1.0f; };
+    std::array<TypedFilter, 2> typedFilter;      // Filter, Post: the Classic Type last built in (updateParts)
     ofParameter<bool> combSaturation;
     ofParameter<float> combSatLevel;
     ofParameter<int> ringPitchSource;    // external / oscillator note bus / resonator map

@@ -120,6 +120,28 @@ filter = { |sig, type, note, res|
         Out.ar(\out.kr(0), insert.(sig, filter.(sig, \type.kr(0), cut, (kl.(\res, 0.3) + modIn.(\mres)).clip(0, 1))));
     }).oceanodeShare(true).writeDefFile(dir);
 
+    // PCFilterLP / HP / BP / BR <N>: PCFilter with its \type built in (0 .. 3).
+    // PCFilter adds all four responses, each times 0 or 1, so at that type it
+    // plays these same samples; these compute only the one heard (about a
+    // third of PCFilter's cost). The node runs them while the Type stays put.
+    [\LP, \HP, \BP, \BR].do { |name, t|
+        SynthDef(("PCFilter" ++ name ++ n).asSymbol, {
+            var sig = In.ar(\in.kr(0), n);
+            var cut = kl.(\cutoff, 100) + (kl.(\keytrack, 0) * (base.() - 60)) + modIn.(\mcut);
+            var res = (kl.(\res, 0.3) + modIn.(\mres)).clip(0, 1);
+            // as `filter` above, one branch
+            var fr = cut.clip(0, 135).midicps.clip(20, 20000);
+            var q = res.linlin(0, 1, 1.41421356, 0.02), rq = res.linlin(0, 1, 1, 0.02);
+            var wet = [
+                { XFade2.ar(LPF.ar(sig, fr), BLowPass4.ar(sig, fr, q), res * 2 - 1) },
+                { XFade2.ar(HPF.ar(sig, fr), BHiPass4.ar(sig, fr, q), res * 2 - 1) },
+                { BPF.ar(sig, fr, rq) },
+                { BRF.ar(sig, fr, rq) }
+            ][t].value;
+            Out.ar(\out.kr(0), insert.(sig, wet));
+        }).oceanodeShare(true).writeDefFile(dir);
+    };
+
     // The comb resonator: follows the note (+ an interval) or a fixed note;
     // CombC for an exact pitch, negative feedback = odd harmonics
     SynthDef(("PCComb" ++ n).asSymbol, {

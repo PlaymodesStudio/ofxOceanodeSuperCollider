@@ -951,6 +951,21 @@ void scPolyComb::updateParts(ofxSCServer* server, ServerState& st) {
     if(!st.created || !fits(st)) return;
     const float now = ofGetElapsedTimef();
     auto bring = [&](Part& p, bool wanted, const std::string& defName, int slot, float tail, std::function<void()> send){
+        if(p.synth && p.definition != defName && wanted && p.synth->isCreated()){
+            // another definition for a part that stays: it takes the old node's place in
+            // one /s_new (replace), so the chain never runs a block without it
+            ofxSCSynth* old = p.synth;
+            p.sent.clear();
+            p.synth = make(server, st, defName, slot);
+            p.definition = defName;
+            p.running = true; p.offAt = -1.0f;
+            scStartConfiguredSynth(p.synth, server, 4, old->nodeID, [&](){
+                send();
+                routeVoice(st);
+            });
+            delete old;                                // the server's replace freed it
+            return;
+        }
         if(p.synth && p.definition != defName){
             p.synth->free(); delete p.synth; p.synth=nullptr;
             p.running=false; p.offAt=-1.0f;
@@ -981,8 +996,26 @@ void scPolyComb::updateParts(ofxSCServer* server, ServerState& st) {
     for(int o = 0; o < NumOsc; o++) bring(st.osc[o], oscWanted(o), def(kOscDefs[o]), SlOsc, 0.0f, [&, o](){ sendOsc(st, o); });
     static const char* insDefs[NumIns] = {"PCFilter", "PCCombR", "PCRingR", "PCFilter", "PCShaper"};
     static const int insSlots[NumIns] = {SlFilter, SlComb, SlRing, SlPost, SlShaper};
+    // PCFilterLP / HP / BP / BR (polyCombParts.scd): the Classic filter with its Type
+    // built in, the same samples at a third of the cost, while the Type stays put. Two
+    // Type changes within 2 s (a sequenced or morphed Type) keep the general PCFilter,
+    // which switches in place, for 10 s (update() comes back here then). A typed
+    // build starts cold on a Type change (the general one keeps all four warm).
+    // Only when installed.
+    static const bool typedInstalled = !scSynthdefIndex::find("PCFilterLP2.scsyndef").empty();
+    auto typed = [&](int k, int type) -> const char* {
+        auto& t = typedFilter[k];
+        if(type != t.type){
+            if(t.type >= 0 && now - t.changedAt < 2.0f) t.generalUntil = now + 10.0f;
+            t.type = type; t.changedAt = now;
+        }
+        static const char* names[4] = {"PCFilterLP", "PCFilterHP", "PCFilterBP", "PCFilterBR"};
+        return (typedInstalled && type >= 0 && type < 4 && now >= t.generalUntil) ? names[type] : "PCFilter";
+    };
     for(int i = 0; i < NumIns; i++) {
         const char* name=insDefs[i];
+        if(i==IFilter && fType.get()<4) name=typed(0, filterChoice(fType.get()).first);
+        if(i==IPost && postType.get()<4) name=typed(1, filterChoice(postType.get()).first);
         if((i==IFilter && fType.get()>=4) || (i==IPost && postType.get()>=4)) name="PCFilterSlopes";
         if((i==IFilter && filterModel.get()==1) || (i==IPost && postFilterModel.get()==1)) name="PCFilterR";
         if(i==IComb && resonatorModel.get()==1) name="PCCombTwo";     // Resonator Model: Comb2
@@ -1344,6 +1377,12 @@ void scPolyComb::update(ofEventArgs& args) {
         for(const auto& key : snaps.slotKeys()) { auto it = published.find(key); dropdowns.set(key, names, it == published.end() ? nullptr : it->second); }
     }
     sendEnvMode();      // Auto follows Gate's connections
+    {   // a sequenced Type's hold on the general PCFilter ran out: the typed build again (updateParts)
+        const float now = ofGetElapsedTimef();
+        bool expired = false;
+        for(auto& t : typedFilter) if(t.generalUntil > 0.0f && now >= t.generalUntil){ t.generalUntil = -1.0f; expired = true; }
+        if(expired) forStates([this](ofxSCServer* sv, ServerState& st){ updateParts(sv, st); });
+    }
     if(!internalPitch() && pitchIn.channels() != pitchCableChannels){   // the cable's source changed its voices
         pitchCableChannels = pitchIn.channels();
         forStates([this](ofxSCServer*, ServerState& st){ sendPitch(st); });
