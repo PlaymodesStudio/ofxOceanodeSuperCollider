@@ -53,9 +53,24 @@ def v1_fields():
     return _v1fields
 
 
+# map keys that were parameters until 2026-12-26 and that the SynthDef never read (the oscillators' random key start, the
+# resonators' random transpose): no longer in fields(); a slot's copies are dropped (the node ignores them)
+RETIRED_KEYS = ('Osc_Map_Key_Start', 'Comb_Map_Tr_Random', 'Comb_Map_Tr_Q', 'Comb_Map_Tr_Clock')
+
+
+def strip_retired(slots):
+    """slots without the RETIRED_KEYS (None and other entries pass); returns (slots, indexes of the slots changed)"""
+    out, changed = list(slots), []
+    for i, s in enumerate(slots):
+        if isinstance(s, dict) and any(k in s for k in RETIRED_KEYS):
+            out[i] = {k: v for k, v in s.items() if k not in RETIRED_KEYS}; changed.append(i)
+    return out, changed
+
+
 def _tables():
     import bank
-    return bank.sound_controls(), bank.legacy_pitch_controls()
+    # (the ensemble's LFO controls left the SynthDef on 2026-12-25: an older slot's Mono LFO destinations still count here)
+    return bank.sound_controls() + bank.legacy_lfo_controls(), bank.legacy_pitch_controls()
 
 
 def _f32(x): return float(np.float32(x))
@@ -101,7 +116,7 @@ def migrate_slots(slots):
     for i, p in zip(todo, params):
         s = slots[i]
         older = s.get(MARKER) is None
-        new = {k: v for k, v in s.items() if k not in old_map and not (older and (k in legacy_keys or k in BOX_KEYS))}
+        new = {k: v for k, v in s.items() if k not in old_map and k not in RETIRED_KEYS and not (older and (k in legacy_keys or k in BOX_KEYS))}
         for k, v in p.items():
             if isinstance(v, list): new[k] = v
             else: new[k] = bool(v > 0.5) if kinds[k] == 2 else int(round(v)) if kinds[k] == 1 else v
@@ -110,6 +125,41 @@ def migrate_slots(slots):
         new[MARKER] = VERSION
         out[i] = new
     return out, dict(zip(todo, reports))
+
+
+FOLD_KEYS = ('Comb_Map_Shift', 'Comb_Map_Key_Start')
+
+
+def fold_slots(slots):
+    """version-2 slots with the node's fold-aways (scPolycombBetaPitch.h foldKeyStart(), run through pitch_native: the
+    resonators' random key that is never drawn joins Shift). Returns (slots, indexes of the slots changed). A slot keeps
+    every other key; a folded slot gets both keys written."""
+    lines, todo = [], []
+    mapkeys = {f[0] for f in fields()}
+    for i, s in enumerate(slots):
+        if not isinstance(s, dict) or s.get(MARKER) != VERSION: continue
+        todo.append(i)
+        lines.append('begin %d' % i)
+        lines += ['n %s %.9g' % (k, float(v)) for k, v in s.items() if k in mapkeys]
+        lines += ['fold', 'params', 'end']
+    params, cur = [], None
+    for line in pitchlib.run('\n'.join(lines) + '\n').split('\n'):
+        w = line.split()
+        if not w: continue
+        if w[0] == 'params': cur = {}; params.append(cur)
+        elif w[0] == 'report' or (len(w) > 2 and w[1] == 'v'): continue
+        else: cur[w[0]] = float(w[1])
+    out, changed = list(slots), []
+    defaults = {f[0]: f[4] for f in fields()}
+    for i, p in zip(todo, params):
+        s = slots[i]
+        before = {k: _f32(s.get(k, defaults[k])) for k in FOLD_KEYS}
+        after = {k: _f32(p[k]) for k in FOLD_KEYS}
+        if before == after: continue
+        new = dict(s)
+        for k in FOLD_KEYS: new[k] = after[k]
+        out[i] = new; changed.append(i)
+    return out, changed
 
 
 def migrate_slot(slot):

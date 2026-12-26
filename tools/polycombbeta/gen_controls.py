@@ -82,10 +82,18 @@ EXACT = {
     "mixlaw":       ("Comb Mix Law", "Resonator", "Mix Law", {}),
     # Oscillator
     "oscwave":      ("Osc Wave", "Oscillator", "Wave", {}),
-    "oscshape":     ("Osc Shaper", "Oscillator", "Shaper", {}),
+    # (2026-12-26: two different shapers, labelled apart; their names and keys stay. Osc Shaper is the oscillator's own
+    # power curve; Shaper (end of the chain, after POST-CUT) holds the ensemble's Saturator and PolycombBox's sine fold)
+    "oscshape":     ("Osc Shaper", "Oscillator", "Shape (curve)", {"description":
+                     "An oscillator characteristic (the ensemble's Osc Shaper): the raw oscillator through the power curve "
+                     "sign(x) |x|^y, before the filters and the resonator; y from PW (below 0: 1 + PW, above: 1 + 15 PW). "
+                     "Direct: the oscillator as it is. Not the Fold at the end of the chain."}),
     "oscpw":        ("Osc PW", "Oscillator", "PW", {}),
-    "fmratio":      ("FM Ratio", "Oscillator", "FM Ratio", {"fmt": "%.0f st"}),
-    "fmamp":        ("FM Depth", "Oscillator", "FM Depth", {"fmt": "%.0f Hz"}),
+    "fmratio":      ("FM Ratio", "Oscillator", "Ratio", {"fmt": "%.0f st", "description":
+                     "FM: the modulating sine, semitones from the voice's pitch (SawFM, Pulse, Triangle, Sine, SuperSaw)"}),
+    "fmamp":        ("FM Depth", "Oscillator", "Classic Hz", {"fmt": "%.0f Hz", "description":
+                     "FM, fixed depth (classic, the ensemble's): the same Hz on every voice, so low voices are modulated "
+                     "harder than high ones. Added to Index's depth."}),
     "fmlfo2":       ("FM Depth LFO 2", "Oscillator", "FM LFO 2", {"fmt": "%.1f Hz"}),
     "osclfo1":      ("Osc LFO 1 Share", "Oscillator", "LFO 1 Share", {}),
     "osckey":       ("Osc Key", "Oscillator", "Key", {}),
@@ -194,10 +202,20 @@ EXACT = {
     "tremlaw":      ("Trem Law", "Tremolo", "Post Law", {}),
     "tremrand":     ("Trem Random", "Tremolo", "Rate Random", {}),
     "tremround":    ("Trem Roundness", "Tremolo", "Roundness", {}),
-    "shaper":       ("Shaper", "Post filter", "Shaper", {}),
-    "drive":        ("Drive", "Post filter", "Drive", {"fmt": "%.2f"}),
-    "shapermix":    ("Shaper Mix", "Post filter", "Shaper Mix", {}),
-    "fmindex":      ("FM Index", "Oscillator", "FM Index", {"fmt": "%.3f"}),
+    "shaper":       ("Shaper", "Post filter", "End stage", {"description":
+                     "The end of each voice's chain, after the post filter (an effect, not the oscillator's Shape (curve)): "
+                     "the ensemble's Saturator (+-2 out at +-4 in), PolycombBox's sine shaper (the Fold: sin(x Drive), "
+                     "Drive and Mix), or nothing"}),
+    "drive":        ("Drive", "Post filter", "Drive", {"fmt": "%.2f", "description": "Fold (the sine shaper): sin(x x Drive)"}),
+    "shapermix":    ("Shaper Mix", "Post filter", "Mix", {"description": "Fold (the sine shaper): dry / folded, equal power (as PolycombBox)"}),
+    "fmindex":      ("FM Index", "Oscillator", "Index", {"fmt": "%.3f", "description":
+                     "FM, PolycombBox's model (the default for new sounds): depth = 8 x Index x each voice's own frequency, "
+                     "so the timbre stays alike up and down the voices. Added to Classic Hz."}),
+    # Source 2 (2026-12-26): drawn by the window as its own row under the oscillator ("+ Source 2")
+    "osc2on":       ("Source 2", "Oscillator", "Source 2", {}),
+    "osc2wave":     ("Source 2 Wave", "Oscillator", "Wave 2", {}),
+    "osc2mix":      ("Source Mix", "Oscillator", "Mix 1/2", {"fmt": "%.2f"}),
+    "osc2pitch":    ("Source 2 Pitch", "Oscillator", "Pitch 2", {"fmt": "%+.2f st"}),
     # The ensemble's own modulators (not the Box's shared ones, which are "LFO1 ..."): POLY LFO 1 / 2 per voice,
     # MONO LFO 1 / 2 for all voices with one destination each
     "lfo1wave":     ("LFO 1 Wave", "LFO 1", "Wave", {}),
@@ -443,6 +461,11 @@ NODE_ROWS = os.path.join(HERE, "pitchdesign", "legacy_pitch_controls.json")
 # SynthDef controls the node writes itself (not controls of its own): Global Pitch "Pitch" is folded into Transpose
 # (its older value migrates there; the node sends 0). Their rows join `legacyPitch`.
 NODE_WRITTEN = {"gpitch"}
+# The ensemble's own LFOs (POLY LFO 1 / 2, MONO LFO 1 / 2) and their amounts: no longer SynthDef controls since
+# 2026-12-25 (the node's shared modulation plays them: scModulation LFOs and matrix routes). Their rows as they were
+# generated, frozen, go into the header as `legacyLfo`: what an older sound's keys mean and their defaults, for the
+# node's migration (scPolycombBetaBox.h migrateLfos, tools/polycombbeta/lfobanks.py). Not controls of the node any more.
+LFO_ROWS = os.path.join(HERE, "legacy_lfo_controls.json")
 MOD_INPUT = re.compile(r"\bmIn\.\(\s*\\(\w+)\s*\)")
 
 
@@ -507,6 +530,8 @@ def build(text):
             if extras.get("log") and c["min"] > 0:
                 c["log"] = True
             c["fmt"] = extras.get("fmt", auto_fmt(c["min"], c["max"]))
+        if extras.get("description"):          # (a tooltip of its own instead of the .scd's comment)
+            c["description"] = extras["description"]
             if not (c["min"] <= c["def"] <= c["max"]):
                 problems.append("%s: default %s outside %s .. %s" % (c["sc"], c["def"], c["min"], c["max"]))
         del c["line"]
@@ -519,6 +544,13 @@ def build(text):
                     raise SystemExit("gen_controls: %s is a SynthDef control again: take it out of %s" % (row["sc"], NODE_ROWS))
                 legacy.append(row)
     build.legacy = legacy
+    build.legacyLfo = []
+    if os.path.exists(LFO_ROWS):
+        with open(LFO_ROWS) as f:
+            for row in json.load(f):
+                if row["sc"] in {c["sc"] for c in controls}:
+                    raise SystemExit("gen_controls: %s is a SynthDef control again: take it out of %s" % (row["sc"], LFO_ROWS))
+                build.legacyLfo.append(row)
     order = {g: i for i, g in enumerate(GROUP_ORDER)}
     groups = []
     for c in controls:
@@ -540,12 +572,14 @@ def scales(text):
     return rows
 
 
-def header(controls, groups, tables, legacy=()):
+def header(controls, groups, tables, legacy=(), legacyLfo=()):
     fields = ["name", "key", "label", "sc", "group", "mode", "def", "min", "max", "options", "log", "fmt", "description", "node"]
     rows = [json.dumps({k: c[k] for k in fields if k in c}, separators=(",", ":"), ensure_ascii=True) for c in controls]
     body = "[\n" + ",\n".join(rows) + "\n]"
     lrows = [json.dumps({k: c[k] for k in fields if k in c}, separators=(",", ":"), ensure_ascii=True) for c in legacy]
     lbody = "[\n" + ",\n".join(lrows) + "\n]"
+    frows = [json.dumps({k: c[k] for k in fields if k in c}, separators=(",", ":"), ensure_ascii=True) for c in legacyLfo]
+    fbody = "[\n" + ",\n".join(frows) + "\n]"
     names = next((c.get("options") for c in legacy if c["sc"] == "oscscale"), [])
     if len(names) != len(tables):
         raise SystemExit("gen_controls: %d scale names for %d tables" % (len(names), len(tables)))
@@ -565,6 +599,8 @@ def header(controls, groups, tables, legacy=()):
             "inline constexpr const char* scaleNames = R\"PCBETA(" + json.dumps(names, ensure_ascii=True) + ")PCBETA\";\n"
             "// what the older pitch controls were (an older sound's keys and their defaults): the node migrates them\n"
             "inline constexpr const char* legacyPitch = R\"PCBETA(" + lbody + ")PCBETA\";\n"
+            "// what the ensemble's own LFOs and their amounts were (an older sound's keys and their defaults): the node migrates them\n"
+            "inline constexpr const char* legacyLfo = R\"PCBETA(" + fbody + ")PCBETA\";\n"
             "}\n")
 
 
@@ -572,7 +608,7 @@ def main():
     with open(SCD) as f:
         text = f.read()
     controls, groups, missed, problems = build(text)
-    out = header(controls, groups, scales(text), build.legacy)
+    out = header(controls, groups, scales(text), build.legacy, build.legacyLfo)
     if "--check" in sys.argv:
         current = open(OUT).read() if os.path.exists(OUT) else ""
         if current != out:

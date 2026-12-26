@@ -13,6 +13,8 @@
 //   n <key> <value>              a map parameter of the single law (fields()): the record is a sound saved with it
 //   nv <key> <24 values>         its Custom lists (vectorFields())
 //   inc <24 notes>               Played notes: each voice's note
+//   fold                         the map with its fold-aways (foldKeyStart: the resonators' random key that is never
+//                                drawn, in Shift), as the node loads a sound
 //   played <note>                the played note (default 60)
 //   arrays                       -> "arrays <id>" then pgeo / poff / pset / pseq / ptab / played / oscdet / combdet lines
 //   static <u>                   -> "notes <id> osc <n values> comb <n values>", the static draws with u for every voice
@@ -68,6 +70,7 @@ int main() {
     std::map<std::string, float> values, v1Values, v2Values;
     std::map<std::string, std::vector<float>> v2Vectors;
     int incoming = 0, userA = 2741, userB = 137;
+    bool fold = false;
     float played = 60;
     std::array<float, NV> inc{};
     auto oldDefault = [&](const char* k) { auto it = defs.find(k); return it == defs.end() ? 0.0f : it->second; };
@@ -77,7 +80,8 @@ int main() {
         std::istringstream in(line);
         std::string what;
         in >> what;
-        if(what == "begin") { in >> id; values = defs; incoming = 0; userA = 2741; userB = 137; played = 60; inc.fill(60.0f); v1Values.clear(); v2Values.clear(); v2Vectors.clear(); continue; }
+        if(what == "begin") { in >> id; values = defs; incoming = 0; userA = 2741; userB = 137; played = 60; inc.fill(60.0f); v1Values.clear(); v2Values.clear(); v2Vectors.clear(); fold = false; continue; }
+        if(what == "fold") { fold = true; continue; }
         if(what == "m") { std::string k; float v; in >> k >> v; v1Values[k] = v; continue; }
         if(what == "n") { std::string k; float v; in >> k >> v; v2Values[k] = v; continue; }
         if(what == "nv") { std::string k; in >> k; std::vector<float> v(NV); for(auto& x : v) in >> x; v2Vectors[k] = v; continue; }
@@ -110,10 +114,11 @@ int main() {
             ? pcbPitchV1::fromParams([&](const std::string& k, float& v) { auto it = v1Values.find(k); if(it == v1Values.end()) return false; v = it->second; return true; }, initialV1)
             : pcbPitchV1::migrate(old, incoming, userA, userB);
         MigrationReport report;
-        const Map m = savedV2
+        Map m = savedV2
             ? fromParams([&](const std::string& k, float& v) { auto it = v2Values.find(k); if(it == v2Values.end()) return false; v = it->second; return true; }, initialMap,
                          [&](const std::string& k, std::vector<float>& v) { auto it = v2Vectors.find(k); if(it == v2Vectors.end()) return false; v = it->second; return true; })
             : migrate(oldMap, voices, lib, &report, std::lround(old("mono1dest")) == 5 || std::lround(old("mono2dest")) == 5);
+        if(fold) foldKeyStart(m);
         if(what == "params") {
             std::printf("params %s\n", id.c_str());
             for(const auto& f : fields()) std::printf("%s %.9g\n", f.key.c_str(), f.get(m));

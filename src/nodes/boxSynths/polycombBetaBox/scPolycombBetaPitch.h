@@ -97,10 +97,15 @@ enum SetSlot {
     S_STEPS,         // how many Harmony steps this set walks through (1: stays on its own scale)
     S_DETUNE_WIDE,   // semitones added to the set's Detune (the older "rndm" detune; the window shows the sum)
     S_ROUND,         // round pitch: the law + offset + detune rounded to a multiple of this (0: off)
+    S_FOLLOW_OSC,    // (the resonators' set) 1: each resonator voice plays its oscillator voice's note: the oscillators' law,
+                     // steps, draws, scale glide, voice glide, Round pitch and Lowest note; its own tuning after it
+    S_OCT_SKIP,      // 1 - the chance that a voice takes a drawn random octave (0: every voice takes it, as before; so a
+                     // SynthDef or an older node that never sends it plays as before)
+    S_OCT_DIR,       // the random octave's direction: 0 up (as before), 1 down, 2 up or down
     SET_SLOTS_USED
 };
 // \pseq
-enum SeqSlot { Q_STEP_BEATS, Q_REDRAW_BEATS, Q_GATE_TRANS, Q_STEPS0 = 6 };
+enum SeqSlot { Q_STEP_BEATS, Q_REDRAW_BEATS, Q_GATE_TRANS, Q_AUDITION, Q_STEPS0 = 6 };   // (Q_AUDITION: a held step + 1, the window's)
 enum StepField { F_ADDRESS, F_SIZE, F_INVERSION, F_ROOT };
 inline int seqAt(int step, int set, int field) { return Q_STEPS0 + 8 * step + 4 * set + field; }
 // \ext
@@ -147,6 +152,8 @@ struct Set {
     // motion
     float randomIndex = 23; bool randomOnClock = false;
     float octRandom = 2, octStart = 1; bool octOnClock = false, octEachVoice = false, octOnNote = false;
+    float octChance = 1;      // the chance a voice takes a drawn octave (PolyComb 8's Chance); 1: all of them
+    int octDir = 0;           // the drawn octave: 0 up, 1 down, 2 either way
     float keyRandom = 0, keyStart = 0; bool keyOnClock = false;
     float trRandom = 0, trQ = 3; bool trOnClock = true;
     float glide = 0.126f;
@@ -169,7 +176,10 @@ struct Map {
     int vibLaw = 0;           // 0 the ensemble's Tr-Poly vibrato (a random rate up to Vib Rate, smoothed), 1 PolycombBox's
     bool detuneOnce = false;  // the detune drawn once, when the synth starts (PolycombBox), not on every note
     int extraVoices = 0;      // Incoming pitches with more voices than notes: 0 repeat the notes, 1 the last note, 2 an octave up each round
+    bool combFollowsOsc = false;   // the resonators play the oscillators' notes (PolycombBox's "own map" off): \pset S_FOLLOW_OSC
+    int audition = 0;         // not a setting (never saved): the Harmony step the window holds to be heard, 1 .. 8; 0 the steps run
 };
+enum OctDir { OctUp, OctDown, OctBoth };
 // \pmot (the SynthDef's PolycombBox motion): [osc glide, comb glide, vibrato law, osc vib random, comb vib random, detune once, 0, 0]
 inline std::array<float, 8> motionArray(const Map& m) {
     return {m.set[0].voiceGlide, m.set[1].voiceGlide, float(m.vibLaw), m.set[0].vibRandom, m.set[1].vibRandom, m.detuneOnce ? 1.0f : 0.0f, 0.0f, 0.0f};
@@ -250,21 +260,30 @@ inline const std::vector<Field>& fields() {
         add(p + "Oct_Each", who + " Random Octave Each Voice", KBool, 0, 1, s, "Every voice draws its own random octave", PCB_B(octEachVoice));
         add(p + "On_Note", who + " Redraw On Note", KBool, 0, 1, s, "The random octave (and transpose) are drawn again on every note", PCB_B(octOnNote));
         add(p + "Key_Random", who + " Random Key", KFloat, 0, 12, s, "A random -this .. this degrees for all voices", PCB_F(keyRandom));
-        add(p + "Key_Start", who + " Random Key Start", KFloat, -12, 12, s, "The random key before its first draw", PCB_F(keyStart));
+        // (the SynthDef reads the random key's start value only for the resonators and the random transpose only for the
+        // oscillators: Osc_Map_Key_Start and Comb_Map_Tr_* are no parameters; a saved sound's copies of them are ignored)
+        if(s == 1) add(p + "Key_Start", who + " Random Key Start", KFloat, -12, 12, s, "The random key before its first draw", PCB_F(keyStart));
         add(p + "Key_Clock", who + " Random Key On Clock", KBool, 0, 1, s, "The random key is drawn again on every tick (the resonators: of the steps' clock)", PCB_B(keyOnClock));
-        add(p + "Tr_Random", who + " Random Transpose", KFloat, 0, 12, s, "A random -this .. this semitones for all voices (also moves the resonators' steps)", PCB_F(trRandom));
-        add(p + "Tr_Q", who + " Random Transpose Step", KFloat, 0, 12, s, "The random transpose rounded to a multiple of this", PCB_F(trQ));
-        add(p + "Tr_Clock", who + " Random Transpose On Clock", KBool, 0, 1, s, "The random transpose is drawn again on every tick", PCB_B(trOnClock));
+        if(s == 0) {
+            add(p + "Tr_Random", who + " Random Transpose", KFloat, 0, 12, s, "A random -this .. this semitones for all voices (also moves the resonators' steps)", PCB_F(trRandom));
+            add(p + "Tr_Q", who + " Random Transpose Step", KFloat, 0, 12, s, "The random transpose rounded to a multiple of this", PCB_F(trQ));
+            add(p + "Tr_Clock", who + " Random Transpose On Clock", KBool, 0, 1, s, "The random transpose is drawn again on every tick", PCB_B(trOnClock));
+        }
         add(p + "Glide", who + " Scale Glide", KFloat, 0.0001f, 8, s, "Seconds: how a voice glides to a new scale note", PCB_F(glide));
         add(p + "Detune_Clock", who + " Detune On Clock", KBool, 0, 1, s, "The detune is drawn again on every tick of the redraw clock", PCB_B(detuneOnClock));
         add(p + "Detune_Wide", who + " Detune Wide", KFloat, 0, 48, s, "Semitones added to Detune (the window shows the sum)", PCB_F(detuneWide));
         add(p + "Follows", who + " Follow Steps", KBool, 0, 1, s, "The map walks the Harmony steps", PCB_B(follows));
+        add(p + "Oct_Chance", who + " Random Octave Chance", KFloat, 0, 1, s, "The chance that a voice takes a drawn random octave (PolyComb 8's Chance; 1: every voice)", PCB_F(octChance));
+        add(p + "Oct_Dir", who + " Random Octave Direction", KInt, 0, 2, s, "Where a drawn random octave goes: up, down, or either way", PCB_I(octDir));
         add(p + "Voice_Glide", who + " Voice Glide", KFloat, 0, 10, s, "PolycombBox: seconds each voice takes to glide to a new note (0: none)", PCB_F(voiceGlide));
         add(p + "Vib_Random", who + " Vib Random", KFloat, 0, 1, s, "PolycombBox vibrato: each voice's rate Vib Rate x (1 +- a random part up to this)", PCB_F(vibRandom));
 #undef PCB_F
 #undef PCB_I
 #undef PCB_B
     }
+    add("Comb_Map_Follow_Osc", "Resonators Follow The Oscillators", KBool, 0, 1, 1,
+        "Each resonator voice plays its oscillator voice's note (the oscillators' map, steps, random draws and glides); the resonators' own Transpose, Fine, Detune and Vibrato on top",
+        [](const Map& m) { return m.combFollowsOsc ? 1.0f : 0.0f; }, [](Map& m, float v) { m.combFollowsOsc = v > 0.5f; });
     add("Pitch_Gate_Trans", "Played Note As Steps", KBool, 0, 1, -1, "The played note moves the voices through the scale instead of transposing them",
         [](const Map& m) { return m.gateTrans ? 1.0f : 0.0f; }, [](Map& m, float v) { m.gateTrans = v > 0.5f; });
     add("Pitch_Steps", "Harmony Steps", KInt, 1, MAX_STEPS, -1, "How many Harmony steps (1: off)",
@@ -398,11 +417,14 @@ inline Arrays pitchArrays(const Map& m, float voices, const Library& lib) {
         p[S_GLIDE] = t.glide; p[S_DETUNE_CLOCK] = t.detuneOnClock ? 1.0f : 0.0f;
         p[S_STEPS] = float(t.follows ? std::clamp(m.steps, 1, MAX_STEPS) : 1);
         p[S_DETUNE_WIDE] = t.detuneWide;
+        p[S_OCT_SKIP] = 1.0f - std::clamp(t.octChance, 0.0f, 1.0f); p[S_OCT_DIR] = float(std::clamp(t.octDir, 0, 2));
+        if(s == 1) p[S_FOLLOW_OSC] = m.combFollowsOsc ? 1.0f : 0.0f;
         if(t.notes == PlayedNotes) a.played |= 1 << s;
     }
     a.seq[Q_STEP_BEATS] = m.stepBeats;
     a.seq[Q_REDRAW_BEATS] = m.redrawBeats;
     a.seq[Q_GATE_TRANS] = m.gateTrans ? 1.0f : 0.0f;
+    a.seq[Q_AUDITION] = float(std::clamp(m.audition, 0, MAX_STEPS));
     // the steps' tables: a user or bank table gets a \ptab slot (each map's own first, then the steps'). A step's table
     // is one slot for both sets, so at most 2 + 7 = 9 of the 12 slots are ever used: \ptab cannot overflow.
     for(int k = 0; k < MAX_STEPS; ++k)
@@ -442,7 +464,11 @@ inline Draws staticDraws(const Arrays& a, float u = 0.5f) {
         const float* p = a.set.data() + SET_STRIDE * s;
         const bool stepping = p[S_STEPS] > 1.5f;
         const bool drawn = p[S_OCT_CLOCK] > 0.5f || stepping || p[S_ON_NOTE] > 0.5f;
-        const float likely = std::floor(p[S_OCT_RANGE] / 2.0f + 0.5f);
+        // (the most likely draw: up |round(U(-R, R))|, down its negative, either way 0; a voice that takes it at most half
+        // the time stays where it is)
+        const int dir = int(std::lround(p[S_OCT_DIR]));
+        const float up = std::floor(p[S_OCT_RANGE] / 2.0f + 0.5f);
+        const float likely = p[S_OCT_SKIP] > 0.5f || dir == OctBoth ? 0.0f : dir == OctDown ? -up : up;
         for(int v = 0; v < NV; ++v) { d.u[s][v] = u; d.octave[s][v] = drawn ? (p[S_OCT_RANGE] > 0 ? likely : 0.0f) : p[S_OCT_START]; }
         d.key[s] = 0.0f;
     }
@@ -485,6 +511,8 @@ inline std::array<std::vector<float>, 2> notes(const Arrays& a, float voices, co
     const float gtr = noteRel * gateTrans;
     const float gp = (noteRel * (1.0f - gateTrans)) + tu.transpose + 0.0f + tu.gpitch + 0.0f + ((tu.fine - 0.5f) * 2.0f) + ((tu.bend - 0.5f) * 24.0f);
     std::array<std::array<float, NV>, 2> octs;
+    std::array<float, NV> oscLaw{};      // each oscillator voice's note before Round pitch and the tuning (Follow the oscillators)
+    const bool follow = a.set[SET_STRIDE + S_FOLLOW_OSC] > 0.5f;
     for(int s = 0; s < 2; ++s) {
         const float* p = a.set.data() + SET_STRIDE * s;
         for(int v = 0; v < NV; ++v) octs[s][v] = (12.0f * d.octave[s][v]) + (12.0f * p[S_OCTAVE]);
@@ -518,7 +546,9 @@ inline std::array<std::vector<float>, 2> notes(const Arrays& a, float voices, co
             }
             tm = tm + a.off[NV * s + v];
             if((a.played >> s) & 1) tm = tu.incoming[v] - (noteRel * (1.0f - gateTrans));
-            const float q = p[S_ROUND];
+            if(s == 0) oscLaw[v] = tm;
+            else if(follow) tm = oscLaw[v];
+            const float q = (s == 1 && follow) ? a.set[S_ROUND] : p[S_ROUND];
             const float tq = q > 0.0f ? scRound(tm / std::max(q, 0.01f)) * q : tm;
             out[s][v] = tq + (gp + tu.pitch[s] + (12.0f * tu.octave8[s]) + tu.setFine[s]);
         }
@@ -531,6 +561,29 @@ inline std::vector<float> indexOf(const Arrays& a, float voices, int s, float u 
     std::vector<float> out(n);
     for(int v = 0; v < n; ++v) out[v] = indexAt(a, float(n), s, v, u);
     return out;
+}
+
+// the lowest note a set's voices play (the resonators following the oscillators: theirs)
+inline float lowestOf(const Arrays& a, int s) {
+    return (s == 1 && a.set[SET_STRIDE + S_FOLLOW_OSC] > 0.5f) ? a.set[S_LOWEST] : a.set[SET_STRIDE * s + S_LOWEST];
+}
+
+// ── fold-aways: settings that play the same as a simpler one ───────────────────────────────────────────
+// The resonators' random key never drawn (no Harmony steps for them, not on their clock) stays at its start value for
+// good: the SynthDef adds it to Shift (key + Shift: the same float sum either way round, and 0 + that sum is that sum),
+// so it is Shift. Only under scale steps (the other laws read Shift, not the key). Bit for bit the same notes
+// (tools/polycombbeta/pitchdesign/fold_test.py).
+inline bool keyStartFolds(const Map& m) {
+    const Set& c = m.set[1];
+    const bool stepping = c.follows && std::clamp(m.steps, 1, MAX_STEPS) > 1;
+    return c.notes == ScaleSteps && !c.keyOnClock && !stepping && c.keyStart != 0.0f;
+}
+inline bool foldKeyStart(Map& m) {
+    if(!keyStartFolds(m)) return false;
+    Set& c = m.set[1];
+    c.shift = c.keyStart + c.shift;
+    c.keyStart = 0.0f;
+    return true;
 }
 
 // ── older sounds -> the single law ─────────────────────────────────────────────────────────────────────

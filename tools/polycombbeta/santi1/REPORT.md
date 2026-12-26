@@ -418,5 +418,25 @@ renders with two seeds are too (in-synth draws: SuperSaw phases, detune, vibrato
 ceiling (MASS, no such draws: 0.97). CRUSTACIS: Index Random as "each voice a random step over the range" (PolycombBox's
 scatter is drawn by its node; Beta draws again when the pitch changes).
 
-Left out: comb's own extra detune (Comb Detune), Comb Damp, mixed sources (one slot), amp curves and Vel Sens of gated
+Left out: comb's own extra detune (Comb Detune), Comb Damp, mixed sources (until 2026-12-26: Source 2, below), amp curves and Vel Sens of gated
 sounds (step 8); PolycombBox map geometry beyond Interval / Cycle Shift / Table / Harmonic base (the converter notes it).
+
+### Mixed sources: Source 2 (2026-12-26)
+
+PolycombBox adds its oscillators (each x its level, then x Osc Amp). None of SANTI_1 mixes sources; the four PolycombBox
+sounds that do are nodes saved in patches (DEBUG 17, 27, 76, GENERATIVE_MUSIC 194: SuperSaw 0.48 + White 0.99).
+polycombBetaBox has a second source per voice (\osc2on, \osc2wave, \osc2mix, \osc2pitch; PolyCombOsc.arMix passes the first source and idles while
+off, so presets are bit-identical and pay nothing). `pb_to_beta.py` writes two sources as Osc Wave = the louder,
+Source 2 = the other, Source Mix = l2 / (l1 + l2), Osc Level = (l1 + l2) x Osc Amp (exact: Beta mixes linearly; PW is
+shared, from the source that reads it). The converter also writes the node's current formats now (version-1 map ->
+mapbanks.migrate_slot, built-in LFO keys -> lfobanks.migrate): its SANTI_1 output equals the installed Santi bank key
+for key.
+
+Renders (DEBUG 17 and GENERATIVE_MUSIC 194, dry, 3 seeds, 3-24 s, against PolycombBox's render of the same sound):
+before (the louder source only: White) level -7.75 / -6.71 dB, worst band 9.5 / 8.3 dB, AM worst 0.37 / 0.34, centroid
+std +71 / +66 %; with Source 2 level +0.20 / +0.49 dB, worst band 0.5 / 0.7 dB, chroma 1.000, env std +0.05 / -0.18,
+AM worst 0.051 / 0.019, centroid +0.13 / +0.17 st, std -1 / 0 %. Source 2's frequency, FM frequency and depth are the
+first source's x its pitch ratio (Reaktor's pitch-to-frequency error is the first source's). CPU off: +0.0..0.15 % of a
+core (four control-rate products per voice); on: +0.2..0.9 % (White), +0.9..2.1 % (SuperSaw) with 11..24 voices.
+(Both sides read the LFO port's Modulation build:
+the app's ModLfoX builds of 2026-12-26 need a UGen, OceanodeGraph, that is not installed.)

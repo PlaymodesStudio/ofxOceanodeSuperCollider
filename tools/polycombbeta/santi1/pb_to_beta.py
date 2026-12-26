@@ -11,9 +11,12 @@
                                        not be carried over exactly
 
 What goes where (REPORT.md §4; every PolycombBox stage onto the switch of Beta's stage at the same place):
-  source       the loudest of SuperSaw / White / Dust / Saw / Tri / Pulse / Sine / Imp / Pink: Osc Wave 9 / 10 / 11 / 1 / 3 /
-               2 / 4 / 7 / 10 (Beta has one source slot), Osc Level = its level x Osc Amp, Osc PW = 2 SS Detune - 1 /
-               Dust Density / 10 / 2 Pulse Width - 1, Osc Shaper Direct
+  source       SuperSaw / White / Dust / Saw / Tri / Pulse / Sine / Imp / Pink: Osc Wave 9 / 10 / 11 / 1 / 3 / 2 / 4 / 7 / 10.
+               One source: Osc Level = its level x Osc Amp. Two (PolycombBox adds its oscillators: SuperSaw + White):
+               the louder as Osc Wave, the other as Source 2 (Source 2 Wave, Source 2 on), Source Mix = l2 / (l1 + l2),
+               Osc Level = (l1 + l2) x Osc Amp: l1 x src1 + l2 x src2 exactly (Beta mixes linearly; a third and more
+               are dropped, noted). Osc PW (shared by both) = 2 SS Detune - 1 / Dust Density / 10 / 2 Pulse Width - 1
+               of the source that reads it; Osc Shaper Direct
   FM           FM Index = FM Amount (0 with FM off), FM Ratio = 12 log2(ratio); the ensemble's FM Depth / FM LFO 2 at 0
   filters      Pre Type 7 + type (Classic) / 19 + type (1.7), Off (6) when off; Post likewise, Cut = (Post Cutoff - 20) / 100
   comb         Comb Type Loop 1.7 with Comb Post Saturator Classic (PCCombR's ReaktorComb call); off: mix 0, saturator off
@@ -31,7 +34,8 @@ What goes where (REPORT.md §4; every PolycombBox stage onto the switch of Beta'
                matrix cells (unipolar)
   effects      EQ / Reverb / Echo / Comp keys as they are (the same SynthDefs)
 Everything else of the ensemble's voice is set to what does nothing (its built-in LFOs, LFO 1 shares, Damp2, key
-scaling ...).
+scaling ...). The slot is then given the node's current LFO format (lfobanks.migrate: the built-in LFO keys written here
+at "nothing" leave no LFO and no route), as the bank files are.
 """
 import argparse, json, math, os, pathlib, sys
 
@@ -39,6 +43,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / 'tools/polycombbeta')); sys.path.insert(0, str(ROOT / 'tools/polycombbeta/pitchdesign'))
 import bank                                                       # noqa: E402
+import lfobanks                                                   # noqa: E402
+import mapbanks, pitchlib                                         # noqa: E402
 
 DATA = pathlib.Path(os.path.expanduser('~/Documents/OF/of_playmodes/openFrameworks/apps/Playmodes/OceanAudio/bin/data'))
 PB_BANK = DATA / 'nodeSnapshots/PolyComb/banks/SANTI_1.json'
@@ -62,6 +68,15 @@ BETA_SOURCES = 23                    # the shared sources (no Delta)
 TARGET_MAP = {0: 0, 1: 10, 3: 2, 5: 5, 7: 4, 9: 1, 12: 9, 13: 11}
 MOD = 'polycombBetaMod'
 SOURCES = [('SuperSaw', 9), ('White', 10), ('Dust', 11), ('Saw', 1), ('Tri', 3), ('Pulse', 2), ('Sine', 4), ('Imp', 7), ('Pink', 10)]
+
+
+_v1 = None
+def v1_kinds():
+    """the version-1 map's keys and kinds (0 float, 1 int, 2 bool): what this converter writes before the migration"""
+    global _v1
+    if _v1 is None:
+        _v1 = {w[0]: int(w[1]) for w in (l.split() for l in pitchlib.run('v1fields\n').strip().split('\n'))}
+    return _v1
 
 
 def first(v, d=0.0):
@@ -92,16 +107,27 @@ def convert(snap):
               mono1amt=0, mono2amt=0, osclfo2=0, comblfo2=0, viba=0, detune=0, combvib=0, sublevel=0, deltagain=0,
               oscsinevib=0, ampcurve=1, outgain=0, panlaw=3)
 
-    # ── source ──
+    # ── source(s): PolycombBox adds its oscillators, each x its level, then x Osc Amp ──
     levels = [(g(k, 1.0 if k == 'Saw' else 0.0), k, w) for k, w in SOURCES]
-    used = [x for x in levels if x[0] > 1e-4]
-    lvl, key, wave = max(used) if used else (0.0, 'Saw', 1)
-    if len(used) > 1: notes.append('several sources (%s): only %s (one source slot)' % (', '.join(u[1] for u in used), key))
-    if key == 'Pink': notes.append('Pink noise: played as White')
+    used = sorted([x for x in levels if x[0] > 1e-4], key=lambda x: -x[0])     # (the louder first; a tie keeps the list's order)
+    lvl, key, wave = used[0] if used else (0.0, 'Saw', 1)
+    if len(used) > 2: notes.append('%d sources (%s): the two loudest only (Source 2)' % (len(used), ', '.join(u[1] for u in used)))
+    for u in used[:2]:
+        if u[1] == 'Pink': notes.append('Pink noise: played as White')
     sc['oscwave'] = wave
-    sc['osclevel'] = lvl * g('Osc_Amp', 0.5)
-    sc['oscpw'] = {'SuperSaw': 2 * g('SS_Detune', 0.5) - 1, 'Dust': max(-1.0, min(0.0, g('Dust_Density', 0.0) / 10)),
-                   'Pulse': 2 * g('Pulse_Width', 0.5) - 1}.get(key, 0.0)
+    pw_of = {'SuperSaw': 2 * g('SS_Detune', 0.5) - 1, 'Dust': max(-1.0, min(0.0, g('Dust_Density', 0.0) / 10)),
+             'Pulse': 2 * g('Pulse_Width', 0.5) - 1}
+    if len(used) > 1:
+        l2, key2, wave2 = used[1]
+        sc.update(osc2on=1, osc2wave=wave2, osc2mix=l2 / (lvl + l2), osc2pitch=0)
+        sc['osclevel'] = (lvl + l2) * g('Osc_Amp', 0.5)
+        readers = [k for k in (key, key2) if k in pw_of]
+        if len(readers) == 2 and abs(pw_of[readers[0]] - pw_of[readers[1]]) > 1e-6:
+            notes.append('%s and %s both read PW (shared here): %s\'s' % (readers[0], readers[1], readers[0]))
+        sc['oscpw'] = pw_of[readers[0]] if readers else 0.0
+    else:
+        sc['osclevel'] = lvl * g('Osc_Amp', 0.5)
+        sc['oscpw'] = pw_of.get(key, 0.0)
     # ── FM ──
     sc['fmindex'] = g('FM_Amount', 0.2) if on('FM_On') else 0.0
     sc['fmratio'] = 12 * math.log2(max(0.0625, g('FM_Ratio', 1.0)))
@@ -258,23 +284,27 @@ def convert(snap):
     if on('Blur_On'): notes.append('Blur: no such stage here')
 
     # ── the slot, by the node's keys ──
-    by_sc = {x['sc']: x for x in bank.sound_controls()}
+    by_sc = {x['sc']: x for x in bank.legacy_lfo_controls() + bank.sound_controls()}   # (the built-in LFO keys: migrated below)
     ctl = {}
     for k, v in sc.items():
         x = by_sc[k]
         ctl[x['key']] = int(round(v)) if x['mode'] == 'switch' else float(v)
     for k, v in node.items(): ctl[k] = v
-    fields, marker = bank.map_fields()
+    # (the map is written as a version-1 map, its Law and Rules, then migrated to the single law as the node does:
+    # mapbanks.migrate_slot, the node's own C++ through pitch_native)
+    kinds = v1_kinds()
     for k, v in m.items():
-        kind = fields[k][0]
+        kind = kinds[k]
         ctl[k] = bool(v) if kind == 2 else int(round(v)) if kind == 1 else float(v)
-    ctl[marker] = 1
+    ctl[mapbanks.MARKER] = 1
     if 'Transpose' in ctl: ctl['Transpose'] = float(ctl['Transpose'])
     fxkeys = {x['key'] for x in bank.controls() if x.get('fx')}
     for k, v in out_ctl.items():
         if k.startswith(('EQ_', 'Reverb_', 'Echo_', 'Comp_')) and k not in fxkeys: notes.append('%s: no such effect control here' % k); continue
         ctl[k] = v
     name = str(snap.get('name', 'PolycombBox sound'))
+    ctl = mapbanks.migrate_slot(ctl)                 # (the single law: Pitch_Map_Version 2)
+    ctl, _ = lfobanks.migrate(ctl)                   # (the node's LFO format: LFO_Version 2)
     return {'name': name, 'importNote': 'PolycombBox, SANTI_1 "%s" (Engine PolycombBox)' % name, 'controls': ctl,
             '_mapping': mapping}, notes
 

@@ -484,3 +484,32 @@ small general option. Saved maps carry `Pitch_Map_Version` 2.
   16084.
 * The older tests `notes_test.py`, `probe.py`, `nullrender.py` and `census.py` read the version-1 world (Tonal Modes);
   `onelaw_test.py`, `mapbanks.py` and `pitch_native` are the single law's.
+
+## Follow the oscillators, Chance / Direction, Harmony and Motion cards (2026-12-26)
+
+* **Follow the oscillators** (`Comb_Map_Follow_Osc`, default off; \pset slot 28 of the resonators): each resonator voice
+  plays its oscillator voice's note inside the SynthDef (both files): the oscillators' law, Harmony steps, random draws,
+  scale glide, offsets, played notes, then their Round pitch, voice glide (\pmot[0]) and Lowest note; the resonators'
+  Transpose, Fine, Detune and Vibrato after it. Damp2 reads the followed note. Window: the resonators' columns 1-2 and
+  motion grey out, column 3 stays live.
+* **Chance** (`*_Map_Oct_Chance`, 1) and **Direction** (`*_Map_Oct_Dir`: up / down / either way, 0) of the random
+  octave, per set. \pset slot 29 holds 1 - Chance (0 = every voice jumps), slot 30 the direction: a SynthDef or node that
+  never sends them plays as before. The coin: a CoinGate per voice, triggered only while the chance is below 1 (no
+  random number is used at Chance 1, so every other draw of the synth keeps its value); a draw in the synth's first
+  block (the TRand made then) gets its coin on `started`'s edge.
+* **Fold-away**: the resonators' random key that is never drawn (scale steps, no Harmony steps for them, not on their
+  clock) loads as Shift (`foldKeyStart`, scPolycombBetaBox::complete; not while either key is published). Bit for bit
+  the same notes: `fold_test.py`. 53 of the 494 converted presets fold.
+* **Audition**: \pseq slot 3 = a Harmony step + 1 held by the window (never saved); only the tables read it, the clocks
+  and the draws on a step's return run on underneath (an override of the step counter itself moved random draws in
+  sclang's UGen order: 56 presets differed with the draws on).
+* **One clock**: the window shows the step length; the oscillators' redraw clock moves with it while both are equal and
+  is shown apart when a preset keeps its own (`Pitch_Redraw_Beats` differs from 16 in 56 presets, from the step length
+  in 33). Both values stay stored.
+* **Proofs** (scratchpad hm/): the pitch model against the LFO port's, every converted preset (banks + library, 494):
+  9210 records (at rest u 0 / 0.37 / 0.5 / 1, played 60 / 48 / 67, and with random draws), 0 differ in any bit, folded or
+  not. Parts renders (the LFO port's harness, 366 bank presets, \pmot from the map): new build vs LFO-port build, draws
+  off and draws on, 366 / 366 bit-identical. Follow: the resonators' map scrambled under Follow, 10 presets, bit-identical
+  renders; the single SynthDef's probe: comb pitch = osc pitch per voice, bit for bit except voice 1 under a voice glide
+  (1 ulp, 3.8e-6 st: sclang folds the two sums with a different number of terms), tuning column +7.25 st to 7.6e-6.
+  Chance: 0.25 / 0.5 / 0.8 within 2 standard errors (each voice and one for all); down / either way as expected.

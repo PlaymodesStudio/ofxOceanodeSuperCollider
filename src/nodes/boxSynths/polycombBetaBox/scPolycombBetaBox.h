@@ -24,9 +24,17 @@
 //  parts, under one root group per server:
 //
 //      ModGate24 (the note's gate, the same for every voice) -> modulation
-//      sources (LFOs, envelopes) -> their routes -> the voice synths, which
-//      read one bus per target (\mpitch \mcut \mprecut \mres \mmix \mcombpitch
-//      \mdetune \mviba \mlevel \mamp), 24 channels: one per voice (\modon 2)
+//      sources (LFOs, envelopes) -> Delta (PolycombBetaDelta, while routed) ->
+//      the routes -> the voice synths, which read one bus per target (\mpitch
+//      \mcut ... \mpostcut \moscpitch ...), 24 channels: one per voice (\modon 2)
+//
+//  The ensemble's own modulators (POLY LFO 1 / 2, MONO LFO 1 / 2) are ordinary
+//  LFOs of the shared modulation since 2026-12-25 (scModulation ensembleLfos:
+//  ModLfoXE), their destinations ordinary matrix targets (Post Cut, Osc Pitch,
+//  FM Depth, Osc Level, Pre Level, Comb Wet, Comb Color, Saturator, PWM, Ring
+//  Mod, Transpose, Interval, Sub Level, LFO 1 / 2 AM Phase) and an LFO "share"
+//  a Down route. An older sound's LFO settings become them when it loads
+//  (migrateLfos; the banks: tools/polycombbeta/lfobanks.py, the same rules).
 //
 //  Per-voice modulation, as PolyComb's: the shared modulation runs 24 voices,
 //  always (an LFO's Spread / Random phases, the Random and Voice sources: each
@@ -91,6 +99,7 @@
 #include "../../../ui/scEQEditor.h"
 #include "../../../ui/scEnvelopeCurve.h"
 #include "../../../audio/scSynthControlBatch.h"
+#include "../../../audio/scSynthStartup.h"
 #include "../../../audio/scLive.h"
 #include "../../../audio/scFxRouting.h"
 #include "../../../integration/scAssistantControls.h"
@@ -164,7 +173,12 @@ private:
     // ones: saved matrices keep their targets by index.
     enum Target { TPitch, TCut, TPreCut, TRes, TCombMix, TCombPitch, TDetune, TVibA, TLevel, TAmp,
                   TFm, TPan, TTremDepth, TTremRate,     // (PolycombBox's engine: read from \mbox, contiguous)
+                  // the ensemble's LFO destinations (2026-12-25): \mpostcut ... (the shared synth reads the first voice of
+                  // Transpose, Interval, Sub Level); LFO 1 / 2 AM Phase: read by those LFOs (scModulation amPhaseTarget)
+                  TPostCut, TOscPitch, TFmDepth, TOscLevel, TPreLevel, TCombWet, TCombColor, TSat, TPwm, TRing,
+                  TTranspose, TInterval, TSubLevel, TAm1, TAm2,
                   NUM_TARGETS };
+    static constexpr int OldTargets = 14;   // a matrix saved before 2026-12-25
     // A SynthDef control (scPolycombBetaBoxData.h): a slider, or a named
     // choice (an int, so the window draws a combo and the node a dropdown)
     struct SoundControl {
@@ -196,6 +210,8 @@ private:
         ofxSCSynth* shared = nullptr;        // PolycombBetaShared (first in the voice group)
         std::vector<ofxSCSynth*> voices;     // PolycombBetaVoice<Channels>, voice 1 .. (as many as sound)
         ofxSCSynth* outSynth = nullptr;      // PolycombBetaOut<Channels> (last)
+        ofxSCSynth* delta = nullptr;         // PolycombBetaDelta: the source "Delta", only while routed (head of the route group)
+        scSynthControlBatch::Cache deltaSent;
         scSynthControlBatch::Cache sent;     // what the voice group was last sent (cleared with it)
         scSynthControlBatch::Cache full;     // every control the voice group holds now: a synth made later starts with them
         int gateMap = -1, pitchMap = -1;     // the Gate / Pitch cables mapped on the voice group (-1: none)
@@ -235,6 +251,15 @@ private:
     void setMapVector(const std::string& key, const std::vector<float>& v);
     int playedNotes() const;               // \ext[0]: 1 the oscillators, 2 the resonators play the held notes
     void migrateSaved(ofJson& j) const;    // a sound saved before the single law -> its map settings (in place)
+    // A sound saved before 2026-12-25 (no "LFO_Version" 2): the ensemble's LFO settings and amounts (legacyLfo keys) ->
+    // shared modulation LFOs and routes (in place; tools/polycombbeta/lfobanks.py runs the same rules on bank files)
+    void migrateLfos(ofJson& j) const;
+    std::map<std::string, std::pair<std::string, float>> legacyLfo;   // SynthDef name -> (an older sound's key, default)
+    ofJson initSound;                      // "Init" and a new node: the SynthDef's defaults with the ensemble's default LFOs
+    // Delta (a source: how much two LFOs moved): which LFOs (1 .., 0 none)
+    ofParameter<int> deltaA, deltaB;
+    void updateDelta(ofxSCServer*, State&);
+    float lastNote = -1.0f;                // a new pitch restarts the LFOs in trigger mode Restart (mod.retrigger)
     // The global scale / chord bank (Supercollider/Pitchclass scales.txt, chords.txt: the files ChordBox and PolycombBox
     // read): the Scale menus' "Scale: ..." / "Chord: ..." entries, so what is added to the files shows up here. Read when
     // the node is made, and again when a Scale menu opens after a file changed (no file access per frame). A table picked
@@ -353,6 +378,7 @@ private:
     void requireSynthdefs();
     ofJson capture() const;
     const ofJson& complete(const ofJson& saved, ofJson& scratch) const;
+    bool foldSaved(ofJson& j, bool test) const;      // the pitch map's fold-aways (pcbPitch::foldKeyStart) on a saved sound
     void apply(const ofJson&, const ofJson&, float, bool);
     std::vector<ofJson> factory() const;
     ofJson snapshotOf(const ofJson& saved) const;   // a saved patch as a snapshot
@@ -372,22 +398,36 @@ private:
     SoundControl* soundControl(const std::string& key);
     float soundValue(const std::string& key, float fallback);
     void drawLayout(int tab, float w);
+    void drawSource2(float w);             // the oscillator's "+ Source 2" / its row (Sound tab)
     void drawGraphic(int graphic, float w, ImU32 color);
     void drawLegacyTab(float w);
-    void setupBuiltInRouting();
-    static const std::set<std::string>& routedKeys();
     bool pitchKeyUsed(const std::string& key);
     // the Pitch tab (scPolycombBetaBoxWindow.inl): PolycombBox's map columns over the pitch map
     void drawPitchTab(float w);
     void drawMapCard(int set, float w);
     void drawHarmonySteps(float w);
-    void drawMotion(float w);
+    // the map cards' motion (2026-12-26, the "Harmony and Motion" design): the notes with where they can move, knobs
+    void drawNotesView(int set, float w, float h, ImU32 color);
+    void drawMotionKnobs(int set, float w, ImU32 color);
+    bool knob(const char* id, const char* label, float value, float lo, float hi, const std::string& text, bool lit, ImU32 color,
+              const std::function<void(float)>& set, const std::string& menuKey, const char* tip, bool log = false);
+    bool whenCombo(const char* id, int& when, const std::vector<const char*>& names, float w, const char* tip);
+    bool scaleGlideMatters(int set, const pcbPitch::Map& map);
+    void noteRange(int set, std::vector<std::pair<float, float>>& range);   // each voice's lowest / highest note under the motion
+    bool motionMore[2] = {false, false};   // the "+" of a map's knobs: show what this sound does not use
+    bool ownRedrawClock = false;          // the oscillators' clock shown apart while it equals the steps' (to set it apart)
+    int auditionStep = 0;                 // a Harmony step held to be heard (1 .. 8; 0: the steps run): \pseq slot 3, never saved
+    float clockStart = -1.0f;             // ofGetElapsedTimef() when the synth was made: the steps' progress bar (an estimate)
     void customBars(int set, const std::string& key, float w, float h, bool offsets, ImU32 color);
     void mapControl(const std::string& key, const char* label, float w = 0, const char* fmt = "%.2f", bool log = false);
+    // map settings the window shows but the node never publishes (no right-click publish, no timeline lane): saved and
+    // loaded with the snapshots as the others
+    static bool windowOnly(const std::string& key) {
+        return key == "Pitch_Gate_Trans" || key == "Comb_Map_Vib_Random" || key == "Osc_Map_Group" || key == "Comb_Map_Reverse";
+    }
     void soundSlider(const std::string& key, const char* label, float w, const char* fmt, const char* tip);
     void combined(const char* id, const char* label, float w, float value, float lo, float hi, const char* fmt, const char* tip,
                   const std::function<void(float)>& set, const std::vector<std::string>& keys);
-    bool showAllMotion = false;
     bool voiceNotes(bool comb, std::vector<std::pair<float, float>>& notes);
     // the pitch model (scPolycombBetaPitch.h): the library, the map the controls make, the arrays sent, the tuning after the law
     static const pcbPitch::Library& pitchLibrary();
@@ -403,14 +443,14 @@ private:
 
 inline scPolycombBetaBox::scPolycombBetaBox(std::vector<serverManager*> s) : scRootedBox("polycombBetaBox"), servers(std::move(s)) {
     // the window's widgets: this Box's marks, menu, modulation overlay and names
-    ui.mark = [this](const std::string& k){ controls.mark(k); };
-    ui.menu = [this](const std::string& k){ controls.menu(k); };
+    ui.mark = [this](const std::string& k){ if(!windowOnly(k)) controls.mark(k); };
+    ui.menu = [this](const std::string& k){ if(!windowOnly(k)) controls.menu(k); };
     ui.overlay = [this](const std::string& k, float v, float lo, float hi, bool lg){ mod.drawOverlay(k, v, lo, hi, lg); };
     ui.items = [this](const std::string& k){ return dropdowns.names(k); };
     description = "The Reaktor ensemble PolyComb 10 as a Box synth: 24 saws and comb resonators on a scale, "
                   "played by one note (Gate / Pitch), each voice at its own place on the outputs. "
-                  "Its own LFO 1 / LFO 2 / Mono LFO are part of the sound; the LFOs, envelopes and routing "
-                  "tabs are the Boxes' shared modulation. Effects after it: compressor, EQ, echo and reverb "
+                  "Its LFOs (the ensemble's LFO 1 / LFO 2 / Mono LFOs among them), envelopes and routing "
+                  "are the Boxes' shared modulation. Effects after it: compressor, EQ, echo and reverb "
                   "(off by default). Snapshot banks hold the ensemble's presets. "
                   "Right-click controls to publish, automate or modulate.";
 }
@@ -429,7 +469,7 @@ template<class T> void scPolycombBetaBox::reg(ofParameter<T>& p, std::function<v
 inline void scPolycombBetaBox::setup() {
     controls.setup(this, &timeline, &dropdowns, "##pcbeta", [this](const std::string& k){ mod.modulateMenu(k); });
     addOnToggle();   // On switch in the node bar (scNode.h)
-    timeline.setup(this, [this](const std::string& k){ controls.publish(k); }, [this](const std::string& k){ controls.unpublish(k); }, [this](){ return controls.publishedKeys; });
+    timeline.setup(this, [this](const std::string& k){ if(!windowOnly(k)) controls.publish(k); }, [this](const std::string& k){ controls.unpublish(k); }, [this](){ return controls.publishedKeys; });
     addParameter(show.set("Show", false));
     addParameter(channels.set("Channels", 2, 1, 16));
     // Gate (a level: the note's velocity, for the modulation) and Pitch, the
@@ -444,6 +484,12 @@ inline void scPolycombBetaBox::setup() {
     scheduled.enable(this, [this](){ for(auto& [s, st] : states) if(st.created) return true; return false; });
     for(auto* p : {&gate, &pitch}) {
         listeners.push(p->newListener([this, p](std::vector<float>&) {
+            // a new pitch: the ensemble restarted its synced LFOs on it (gate edges restart them on the server)
+            if(p == &pitch) {
+                const float note = scGateVoices::at(pitch.get(), 0, 60.0f);
+                if(lastNote >= 0.0f && note != lastNote) mod.retrigger();
+                lastNote = note;
+            }
             // the timeline's frame set of a value it already sent timetagged: nothing to do
             if(scScheduling::isBackendSendSuppressed()) return;
             for(auto& [s, st] : states) sendNotes(s, st, p == &gate ? NoteGate : NotePitch);
@@ -496,6 +542,14 @@ inline void scPolycombBetaBox::setup() {
         for(const auto& item : ofJson::parse(polycombBetaBoxData::legacyPitch))
             legacyKeys.push_back({item["key"].get<std::string>(), {item["sc"].get<std::string>(), item["def"].get<float>()}});
     } catch(const std::exception& e) { ofLogError("polycombBetaBox") << "scPolycombBetaBoxData.h legacyPitch: " << e.what(); }
+    try {
+        for(const auto& item : ofJson::parse(polycombBetaBoxData::legacyLfo))
+            legacyLfo[item["sc"].get<std::string>()] = {item["key"].get<std::string>(), item["def"].get<float>()};
+    } catch(const std::exception& e) { ofLogError("polycombBetaBox") << "scPolycombBetaBoxData.h legacyLfo: " << e.what(); }
+    deltaA.set("Delta LFO A", 1, 0, scModulation::MAX_LFOS);
+    reg(deltaA, [this](){ sendAll(); });
+    deltaB.set("Delta LFO B", 2, 0, scModulation::MAX_LFOS);
+    reg(deltaB, [this](){ sendAll(); });
     {   // what the older controls' defaults make, as a version-1 map and in the single law
         const auto legacyDefault = [this](const char* sc) {
             for(const auto& k : legacyKeys) if(k.second.first == sc) return k.second.second;
@@ -526,6 +580,7 @@ inline void scPolycombBetaBox::setup() {
             if(ends("_Notes")) dropdowns.set(key, notes);
             else if(ends("_Scale")) dropdowns.set(key, scales);
             else if(ends("_Shape")) dropdowns.set(key, shapes);
+            else if(ends("_Oct_Dir")) dropdowns.set(key, {"Up", "Down", "Up or down"});
             mapByKey[f.key] = m.get();
             mapParams.push_back(std::move(m));
         }
@@ -571,25 +626,40 @@ inline void scPolycombBetaBox::setup() {
     mod.busWidth = ModVoices;       // every source and target bus 24 wide: \mpitch ... read 24 channels
     mod.unifiedLfoModels = true;    // the same LFO models and editor as PolyComb
     mod.defaultEnvSustain = 0.8f;
+    mod.ensembleLfos = true;        // the ensemble's LFOs: Brown, Restart, Exp, Out Scale / Offset, Fold, Jitter, AM, Gated
+    mod.extraSources = {"Delta"};   // PolycombBetaDelta (updateDelta)
+    mod.amPhaseTarget = [](int li) { return li == 0 ? int(TAm1) : li == 1 ? int(TAm2) : -1; };
     // amount 1: what the SynthDef reads on the target's bus (its own units)
     mod.setup(h, {{"Pitch", 48, "st"}, {"Cut", 1, ""}, {"Pre Cut", 100, "st"}, {"Resonance", 1, ""}, {"Comb Mix", 1, ""},
                   {"Comb Pitch", 48, "st"}, {"Detune", 1, ""}, {"Vib A", 1, ""}, {"Level", 1, ""}, {"Amp", 1, ""},
                   // PolycombBox's engine: FM index, pan place, post tremolo depth / rate
-                  {"FM", 1, ""}, {"Pan", 1, ""}, {"Trem Depth", 1, ""}, {"Trem Rate", 20, "Hz"}},
+                  {"FM", 1, ""}, {"Pan", 1, ""}, {"Trem Depth", 1, ""}, {"Trem Rate", 20, "Hz"},
+                  // the ensemble's LFO destinations: Post Cut on POST-CUT (not held like Cut), Osc Pitch the oscillators only,
+                  // FM Depth in Hz, Osc Level added to it, Pre Level / Comb Wet / Saturator factors 1 + x, Comb Color, PWM,
+                  // Ring Mod, Transpose (degrees of the oscillators' index), Interval (their Step), Sub Level, the AM phases
+                  {"Post Cut", 100, "st"}, {"Osc Pitch", 64, "st"}, {"FM Depth", 5000, "Hz"}, {"Osc Level", 1, ""},
+                  {"Pre Level", 1, ""}, {"Comb Wet", 1, ""}, {"Comb Color", 127, ""}, {"Saturator", 1, ""}, {"PWM", 2, ""},
+                  {"Ring Mod", 1, ""}, {"Transpose", 24, "deg"}, {"Interval", 12, "st"}, {"Sub Level", 1, ""},
+                  {"LFO 1 AM Phase", 1, "cyc"}, {"LFO 2 AM Phase", 1, "cyc"}},
               true, true, true);
     for(int i = 1; i <= scModulation::MAX_LFOS; ++i)
-        dropdowns.set("LFO" + ofToString(i) + "_Model", {"Off", "Classic", "Noise", "Random"});
-    setupBuiltInRouting();
+        dropdowns.set("LFO" + ofToString(i) + "_Model", {"Off", "Classic", "Noise", "Random", "Brown"});
     // No sources and an empty matrix: the SynthDef has its own amp envelope
     mod.lfoCount = mod.envCount = mod.extCount = 0;
     {   // "Modulate with..." on these controls picks the SynthDef's own target
         const std::map<std::string, int> targets = {{"transpose", TPitch}, {"cut", TCut}, {"precut", TPreCut}, {"postres", TRes},
             {"combmix", TCombMix}, {"detune", TDetune}, {"viba", TVibA}, {"level", TLevel},
-            {"fmindex", TFm}, {"posttrem", TTremDepth}, {"posttremrate", TTremRate}};
+            {"fmindex", TFm}, {"posttrem", TTremDepth}, {"posttremrate", TTremRate},
+            {"fmamp", TFmDepth}, {"osclevel", TOscLevel}, {"color", TCombColor}, {"oscpw", TPwm}, {"ringamt", TRing}, {"sublevel", TSubLevel}};
         for(const auto& c : sound) { auto it = targets.find(c->sc); if(it != targets.end()) mod.targetOfKey[c->key()] = it->second; }
     }
     mod.changed = [this](){ if(!restoring) sendAll(); };
     initial = capture();
+    // "Init" and a new node: the ensemble's defaults, its default LFOs included (what the SynthDef played before they
+    // left it); `initial` stays the plain controls (what a saved sound's missing keys mean)
+    initSound = initial;
+    initSound.erase("LFO_Version");
+    migrateLfos(initSound);
 
     scSnapshots::Host sh;
     sh.folder = "PolycombBetaBox"; sh.title = "PolycombBetaBox";
@@ -601,6 +671,7 @@ inline void scPolycombBetaBox::setup() {
     sh.morphChanged = [this]() { sendAll(); };
     sh.morphBlocked = [this](const std::string& k) { return controls.driven(k); };
     snaps.setup(sh);
+    apply(initSound, initSound, 1, true);
     requireSynthdefs();
 }
 
@@ -805,7 +876,9 @@ inline void scPolycombBetaBox::sendSound(ofxSCServer* server, State& st) {
         batch.set(c->sc, v);
     }
     {   // the pitch map, packed (scPolycombBetaPitch.h): what the SynthDef's PITCH block reads
-        const auto arrays = pcbPitch::pitchArrays(pitchMap(), scValue("voices"), pitchLibrary());
+        pcbPitch::Map map = pitchMap();
+        map.audition = auditionStep;   // (a Harmony step the window holds: not a setting)
+        const auto arrays = pcbPitch::pitchArrays(map, scValue("voices"), pitchLibrary());
         batch.set("pgeo", std::vector<float>(arrays.geo.begin(), arrays.geo.end()));
         batch.set("poff", std::vector<float>(arrays.off.begin(), arrays.off.end()));
         batch.set("pset", std::vector<float>(arrays.set.begin(), arrays.set.end()));
@@ -818,9 +891,47 @@ inline void scPolycombBetaBox::sendSound(ofxSCServer* server, State& st) {
     batch.set("modon", modVoices.get() == 1 ? 3.0f : 2.0f);
     for(int t = 0; t < TFm; ++t) batch.set(targetControls[t], mod.targetBus(server, t));
     batch.set("mbox", mod.targetBus(server, TFm));   // FM, Pan, Trem Depth, Trem Rate: one block from here
+    {   // the ensemble's LFO destinations
+        static const std::pair<Target, const char*> more[] = {{TPostCut, "mpostcut"}, {TOscPitch, "moscpitch"}, {TFmDepth, "mfmdepth"},
+            {TOscLevel, "mosclevel"}, {TPreLevel, "mprelevel"}, {TCombWet, "mcombwet"}, {TCombColor, "mcombcolor"}, {TSat, "msat"},
+            {TPwm, "mpwm"}, {TRing, "mring"}, {TTranspose, "mtranspose"}, {TInterval, "minterval"}, {TSubLevel, "msublevel"}};
+        for(const auto& [t, name] : more) batch.set(name, mod.targetBus(server, t));
+    }
     batch.set("ext", extValues());
     batch.send();
     syncVoices(server, st);   // (a new Voices count: voice synths made or freed, with what was just sent)
+    updateDelta(server, st);
+}
+// Delta, the source: PolycombBetaDelta while any route reads it (first in the route group: after the LFOs it reads,
+// before the routes), its bus zeroed when it goes
+inline void scPolycombBetaBox::updateDelta(ofxSCServer* server, State& st) {
+    if(!st.created || !st.groups[SlRoute]) return;
+    const int tn = (int)mod.targets().size(), src = scModulation::NUM_SOURCES;
+    bool wanted = false;
+    for(int t = 0; t < tn; ++t) if(size_t(src * tn + t) < mod.matrix.size() && std::abs(mod.matrix[src * tn + t]) > 1e-4f) wanted = true;
+    if(!wanted) {
+        if(st.delta) {
+            st.delta->free(); delete st.delta; st.delta = nullptr; st.deltaSent.clear();
+            ofxOscMessage m;
+            m.setAddress("/c_fill"); m.addIntArg(mod.sourceBus(server, src)); m.addIntArg(int(ModVoices)); m.addFloatArg(0.0f);
+            server->sendMsg(m);
+        }
+        return;
+    }
+    auto send = [&](ofxSCSynth* synth) {
+        scSynthControlBatch c(synth, server, &st.deltaSent);
+        auto lfoBus = [&](int slot) { return slot >= 1 && slot <= mod.lfoCount ? float(mod.sourceBus(server, slot - 1)) : -1.0f; };
+        c.set("abus", lfoBus(deltaA.get()));
+        c.set("bbus", lfoBus(deltaB.get()));
+        c.set("out", float(mod.sourceBus(server, src)));
+        for(const char* sc : {"deltalfo1", "deltalfo2", "deltatime", "deltagain", "deltapow", "deltalp"}) c.set(sc, scValue(sc));
+        c.send();
+    };
+    if(!st.delta) {
+        st.deltaSent.clear();
+        st.delta = new ofxSCSynth("PolycombBetaDelta", server);
+        scStartConfiguredSynth(st.delta, server, 0, st.groups[SlRoute]->nodeID, [&](){ send(st.delta); });
+    } else send(st.delta);
 }
 // The voices that sound: the SynthDef's Voices, rounded as it rounds it (voices.round.clip(1, 24))
 inline int scPolycombBetaBox::soundVoices() const {
@@ -943,6 +1054,7 @@ inline void scPolycombBetaBox::createSynth(ofxSCServer* server) {
     scLive::ensureBus(server, st.meter, RATE_CONTROL, 1);   // none left: no meter
     st.builtChannels = channels.get();
     st.created = true;
+    clockStart = ofGetElapsedTimef();   // (the SynthDef's clocks count from its start: the Harmony cards' progress)
     // the modulation first: its target buses are what the voices are told to read
     mod.create(server, st.groups[SlSrc]->nodeID, st.groups[SlRoute]->nodeID, st.gates->index);
     st.gate = new ofxSCSynth("ModGate" + ofToString(int(ModVoices)), server);
@@ -984,6 +1096,7 @@ inline void scPolycombBetaBox::release(ofxSCServer* server, State& st) {
     for(auto* v : st.voices) delete v;
     st.voices.clear();
     delete st.outSynth; st.outSynth = nullptr;
+    delete st.delta; st.delta = nullptr; st.deltaSent.clear();
     st.sent.clear(); st.full.clear(); st.gateMap = st.pitchMap = -1;
     for(auto*& g : st.groups) { delete g; g = nullptr; }
     delete st.root; st.root = nullptr; st.created = false;
@@ -1063,6 +1176,7 @@ inline ofJson scPolycombBetaBox::capture() const {
     ofJson j = ofJson::object();
     for(const auto& c : controls) if(!scSnapshots::isOwnKey(c.key)) j[c.key] = c.save();
     j[pcbPitch::MAP_MARKER] = pcbPitch::MAP_VERSION;   // the pitch as map settings of the single law (an older sound: migrateSaved)
+    j["LFO_Version"] = 2;                              // the ensemble's LFOs as the shared modulation's (an older sound: migrateLfos)
     {   // the names of the tables picked from the global bank (their notes are map settings): only for the label
         ofJson names = ofJson::object();
         for(const auto& prefix : tablePrefixes()) {
@@ -1088,13 +1202,42 @@ inline const ofJson& scPolycombBetaBox::complete(const ofJson& saved, ofJson& sc
     const auto marker = saved.find(pcbPitch::MAP_MARKER);
     const bool older = marker == saved.end() || !marker->is_number() || marker->get<int>() != pcbPitch::MAP_VERSION;
     const bool noMod = !saved.contains("polycombBetaModMatrix");
-    if(!older && !noMod) return saved;
+    const auto lfoMarker = saved.find("LFO_Version");
+    const bool olderLfos = lfoMarker == saved.end() || !lfoMarker->is_number() || lfoMarker->get<int>() != 2;
+    if(!older && !noMod && !olderLfos) {
+        ofJson probe = saved;
+        if(!foldSaved(probe, true)) return saved;
+    }
     scratch = saved;
     if(noMod)
         for(auto it = initial.begin(); it != initial.end(); ++it)
             if(it.key().rfind("polycombBetaMod", 0) == 0 && !scratch.contains(it.key())) scratch[it.key()] = it.value();
     if(older) migrateSaved(scratch);
+    if(olderLfos) migrateLfos(scratch);
+    foldSaved(scratch, false);
     return scratch;
+}
+// The fold-aways (scPolycombBetaPitch.h): a saved sound whose resonators' random key is never drawn (no Harmony steps
+// for them, not on their clock, scale steps) loads with that key in Shift and the key's start at 0: the same notes, bit
+// for bit (tools/polycombbeta/pitchdesign/fold_test.py), one setting less. Not while Shift or the key's start is
+// published (driven from outside: the sum would not hold). `test`: only say whether it would fold.
+inline bool scPolycombBetaBox::foldSaved(ofJson& j, bool test) const {
+    if(!j.is_object()) return false;
+    const auto marker = j.find(pcbPitch::MAP_MARKER);
+    if(marker == j.end() || !marker->is_number() || marker->get<int>() != pcbPitch::MAP_VERSION) return false;
+    static const char* shiftKey = "Comb_Map_Shift";
+    static const char* startKey = "Comb_Map_Key_Start";
+    if(controls.driven(shiftKey) || controls.driven(startKey)) return false;
+    pcbPitch::Map m = pcbPitch::fromParams([&](const std::string& key, float& v) {
+        const auto it = j.find(key);
+        if(it == j.end()) return false;
+        if(it->is_boolean()) { v = it->get<bool>() ? 1.0f : 0.0f; return true; }
+        if(!it->is_number()) return false;
+        v = it->get<float>(); return true;
+    }, mapDefaults);
+    if(!pcbPitch::foldKeyStart(m)) return false;
+    if(!test) { j[shiftKey] = m.set[1].shift; j[startKey] = m.set[1].keyStart; }
+    return true;
 }
 // The one migration of a saved sound's pitch to the single law (pcbPitch::migrate(), the function the bank converter
 // tools/polycombbeta/pitchdesign/mapbanks.py runs too): a version-1 map (its keys, their version-1 defaults where it
@@ -1111,6 +1254,9 @@ inline void scPolycombBetaBox::migrateSaved(ofJson& j) const {
     // the sound's controls the migration reads: Voices (the older laws' places depend on it), the Mono LFOs' destinations
     auto sound = [&](const char* sc, float fallback) {
         for(const auto& c : this->sound) if(c->sc == sc) return number(c->key(), initial.value(c->key(), fallback));
+        // (the Mono LFOs' destinations: older keys since 2026-12-25, read before migrateLfos takes them out)
+        const auto it = legacyLfo.find(sc);
+        if(it != legacyLfo.end()) return number(it->second.first, it->second.second);
         return fallback;
     };
     const float voices = sound("voices", 24.0f);
@@ -1147,6 +1293,236 @@ inline void scPolycombBetaBox::migrateSaved(ofJson& j) const {
     }
     for(const auto& f : pcbPitch::vectorFields()) { const auto& v = f.of(m); j[f.key] = std::vector<float>(v.begin(), v.end()); }
     j[pcbPitch::MAP_MARKER] = pcbPitch::MAP_VERSION;
+}
+// The ensemble's own LFOs (before 2026-12-25 inside the SynthDef) as the shared modulation's: the rules of
+// tools/polycombbeta/lfobanks.py migrate(), line for line (the bank files were converted with it). Each built-in LFO that
+// reaches anything takes the next free LFO slot; its settings become that LFO's controls (ModLfoXE: Exp, Out Scale /
+// Offset, Fold, Jitter, AM, Gated, Restart), each amount a route in the target's units (a "share" (1 - s) + s x LFO: a
+// Down route of s), a Mono LFO's destination a route of its amount; Delta reads the LFOs that were LFO 1 / LFO 2; Mod
+// Voices "One per voice" (the ensemble's phases count the voices that sound). The older keys go.
+inline void scPolycombBetaBox::migrateLfos(ofJson& j) const {
+    auto num = [&](const std::string& key, float fallback) {
+        const auto it = j.find(key);
+        if(it == j.end()) return fallback;
+        if(it->is_boolean()) return it->get<bool>() ? 1.0f : 0.0f;
+        return it->is_number() ? it->get<float>() : fallback;
+    };
+    auto old = [&](const char* sc) { const auto it = legacyLfo.find(sc); return it == legacyLfo.end() ? 0.0f : num(it->second.first, it->second.second); };
+    auto snd = [&](const char* sc) {
+        for(const auto& c : sound) if(c->sc == sc) return num(c->key(), initial.value(c->key(), c->discrete ? float(c->i.get()) : c->f.get()));
+        return 0.0f;
+    };
+    auto keyOf = [&](const char* sc) { for(const auto& c : sound) if(c->sc == sc) return c->key(); return std::string(); };
+    const int nv = std::clamp(int(std::floor(snd("voices") + 0.5f)), 1, int(ModVoices));
+    const int S = mod.sourceCount(), T = NUM_TARGETS, NS = scModulation::NUM_SOURCES;
+    enum { Up = 0, Around = 1, Down = 2 };
+    // the modulation the sound already has (kept; the LFOs come after its own)
+    int lfos = std::clamp(int(num("polycombBetaModLfos", 0)), 0, int(scModulation::MAX_LFOS));
+    std::vector<float> matrix(size_t(S * T), 0.0f);
+    std::vector<int> pol(size_t(S * T), Up);
+    ofJson params = j.contains("polycombBetaModParams") && j["polycombBetaModParams"].is_array() ? j["polycombBetaModParams"] : ofJson::array();
+    ofJson routes;
+    for(const auto& e : params) if(e.is_object() && e.value("key", std::string()) == "@routes") routes = e;
+    if(j.contains("polycombBetaModMatrix") && j["polycombBetaModMatrix"].is_array()) {
+        const auto m = scModulationMorph::numbers(j["polycombBetaModMatrix"]);
+        int rows = 0, cols = 0;
+        if(m.size() == size_t(NS * OldTargets)) { rows = NS; cols = OldTargets; }
+        else if(m.size() == size_t(S * T)) { rows = S; cols = T; }
+        for(int r = 0; r < rows; ++r) for(int c = 0; c < cols; ++c) matrix[size_t(r * T + c)] = m[size_t(r * cols + c)];
+        if(rows && routes.is_object())
+            for(const auto& [k, v] : std::vector<std::pair<const char*, int>>{{"bipolar", Around}, {"down", Down}})
+                if(routes.contains(k) && routes[k].is_array())
+                    for(const auto& c : routes[k]) if(c.is_number_integer() && c.get<int>() >= 0 && c.get<int>() < rows * cols)
+                        pol[size_t((c.get<int>() / cols) * T + c.get<int>() % cols)] = v;
+    }
+    ofJson kept = ofJson::array();
+    for(const auto& e : params) { const std::string k = e.is_object() ? e.value("key", std::string()) : std::string(); if(k != "@routes" && k != "@span") kept.push_back(e); }
+    // the older amounts and LFO settings, then their keys out
+    std::map<std::string, float> P;
+    for(const auto& [sc, kd] : legacyLfo) P[sc] = num(kd.first, kd.second);
+    for(const auto& [sc, kd] : legacyLfo) j.erase(kd.first);
+    struct R { int t; float amount; int pol; };
+    const float combmix = snd("combmix"), osclevel = snd("osclevel"), level = snd("level"), deltagain = snd("deltagain");
+    std::vector<std::pair<int, float>> deltaRoutes;
+    for(const auto& [t, sc] : std::vector<std::pair<int, const char*>>{{TPostCut, "postdelta"}, {TOscPitch, "oscdelta"}, {TCombPitch, "combdelta"}})
+        if(std::abs(P[sc]) > 1e-9f) deltaRoutes.push_back({t, P[sc]});
+    const bool deltaUsed = deltagain > 0 && !deltaRoutes.empty();
+    std::vector<R> poly[3];
+    if(P["osclfo1"] != 0) poly[1].push_back({TOscLevel, P["osclfo1"] * osclevel, Down});
+    if(P["premod1"] != 0) poly[1].push_back({TPreCut, P["premod1"], Up});
+    if(P["pretremlfo1"] != 0) poly[1].push_back({TPreLevel, P["pretremlfo1"], Down});
+    if(P["posttremlfo1"] != 0) poly[1].push_back({TAmp, P["posttremlfo1"], Down});
+    if(P["combmixlfo1"] != 0) {
+        const int to = int(std::lround(P["comblfo1to"]));
+        if(to == 0) poly[1].push_back({TCombMix, P["combmixlfo1"] * combmix, Down});
+        else if(to == 1) poly[1].push_back({TCombWet, P["combmixlfo1"], Down});
+        else poly[1].push_back({TCombColor, -127.0f * P["combmixlfo1"], Up});
+    }
+    if(P["postmod1"] != 0) poly[1].push_back({TPostCut, P["postmod1"], Up});
+    if(P["presatlfo1"] != 0) poly[1].push_back({TSat, P["presatlfo1"], Down});
+    if(P["fmlfo2"] != 0) poly[2].push_back({TFmDepth, P["fmlfo2"], Up});
+    if(P["premod2"] != 0) poly[2].push_back({TPreCut, P["premod2"], Up});
+    if(P["osclfo2"] != 0) poly[2].push_back({TOscPitch, P["osclfo2"], Up});
+    if(P["comblfo2"] != 0) poly[2].push_back({TCombPitch, P["comblfo2"], Up});
+    if(P["combmixmod"] != 0) poly[2].push_back({TCombMix, P["combmixmod"] * combmix, Down});
+    if(P["postmod2"] != 0) poly[2].push_back({TPostCut, P["postmod2"], Up});
+    const auto& targets = mod.targets();
+    auto route = [&](int src, int t, float amount, int p) {
+        const float a = amount / targets[size_t(t)].range;
+        if(std::abs(a) < 1e-9f) return;
+        matrix[size_t(src * T + t)] += a;
+        pol[size_t(src * T + t)] = p;
+    };
+    auto pk = [](int k, const char* n) { return "lfo" + ofToString(k) + n; };
+    auto mk = [](int k, const char* n) { return "mono" + ofToString(k) + n; };
+    auto f32 = [](double x) { return float(x); };
+    auto wrap01 = [](double x) { return x - std::floor(x); };
+    auto lfoKey = [](int li, const std::string& name) { std::string n = name; for(auto& ch : n) if(ch == ' ') ch = '_'; return "LFO" + ofToString(li + 1) + "_" + n; };
+    std::map<int, int> made;                               // built-in LFO -> slot
+    std::map<int, ofJson> settings;                        // slot -> its controls
+    auto base = []() {
+        return ofJson{{"Ramp", false}, {"Sync", true}, {"Transport", false}, {"Hz", {1.0f}}, {"S&H", {0.0f}}, {"Gain", {1.0f}}, {"Pow", {0.0f}},
+            {"BiPow", {0.0f}}, {"Centered", true}, {"Noise", false}, {"Random Same", false}, {"Random Smooth", 0.0f}, {"Seed", 0},
+            {"Smooth", 0.0f}, {"Wander", 0.0f}, {"Damp", false}, {"Normalize", false}, {"Symmetry", 0}, {"Shuffle", 0.0f},
+            {"Random", 0.0f}, {"Offset", 0.0f}, {"Quantize", 24}, {"Combination", 0.0f}, {"Modulo", 24}, {"Fold", 0}, {"Jitter", 0.0f},
+            {"Invert", 0.0f}, {"Spread", 0.0f}, {"Detune", {0.0f}}, {"Detune Curve", 1.0f}, {"Exp", 1.0f}, {"Out Scale", 1.0f},
+            {"Out Offset", 0.0f}, {"Steps", 0}, {"Steps Round", false}, {"Sequence", 0}, {"One Value", false}, {"Trigger Mode", 0}, {"Restart Beats", 0.0f}, {"Ramp Power", 1.0f}, {"Phase", 0.0f},
+            {"Gated", false}, {"AM", 0.0f}};
+    };
+    // an ensemble wave: model, round, skew, width, phase shift, rate factor
+    struct Wave { int model; float round, skew, width; double shift; int f; };
+    auto waveOf = [](int wave, float width) {
+        if(wave == 0) return Wave{1, 0.0f, -1.0f, 0.5f, 0.0, 1};
+        if(wave == 1) return Wave{1, 0.0f, 1.0f, 0.5f, 0.0, 1};
+        if(wave == 2) { const float d = std::clamp(0.5f + 0.5f * width, 0.001f, 1.0f); return Wave{1, 1.0f, 0.0f, d, 0.5 - d * 0.5, 1}; }
+        if(wave == 3) return Wave{1, 0.0f, 0.0f, 0.5f, 0.0, 1};
+        if(wave == 4) return Wave{1, 0.5f, 0.0f, 0.5f, 0.0, 1};
+        if(wave == 5) return Wave{3, 0.5f, 0.0f, 0.5f, 0.0, 2};
+        return Wave{4, 0.5f, 0.0f, 0.5f, 0.0, 1};
+    };
+    auto stepsOf = [](float st) { return st <= 0.5f ? 0 : int(std::min(32.0f, std::round(st) + 1.0f)); };
+    auto place = [&]() { if(lfos >= scModulation::MAX_LFOS) return -1; return lfos++; };
+    // ── POLY LFO 1 / 2 ──
+    for(int k = 1; k <= 2; ++k) {
+        std::vector<R> rs = poly[k];
+        // Scale / Offset holding it at one level (no AM, no pluck): only what that level adds stays
+        const float sc = P[pk(k, "scale")], off = P[pk(k, "offset")];
+        const float lo = std::clamp(off + std::min(0.0f, sc), 0.0f, 1.0f), hi = std::clamp(off + std::max(0.0f, sc), 0.0f, 1.0f);
+        const bool constant = hi - lo <= 1e-6f && P[pk(k, "am")] <= 0 && !(k == 1 && P["lfo1gated"] > 0.5f);
+        if(constant) rs.erase(std::remove_if(rs.begin(), rs.end(), [&](const R& r){ return !((r.pol == Up && lo > 0) || (r.pol == Down && lo < 1)); }), rs.end());
+        const bool needed = !rs.empty() || (deltaUsed && !constant && snd(k == 1 ? "deltalfo1" : "deltalfo2") > 0);
+        if(!needed) continue;
+        const int li = place();
+        if(li < 0) { ofLogWarning("polycombBetaBox") << "migrateLfos: no LFO slot left for LFO " << k; continue; }
+        made[k] = li;
+        auto g = [&](const char* n) { return P[pk(k, n)]; };
+        const Wave wv = waveOf(int(std::lround(g("wave"))), g("width"));
+        ofJson st = base();
+        st["Model"] = wv.model; st["Round"] = {wv.round}; st["Skew"] = {wv.skew}; st["Width"] = {wv.width};
+        st["Beats"] = {f32(g("beats") / wv.f)};
+        st["Exp"] = f32(std::clamp(double(g("exp")), 0.01, 100.0));
+        st["Steps"] = stepsOf(g("steps")); st["Steps Round"] = st["Steps"].get<int>() > 0;
+        st["Out Scale"] = sc; st["Out Offset"] = off;
+        st["Smooth"] = f32(std::min(4.0, double(g("smooth"))));
+        if(wv.model == 3) st["Random Smooth"] = g("rndlp") > 0 ? f32(g("rndlp") / (2000.0 * M_PI)) : 0.0f;
+        st["Trigger Mode"] = g("sync") > 0.5f ? 3 : 0;
+        if(g("rnd") > 0) { st["Detune"] = {f32(g("rnd") * wv.f)}; st["Detune Curve"] = 2.0f; }
+        const int first = k == 1 ? 1 - int(std::lround(P["lfo1index"])) : 0;
+        const bool inv = g("inv") > 0.5f;
+        const double symm = std::max(1.0f, g("symm"));
+        const int wrap = k == 2 ? int(std::lround(std::max(1.0f, g("wrap")))) : 80;
+        const double W = double(g("spread")) * wv.f;
+        const bool folds = W > 0 && symm < nv - 1 + first;
+        double phase = (double(g("phase")) + wv.shift) * wv.f;
+        if(folds) {
+            const double Wl = W > 24 ? W - nv * std::floor(W / nv) : W;
+            st["Fold"] = int(std::lround(symm)); st["Offset"] = float(first); st["Invert"] = inv ? 1.0f : 0.0f;
+            st["Modulo"] = wrap < nv ? wrap : 24; st["Spread"] = f32(Wl);
+        } else {
+            double Wl = W; int jj = 0;
+            while(Wl > 24) { Wl -= nv; ++jj; }
+            st["Invert"] = inv ? 0.0f : 1.0f; st["Modulo"] = wrap < nv ? wrap : 24; st["Spread"] = f32(Wl);
+            phase += (first - 0.5) * Wl / nv + jj * 0.5;
+        }
+        st["Phase"] = f32(wrap01(phase));
+        st["Jitter"] = f32(std::min(1.0, double(g("phrand")) * W / nv));
+        if(g("am") > 0) {
+            st["AM"] = g("am"); st["AM Wave"] = int(std::lround(g("amwave"))); st["AM Length"] = g("amlen");
+            st["AM Phase"] = f32(wrap01(double(g("amphase")) + 0.25 + (k == 2 ? double(g("amlen")) / nv : 0.0)));
+            st["AM Power"] = g("ampow"); st["AM Invert"] = g("aminv") > 0.5f;
+        }
+        if(k == 1 && P["lfo1gated"] > 0.5f) {
+            st["Gated"] = true; st["Gate Threshold"] = P["lfo1gthresh"];
+            st["Gate Decay"] = f32(double(P["lfo1gdec"]) * 7.0); st["Gate Release"] = f32(double(P["lfo1grel"]) * 7.0);
+        }
+        settings[li] = st;
+        for(const auto& r : rs) route(li, r.t, r.amount, r.pol);
+    }
+    // ── MONO LFO 1 / 2 ──
+    static const std::vector<std::string> dests[3] = {{},
+        {"Off", "Post Cut", "FM", "Reso Mix", "Transpose", "Interval", "Pitch", "PWM", "Pre Cut", "Amp", "Ring Mod", "LFO 1 AM Phase", "LFO 2 AM Phase", "Sub Level"},
+        {"Off", "Post Cut", "FM", "Reso Mix", "Transpose", "Interval", "Pitch", "PWM", "Pre Cut", "Ring Mod", "LFO 1 AM Phase", "LFO 2 AM Phase", "Sub Level"}};
+    for(int k = 1; k <= 2; ++k) {
+        const float amt = P[mk(k, "amt")];
+        const int d = int(std::lround(P[mk(k, "dest")]));
+        const std::string dest = d >= 0 && d < (int)dests[k].size() ? dests[k][size_t(d)] : "Off";
+        if(amt <= 0 || dest == "Off") continue;
+        std::vector<R> rs;
+        if(dest == "Post Cut") rs.push_back({TPostCut, 60 * amt, Up});
+        else if(dest == "FM") rs.push_back({TFmDepth, 5000 * amt, Up});
+        else if(dest == "Reso Mix") rs.push_back({TCombMix, amt, Up});
+        else if(dest == "Transpose") rs.push_back({TTranspose, 24 * amt, Up});
+        else if(dest == "Interval") rs.push_back({TInterval, 12 * amt, Up});
+        else if(dest == "Pitch") rs.push_back({TPitch, 12 * amt, Up});
+        else if(dest == "PWM") rs.push_back({TPwm, 2 * amt, Up});
+        else if(dest == "Pre Cut") rs.push_back({TPreCut, 100 * amt, Up});
+        else if(dest == "Ring Mod") rs.push_back({TRing, amt, Up});
+        else if(dest == "Sub Level") rs.push_back({TSubLevel, amt, Up});
+        else if(dest == "Amp") {   // Level + amount x LFO: Level + amount, and a Down route on Level (1 + x) of amount / that
+            const float top = level + amt;
+            if(top > 0) { j[keyOf("level")] = top; rs.push_back({TLevel, amt / top, Down}); }
+        } else {                   // LFO 1 / 2 AM Phase: the AM phase of the slot that LFO took (slots 1 and 2 have targets)
+            const auto it = made.find(dest == "LFO 1 AM Phase" ? 1 : 2);
+            if(it != made.end() && it->second < 2) rs.push_back({it->second == 0 ? TAm1 : TAm2, -amt, Up});
+        }
+        if(rs.empty()) continue;
+        const int li = place();
+        if(li < 0) { ofLogWarning("polycombBetaBox") << "migrateLfos: no LFO slot left for Mono LFO " << k; continue; }
+        auto g = [&](const char* n) { return P[mk(k, n)]; };
+        const float width = g("width");
+        const Wave wv = waveOf(int(std::lround(g("wave"))), width);
+        ofJson st = base();
+        st["Model"] = wv.model; st["Round"] = {wv.round}; st["Skew"] = {wv.skew}; st["Width"] = {wv.width};
+        st["Beats"] = {g("beats")};
+        st["Exp"] = f32(std::clamp((1.0 + std::min(width, 0.0f)) + 7.0 * std::max(width, 0.0f), 0.01, 100.0));
+        st["Steps"] = stepsOf(g("steps")); st["Steps Round"] = st["Steps"].get<int>() > 0;
+        const float e = g("ease");
+        if(e > 0) { const double hz = e <= 1 ? 3 - 2.0 * e : 1 - 0.99 * (e - 1); st["Smooth"] = f32(std::min(4.0, 1.0 / std::max(hz, 1e-3))); }
+        st["Trigger Mode"] = g("gate") > 0.5f ? 3 : 0;
+        st["Phase"] = f32(wrap01(wv.shift));
+        st["One Value"] = true;    // one value for all voices: computed once (ModFan<N> copies it)
+        // the ensemble's MONO Random / Brown: its fixed sequences (Sequence 1 / 2 Random of MONO LFO 1 / 2, 3 Brown)
+        if(wv.model == 3) st["Sequence"] = k; else if(wv.model == 4) st["Sequence"] = 3;
+        settings[li] = st;
+        for(const auto& r : rs) route(li, r.t, r.amount, r.pol);
+    }
+    // ── Delta reads the LFOs that were LFO 1 / LFO 2 ──
+    const int dA = made.count(1) && deltaUsed ? made[1] + 1 : 0, dB = made.count(2) && deltaUsed ? made[2] + 1 : 0;
+    j[deltaA.getEscapedName()] = dA; j[deltaB.getEscapedName()] = dB;
+    if(deltaUsed && (dA || dB)) for(const auto& [t, a] : deltaRoutes) route(NS, t, a, Up);
+    for(const auto& [li, st] : settings) for(auto it = st.begin(); it != st.end(); ++it) j[lfoKey(li, it.key())] = it.value();
+    if(!made.empty()) j[modVoices.getEscapedName()] = 1;
+    j["polycombBetaModLfos"] = lfos;
+    j["polycombBetaModMatrix"] = matrix;
+    ofJson bip = ofJson::array(), down = ofJson::array();
+    for(size_t i = 0; i < pol.size(); ++i) { if(pol[i] == Around) bip.push_back(int(i)); else if(pol[i] == Down) down.push_back(int(i)); }
+    ofJson rt{{"key", "@routes"}, {"pol", 1}, {"bipolar", bip}};
+    if(!down.empty()) rt["down"] = down;
+    kept.push_back(rt); kept.push_back(ofJson{{"key", "@span"}});
+    j["polycombBetaModParams"] = kept;
+    for(const char* k : {"polycombBetaModEnvs", "polycombBetaModExts"}) if(!j.contains(k)) j[k] = 0;
+    if(!j.contains("polycombBetaModRandomShared")) j["polycombBetaModRandomShared"] = false;
+    j["LFO_Version"] = 2;
 }
 inline float scPolycombBetaBox::mapValue(const std::string& key) const {
     const auto it = mapByKey.find(key);
@@ -1260,6 +1636,7 @@ inline void scPolycombBetaBox::apply(const ofJson& aSaved, const ofJson& bSaved,
     ofJson aScratch, bScratch;
     const ofJson& a = complete(aSaved, aScratch);
     const ofJson& b = complete(bSaved, bScratch);
+    auditionStep = 0;   // (a Harmony step held to be heard belongs to the sound that was playing)
     restoring = true;
     for(const auto& c : controls) if(!scSnapshots::isOwnKey(c.key) && !controls.driven(c.key)) {
         auto value = [&](const ofJson& state) -> ofJson {
@@ -1284,7 +1661,7 @@ inline void scPolycombBetaBox::apply(const ofJson& aSaved, const ofJson& bSaved,
 // "Init": the SynthDef's defaults. The ensemble's presets come as bank files
 // (nodeSnapshots/PolycombBetaBox/banks, tools/polycombbeta/BANKS.md).
 inline std::vector<ofJson> scPolycombBetaBox::factory() const {
-    ofJson j = initial; j["name"] = "Init";
+    ofJson j = initSound.empty() ? initial : initSound; j["name"] = "Init";
     return {j};
 }
 inline void scPolycombBetaBox::presetSave(ofJson& j) {
@@ -1296,6 +1673,10 @@ inline void scPolycombBetaBox::presetSave(ofJson& j) {
 }
 inline void scPolycombBetaBox::loadBeforeConnections(ofJson& j) {
     mod.loadLfoOutputs(j);
+    if(j.contains("polycombBetaBoxPublished") && j["polycombBetaBoxPublished"].is_array()) {   // (a window-only key published before: not again)
+        auto& keys = j["polycombBetaBoxPublished"];
+        for(auto it = keys.begin(); it != keys.end();) it = it->is_string() && windowOnly(it->get<std::string>()) ? keys.erase(it) : it + 1;
+    }
     controls.loadPublished(j, "polycombBetaBoxPublished"); timeline.load(j, "polycombBetaBoxTimeline");
 }
 inline void scPolycombBetaBox::presetRecallAfterSettingParameters(ofJson& j) {

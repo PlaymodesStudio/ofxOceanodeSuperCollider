@@ -45,7 +45,7 @@ again with `bank.py`.
   after the 128th are not read. The index is the slot (Snapshot 1 = index 0).
   `null` (or anything that is not an object) is an empty slot.
 - A slot is a flat object: `"name"` plus one entry per control, **key =
-  the control's display name with `_` for spaces** (`Comb_Mix`, `LFO_1_Beats`).
+  the control's display name with `_` for spaces** (`Comb_Mix`, `Comb_Gain`).
   Values are numbers; a dropdown is its option's index (0-based). The effect
   stages' switches are JSON booleans (see "Effect stages" below).
 - A slot may hold only what differs from the defaults: the node fills every
@@ -62,6 +62,13 @@ again with `bank.py`.
   `polycombBetaModLfos`, `polycombBetaModEnvs`, `polycombBetaModExts`,
   `polycombBetaModParams`, `polycombBetaModRandomShared`, and its `LFO1_...` /
   `Env1_...` parameters). Unknown keys are ignored.
+- **The ensemble's LFOs** (since 2026-12-25): LFO 1 / 2 and the Mono LFOs are
+  LFOs of the shared modulation (`LFO1_...` parameters, matrix routes), marked
+  `"LFO_Version": 2`. A slot without that marker holds the older keys
+  (`LFO_1_Beats`, `Osc_LFO_1_Share`, `Mono_LFO_1_Destination` ...): the node
+  turns them into LFOs and routes when it loads it (`scPolycombBetaBox.h`
+  `migrateLfos`); `lfobanks.py` does the same to bank files. Delta is a matrix
+  source reading two LFOs (`Delta_LFO_A`, `Delta_LFO_B`: their numbers, 0 none).
 - `active`: the slot shown as selected after loading, or -1.
 
 The SynthDef's keys come from `scPolycombBetaBoxData.h`, generated from the

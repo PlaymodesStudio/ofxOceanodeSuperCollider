@@ -39,7 +39,8 @@ RESERVED = {"factory"}       # banks/Factory.json is rewritten by the node on ev
 MOD_PREFIX = "polycombBetaMod"   # the shared modulation's state (optional in a slot)
 # Controls of the node itself that a snapshot also holds (not SynthDef controls)
 TABLE_NAMES = "Pitch_Table_Names"   # (scPolycombBetaBox::capture: the global bank tables' names; their notes are map settings)
-NODE_KEYS = {"Tempo_Sync": bool, "Drone": bool, "Engine": int, "Mod_Voices": int}   # (Engine: 0 PolyComb, 1 PolycombBox; Mod Voices: 0 24 across, 1 one per voice)
+NODE_KEYS = {"Tempo_Sync": bool, "Drone": bool, "Engine": int, "Mod_Voices": int, "Delta_LFO_A": int, "Delta_LFO_B": int}
+LFO_MARKER = "LFO_Version"   # 2: the ensemble's LFOs as the shared modulation (lfobanks.py); absent: the node migrates them   # (Engine: 0 PolyComb, 1 PolycombBox; Mod Voices: 0 24 across, 1 one per voice)
 
 
 
@@ -142,6 +143,16 @@ def legacy_pitch_controls():
     return json.loads(m.group(1)) if m else []
 
 
+def legacy_lfo_controls():
+    """The ensemble's own LFO controls and amounts (LFO 1 / 2, Mono LFO 1 / 2, ... Shares): no longer the node's since
+    2026-12-25, but what an older sound's keys mean and their defaults (the node turns them into its shared modulation:
+    scPolycombBetaBox.h migrateLfos, lfobanks.py)."""
+    with open(DATA) as f:
+        text = f.read()
+    m = re.search(r'legacyLfo\s*=\s*R"PCBETA\((.*?)\)PCBETA"', text, re.S)
+    return json.loads(m.group(1)) if m else []
+
+
 def controls():
     """Every control a slot may hold: the SynthDef's (generated), then the node's
     effect controls (FX_CONTROLS, marked "fx": True)."""
@@ -194,6 +205,10 @@ def map_fields():
     return {k: (kind, lo, hi) for k, kind, lo, hi, _ in mapbanks.fields()}, mapbanks.MARKER
 
 
+# the pitch map's keys retired on 2026-12-26 (never read by the SynthDef): write_bank drops them, check_bank reports them
+RETIRED_MAP_KEYS = ('Osc_Map_Key_Start', 'Comb_Map_Tr_Random', 'Comb_Map_Tr_Q', 'Comb_Map_Tr_Clock')
+
+
 def map_vectors():
     """the pitch map's Custom lists (24 values each): {key: (min, max)}"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "pitchdesign"))
@@ -222,6 +237,8 @@ def _sound(slot, index, problems):
         if key in vectors:        # a Custom list of the pitch map (the single law: 24 values)
             lo, hi = vectors[key]
             out[key] = [min(max(float(x), lo), hi) for x in list(value)[:24]] + [0.0] * max(0, 24 - len(list(value)))
+            continue
+        if key in RETIRED_MAP_KEYS:   # (a map key retired on 2026-12-26: the node ignores it)
             continue
         if key in pitch_map:      # a pitch map setting (since 2026-12-25)
             kind, lo, hi = pitch_map[key]
@@ -324,6 +341,10 @@ def check_bank(path):
         for key, value in slot.items():
             if key in ("name", "importNote", "_morphAudio") or key in NODE_KEYS or key.startswith(MOD_PREFIX) or key.startswith("@"):
                 continue
+            if key == LFO_MARKER:
+                if value != 2 or isinstance(value, bool):
+                    problems.append("slot %d: %s = %s (2 expected)" % (index + 1, key, value))
+                continue
             if key == marker:
                 if not isinstance(value, int) or isinstance(value, bool):
                     problems.append("slot %d: %s = %s is not a whole number" % (index + 1, key, value))
@@ -350,6 +371,9 @@ def check_bank(path):
                     problems.append("slot %d: %s = %s is not a number" % (index + 1, key, value))
                 elif not (lo <= value <= hi):
                     problems.append("slot %d: %s = %s outside %s .. %s" % (index + 1, key, value, lo, hi))
+                continue
+            if key in RETIRED_MAP_KEYS:
+                problems.append("slot %d: %s is no longer a parameter (ignored by the node)" % (index + 1, key))
                 continue
             c = by_key.get(key)
             if c is None:

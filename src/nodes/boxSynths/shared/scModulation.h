@@ -98,6 +98,26 @@ public:
     float defaultEnvSustain = 0.0f; // set before setup; amplitude envelopes normally sustain
     bool envelopeStages = false; // opt in to pre-delay and peak hold controls
     bool unifiedLfoModels = false; // PolyComb: Off / Classic / Noise / Random
+    // Set before setup: the ensemble LFO controls (PolycombBetaBox: the Reaktor PolyComb's POLY / MONO LFOs as
+    // ordinary LFOs). Each LFO card then also offers, all neutral at their defaults: the model Brown (a smooth curve
+    // through one random value per cycle), the trigger "Restart" (a note restarts the cycle, the output runs on
+    // through the release; retrigger() is a note without a gate edge), Exp (the wave to a power), Steps Round (Steps to
+    // the nearest level instead of the level below), Out Scale / Offset
+    // (held in 0..1), Detune Curve (the per voice random rate to a power), Fold and Jitter (below), AM across the
+    // voices and Gated (a pluck each time the LFO rises through a threshold). An LFO that sets any of them runs
+    // ModLfoXE (synthdefs/Defaults/Modulation/modulationRandom.scd); the others ModLfoX, as every other host's.
+    //   Fold > 0: the voices' phase offsets by the ensemble's law instead of the indexer: voice i (0 .., from the last
+    //   with Invert >= 0.5) + Offset, folded back at Fold (0, 1 .. Fold, Fold - 1 ..), wrapped at Mod, x Spread / N.
+    //   Jitter: each voice a fixed random phase offset in -Jitter .. Jitter cycles (Seed > 0: the same every time).
+    //   One Value: the LFO computed once and copied to every voice (ModFan<N>): a mono LFO's cost.
+    //   Sequence (Random / Brown models): a fixed built-in sequence instead of the hash: 1 / 2 the PolyComb MONO LFO 1 / 2
+    //   Random levels, 3 its Brown levels, read on from the synth's start through restarts (the ensemble's).
+    bool ensembleLfos = false;
+    // An LFO's AM phase as a matrix target: the host's target index for LFO li's AM phase (-1: none). The LFO reads
+    // that target's bus (a block late) and adds it to AM Phase.
+    std::function<int(int li)> amPhaseTarget;
+    // A note without a gate edge (a new pitch while the gate is open): LFOs in trigger mode Restart start again
+    void retrigger();
     // Set before setup: the most voices the node can have (the indexer ranges; GrainBox: 500)
     int maxVoices = 16;
     // The bus stride of every source and target: as many voices as the host
@@ -356,6 +376,9 @@ private:
     // params json (every node saves that), so no node's own save changes.
     std::vector<uint8_t> routeBipolar;
     bool cellBipolar(int s, int t) const;
+    // A built-in cell's polarity: 0 up from the value, 1 around it (bipolar), 2 Down (amount x (source - 1): the
+    // source's top leaves the target at its value; an LFO "share" that scales something). LFO rows only.
+    int cellPolarity(int s, int t) const;
     bool polarityEditable(int s, int t) const;                 // an LFO route this module runs itself
     bool paramsActive() const;
     void removeParam(size_t i);
@@ -367,6 +390,8 @@ private:
         ofxSCBus* modBlock = nullptr;                          // (targets + 1) * W
         // one copy per CHUNK voices (see chunks())
         std::array<std::vector<ofxSCSynth*>, MAX_LFOS> lfo;
+        std::array<std::vector<ofxSCSynth*>, MAX_LFOS> fan;    // One Value: ModFan<N> after the LFO, one per chunk
+        std::array<bool, MAX_LFOS> lfoOneBuilt{};               // the LFO synths run as one voice
         std::array<std::unique_ptr<ofEventListener>, MAX_LFOS> rampDoneListeners;
         std::array<std::string, MAX_LFOS> lfoDef;   // ModLfo or ModLfoRnd
         std::array<std::vector<ofxSCSynth*>, MAX_ENVS> env;
@@ -434,7 +459,8 @@ private:
     std::array<float,MAX_LFOS> freshSeeds{};
     std::array<ofParameter<float>, MAX_LFOS> lfoRestartBeats, lfoPhasePower;
     std::array<ofParameter<float>, MAX_LFOS> lfoManual;
-    int effectiveRandom(int li) const { return unifiedLfoModels ? (lfoModel[li].get() == 3 ? 1 : 0) : lfoRndType[li].get(); }
+    // (model 4 Brown, ensembleLfos: the smooth random, rtype 2)
+    int effectiveRandom(int li) const { return unifiedLfoModels ? (lfoModel[li].get() == 3 ? 1 : lfoModel[li].get() == 4 ? 2 : 0) : lfoRndType[li].get(); }
     bool effectiveNoise(int li) const { return unifiedLfoModels ? lfoModel[li].get() == 2 : lfoNoise[li].get(); }
     bool manualLfo(int li) const { return unifiedLfoModels && lfoModel[li].get() == 0; }
     std::array<ofParameter<float>, MAX_LFOS> lfoRndSmooth;
@@ -448,6 +474,19 @@ private:
     // taper across the voices (Curve: its tension; Invert: 1 - taper).
     std::array<ofParameter<float>, MAX_LFOS> lfoSmooth, lfoWander, lfoWanderRate, lfoDampCurve;
     std::array<ofParameter<bool>, MAX_LFOS> lfoDamp, lfoDampInvert;
+    // ensembleLfos (ModLfoXE): see there
+    std::array<ofParameter<float>, MAX_LFOS> lfoExp, lfoOScale, lfoOOffset, lfoGThresh, lfoGDecay, lfoGRelease,
+                                             lfoAm, lfoAmLen, lfoAmPhase, lfoAmPow, lfoDetCurve, lfoJitter;
+    std::array<ofParameter<bool>, MAX_LFOS> lfoGated, lfoAmInv, lfoStepRound, lfoOne;
+    // One Value: the LFO runs as one voice (its def at N 1) and ModFan<N> copies that value to every voice's channel:
+    // for an LFO every voice reads the same (no phase spread, jitter, detune, wander, per-voice random)
+    bool oneValue(int li) const { return li >= 0 && li < MAX_LFOS && lfoOne[li].get() && !lfoRamp[li].get(); }
+    std::vector<float> lfoSlice(int li, const std::vector<float>& v, int c) const;   // a copy's values (One Value: voice 1)
+    std::array<ofParameter<int>, MAX_LFOS> lfoAmWave, lfoFold, lfoSeq;
+    bool extendedLfo(int li) const;                          // ModLfoXE needed
+    std::vector<float> lfoJitterOffsets(int li) const;       // per voice (n)
+    int retrigCounter = 0;
+    void drawEnsembleExtras(int li, float w);
     std::vector<float> lfoDampGains(int li) const;           // one per voice (n), all 1 when off
     std::array<ofParameter<bool>, MAX_LFOS> lfoRegion;
     std::array<ofParameter<int>, MAX_LFOS> lfoSteps;
@@ -461,7 +500,7 @@ private:
     const std::vector<float>& sentPhases(int li) const { return travelling(li) ? lfoTravel[li] : lfoPhases[li]; }
     std::array<std::string, MAX_LFOS> lfoNoiseKeys;          // lfoNoise's escaped names: generatorMorph's keys
     // updatePhases: the indexer inputs each LFO's phases were computed from
-    std::array<std::array<float, 11>, MAX_LFOS> phaseKeys{};
+    std::array<std::array<float, 15>, MAX_LFOS> phaseKeys{};
     std::array<bool, MAX_LFOS> phaseKeyValid{};
     std::array<EnvParams, MAX_ENVS> envs;
     std::array<ofParameter<std::vector<float>>, MAX_EXT> exts;

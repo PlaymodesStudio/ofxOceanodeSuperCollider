@@ -16,9 +16,10 @@
 //                 \gate (an audio bus, N: ModGate's or the node's voices; read
 //                 with InFeedback, so in any order) -> \out (control, N).
 //   ModEnvAr<N>   the same, also at audio rate on \aout (for a VCA).
+//   ModFan<N>     \src (one control channel) copied to the N channels at \out (an LFO run as one voice)
 //   ModRoute<N>   one route of a modulation matrix: \src (control bus, N)
 //                 (\decor 1: hashed with \salt, each route its own random)
-//                 (* 2 - 1 with \bipolar) * \amount * \scale, added into
+//                 (* 2 - 1 with \bipolar 1, - 1 with \bipolar 2: Down) * \amount * \scale, added into
 //                 \out (control bus, N). A target bus with no route left is
 //                 zeroed by the node.
 (
@@ -216,12 +217,18 @@ SynthDef(\ModTransportClockV2, {
         }).oceanodeShare(true).writeDefFile(dir);
     };
 
+    // ModFan<N>: one LFO voice (an LFO run at N 1: "One value") on all N channels of its bus, right after it
+    SynthDef(("ModFan" ++ n).asSymbol, {
+        ReplaceOut.kr(\out.kr(0), In.kr(\src.kr(0), 1) ! n);
+    }).oceanodeShare(true).writeDefFile(dir);
+
     SynthDef(("ModRoute" ++ n).asSymbol, {
         var src = In.kr(\src.kr(0), n);
         // \decor 1 (the Random source): this route's own value per note, a hash
         // of the note's draw salted by \salt (the node's C++ does the same)
         src = Select.kr(\decor.kr(0) > 0.5, [src, (((src * 91.3458) + \salt.kr(0)).sin * 437.5853).frac * 2 - 1]);
-        src = Select.kr(\bipolar.kr(0) > 0.5, [src, (src * 2) - 1]);
+        // \bipolar 0: up from the value (src), 1: around it (2 src - 1), 2: Down (src - 1: the source's top is the value)
+        src = Select.kr(\bipolar.kr(0).round.clip(0, 2), [src, (src * 2) - 1, src - 1]);
         Out.kr(\out.kr(0), src * (\amount.kr(0, 0.05) * \scale.kr(1)));
     }).oceanodeShare(true).writeDefFile(dir);
 };

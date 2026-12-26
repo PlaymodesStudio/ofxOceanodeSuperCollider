@@ -34,6 +34,7 @@
 #include "SC_PlugIn.h"
 #include <algorithm>
 #include <cmath>
+#include <alloca.h>
 
 static InterfaceTable* ft;
 
@@ -1243,6 +1244,9 @@ static void ReaktorSVF4_next(ReaktorSVF4* unit, int inNumSamples) {
 //       phase may run backwards), free-running.
 //   exponent y: out = sign(x) * |x|^y (1 = the source as it is, 0 = its sign).
 //   freq, fmfreq, fmdepth at control rate are ramped over the block. Phases start at 0 (free-running after that).
+//   PolyCombOsc.arMix(in, mix, active, freq ...): inputs 7 active, 8 in, 9 mix: out = in x (1 - mix) + the oscillator x mix
+//       (mix ramped over the block); while active is 0 or below, out = in and the oscillator computes and draws nothing
+//       (polycombBetaBox's Source 2: it costs nothing while off, and the first source passes as it is).
 // ════════════════════════════════════════════════════════════════════════════
 
 // SC's plugins are built without floating-point contraction (no fused multiply-adds): the ports below say so in each
@@ -1335,6 +1339,7 @@ struct PolyCombOsc : public Unit {
     ScHPF ssHpf;
     float dDensity, dThresh, dScale;   // Dust2
     double dY1a, dY1b, dB1a, dB1b;     // Decay2
+    float prevMix;                     // arMix: the mix of the block before
 };
 static void PolyCombOsc_next(PolyCombOsc* unit, int inNumSamples);
 static void PolyCombOsc_Ctor(PolyCombOsc* unit) {
@@ -1347,6 +1352,7 @@ static void PolyCombOsc_Ctor(PolyCombOsc* unit) {
     unit->prevFreq = IN0(0); unit->prevFmFreq = IN0(4); unit->prevDepth = IN0(5);
     unit->noise = 1;
     unit->ssOn = unit->dustOn = false;   // waves 9..11: nothing drawn here
+    unit->prevMix = unit->mNumInputs > 9 ? IN0(9) : 0.0f;
     SETCALC(PolyCombOsc_next);
     OUT0(0) = 0.0f;
 }
@@ -1365,12 +1371,12 @@ static inline double PolyCombOsc_saw(double ph, double inc) {
     }
     return v;
 }
-static void PolyCombOsc_nextBox(PolyCombOsc* unit, int inNumSamples, int wave);
-static void PolyCombOsc_next(PolyCombOsc* unit, int inNumSamples) {
-    float* out = OUT(0);
+static void PolyCombOsc_nextBox(PolyCombOsc* unit, int inNumSamples, int wave, float* out);
+// the oscillator into `out`
+static void PolyCombOsc_run(PolyCombOsc* unit, int inNumSamples, float* out) {
     const double sr = SAMPLERATE, isr = 1.0 / sr;
     int wave = std::clamp((int)(IN0(1) + 0.5f), 0, 11);
-    if (wave >= 9) { PolyCombOsc_nextBox(unit, inNumSamples, wave); return; }
+    if (wave >= 9) { PolyCombOsc_nextBox(unit, inNumSamples, wave, out); return; }
     const bool twoSaws = wave == 8;      // PolyComb 1.7's "2 Saws": the Pulse's two ramps added, no FM
     if (twoSaws) wave = 0;
     const double pw = clampd(IN0(2), -1.0, 1.0);
@@ -1482,9 +1488,8 @@ static inline float PolyCombOsc_ssSum(const float* s) {
     return b * (float)(1.0 / 7.0);
 }
 // waves 9 SuperSaw, 10 White, 11 Dust (PolycombBox's oscillators)
-static void PolyCombOsc_nextBox(PolyCombOsc* unit, int inNumSamples, int wave) {
+static void PolyCombOsc_nextBox(PolyCombOsc* unit, int inNumSamples, int wave, float* out) {
     SC_EXACT_FP
-    float* out = OUT(0);
     const double isr = 1.0 / SAMPLERATE;
     const double y = std::max(0.0, (double)IN0(3));
     const bool shaped = std::fabs(y - 1.0) > 1e-6;
@@ -1604,6 +1609,28 @@ static void PolyCombOsc_nextBox(PolyCombOsc* unit, int inNumSamples, int wave) {
         }
     }
     unit->prevFreq = (float)f1; unit->prevFmFreq = (float)m1; unit->prevDepth = (float)d1;
+}
+
+// *ar (7 inputs): the oscillator, as it always was. *arMix (10): in x (1 - mix) + the oscillator x mix; inactive: in
+// as it is, nothing computed or drawn (the frequency inputs followed, so it starts from where they are)
+static void PolyCombOsc_next(PolyCombOsc* unit, int inNumSamples) {
+    float* out = OUT(0);
+    if (unit->mNumInputs <= 9) { PolyCombOsc_run(unit, inNumSamples, out); return; }
+    const float* in = IN(8);
+    const float m1 = IN0(9);
+    if (IN0(7) <= 0.f) {
+        if (in != out) std::copy(in, in + inNumSamples, out);
+        unit->prevFreq = IN0(0); unit->prevFmFreq = IN0(4); unit->prevDepth = IN0(5);
+        unit->prevMix = m1;
+        return;
+    }
+    // (the output may share the input's buffer: the oscillator goes to its own)
+    float* osc = (float*)alloca(inNumSamples * sizeof(float));
+    PolyCombOsc_run(unit, inNumSamples, osc);
+    float m = unit->prevMix;
+    const float ms = (m1 - m) / inNumSamples;
+    for (int i = 0; i < inNumSamples; ++i) { out[i] = in[i] * (1.0f - m) + osc[i] * m; m += ms; }
+    unit->prevMix = m1;
 }
 
 

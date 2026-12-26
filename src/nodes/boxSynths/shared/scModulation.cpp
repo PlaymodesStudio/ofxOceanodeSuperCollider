@@ -169,11 +169,13 @@ void scModulation::setup(Host h, std::vector<Target> t, bool perVoiceLfo, bool h
         lfoRampDuration[li].set(L+"Ramp Duration"+X,1,0.01f,512);host.regF(lfoRampDuration[li],toLfo);
         lfoRampEnd[li].set(L+"Ramp End"+X,0,0,3);host.regI(lfoRampEnd[li],toLfo);
         lfoRampBounds[li].set(L+"Ramp Bounds"+X,0,0,2);host.regI(lfoRampBounds[li],toLfo);
-        lfoTrigger[li].set(L + "Trigger Mode" + X, 0, 0, 2); host.regI(lfoTrigger[li], toLfo);
+        // (ensembleLfos: 3 Restart, which runs ModLfoXE: the synth may change)
+        lfoTrigger[li].set(L + "Trigger Mode" + X, 0, 0, ensembleLfos ? 3 : 2);
+        host.regI(lfoTrigger[li], [this, toLfo](){ if(scSnapshots::applyingSnapshot()) return; forStates([this](ofxSCServer* sv, ServerState& st){ updateSources(sv, st); }); toLfo(); });
         lfoRestartBeats[li].set(L + "Restart Beats" + X, 0, 0, 512); host.regF(lfoRestartBeats[li], toLfo);
         lfoPhasePower[li].set(L + "Ramp Power" + X, 1, 0.125f, 8); host.regF(lfoPhasePower[li], toLfo);
         lfoSync[li].set(L + "Sync" + X, true);                    host.regB(lfoSync[li], toLfo);
-        vec(lfoBeats[li], L + "Beats" + X, (float)(1 << std::min(li, 4)), 0.125f, 512); host.regV(lfoBeats[li], toLfo);
+        vec(lfoBeats[li], L + "Beats" + X, (float)(1 << std::min(li, 4)), 0.03125f, 512); host.regV(lfoBeats[li], toLfo);
         vec(lfoHz[li], L + "Hz" + X, 1, 0.0f, 50);                host.regV(lfoHz[li], toLfo);   // 0: still
         vec(lfoSH[li], L + "S&H" + X, 0, 0, 32);                  host.regV(lfoSH[li], toLfo);
         vec(lfoDetune[li], L + "Detune" + X, 0, 0, 8);            host.regV(lfoDetune[li], toLfo);
@@ -207,9 +209,28 @@ void scModulation::setup(Host h, std::vector<Target> t, bool perVoiceLfo, bool h
         // each voice its own random values unless asked for one value for all
         lfoRndSame[li].set(L + "Random Same" + X, false);        host.regB(lfoRndSame[li], toLfo);
         if(unifiedLfoModels){
-            lfoModel[li].set(L + "Model" + X, 1, 0, 3); host.regI(lfoModel[li], toRnd);
+            lfoModel[li].set(L + "Model" + X, 1, 0, ensembleLfos ? 4 : 3); host.regI(lfoModel[li], toRnd);
             lfoManual[li].set(L + "Value" + X, 0.0f, 0.0f, 1.0f); host.regF(lfoManual[li], toLfo);
         }
+        // the ensemble LFO controls (ensembleLfos; registered for every host, neutral at their defaults): a change may
+        // switch the LFO between ModLfoX and ModLfoXE (toRnd: the synths again)
+        lfoExp[li].set(L + "Exp" + X, 1.0f, 0.01f, 100.0f);              host.regF(lfoExp[li], toRnd);
+        lfoStepRound[li].set(L + "Steps Round" + X, false);              host.regB(lfoStepRound[li], toRnd);
+        lfoSeq[li].set(L + "Sequence" + X, 0, 0, 3);                     host.regI(lfoSeq[li], toRnd);
+        lfoOne[li].set(L + "One Value" + X, false);                      host.regB(lfoOne[li], toRnd);
+        lfoOScale[li].set(L + "Out Scale" + X, 1.0f, -1.0f, 1.0f);       host.regF(lfoOScale[li], toRnd);
+        lfoOOffset[li].set(L + "Out Offset" + X, 0.0f, -1.0f, 1.0f);     host.regF(lfoOOffset[li], toRnd);
+        lfoDetCurve[li].set(L + "Detune Curve" + X, 1.0f, 1.0f, 4.0f);   host.regF(lfoDetCurve[li], toRnd);
+        lfoGated[li].set(L + "Gated" + X, false);                        host.regB(lfoGated[li], toRnd);
+        lfoGThresh[li].set(L + "Gate Threshold" + X, 0.01f, 0.0f, 1.0f); host.regF(lfoGThresh[li], toLfo);
+        lfoGDecay[li].set(L + "Gate Decay" + X, 1.974f, 0.001f, 70.0f);  host.regF(lfoGDecay[li], toLfo);
+        lfoGRelease[li].set(L + "Gate Release" + X, 0.784f, 0.001f, 70.0f); host.regF(lfoGRelease[li], toLfo);
+        lfoAm[li].set(L + "AM" + X, 0.0f, 0.0f, 1.0f);                   host.regF(lfoAm[li], toRnd);
+        lfoAmWave[li].set(L + "AM Wave" + X, 0, 0, 3);                   host.regI(lfoAmWave[li], toLfo);
+        lfoAmLen[li].set(L + "AM Length" + X, 1.0f, 0.0f, 8.0f);         host.regF(lfoAmLen[li], toLfo);
+        lfoAmPhase[li].set(L + "AM Phase" + X, 0.0f, 0.0f, 1.0f);        host.regF(lfoAmPhase[li], toLfo);
+        lfoAmPow[li].set(L + "AM Power" + X, 1.0f, 0.0f, 10.0f);         host.regF(lfoAmPow[li], toLfo);
+        lfoAmInv[li].set(L + "AM Invert" + X, false);                    host.regB(lfoAmInv[li], toLfo);
         // Steps: the output quantized to that many levels (0: smooth; server LFOs: ModLfoX)
         lfoSteps[li].set(L + "Steps" + X, 0, 0, 32);              host.regI(lfoSteps[li], toRnd);
         auto phases = [this]() { updatePhases(); notify(); };
@@ -230,6 +251,8 @@ void scModulation::setup(Host h, std::vector<Target> t, bool perVoiceLfo, bool h
         lfoQuant[li].set(L + "Quantize" + X, maxVoices, 1, maxVoices);  host.regI(lfoQuant[li], phases);   // max: every voice its own step
         lfoComb[li].set(L + "Combination" + X, 0.0f, 0.0f, 1.0f); host.regF(lfoComb[li], phases);
         lfoModulo[li].set(L + "Modulo" + X, maxVoices, 1, maxVoices);   host.regI(lfoModulo[li], phases);  // max: no wrap
+        lfoFold[li].set(L + "Fold" + X, 0, 0, maxVoices);                host.regI(lfoFold[li], phases);    // ensembleLfos: 0 the indexer
+        lfoJitter[li].set(L + "Jitter" + X, 0.0f, 0.0f, 1.0f);           host.regF(lfoJitter[li], phases);
         auto& ix = lfoIndexers[li];
         ix.numWaves_Param = 1.0f; ix.normalize_Param = false; ix.indexInvert_Param = 0.0f; ix.symmetry_Param = 0;
         ix.wrapShuffle_Param = false; ix.indexShuffle_Param = 0.0f; ix.indexRand_Param = 0.0f; ix.indexOffset_Param = 0.0f;
@@ -267,7 +290,10 @@ void scModulation::setup(Host h, std::vector<Target> t, bool perVoiceLfo, bool h
                 &lfoPow[li], &lfoBiPow[li], &lfoNoise[li], &lfoSHGlide[li], &lfoNScale[li], &lfoRegion[li], &lfoSteps[li],
                 &lfoPSpread[li], &lfoPRand[li], &lfoNWaves[li], &lfoNorm[li], &lfoInvert[li], &lfoSym[li], &lfoShuffle[li],
                 &lfoRand[li], &lfoOffset[li], &lfoQuant[li], &lfoComb[li], &lfoModulo[li], &lfoRndType[li], &lfoRndSmooth[li], &lfoRndSame[li],
-                &lfoSmooth[li], &lfoWander[li], &lfoWanderRate[li], &lfoDamp[li], &lfoDampCurve[li], &lfoDampInvert[li]}) own(*q);
+                &lfoSmooth[li], &lfoWander[li], &lfoWanderRate[li], &lfoDamp[li], &lfoDampCurve[li], &lfoDampInvert[li],
+                &lfoExp[li], &lfoStepRound[li], &lfoSeq[li], &lfoOne[li], &lfoOScale[li], &lfoOOffset[li], &lfoDetCurve[li], &lfoGated[li], &lfoGThresh[li], &lfoGDecay[li],
+                &lfoGRelease[li], &lfoAm[li], &lfoAmWave[li], &lfoAmLen[li], &lfoAmPhase[li], &lfoAmPow[li], &lfoAmInv[li],
+                &lfoFold[li], &lfoJitter[li]}) own(*q);
         if(unifiedLfoModels){ own(lfoModel[li]); own(lfoManual[li]); }
     }
     for(auto& E : envs) for(auto* q : std::initializer_list<ofAbstractParameter*>{&E.a, &E.d, &E.s, &E.r, &E.ca, &E.cd, &E.cr, &E.vt, &E.delay, &E.hold, &E.beats, &E.transport}) own(*q);
@@ -359,7 +385,7 @@ void scModulation::sendLfoPart(ofxSCServer* server, ServerState& st, int li, int
     controls.set("transport",followsTransport(li)?1.0f:0.0f);
     controls.set("transportbus",st.clockBus?float(st.clockBus->index):0.0f);
     // each rate once per send (they were evaluated twice, for cpb and freq)
-    const auto hz=slice(lfoHzFor(li),c), sh=slice(lfoShFor(li),c);
+    const auto hz=lfoSlice(li, lfoHzFor(li),c), sh=lfoSlice(li, lfoShFor(li),c);
     auto cpb=hz;for(auto& x:cpb)x*=60.0f/std::max(1.0f,currentBpm);
     controls.set("repeatloop",lfoRepeatsLoop(li)?1.0f:0.0f);
     controls.set("cpb",cpb);
@@ -369,7 +395,7 @@ void scModulation::sendLfoPart(ofxSCServer* server, ServerState& st, int li, int
         controls.set("out",st.srcBlock?st.srcBlock->index+li*busWidth+c*CHUNK:0);
         controls.set("gate",float(st.gateBus+c*CHUNK));
         controls.set("freq",hz);
-        controls.set("phoff",slice(lfoPhases[li],c));
+        controls.set("phoff",lfoSlice(li, lfoPhases[li],c));
         controls.set("trigmode",float(lfoTrigger[li].get()));
         controls.set("reset",float(resetCounter));
         controls.set("restartsec",lfoRestartSeconds(li));
@@ -377,24 +403,24 @@ void scModulation::sendLfoPart(ofxSCServer* server, ServerState& st, int li, int
         controls.set("enabled",lfoRampEnabled[li].get()?1.0f:0.0f);
         controls.set("from",lfoRampFrom[li].get());controls.set("to",lfoRampTo[li].get());
         controls.set("curve",lfoRampCurve[li].get());controls.set("offset",lfoRampOffset[li].get());
-        controls.set("pow",slice(lfoPow[li].get(),c));
-        controls.set("bipow",slice(lfoBiPow[li].get(),c));
+        controls.set("pow",lfoSlice(li, lfoPow[li].get(),c));
+        controls.set("bipow",lfoSlice(li, lfoBiPow[li].get(),c));
         controls.set("ratemode",lfoRampRate[li].get()?1.0f:0.0f);
         controls.set("ending",float(lfoRampEnd[li].get()));controls.set("bounds",float(lfoRampBounds[li].get()));
         controls.send();return;
     }
     const bool blended = generatorMorph.contains(lfoNoiseKeys[li]);
     const bool held = manualLfo(li) && !blended;   // a still manual LFO: its value as the phase
-    const int k = chunkN(c);
+    const int k = oneValue(li) ? 1 : chunkN(c);
     const std::vector<float> zero(k, 0.0f);
     auto vec = [&](const char* name, const std::vector<float>& v, float heldValue){
-        controls.set(name, held ? std::vector<float>(k, heldValue) : slice(v, c));
+        controls.set(name, held ? std::vector<float>(k, heldValue) : lfoSlice(li, v, c));
     };
     controls.set("out", st.srcBlock ? st.srcBlock->index + li * busWidth + c * CHUNK : 0);
     controls.set("voffset", (float)(c * CHUNK));
     controls.set("freq", held ? zero : hz);
     controls.set("sh", held ? zero : sh);
-    controls.set("freqdetune", held ? zero : slice(perVoice ? lfoDetune[li].get() : std::vector<float>{0.0f}, c));
+    controls.set("freqdetune", held ? zero : lfoSlice(li, perVoice ? lfoDetune[li].get() : std::vector<float>{0.0f}, c));
     controls.set("initphase", held ? lfoManual[li].get() * 0.5f : lfoInit[li].get());
     vec("round", lfoRound[li].get(), 0.0f);
     vec("skew", lfoSkew[li].get(), 0.0f);
@@ -407,7 +433,7 @@ void scModulation::sendLfoPart(ofxSCServer* server, ServerState& st, int li, int
     controls.set("shglide", lfoSHGlide[li].get());
     controls.set("nscale", perVoice ? lfoNScale[li].get() : 0.0f);
     controls.set("seed",lfoNoiseSeed(li));
-    controls.set("phoff", perVoice && !held ? slice(sentPhases(li), c) : zero);
+    controls.set("phoff", perVoice && !held ? lfoSlice(li, sentPhases(li), c) : zero);
     controls.set("reset", (float)resetCounter);
     controls.set("gate", float(st.gateBus + c * CHUNK));
     controls.set("trigmode", float(lfoTrigger[li].get()));
@@ -425,8 +451,69 @@ void scModulation::sendLfoPart(ofxSCServer* server, ServerState& st, int li, int
     controls.set("smooth", lfoSmooth[li].get());
     controls.set("wander", perVoice && !held ? lfoWander[li].get() : 0.0f);
     controls.set("wanderrate", lfoWanderRate[li].get());
-    controls.set("vgain", slice(lfoDampGains(li), c));
+    controls.set("vgain", lfoSlice(li, lfoDampGains(li), c));
+    if(st.lfoDef[li] == "ModLfoXE"){   // the ensemble controls (ModLfoXE only)
+        controls.set("retrig", float(retrigCounter));
+        controls.set("detunecurve", lfoDetCurve[li].get());
+        controls.set("exp", held ? 1.0f : lfoExp[li].get());
+        controls.set("stepround", lfoStepRound[li].get() ? 1.0f : 0.0f);
+        controls.set("rseq", float(lfoSeq[li].get()));
+        controls.set("oscale", lfoOScale[li].get());
+        controls.set("ooffset", lfoOOffset[li].get());
+        controls.set("amamt", lfoAm[li].get());
+        controls.set("amwave", float(lfoAmWave[li].get()));
+        controls.set("amlen", lfoAmLen[li].get());
+        controls.set("amphase", lfoAmPhase[li].get());
+        controls.set("ampow", lfoAmPow[li].get());
+        controls.set("aminv", lfoAmInv[li].get() ? 1.0f : 0.0f);
+        controls.set("amvoices", float(n()));
+        const int at = amPhaseTarget ? amPhaseTarget(li) : -1;
+        controls.set("amphasebus", at >= 0 && at < T() && st.modBlock ? float(st.modBlock->index + at * busWidth + c * CHUNK) : -1.0f);
+        controls.set("gated", lfoGated[li].get() ? 1.0f : 0.0f);
+        controls.set("gthresh", lfoGThresh[li].get());
+        controls.set("gdecay", lfoGDecay[li].get());
+        controls.set("grelease", lfoGRelease[li].get());
+    }
     controls.send();
+}
+
+std::vector<float> scModulation::lfoSlice(int li, const std::vector<float>& v, int c) const {
+    if(!oneValue(li)) return slice(v, c);
+    return {v.empty() ? 0.0f : v[0]};
+}
+
+// ModLfoXE: an LFO that sets any of the ensemble controls (at their defaults ModLfoXE plays what ModLfoX plays)
+bool scModulation::extendedLfo(int li) const {
+    if(li < 0 || li >= MAX_LFOS) return false;
+    return lfoTrigger[li].get() == 3 || std::abs(lfoExp[li].get() - 1.0f) > 1e-6f || std::abs(lfoOScale[li].get() - 1.0f) > 1e-6f
+        || std::abs(lfoOOffset[li].get()) > 1e-6f || std::abs(lfoDetCurve[li].get() - 1.0f) > 1e-4f || lfoGated[li].get()
+        || lfoAm[li].get() > 0.0f || lfoStepRound[li].get() || lfoSeq[li].get() > 0;
+}
+
+void scModulation::retrigger() {
+    ++retrigCounter;
+    forStates([this](ofxSCServer*, ServerState& st){
+        for(int li = 0; li < lfoCount; li++){
+            if(st.lfoDef[li] != "ModLfoXE" || lfoTrigger[li].get() != 3) continue;
+            for(size_t c = 0; c < st.lfo[li].size(); c++) if(st.lfo[li][c]){
+                st.lfo[li][c]->set("retrig", float(retrigCounter));
+                if(c < st.lfoSent[li].size()) st.lfoSent[li][c]["retrig"] = {float(retrigCounter)};
+            }
+        }
+    });
+}
+
+// Jitter: one fixed random phase offset per voice, -Jitter .. Jitter cycles (a hash of the Seed, or of the fresh seed)
+std::vector<float> scModulation::lfoJitterOffsets(int li) const {
+    std::vector<float> out(n(), 0.0f);
+    const float j = lfoJitter[li].get();
+    if(!(j > 0.0f)) return out;
+    const float seed = lfoSeed[li].get() > 0 ? float(lfoSeed[li].get()) : freshSeeds[li];
+    for(int i = 0; i < n(); i++){
+        const float x = std::sin((i + 1) * 12.9898f + seed * 0.7131f + li * 3.17f) * 43758.5453f;
+        out[i] = ((x - std::floor(x)) * 2.0f - 1.0f) * j;
+    }
+    return out;
 }
 
 // One value per cycle, from a hash of the LFO and the cycle (no state): the
@@ -508,19 +595,32 @@ void scModulation::updateSources(ofxSCServer* server, ServerState& st) {
         auto& v = st.lfo[li];
         // LFO algorithms share ModLfoX and its clock. Selecting a Ramp
         // changes the source definition; routing IDs stay unchanged.
-        const std::string wanted = lfoRamp[li].get()?"ModRamp":"ModLfoX";
-        if(!v.empty() && st.lfoDef[li] != wanted) {st.rampDoneListeners[li].reset();trim(v,0);}   // legacy engine migration
+        const std::string wanted = lfoRamp[li].get()?"ModRamp":extendedLfo(li)?"ModLfoXE":"ModLfoX";
+        const bool one = oneValue(li);
+        if(!v.empty() && (st.lfoDef[li] != wanted || st.lfoOneBuilt[li] != one)) {st.rampDoneListeners[li].reset();trim(v,0);trim(st.fan[li],0);}   // legacy engine migration
         if(li>=lfoCount)st.rampDoneListeners[li].reset();
-        trim(v, li < lfoCount ? chunks() : 0);
-        while(li < lfoCount && (int)v.size() < chunks()){
+        const int copies = one ? 1 : chunks();
+        trim(v, li < lfoCount ? copies : 0);
+        while(li < lfoCount && (int)v.size() < copies){
             const int c = (int)v.size();
             st.lfoDef[li] = wanted;
+            st.lfoOneBuilt[li] = one;
             if((int)st.lfoSent[li].size() <= c) st.lfoSent[li].resize(c + 1);
             st.lfoSent[li][c].clear();
-            auto* s = new ofxSCSynth(def(wanted, c), server);
+            auto* s = new ofxSCSynth(one ? wanted + "1" : def(wanted, c), server);
             v.push_back(s);
             scStartConfiguredSynth(s, server, 1, st.sourceGroup, [&](){ sendLfoPart(server, st, li, c); });
             if(c==0)bindRampCompletion(st,li);
+        }
+        // One Value: the voice copied to every channel, right after the LFO
+        auto& f = st.fan[li];
+        trim(f, li < lfoCount && one && !v.empty() ? chunks() : 0);
+        while(li < lfoCount && one && !v.empty() && v[0] && (int)f.size() < chunks()){
+            const int c = (int)f.size();
+            auto* s = new ofxSCSynth(def("ModFan", c), server);
+            f.push_back(s);
+            const int src = st.srcBlock ? st.srcBlock->index + li * busWidth : 0;
+            scStartConfiguredSynth(s, server, 3, v[0]->nodeID, [&](){ s->set("src", float(src)); s->set("out", float(src + c * CHUNK)); });
         }
     }
     for(int e = 0; e < MAX_ENVS; e++){
@@ -546,7 +646,7 @@ void scModulation::syncRoutes(ofxSCServer* server, ServerState& st) {
             const int idx = s * T() + t;
             const float amount = matrix[idx];
             const bool used = sourceUsed(s) && std::abs(amount) > 1e-4f && !(skipRoute && skipRoute(s, t));
-            const float bip = s < MAX_LFOS && cellBipolar(s, t) ? 1.0f : 0.0f;
+            const float bip = s < MAX_LFOS ? float(cellPolarity(s, t)) : 0.0f;   // 0 up, 1 around, 2 Down (ModRoute)
             auto it = st.routes.find(idx);
             if(used){
                 routed[t] = true;
@@ -632,6 +732,7 @@ void scModulation::free(ofxSCServer* server, bool sendFree) {
     auto drop = [&](ofxSCSynth*& s){ if(s){ if(sendFree) s->free(); delete s; s = nullptr; } };
     for(auto& listener:st.rampDoneListeners)listener.reset();
     for(auto& v : st.lfo){ for(auto*& s : v) drop(s); v.clear(); }
+    for(auto& v : st.fan){ for(auto*& s : v) drop(s); v.clear(); }
     for(auto& v : st.env){ for(auto*& s : v) drop(s); v.clear(); }
     for(auto& [idx, v] : st.routes) for(auto* r : v){ if(sendFree) r->free(); delete r; }
     st.routes.clear();
@@ -671,6 +772,7 @@ void scModulation::rebuild(ofxSCServer* server) {
     phaseKeyValid.fill(false);
     for(auto& listener:st.rampDoneListeners)listener.reset();
     for(auto& v : st.lfo){ for(auto* s : v) if(s){ s->free(); delete s; } v.clear(); }
+    for(auto& v : st.fan){ for(auto* s : v) if(s){ s->free(); delete s; } v.clear(); }
     for(auto& v : st.env){ for(auto* s : v) if(s){ s->free(); delete s; } v.clear(); }
     for(auto& [idx, v] : st.routes) for(auto* r : v){ r->free(); delete r; }
     st.routes.clear();
@@ -736,8 +838,8 @@ void scModulation::setBpm(float bpm) {
         for(int li = 0; li < lfoCount; li++){
             const auto hz = lfoHzFor(li), sh = lfoShFor(li);
             for(int c = 0; c < (int)st.lfo[li].size(); c++) if(st.lfo[li][c]){
-                st.lfo[li][c]->set("freq", slice(hz, c));
-                st.lfo[li][c]->set("sh", slice(sh, c));
+                st.lfo[li][c]->set("freq", lfoSlice(li, hz, c));
+                st.lfo[li][c]->set("sh", lfoSlice(li, sh, c));
                 st.lfo[li][c]->set("restartsec",lfoRestartBeats[li].get()*60.0f/std::max(1.0f,currentBpm));
                 if(c < (int)st.lfoSent[li].size()){ st.lfoSent[li][c].erase("freq"); st.lfoSent[li][c].erase("sh"); st.lfoSent[li][c].erase("restartsec"); }
             }
@@ -908,8 +1010,12 @@ void scModulation::drawCellMenuItems(const std::string& key) {
     if(polarityEditable(s, column)){
         const bool bip = cellIsBipolar(s, column);
         auto polarityChanged = [this, column]() { if(column < T()) sendMatrix(); else notify(); };
-        if(ImGui::MenuItem("Unipolar: adds up from the value", nullptr, !bip) && bip){ setCellBipolar(s, column, false); polarityChanged(); }
+        const bool down = column < T() && cellPolarity(s, column) == 2;
+        if(ImGui::MenuItem("Unipolar: adds up from the value", nullptr, !bip && !down) && (bip || down)){ setCellBipolar(s, column, false); polarityChanged(); }
         if(ImGui::MenuItem("Bipolar: swings around the value", nullptr, bip) && !bip){ setCellBipolar(s, column, true); polarityChanged(); }
+        if(column < T() && ImGui::MenuItem("Down: pulls down from the value (its top leaves it there)", nullptr, down) && !down){
+            routeBipolar[(size_t)s * T() + column] = 2; polarityChanged();
+        }
     }
     if(ImGui::MenuItem("Clear this source's row")){
         for(int k = 0; k < TT; k++){
@@ -1046,9 +1152,10 @@ void scModulation::updatePhases() {
         // Every morph frame lands here for all LFOs: the indexes (and so the
         // phases) only change with these inputs (the shuffle / random orders
         // change only with a count, shuffle or random change, all in the key)
-        const std::array<float, 11> key{float(n()), ix.numWaves_Param, ix.normalize_Param ? 1.0f : 0.0f, ix.indexInvert_Param,
+        const std::array<float, 15> key{float(n()), ix.numWaves_Param, ix.normalize_Param ? 1.0f : 0.0f, ix.indexInvert_Param,
             float(ix.symmetry_Param), ix.indexOffset_Param, float(ix.indexQuant_Param), ix.combination_Param,
-            float(ix.modulo_Param), ix.indexShuffle_Param, ix.indexRand_Param};
+            float(ix.modulo_Param), ix.indexShuffle_Param, ix.indexRand_Param, float(lfoFold[li].get()), lfoJitter[li].get(),
+            float(lfoSeed[li].get()), freshSeeds[li]};
         if(!resized && phaseKeyValid[li] && key == phaseKeys[li]) continue;
         phaseKeys[li] = key; phaseKeyValid[li] = true;
         ix.recomputeIndexs();
@@ -1068,11 +1175,34 @@ void scModulation::updatePhases() {
         // Called on every afterLoad (each frame of a morph): send the phases
         // only when they moved. A new LFO synth gets them from sendLfoPart.
         auto phases = expand(ix.getIndexs(), n());
+        // Fold > 0 (ensembleLfos): the ensemble's law instead of the indexer: voice i (from the last with Invert) +
+        // Offset, folded back at Fold, wrapped at Modulo, x Spread / N
+        if(lfoFold[li].get() > 0){
+            const int N = n();
+            const double fold = lfoFold[li].get(), spread = lfoNWaves[li].get();
+            const int mod = ix.modulo_Param;
+            for(int i = 0; i < N; i++){
+                double k = (ix.indexInvert_Param >= 0.5f ? double(N - 1 - i) : double(i)) + lfoOffset[li].get();
+                const double range2 = 2.0 * fold;   // SC's fold(0, Fold)
+                double c = k - range2 * std::floor(k / range2);
+                if(c > fold) c = range2 - c;
+                if(mod < N) c = std::fmod(c, double(mod));
+                const double ph = c * spread / N;
+                phases[i] = float(ph - std::floor(ph));
+            }
+            lfoTravel[li] = phases;
+        }
+        // Jitter: each voice's fixed random offset on top (either law)
+        if(lfoJitter[li].get() > 0.0f){
+            const auto jit = lfoJitterOffsets(li);
+            for(int i = 0; i < n(); i++){ phases[i] += jit[i]; phases[i] -= std::floor(phases[i]); }
+            if(lfoTravel[li].size() == jit.size()) for(int i = 0; i < n(); i++) lfoTravel[li][i] += jit[i];
+        }
         if(phases == lfoPhases[li] && !travelling(li)) continue;
         lfoPhases[li] = std::move(phases);
         forStates([this, li](ofxSCServer*, ServerState& st){
             for(int c = 0; c < (int)st.lfo[li].size(); c++) if(st.lfo[li][c]){
-                st.lfo[li][c]->set("phoff", perVoice ? slice(sentPhases(li), c) : std::vector<float>(chunkN(c), 0.0f));
+                st.lfo[li][c]->set("phoff", perVoice ? lfoSlice(li, sentPhases(li), c) : std::vector<float>(oneValue(li) ? 1 : chunkN(c), 0.0f));
                 if(c < (int)st.lfoSent[li].size()) st.lfoSent[li][c].erase("phoff");
             }
         });
@@ -1326,6 +1456,10 @@ void scModulation::loadState(const ofJson& j, const std::string& prefix, bool ge
         if(!j.contains(lfoDamp[li].getEscapedName())) lfoDamp[li]=false;
         if(!j.contains(lfoDampCurve[li].getEscapedName())) lfoDampCurve[li]=0;
         if(!j.contains(lfoDampInvert[li].getEscapedName())) lfoDampInvert[li]=false;
+        // saved before the ensemble controls existed: neutral
+        auto neutral = [&](auto& p, auto v){ if(!j.contains(p.getEscapedName())) p = v; };
+        neutral(lfoExp[li], 1.0f); neutral(lfoOScale[li], 1.0f); neutral(lfoOOffset[li], 0.0f); neutral(lfoDetCurve[li], 1.0f);
+        neutral(lfoGated[li], false); neutral(lfoAm[li], 0.0f); neutral(lfoStepRound[li], false); neutral(lfoSeq[li], 0); neutral(lfoOne[li], false); neutral(lfoFold[li], 0); neutral(lfoJitter[li], 0.0f);
     }
     for(auto& E:envs) {if(!j.contains(E.beats.getEscapedName())) E.beats=false;
         if(!j.contains(E.transport.getEscapedName())) E.transport=false;}
@@ -1573,9 +1707,14 @@ ofJson scModulation::paramsJson() const {
         a.push_back(e);
     }
     // the built-in cells' polarity: the bipolar ones
-    ofJson cells = ofJson::array();
-    for(size_t i = 0; i < routeBipolar.size(); i++) if(routeBipolar[i]) cells.push_back((int)i);
-    a.push_back(ofJson{{"key", "@routes"}, {"pol", 1}, {"bipolar", cells}});
+    ofJson cells = ofJson::array(), down = ofJson::array();
+    for(size_t i = 0; i < routeBipolar.size(); i++){
+        if(routeBipolar[i] == 1) cells.push_back((int)i);
+        else if(routeBipolar[i] == 2) down.push_back((int)i);
+    }
+    ofJson routes{{"key", "@routes"}, {"pol", 1}, {"bipolar", cells}};
+    if(!down.empty()) routes["down"] = down;   // (Down routes; saves without them are as before)
+    a.push_back(routes);
     a.push_back(ofJson{{"key", "@span"}});                    // the targets' ranges are their controls' spans
     return a;
 }
@@ -1601,7 +1740,11 @@ void scModulation::rescaleSavedMatrix(std::vector<float>& m, const ofJson& param
 
 bool scModulation::cellBipolar(int s, int t) const {
     const size_t i = (size_t)s * T() + t;
-    return i < routeBipolar.size() && routeBipolar[i];
+    return i < routeBipolar.size() && routeBipolar[i] == 1;
+}
+int scModulation::cellPolarity(int s, int t) const {
+    const size_t i = (size_t)s * T() + t;
+    return i < routeBipolar.size() ? std::min<int>(routeBipolar[i], 2) : 0;
 }
 
 // Server-side LFO routes and the controls' own; a node's own LFO copies
@@ -1635,6 +1778,8 @@ void scModulation::loadParamsJson(const ofJson& j) {
             std::fill(routeBipolar.begin(), routeBipolar.end(), 0);
             if(e.contains("bipolar") && e["bipolar"].is_array())
                 for(auto& c : e["bipolar"]) if(c.is_number_integer() && c.get<int>() >= 0 && c.get<int>() < (int)routeBipolar.size()) routeBipolar[c.get<int>()] = 1;
+            if(e.contains("down") && e["down"].is_array())
+                for(auto& c : e["down"]) if(c.is_number_integer() && c.get<int>() >= 0 && c.get<int>() < (int)routeBipolar.size()) routeBipolar[c.get<int>()] = 2;
             continue;
         }
         ParamTarget pt;
@@ -1858,6 +2003,11 @@ int scModulation::overlayRoutes(const std::string& key, int voices, float& reach
             if(cell >= matrix.size() || std::abs(matrix[cell]) <= 1e-4f || !sourceUsed(s)) continue;
             any = true;
             const bool bipolar = cellBipolar(s, t);
+            if(s < MAX_LFOS && cellPolarity(s, t) == 2){   // Down: amount x (source - 1)
+                reachLow += std::min(0.0f, -matrix[cell]); reachHigh += std::max(0.0f, -matrix[cell]);
+                if(haveLive) for(size_t v = 0; v < offset.size(); v++) offset[v] += matrix[cell] * (paramSource(s, (int)(v % nv), false) - 1.0f);
+                continue;
+            }
             reach(s, matrix[cell], bipolar);
             if(haveLive) for(size_t v = 0; v < offset.size(); v++) offset[v] += matrix[cell] * paramSource(s, (int)(v % nv), bipolar);
         }
@@ -2210,10 +2360,10 @@ void scModulation::drawLfoCard(int li, float w) {
     sectionHeader(("LFO " + ofToString(li + 1) + (effectiveNoise(li) ? "   noise" : "")).c_str(), w, pal::lfo[li]);
     if(ImGui::SmallButton("Use as Ramp")){lfoRamp[li]=true;lfoTrigger[li]=2;}
     if(unifiedLfoModels){
-        static const char* models[] = {"Off", "Classic", "Noise", "Random"};
+        static const char* models[] = {"Off", "Classic", "Noise", "Random", "Brown"};
         int model = lfoModel[li].get();
         ImGui::SetNextItemWidth(w);
-        if(ImGui::Combo("##model",&model,models,4)) lfoModel[li].set(model);
+        if(ImGui::Combo("##model",&model,models,ensembleLfos ? 5 : 4)) lfoModel[li].set(model);
         if(host.publishMenu) host.publishMenu(lfoModel[li].getEscapedName());
     }
     {   // each voice's value now (bars across the whole display), the shape over them
@@ -2340,9 +2490,10 @@ void scModulation::drawLfoCard(int li, float w) {
     slider(lfoInit[li], "Phase", half, "%.2f");
     ImGui::SetNextItemWidth(half);
     int trigger=lfoTrigger[li].get();
-    const char* triggers[]={"Free running", "Gate: restart + loop", "Gate: one shot + hold"};
-    if(ImGui::Combo("##triggerMode",&trigger,triggers,3)) lfoTrigger[li]=trigger;
+    const char* triggers[]={"Free running", "Gate: restart + loop", "Gate: one shot + hold", "Note: restart, runs on"};
+    if(ImGui::Combo("##triggerMode",&trigger,triggers,ensembleLfos ? 4 : 3)) lfoTrigger[li]=trigger;
     if(host.publishMenu) host.publishMenu(lfoTrigger[li].getEscapedName());
+    if(trigger == 3 && ImGui::IsItemHovered()) ImGui::SetTooltip("A note (gate rising, or a new pitch) restarts the cycle; the LFO keeps running through the release");
     if(trigger) {
         slider(lfoRestartBeats[li],"Restart",half,"%.3f b");
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("0: no periodic reset; otherwise restart every N beats since Gate. Gate off returns output to zero.");
@@ -2465,9 +2616,74 @@ void scModulation::drawLfoCard(int li, float w) {
         }
         ImGui::EndGroup();
     }
+    if(ensembleLfos) drawEnsembleExtras(li, w);
     labelW = 70.0f;
     ImGui::EndGroup();
     ImGui::PopID();
+}
+
+// ensembleLfos: the PolyComb LFO controls under the card (open while any is in use)
+void scModulation::drawEnsembleExtras(int li, float w) {
+    const float z = zoom();
+    const bool used = extendedLfo(li) || lfoFold[li].get() > 0 || lfoJitter[li].get() > 0.0f;
+    ImGui::SetNextItemOpen(used, ImGuiCond_Once);
+    if(!ImGui::TreeNode("More (PolyComb)")) return;
+    const float gap = 8 * z, half = (w - gap) * 0.5f;
+    labelW = 58.0f;
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    ImGui::BeginGroup();
+    slider(lfoExp[li], "Exp", half, "%.3f", true);
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("The wave (0..1) to this power, before Gain / Pow / Steps (1: off)");
+    toggle(lfoStepRound[li], "Steps round");
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Steps: to the nearest level (PolyComb's Q) instead of the level below");
+    toggle(lfoOne[li], "One value");
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Computed once, every voice the same value (cheaper):\nno phase spread, jitter, detune or per-voice random");
+    if(effectiveRandom(li) > 0){
+        static const char* seqs[] = {"Random values", "PolyComb Mono 1", "PolyComb Mono 2", "PolyComb Brown"};
+        int q = lfoSeq[li].get();
+        ImGui::SetNextItemWidth(half);
+        if(ImGui::Combo("##seq", &q, seqs, 4)) lfoSeq[li] = q;
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Sequence: the random values, or one of the PolyComb MONO LFOs' fixed sequences\n(the same every time, read on through restarts)");
+    }
+    slider(lfoOScale[li], "Scale", half, "%+.2f");
+    slider(lfoOOffset[li], "Offset", half, "%+.2f");
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Out Scale / Offset: the output x Scale + Offset, held in 0..1 (after Steps, before Smooth)");
+    if(perVoice){
+        slider(lfoDetCurve[li], "Det.Curve", half, "%.2f");
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Each voice's random rate (Detune) is Detune x r ^ this, r 0..1 (2: most voices near the rate)");
+        sliderInt(lfoFold[li], "Fold", half);
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("0: the indexer's phase spread. Above 0: PolyComb's law: voice i (Invert: from the last)\n+ Offset, folded back at Fold, wrapped at Mod, x Spread / voices");
+        slider(lfoJitter[li], "Jitter", half, "%.3f");
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Each voice a fixed random phase offset of up to +- this many cycles (Seed > 0: always the same)");
+    }
+    ImGui::EndGroup();
+    ImGui::SameLine();
+    ImGui::SetCursorScreenPos(ImVec2(at.x + half + gap, at.y));
+    ImGui::BeginGroup();
+    if(perVoice){
+        slider(lfoAm[li], "AM", half, "%.2f");
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("AM across the voices: each voice's LFO x ((1 - AM) + AM x a profile over the voices)");
+        if(lfoAm[li].get() > 0.0f){
+            static const char* waves[] = {"Sine", "Saw", "Saw Down", "Gate"};
+            int wv = lfoAmWave[li].get();
+            ImGui::SetNextItemWidth(half);
+            if(ImGui::Combo("##amwave", &wv, waves, 4)) lfoAmWave[li] = wv;
+            slider(lfoAmLen[li], "Length", half, "%.2f");
+            slider(lfoAmPhase[li], "Phase", half, "%.3f");
+            slider(lfoAmPow[li], "Power", half, "%.2f");
+            toggle(lfoAmInv[li], "Invert##am");
+        }
+    }
+    toggle(lfoGated[li], "Gated");
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("The LFO becomes a pluck each time it rises through Threshold:\n1 ms up to 1, then down to 0 over Decay (Release once it is below)");
+    if(lfoGated[li].get()){
+        slider(lfoGThresh[li], "Thresh", half, "%.2f");
+        slider(lfoGDecay[li], "Decay", half, "%.3f s", true);
+        slider(lfoGRelease[li], "Release", half, "%.3f s", true);
+    }
+    ImGui::EndGroup();
+    labelW = 50.0f;
+    ImGui::TreePop();
 }
 
 void scModulation::drawLfos(float w) {
@@ -2687,6 +2903,8 @@ void scModulation::drawRouting(float w) {
                 // a bipolar LFO route: swings around the value instead of adding up from it
                 if(polarityEditable(s, t) && isBipolar(s, t))
                     dl->AddText(ImVec2(c0.x + 3 * z, c0.y + 1 * z), IM_COL32(255, 255, 255, 170), "+/-");
+                else if(polarityEditable(s, t) && t < T() && cellPolarity(s, t) == 2)
+                    dl->AddText(ImVec2(c0.x + 3 * z, c0.y + 1 * z), IM_COL32(255, 255, 255, 170), "dn");
             }
             if(hov) dl->AddRect(c0, c1, pal::headerText, 3.0f * z);
             // the cell as a parameter of the node: made on right-click, then the
@@ -2719,13 +2937,13 @@ void scModulation::drawRouting(float w) {
                 if(t < T())
                     ImGui::SetTooltip("%s -> %s: %+.2f  (%+.3g %s)%s\nDrag left / right (Shift: fine), double-click: 0",
                                       sourceName(s).c_str(), targetList[t].name.c_str(), v, v * targetList[t].range, targetList[t].unit.c_str(),
-                                      !polarityEditable(s, t) ? "" : isBipolar(s, t) ? "  bipolar" : "  unipolar");
+                                      !polarityEditable(s, t) ? "" : isBipolar(s, t) ? "  bipolar" : (t < T() && cellPolarity(s, t) == 2) ? "  down" : "  unipolar");
                 else{
                     const auto& pt = params[t - T()];
                     ImGui::SetTooltip("%s -> %s: %+.2f  (%+.3g of %.3g..%.3g)%s\nDrag left / right (Shift: fine), double-click: 0\n"
                                       "Right-click: polarity, remove this control from the matrix",
                                       sourceName(s).c_str(), pt.name.c_str(), v, v * (pt.hi - pt.lo), pt.lo, pt.hi,
-                                      !polarityEditable(s, t) ? "" : isBipolar(s, t) ? "  bipolar" : "  unipolar");
+                                      !polarityEditable(s, t) ? "" : isBipolar(s, t) ? "  bipolar" : (t < T() && cellPolarity(s, t) == 2) ? "  down" : "  unipolar");
                 }
             }
             if(cell && host.publishMenu) host.publishMenu(cell->first);   // the cell's entries: drawCellMenuItems
@@ -2735,9 +2953,12 @@ void scModulation::drawRouting(float w) {
                 ImGui::SetNextItemWidth(120 * z);
                 if(ImGui::InputFloat("##amount", &e, 0.05f, 0.1f, "%.3f")){ amountRef(s, t) = ofClamp(e, -1.0f, 1.0f); amountChanged(t); }
                 if(polarityEditable(s, t)){
-                    const bool bip = isBipolar(s, t);
-                    if(ImGui::MenuItem("Unipolar: adds up from the value", nullptr, !bip) && bip){ setBipolar(s, t, false); amountChanged(t); }
+                    const bool bip = isBipolar(s, t), down = t < T() && cellPolarity(s, t) == 2;
+                    if(ImGui::MenuItem("Unipolar: adds up from the value", nullptr, !bip && !down) && (bip || down)){ setBipolar(s, t, false); amountChanged(t); }
                     if(ImGui::MenuItem("Bipolar: swings around the value", nullptr, bip) && !bip){ setBipolar(s, t, true); amountChanged(t); }
+                    if(t < T() && ImGui::MenuItem("Down: pulls down from the value (its top leaves it there)", nullptr, down) && !down){
+                        routeBipolar[(size_t)s * T() + t] = 2; amountChanged(t);
+                    }
                     ImGui::Separator();
                 }
                 if(ImGui::MenuItem("Clear this source's row")){

@@ -40,8 +40,9 @@ struct scGeneratorMorph {
         }else{
             int mode = 0; // Classic, Noise, Stepped, Smooth, Jumps, Manual
             if(!keys.model.empty()){
-                const int model = std::clamp(int(scalar(field(keys.model), 1)), 0, 3);
-                mode = model == 0 ? 5 : model == 2 ? 1 : model == 3 ? 2 : 0;
+                // (model 4: Brown, the smooth random: scModulation::ensembleLfos)
+                const int model = std::clamp(int(scalar(field(keys.model), 1)), 0, 4);
+                mode = model == 0 ? 5 : model == 2 ? 1 : model == 3 ? 2 : model == 4 ? 3 : 0;
             }else{
                 const int random = std::clamp(int(scalar(field(keys.random))), 0, 3);
                 mode = random > 0 ? random + 1 : scalar(field(keys.noise)) > .5f ? 1 : 0;

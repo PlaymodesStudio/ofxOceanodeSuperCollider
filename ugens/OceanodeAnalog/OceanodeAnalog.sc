@@ -104,6 +104,11 @@ PolyCombOsc : UGen {
     *ar { arg freq = 440.0, wave = 0, pw = 0.0, exponent = 1.0, fmfreq = 440.0, fmdepth = 0.0, regular = 1.0, mul = 1.0, add = 0.0;
         ^this.multiNew('audio', freq, wave, pw, exponent, fmfreq, fmdepth, regular).madd(mul, add)
     }
+    // Source 2 of polycombBetaBox: in x (1 - mix) + this oscillator x mix (mix, active: control rate). While active is 0
+    // or below: in as it is, the oscillator computes and draws nothing (no cost). Calls without it (*ar) are as they were.
+    *arMix { arg in = 0.0, mix = 0.0, active = 1.0, freq = 440.0, wave = 0, pw = 0.0, exponent = 1.0, fmfreq = 440.0, fmdepth = 0.0, regular = 1.0;
+        ^this.multiNew('audio', freq, wave, pw, exponent, fmfreq, fmdepth, regular, active, in, mix)
+    }
 }
 
 // PolyCombBoxFilter: PolycombBox's filters with SC's own UGens' arithmetic, only the selected type computed.
