@@ -30,6 +30,7 @@
 #pragma once
 
 #include <nlohmann/json.hpp>
+#include "ofxOceanodeChordNames.h"   // the chord and scale libraries and their reading (core)
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -109,7 +110,7 @@ struct Rng {
 };
 
 // ── Data ────────────────────────────────────────────────────────────────────
-struct LibItem { std::string name; std::vector<float> values; };
+using LibItem = ofxOceanodeChordNames::Item;
 struct FunctionalVariant { std::string label; int degree = 1; };
 
 struct Entry {
@@ -237,12 +238,12 @@ inline bool supportsDiatonicDeviation(int mode){ return mode == MODE_SCALE || mo
 // The variations in effect for a step
 struct Mods { int transpose = 0; int invert = 0; int randomTranspose = 0; int randomInvert = 0; int sequencer = 0; };
 
-class Engine {
+// The chord and scale libraries, their aliases and the reading of a typed
+// chord (parseCypher, normalizeQuality...) are ofxOceanodeChordNames's.
+class Engine : public ofxOceanodeChordNames {
 public:
     // ── Libraries ───────────────────────────────────────────────────────────
-    std::vector<LibItem> chordLibrary, scaleLibrary;
     std::unordered_map<std::string, std::array<std::vector<FunctionalVariant>, 3>> functionalLibrary;
-    std::unordered_map<std::string, std::string> aliases;
     int defaultChordIndex = 0, defaultScaleIndex = 0;
 
     // ── State (the old node's "state") ──────────────────────────────────────
@@ -272,49 +273,9 @@ public:
     double originBeat = 0.0;    // step 1 of the timed progression (Reset)
 
     // ── Loading ─────────────────────────────────────────────────────────────
-    static std::vector<LibItem> parsePitchClassFile(const std::string& path){
-        // "<n>, <name> <v> <v> ...; comment"
-        std::vector<LibItem> out;
-        std::ifstream in(path);
-        std::string raw;
-        while(std::getline(in, raw)){
-            const std::string line = trim(raw);
-            if(line.empty()) continue;
-            auto beforeSemicolon = split(line, ';');
-            if(beforeSemicolon.empty()) continue;
-            auto commaSplit = split(beforeSemicolon[0], ',');
-            if(commaSplit.size() < 2) continue;
-            auto tokens = splitSpaces(trim(commaSplit[1]));
-            if(tokens.empty()) continue;
-            LibItem item;
-            item.name = tokens[0];
-            for(size_t i = 1; i < tokens.size(); i++){ try { item.values.push_back(std::stof(tokens[i])); } catch(...) { item.values.push_back(0.0f); } }
-            out.push_back(item);
-        }
-        return out;
-    }
-    static std::string normalizeLookupKey(const std::string& v){
-        std::string n = trim(v);
-        n.erase(std::remove(n.begin(), n.end(), ' '), n.end());
-        std::transform(n.begin(), n.end(), n.begin(), [](unsigned char c){ return (char)std::tolower(c); });
-        return n;
-    }
     // dir: the Pitchclass folder (with a trailing slash)
     void loadLibraries(const std::string& dir){
-        chordLibrary = parsePitchClassFile(dir + "chords.txt");
-        scaleLibrary = parsePitchClassFile(dir + "scales.txt");
-        aliases.clear();
-        try {
-            std::ifstream in(dir + "cypher_aliases.json");
-            if(in){
-                json j; in >> j;
-                if(j.is_object()) for(auto it = j.begin(); it != j.end(); ++it){
-                    if(!it.value().is_string()) continue;
-                    aliases[it.key()] = it.value().get<std::string>();
-                    aliases[normalizeLookupKey(it.key())] = it.value().get<std::string>();
-                }
-            }
-        } catch(...) {}
+        loadNames(dir);
         functionalLibrary.clear();
         try {
             std::ifstream in(dir + "functional_harmony.json");
@@ -495,92 +456,7 @@ public:
     }
 
     // ── Cypher parsing ──────────────────────────────────────────────────────
-    static int findItem(const std::vector<LibItem>& lib, const std::string& name){
-        for(size_t i = 0; i < lib.size(); i++) if(lib[i].name == name) return (int)i;
-        return -1;
-    }
     const std::vector<LibItem>& libraryFor(int mode) const { return mode == MODE_SCALE ? scaleLibrary : chordLibrary; }
-    static bool supplementalChord(const std::string& name, std::vector<float>& values){
-        static const std::map<std::string, std::vector<float>> defs = {{"13sus2", {0.0f, 2.0f, 7.0f, 10.0f, 21.0f}}};
-        auto it = defs.find(name);
-        if(it == defs.end()) return false;
-        values = it->second;
-        return true;
-    }
-    static int noteValue(const std::string& n){
-        static const std::map<std::string, int> m = {{"C", 0}, {"C#", 1}, {"Db", 1}, {"D", 2}, {"D#", 3}, {"Eb", 3}, {"E", 4}, {"Fb", 4},
-            {"F", 5}, {"E#", 5}, {"F#", 6}, {"Gb", 6}, {"G", 7}, {"G#", 8}, {"Ab", 8}, {"A", 9}, {"A#", 10}, {"Bb", 10}, {"B", 11}, {"Cb", 11}};
-        auto it = m.find(n);
-        return it == m.end() ? 0 : it->second;
-    }
-    std::string resolveAlias(const std::string& v) const {
-        auto a = aliases.find(v);
-        if(a != aliases.end()) return a->second;
-        auto b = aliases.find(normalizeLookupKey(v));
-        if(b != aliases.end()) return b->second;
-        return v;
-    }
-    std::string normalizeQuality(const std::string& quality) const {
-        std::string q = trim(quality);
-        q.erase(std::remove(q.begin(), q.end(), ' '), q.end());
-        if(q.empty()) return "M";
-        auto exists = [this](const std::string& name){
-            std::vector<float> v;
-            if(supplementalChord(name, v)) return true;
-            return findItem(chordLibrary, name) >= 0;
-        };
-        if(findItem(chordLibrary, q) >= 0) return q;
-        auto exact = aliases.find(q);
-        if(exact != aliases.end() && findItem(chordLibrary, exact->second) >= 0) return exact->second;
-        // a capital M is major ("Madd9"): the aliases' case-blind lookup would read it as "madd9"
-        if(q.size() > 1 && q[0] == 'M' && std::isalpha((unsigned char)q[1]) && q.compare(0, 3, "Maj") != 0 && q.compare(0, 3, "MAJ") != 0)
-            return normalizeQuality(q.substr(1));
-        const std::string resolved = resolveAlias(q);
-        if(findItem(chordLibrary, resolved) >= 0) return resolved;
-        if(q.size() > 3 && q.compare(q.size() - 3, 3, "sus") == 0){
-            const std::string sus4 = q.substr(0, q.size() - 3) + "sus4";
-            if(exists(sus4)) return sus4;
-        }
-        return resolved;
-    }
-    bool parseCypher(const std::string& input, float& root, std::string& quality) const {
-        std::string t = trim(input);
-        if(t.empty()){ root = 0.0f; quality = "M"; return false; }
-        const size_t slash = t.find_first_of("/\\");
-        if(slash != std::string::npos) t = t.substr(0, slash);
-        if(t.empty()){ root = 0.0f; quality = "M"; return false; }
-        // no note letter first ("madd9", "M7"): the quality alone, on C (the old node
-        // read the "m" as a root and lost it: "madd9" played major)
-        const char first = (char)std::toupper((unsigned char)t[0]);
-        if(first < 'A' || first > 'G'){ root = 0.0f; quality = normalizeQuality(t); return true; }
-        std::string r;
-        r += first;
-        size_t off = 1;
-        if(t.size() > 1 && (t[1] == '#' || t[1] == 'b')){ r += t[1]; off = 2; }
-        root = (float)noteValue(r);
-        quality = normalizeQuality(t.substr(off));
-        return true;
-    }
-    bool resolveCompoundQuality(const std::string& quality, std::vector<float>& values) const {
-        struct Rule { std::string token, base; };
-        static const std::vector<Rule> rules = {{"min", "m"}, {"m", "m"}, {"maj", "M"}, {"M", "M"}, {"dim", "dim"}, {"aug", "aug"}};
-        for(const auto& rule : rules){
-            if(quality.size() <= rule.token.size() || quality.compare(0, rule.token.size(), rule.token) != 0) continue;
-            const std::string suffix = normalizeQuality(quality.substr(rule.token.size()));
-            if(suffix != "add9" && suffix != "add11" && suffix != "add13") continue;
-            const int base = findItem(chordLibrary, rule.base);
-            if(base < 0) continue;
-            std::vector<float> sv;
-            const int si = findItem(chordLibrary, suffix);
-            if(si >= 0) sv = chordLibrary[si].values;
-            else if(!supplementalChord(suffix, sv)) continue;
-            if(sv.empty()) continue;
-            values = chordLibrary[base].values;
-            values.push_back(sv.back());
-            return true;
-        }
-        return false;
-    }
     static std::vector<std::string> parseChordString(const std::string& s){
         std::string f = s;
         std::replace(f.begin(), f.end(), '|', ',');

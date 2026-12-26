@@ -31,6 +31,7 @@
 #include "timelineHarmony.h"
 #include "../nodes/boxSynths/shared/scChordLink.h"
 #include "../nodes/boxSynths/harmonyBox/scHarmonyBoxEngine.h"
+#include "ofxOceanodeChordNames.h"
 #include "../scNode.h"
 #include "../nodes/routing/scMixerPro.h"
 #include "../nodes/synthdefs/scSynthdef.h"
@@ -65,6 +66,10 @@ public:
             provider.revision = [&node]() { return node.revision(); };
             chordlink::registry()[key] = provider;
         };
+        // ChordBox's chord and scale libraries, for whatever reads typed
+        // names with no libraries of its own (the timeline's Harmony track).
+        if(!ofxOceanodeChordNames::shared().loaded())
+            ofxOceanodeChordNames::shared().loadNames(ofToDataPath("Supercollider/Pitchclass/", true));
         // The timeline's Harmony track generates with HarmonyBox's engine.
         ofxOceanodeTimelineHarmonyTheory::generator() = [](const ofxOceanodeTimelineHarmonyTheory::GenerateRequest& request) {
             harmonybox::Engine engine;
