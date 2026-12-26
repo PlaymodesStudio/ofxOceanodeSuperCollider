@@ -126,6 +126,35 @@ void ofxOceanodeSuperColliderController::startTimelineRender(){
 #endif
 }
 
+// Debug hook: a render started from a file instead of the timeline menu, so
+// Render Audio can be run unattended. The file is removed when read.
+// {"path": "/abs/out.wav", "in": 0, "out": 32, "bpm": 52, "beatsPerBar": 4,
+//  "tail": 2, "keepScore": true, "timeline": "Timeline 1"}
+void ofxOceanodeSuperColliderController::pollAutoRender(){
+#if SC_HAS_TIMELINE_RENDER
+    if(ofGetFrameNum() % 60 != 0 || isTimelineRendering()) return;
+    const std::string file = ofToDataPath("Supercollider/NRT/autorender.json", true);
+    if(!ofFile::doesFileExist(file, false)) return;
+    ofJson json;
+    try { json = ofLoadJson(file); } catch(...) {}
+    std::remove(file.c_str());
+    if(!json.is_object() || !json.contains("path")) { ofLogError("Render") << "autorender.json: no path"; return; }
+    TimelineRenderSettings settings = timelineRender;
+    settings.path = json["path"].get<std::string>();
+    settings.timelineName = json.value("timeline", std::string("Timeline 1"));
+    settings.inBeat = json.value("in", 0.0);
+    settings.outBeat = json.value("out", 16.0);
+    settings.bpm = json.value("bpm", 120.0f);
+    settings.beatsPerBar = json.value("beatsPerBar", 4.0);
+    settings.tailSeconds = json.value("tail", 2.0f);
+    settings.keepScore = json.value("keepScore", true);
+    settings.onGlobalClock = true;
+    ofLogNotice("Render") << "autorender.json: rendering " << settings.inBeat << ".." << settings.outBeat << " to " << settings.path;
+    openTimelineRender(settings);
+    startTimelineRender();
+#endif
+}
+
 void ofxOceanodeSuperColliderController::updateTimelineRender(){
 #if SC_HAS_TIMELINE_RENDER
     if(timelineRenderState == TimelineRenderState::Arming){
@@ -267,7 +296,7 @@ void ofxOceanodeSuperColliderController::completeTimelineRender(){
     }
     // The scores go once their render is good; a failed one is what there
     // is to find out why from.
-    if(masterError.empty()){
+    if(masterError.empty() && !timelineRenderRun.keepScore){
         std::remove((timelineRenderTempPath + ".osc").c_str());
         for(std::size_t i = 0; i < outputServers.size(); i++) std::remove((serverMaster(i) + ".osc").c_str());
     }
@@ -289,7 +318,7 @@ void ofxOceanodeSuperColliderController::completeTimelineRender(){
             continue;
         }
         std::remove(rendered.c_str());
-        std::remove((rendered + ".osc").c_str());
+        if(!timelineRenderRun.keepScore) std::remove((rendered + ".osc").c_str());
         stemPeak = std::max(stemPeak, thisPeak);
         if(firstStem.empty()) firstStem = target;
         stemsDone++;
@@ -519,6 +548,10 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
         ImGui::SameLine();
         ImGui::Checkbox("Remove DC", &s.removeDC);
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("A 3.5 Hz DC blocker over the render (LeakDC-style)");
+        ImGui::SameLine();
+        ImGui::Checkbox("Keep Score", &s.keepScore);
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Leave the SuperCollider score (<name>_fullrender.wav.osc) and its\n"
+                                                     "log beside the file, to find out why something did not render");
 
 #ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
         ImGui::BeginDisabled(s.loopable);

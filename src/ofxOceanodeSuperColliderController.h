@@ -247,6 +247,9 @@ private:
         // controller's own StereoMix is not followed either way.
         bool stereoDownmix = false;
         bool removeDC = false;
+        // Leave the scores (.osc) beside the render even when it succeeds:
+        // what a render that sounds wrong is diagnosed from.
+        bool keepScore = false;
         // Stop the transport at Out, so the tail is only releases and
         // reverbs ringing out; off, the project plays on through the tail.
         bool stopAtOut = true;
@@ -482,6 +485,8 @@ private:
     void drawTimelineRenderWindow();
     void startTimelineRender();
     void updateTimelineRender();
+    // Debug: data/Supercollider/NRT/autorender.json starts Render Audio without the menu.
+    void pollAutoRender();
     void completeTimelineRender();
     void finishTimelineRender(bool ok, const std::string& message);
     void cancelTimelineRender();

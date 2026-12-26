@@ -395,6 +395,22 @@ int serverManager::renderNRT(const std::string& scorePath, const std::string& ou
     for(auto& arg : args) argv.push_back(const_cast<char*>(arg.c_str()));
     argv.push_back(nullptr);
 
+    // Debug: what this scsynth is started with, beside its log.
+    {
+        std::ofstream info(outputPath + ".spawn.txt");
+        for(const auto& arg : args) info << "arg " << arg << "\n";
+        char cwd[4096] = {0};
+        if(getcwd(cwd, sizeof(cwd))) info << "cwd " << cwd << "\n";
+        for(char** e = environ; e && *e; ++e) info << "env " << *e << "\n";
+        int openFds = 0, inherited = 0;
+        for(int fd = 0; fd < 4096; ++fd){
+            const int flags = fcntl(fd, F_GETFD);
+            if(flags == -1) continue;
+            openFds++;
+            if(!(flags & FD_CLOEXEC)) inherited++;
+        }
+        info << "fds open " << openFds << " inherited " << inherited << "\n";
+    }
     posix_spawn_file_actions_t actions;
     if(posix_spawn_file_actions_init(&actions) != 0){
         ofLogError("serverManager") << "NRT render: cannot prepare the child process";

@@ -210,6 +210,7 @@ void ofxOceanodeSuperColliderController::update(){
     joinFinishedNRTThread();
     updateNRTArming();
     updateNRTBake();
+    pollAutoRender();
     updateTimelineRender();
     if(!nrtCaptureActive) return;
 
