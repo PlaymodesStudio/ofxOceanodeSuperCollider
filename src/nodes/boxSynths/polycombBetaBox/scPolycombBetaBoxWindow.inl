@@ -1162,11 +1162,13 @@ inline void scPolycombBetaBox::noteRange(int s, std::vector<std::pair<float, flo
     const bool oscStepping = o.follows && map.steps > 1;
     const bool trDrawn = o.trRandom > 0 && (o.trOnClock || oscStepping || o.octOnNote);
     const float T = o.trRandom;
+    const std::vector<float> trs = !trDrawn ? std::vector<float>{0.0f} : o.trDir == pcbPitch::TrUp ? std::vector<float>{0.0f, T}
+                                 : o.trDir == pcbPitch::TrDown ? std::vector<float>{-T, 0.0f} : std::vector<float>{-T, T};
     range.assign(pcbPitch::voicesOf(voices), {1e9f, -1e9f});
     for(float u : {0.0f, 1.0f})
         for(float oc : octs)
             for(float k : keyDrawn ? std::vector<float>{-K, K} : std::vector<float>{0.0f})
-                for(float tr : trDrawn ? std::vector<float>{-T, T} : std::vector<float>{0.0f})
+                for(float tr : trs)
                     for(int st = 0; st < len; ++st) {
                         pcbPitch::Draws d = pcbPitch::staticDraws(a, u);
                         if(octDrawn) for(auto& x : d.octave[src]) x = oc;
@@ -1289,11 +1291,11 @@ inline bool scPolycombBetaBox::scaleGlideMatters(int s, const pcbPitch::Map& map
     const auto& o = map.set[0];
     const bool trMoves = o.trRandom > 0 && (o.trOnClock || (o.follows && map.steps > 1) || o.octOnNote);
     bool lfo = false;
-    if(s == 0) {
+    if(s == 0 || map.combTranspose) {   // (the resonators: the Transpose target, when it moves them too)
         const int tn = (int)mod.targets().size();
         for(int k = 0; k < mod.lfoCount; ++k)
             for(int tt : {int(TTranspose), int(TInterval)})
-                if(size_t(k * tn + tt) < mod.matrix.size() && std::abs(mod.matrix[k * tn + tt]) > 1e-4f) lfo = true;
+                if((s == 0 || tt == int(TTranspose)) && size_t(k * tn + tt) < mod.matrix.size() && std::abs(mod.matrix[k * tn + tt]) > 1e-4f) lfo = true;
     }
     return stepping || t.randomIndex > 0 || (t.octRandom > 0 && (t.octOnClock || stepping || t.octOnNote))
         || (t.keyRandom > 0 && (t.keyOnClock || stepping)) || trMoves || t.keyFollow != 1.0f || map.gateTrans || lfo;
@@ -1379,12 +1381,19 @@ inline void scPolycombBetaBox::drawMotionKnobs(int s, float w, ImU32 color) {
     auto transpose = [&]{
         if(s != 0 || !scale) return;
         const bool lit = t.trRandom > 0 && (t.trOnClock || stepping || t.octOnNote);
-        item("tr", "Transpose", P + "Tr_Random", 0, 12, t.trRandom > 0 ? fmt("+/-%.0f st", t.trRandom) : "off", lit,
-             "A random transpose of every voice, up to +/- this many semitones (it moves the resonators' steps too)",
+        const char* arrow = t.trDir == pcbPitch::TrUp ? "+" : t.trDir == pcbPitch::TrDown ? "-" : "+/-";
+        item("tr", "Transpose", P + "Tr_Random", 0, 12, t.trRandom > 0 ? fmt((std::string(arrow) + "%.0f st").c_str(), t.trRandom) : "off", lit,
+             map.set[1].trSemitones ? "A random transpose of every voice, up to this many semitones (the resonators move by the same semitones)"
+                                    : "A random transpose of every voice, up to this many semitones (it moves the resonators' steps too: by scale degrees)",
              onceNoteClock, (t.octOnNote ? 1 : 0) + (t.trOnClock ? 2 : 0),
              [this, P](int v) { setMapValue(P + "On_Note", (v & 1) ? 1.0f : 0.0f); setMapValue(P + "Tr_Clock", (v & 2) ? 1.0f : 0.0f); },
              [this, P]{
                  mapControl(P + "Tr_Q", "In steps of", 190 * scBoxLayout::zoom(), "%.0f st");
+                 mapControl(P + "Tr_Dir", "Direction", 190 * scBoxLayout::zoom());
+                 mapControl("Comb_Map_Tr_Semitones", "Resonators in semitones");
+                 ImGui::TextDisabled("(off: the resonators move by as many scale degrees of their own map)");
+                 mapControl("Comb_Map_Transpose_Target", "Transpose target: resonators too");
+                 ImGui::TextDisabled("(an LFO routed to Transpose in the Modulation tab moves both maps' steps)");
                  ImGui::TextDisabled("\"every note\" also redraws the random octave; \"once\": no transpose");
              });
     };
@@ -1463,7 +1472,18 @@ inline void scPolycombBetaBox::drawMotionKnobs(int s, float w, ImU32 color) {
                 if(size_t(k * tn + tt) < mod.matrix.size() && std::abs(mod.matrix[k * tn + tt]) > 1e-4f)
                     mono += (mono.empty() ? "" : ", ") + mod.sourceName(k) + " to " + (tt == TTranspose ? "Transpose" : "Interval");
         if(!mono.empty()) ImGui::TextDisabled("Also moving this map: %s (the Modulation tab)", mono.c_str());
+        bool transposeRouted = false;
+        for(int k = 0; k < mod.lfoCount; ++k)
+            if(size_t(k * tn + int(TTranspose)) < mod.matrix.size() && std::abs(mod.matrix[k * tn + int(TTranspose)]) > 1e-4f) transposeRouted = true;
+        if(transposeRouted || map.combTranspose || more) mapControl("Comb_Map_Transpose_Target", "Transpose target moves the resonators too");
         if(map.gateTrans || more) mapControl("Pitch_Gate_Trans", "Played note as scale steps");
+    } else if(map.combTranspose && !follows) {
+        std::string mono;
+        const int tn = (int)mod.targets().size();
+        for(int k = 0; k < mod.lfoCount; ++k)
+            if(size_t(k * tn + int(TTranspose)) < mod.matrix.size() && std::abs(mod.matrix[k * tn + int(TTranspose)]) > 1e-4f)
+                mono += (mono.empty() ? "" : ", ") + mod.sourceName(k) + " to Transpose";
+        if(!mono.empty()) ImGui::TextDisabled("Also moving this map: %s (Transpose target: resonators too)", mono.c_str());
     }
     ImGui::PopID();
 }

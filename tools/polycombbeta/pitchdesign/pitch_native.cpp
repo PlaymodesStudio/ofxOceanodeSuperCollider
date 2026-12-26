@@ -19,7 +19,9 @@
 //   arrays                       -> "arrays <id>" then pgeo / poff / pset / pseq / ptab / played / oscdet / combdet lines
 //   static <u>                   -> "notes <id> osc <n values> comb <n values>", the static draws with u for every voice
 //   ulist <24 osc u> <24 comb u> -> the same, with these random indexes
-//   draws <24 u osc> <24 u comb> <24 oct osc> <24 oct comb> <key osc> <key comb> <transpose> <step osc> <step comb>
+//   draws <24 u osc> <24 u comb> <24 oct osc> <24 oct comb> <key osc> <key comb> <transpose> <step osc> <step comb> [<mod transpose>]
+//                                (transpose: the oscillators' random transpose as it plays; mod transpose: the Transpose
+//                                target's degrees, 0 when left out)
 //   params                       -> "params <id>" then "<key> <value>" lines and "<key> v <24 values>" for the lists:
 //                                the single law's map of the record (migrated when it is older), then
 //                                "report <custom sets> <ramp sets> <offset voices> <unmatched voices>"
@@ -197,6 +199,7 @@ int main() {
             for(int s = 0; s < 2; ++s) for(auto& x : d.u[s]) in >> x;
             for(int s = 0; s < 2; ++s) for(auto& x : d.octave[s]) in >> x;
             in >> d.key[0] >> d.key[1] >> d.transpose >> d.step[0] >> d.step[1];
+            if(!(in >> d.modTranspose)) d.modTranspose = 0;
         } else continue;
         const auto r = notes(a, voices, lib, tu, d);
         std::printf("notes %s osc", id.c_str());

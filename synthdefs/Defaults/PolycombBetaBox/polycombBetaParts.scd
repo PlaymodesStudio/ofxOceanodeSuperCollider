@@ -94,7 +94,7 @@ SynthDef(\PolycombBetaShared, {
 	var oscTick, combTick, combLen, combStep, combWrap, oscLen, oscStep, oscWrap, noteDrawO, noteDrawC, t;
 	var combKey, oscKey, octO, octC, hasO, hasC, oscTr;
 	var gtr, noteRaw, stepOf, oAddr, oKey, oTr, cAddr, cKey, cTr, trans17, buffer, staticOf;
-	var dirOf, follow, combRound, combGlide;
+	var dirOf, follow, combRound, combGlide, combShiftT, trDeg, trSemi;
 	var vel, adsr;
 
 	pitch = OceanodeParameter.kr(\pitch, 57, 1, 0, 127, "vf").asArray[0];
@@ -184,7 +184,8 @@ SynthDef(\PolycombBetaShared, {
 	hasO = SetResetFF.kr(octO, 0);
 	v[\commonO] = Select.kr(hasO, [os.(13), dirOf.(TRand.kr(os.(12).neg, os.(12), octO).round, os.(30))]);
 	t = (oscTick * (os.(22) + oscWrap).min(1)) + noteDrawO;
-	oscTr = TRand.kr(os.(20).neg, os.(20), t).round(os.(21)) * SetResetFF.kr(t, 0);
+	oscTr = TRand.kr(os.(20).neg, os.(20), t).round(os.(21));
+	oscTr = Select.kr(os.(31), [oscTr, oscTr.abs, oscTr.abs.neg]) * SetResetFF.kr(t, 0);      // (up only / down only: \pset slot 31)
 	octC = (combTick * (cs.(14) + combWrap).min(1)) + noteDrawC;
 	hasC = SetResetFF.kr(octC, 0);
 	v[\commonC] = Select.kr(hasC, [cs.(13), dirOf.(TRand.kr(cs.(12).neg, cs.(12), octC).round, cs.(30))]);
@@ -203,14 +204,18 @@ SynthDef(\PolycombBetaShared, {
 	buffer = { |address, key| var dyn = address > 743.5; v[(key ++ \Dyn).asSymbol] = dyn; v[(key ++ \Base).asSymbol] = address - (744 * dyn) };
 	buffer.(oAddr, \o); buffer.(cAddr, \c);
 	// the sums the law adds to every voice's index (whole: a voice adds them to its terms as the 24-voice synth did): scale
-	// steps (degrees), key map (semitones); the Mono LFO's Transpose moves the oscillators' index
+	// steps (degrees), key map (semitones); the Mono LFO's Transpose moves the oscillators' index (and the resonators' with
+	// \pseq slot 4); the oscillators' random transpose moves the resonators' index (degrees) or, with \pset slot 63, their
+	// note after the scale (semitones). Selects in the places the terms always had: the sums add in the order they always did
+	combShiftT = Select.kr(pseq[4], [cs.(7), cs.(7) + monoTransDeg]);
+	trDeg = Select.kr(cs.(31), [oscTr, 0]); trSemi = Select.kr(cs.(31), [0, oscTr]);
 	v[\toneAddO] = oscKey + os.(7) + gtr + monoTransDeg + oKey;
-	v[\toneAddC] = combKey + cs.(7) + gtr + oscTr + cKey;
+	v[\toneAddC] = combKey + combShiftT + gtr + trDeg + cKey;
 	v[\tonePostO] = oTr + oscTr + (noteRaw * os.(10));      // (Key follow 2: the played note once more)
-	v[\tonePostC] = cTr + (noteRaw * cs.(10));
+	v[\tonePostC] = cTr + (noteRaw * cs.(10)) + trSemi;
 	trans17 = os.(7) + monoTransDeg;
 	v[\lawAddO] = 60 + trans17 + gtr;
-	v[\lawAddC] = 60 + cs.(7) + gtr;
+	v[\lawAddC] = 60 + combShiftT + gtr;
 	// each set's switches and amounts, as the voices read them
 	v[\oscMode] = os.(0).round.clip(0, 2); v[\combMode] = cs.(0).round.clip(0, 2);
 	// Follow the oscillators (\pset slot 28 of the resonators): the resonators take the oscillators' notes, Round pitch, voice

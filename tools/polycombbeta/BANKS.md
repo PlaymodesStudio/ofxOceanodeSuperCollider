@@ -164,7 +164,19 @@ and slot by the rules of the version that made it (`convert/added_presets.json`,
 | 103 | drama 2 | PolyComb_7_beta_Espills, 2018 43 | PolyComb 7 | C (C3) |
 | 104-111 | analog, sonifica1-5, epic, artemisa | PolyComb_16osc_sonificator, 2018 87-94 | PolyComb 16osc | D, "pc16": 16 voices, its own DELTA / SubOSC / Compressor / Delay / Micro Space / Volume |
 
-The other nine banks of the layout (Espills, Sonificator, 2019, Artilleria, Cyclo, 2020, Whoosh, 2021, 2022) come
+`2020.json` (added 2026-12-26): the layout's 28 presets of bank 2020 (OCTOBER 2020 of newlfo6 / Morph2 / POLYCOMB_2025,
+SAPIENS_MELODRAMA, 256_2), in the inventory's order, converted from POLYCOMB_2025 by `convert2025/` (`build2020.py`;
+JUNGLIST and IRIDISCENCE 2020 read from PolyComb_Morph2 with the 2025 tables). Not exact recreations (the user's rules):
+the 2025 effects on the Box's stages, the Harmony instrument on the Harmony steps, the 2025 pitch law's notes at rest
+baked into the map (Custom steps / offsets); `study.py` measures the pitch gaps, `render2020.py` renders every slot,
+each slot's importNote lists its gaps. Before it: `bin/data/Supercollider/_backups/PolycombBetaBox-2020-20261226/`.
+Updated the same day for two map settings added for it (neutral by default: every other bank plays as before): the
+random transpose's direction (`Osc_Map_Tr_Dir`: 2025's |x| = up only; ENGLISH 2020) and the resonators taking it in
+semitones (`Comb_Map_Tr_Semitones`; ENGLISH 2020, the four DOOM presets that draw it), and the Transpose target moving
+the resonators too (`Comb_Map_Transpose_Target`: 2025's modulated Global Inv; GEIGER_WIDER, CANIQUES, DOOM ARPEGGIOS).
+Before it: `bin/data/Supercollider/_backups/PolycombBetaBox-transpose-20261226/`.
+
+The other eight banks of the layout (Espills, Sonificator, 2019, Artilleria, Cyclo, Whoosh, 2021, 2022) come
 as their versions are ported. `convert/convert.py` writes the three files of this layout (it needs the PolyComb 10
 snapshot pickle: `POLYCOMB_SNAPSHOTS`, rebuilt from the extractor's decode of
 `PolyComb_10_espills_quad_24_cristalls.ens`). On macOS's case-insensitive disk `SELECTED.json` and `Selected.json`

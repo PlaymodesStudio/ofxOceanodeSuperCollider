@@ -581,6 +581,7 @@ inline void scPolycombBetaBox::setup() {
             else if(ends("_Scale")) dropdowns.set(key, scales);
             else if(ends("_Shape")) dropdowns.set(key, shapes);
             else if(ends("_Oct_Dir")) dropdowns.set(key, {"Up", "Down", "Up or down"});
+            else if(ends("_Tr_Dir")) dropdowns.set(key, {"Up or down", "Up only", "Down only"});
             mapByKey[f.key] = m.get();
             mapParams.push_back(std::move(m));
         }

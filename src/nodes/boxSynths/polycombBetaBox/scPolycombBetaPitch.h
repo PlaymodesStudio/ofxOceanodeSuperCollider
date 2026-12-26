@@ -43,8 +43,8 @@
 //  Exactness: the C++ here rounds every product and sum on its own, as scsynth does (fp contract off below), so the
 //  notes it computes are the SynthDef's to the bit; the migration compares them bit for bit.
 //    \pset  64   32 settings per set (SetSlot below), oscillators at 0.
-//    \pseq  80   the clocks, Gate Trans, and per step and set the table's address and
-//                size, the step's inversion and root (SeqSlot).
+//    \pseq  80   the clocks, Gate Trans, the Transpose target on the resonators, and per step and set the table's
+//                address and size, the step's inversion and root (SeqSlot).
 //    \ptab  396  12 tables x (size, 32 values): user tables and the global bank's.
 //                A table's address: a library row r at 12 r, a \ptab table t at
 //                744 + 33 t + 1.
@@ -102,10 +102,17 @@ enum SetSlot {
     S_OCT_SKIP,      // 1 - the chance that a voice takes a drawn random octave (0: every voice takes it, as before; so a
                      // SynthDef or an older node that never sends it plays as before)
     S_OCT_DIR,       // the random octave's direction: 0 up (as before), 1 down, 2 up or down
+    S_TR_DIR,        // (the oscillators' set) the random transpose's direction: 0 up or down (as before), 1 up only (|x|: POLYCOMB
+                     // 2025's "abs"), 2 down only
     SET_SLOTS_USED
 };
+// (the same slot of the resonators' set) 1: the oscillators' random transpose moves the resonators in semitones, after their
+// scale (as it moves the oscillators: POLYCOMB 2025); 0: in scale degrees of their index (as before)
+constexpr int S_TR_SEMITONES = S_TR_DIR;
 // \pseq
-enum SeqSlot { Q_STEP_BEATS, Q_REDRAW_BEATS, Q_GATE_TRANS, Q_AUDITION, Q_STEPS0 = 6 };   // (Q_AUDITION: a held step + 1, the window's)
+// (Q_AUDITION: a held step + 1, the window's; Q_COMB_TRANSPOSE: 1 the Transpose modulation target moves the resonators' index
+// too, as it moves the oscillators'; 0 the oscillators' only, as before)
+enum SeqSlot { Q_STEP_BEATS, Q_REDRAW_BEATS, Q_GATE_TRANS, Q_AUDITION, Q_COMB_TRANSPOSE, Q_STEPS0 = 6 };
 enum StepField { F_ADDRESS, F_SIZE, F_INVERSION, F_ROOT };
 inline int seqAt(int step, int set, int field) { return Q_STEPS0 + 8 * step + 4 * set + field; }
 // \ext
@@ -156,6 +163,8 @@ struct Set {
     int octDir = 0;           // the drawn octave: 0 up, 1 down, 2 either way
     float keyRandom = 0, keyStart = 0; bool keyOnClock = false;
     float trRandom = 0, trQ = 3; bool trOnClock = true;
+    int trDir = 0;            // (the oscillators') the random transpose: 0 up or down, 1 up only, 2 down only
+    bool trSemitones = false; // (the resonators') the oscillators' random transpose moves them in semitones, not scale degrees
     float glide = 0.126f;
     bool detuneOnClock = true;
     float detuneWide = 0;     // (the set's Detune control holds the rest; the SynthDef adds them in its own order)
@@ -177,9 +186,13 @@ struct Map {
     bool detuneOnce = false;  // the detune drawn once, when the synth starts (PolycombBox), not on every note
     int extraVoices = 0;      // Incoming pitches with more voices than notes: 0 repeat the notes, 1 the last note, 2 an octave up each round
     bool combFollowsOsc = false;   // the resonators play the oscillators' notes (PolycombBox's "own map" off): \pset S_FOLLOW_OSC
+    bool combTranspose = false;    // the Transpose modulation target moves the resonators' index too: \pseq Q_COMB_TRANSPOSE
     int audition = 0;         // not a setting (never saved): the Harmony step the window holds to be heard, 1 .. 8; 0 the steps run
 };
 enum OctDir { OctUp, OctDown, OctBoth };
+enum TrDir { TrBoth, TrUp, TrDown };
+// a random transpose draw as the SynthDef takes it: either way, |x| (up only) or -|x| (down only)
+inline float trDirected(float x, int dir) { return dir == TrUp ? std::fabs(x) : dir == TrDown ? -std::fabs(x) : x; }
 // \pmot (the SynthDef's PolycombBox motion): [osc glide, comb glide, vibrato law, osc vib random, comb vib random, detune once, 0, 0]
 inline std::array<float, 8> motionArray(const Map& m) {
     return {m.set[0].voiceGlide, m.set[1].voiceGlide, float(m.vibLaw), m.set[0].vibRandom, m.set[1].vibRandom, m.detuneOnce ? 1.0f : 0.0f, 0.0f, 0.0f};
@@ -277,6 +290,10 @@ inline const std::vector<Field>& fields() {
         add(p + "Oct_Dir", who + " Random Octave Direction", KInt, 0, 2, s, "Where a drawn random octave goes: up, down, or either way", PCB_I(octDir));
         add(p + "Voice_Glide", who + " Voice Glide", KFloat, 0, 10, s, "PolycombBox: seconds each voice takes to glide to a new note (0: none)", PCB_F(voiceGlide));
         add(p + "Vib_Random", who + " Vib Random", KFloat, 0, 1, s, "PolycombBox vibrato: each voice's rate Vib Rate x (1 +- a random part up to this)", PCB_F(vibRandom));
+        // (2026-12-26, added last: a saved sound without them plays as before)
+        if(s == 0) add(p + "Tr_Dir", who + " Random Transpose Direction", KInt, 0, 2, s, "Where the random transpose goes: up or down, up only (POLYCOMB 2025's |x|), or down only", PCB_I(trDir));
+        else add(p + "Tr_Semitones", who + " Random Transpose In Semitones", KBool, 0, 1, s,
+                 "The oscillators' random transpose moves the resonators by the same semitones, after their scale (as it moves the oscillators), instead of by scale degrees of their index", PCB_B(trSemitones));
 #undef PCB_F
 #undef PCB_I
 #undef PCB_B
@@ -284,6 +301,9 @@ inline const std::vector<Field>& fields() {
     add("Comb_Map_Follow_Osc", "Resonators Follow The Oscillators", KBool, 0, 1, 1,
         "Each resonator voice plays its oscillator voice's note (the oscillators' map, steps, random draws and glides); the resonators' own Transpose, Fine, Detune and Vibrato on top",
         [](const Map& m) { return m.combFollowsOsc ? 1.0f : 0.0f; }, [](Map& m, float v) { m.combFollowsOsc = v > 0.5f; });
+    add("Comb_Map_Transpose_Target", "Transpose Target Moves The Resonators", KBool, 0, 1, 1,
+        "The Transpose modulation target (an LFO routed to Transpose in the matrix) moves the resonators' index too, by the same degrees (key map: semitones), as it moves the oscillators'",
+        [](const Map& m) { return m.combTranspose ? 1.0f : 0.0f; }, [](Map& m, float v) { m.combTranspose = v > 0.5f; });
     add("Pitch_Gate_Trans", "Played Note As Steps", KBool, 0, 1, -1, "The played note moves the voices through the scale instead of transposing them",
         [](const Map& m) { return m.gateTrans ? 1.0f : 0.0f; }, [](Map& m, float v) { m.gateTrans = v > 0.5f; });
     add("Pitch_Steps", "Harmony Steps", KInt, 1, MAX_STEPS, -1, "How many Harmony steps (1: off)",
@@ -419,12 +439,14 @@ inline Arrays pitchArrays(const Map& m, float voices, const Library& lib) {
         p[S_DETUNE_WIDE] = t.detuneWide;
         p[S_OCT_SKIP] = 1.0f - std::clamp(t.octChance, 0.0f, 1.0f); p[S_OCT_DIR] = float(std::clamp(t.octDir, 0, 2));
         if(s == 1) p[S_FOLLOW_OSC] = m.combFollowsOsc ? 1.0f : 0.0f;
+        p[S_TR_DIR] = s == 0 ? float(std::clamp(t.trDir, 0, 2)) : (t.trSemitones ? 1.0f : 0.0f);   // (S_TR_SEMITONES on the resonators)
         if(t.notes == PlayedNotes) a.played |= 1 << s;
     }
     a.seq[Q_STEP_BEATS] = m.stepBeats;
     a.seq[Q_REDRAW_BEATS] = m.redrawBeats;
     a.seq[Q_GATE_TRANS] = m.gateTrans ? 1.0f : 0.0f;
     a.seq[Q_AUDITION] = float(std::clamp(m.audition, 0, MAX_STEPS));
+    a.seq[Q_COMB_TRANSPOSE] = m.combTranspose ? 1.0f : 0.0f;
     // the steps' tables: a user or bank table gets a \ptab slot (each map's own first, then the steps'). A step's table
     // is one slot for both sets, so at most 2 + 7 = 9 of the 12 slots are ever used: \ptab cannot overflow.
     for(int k = 0; k < MAX_STEPS; ++k)
@@ -442,12 +464,14 @@ inline Arrays pitchArrays(const Map& m, float voices, const Library& lib) {
 
 // ── the PITCH block of the SynthDef, here ─────────────────────────────────────────────────────────────
 // What it draws at random, given: the random index per voice (0..1), the random octave per voice (whole octaves),
-// the random key of each set and the oscillators' random transpose, the step each set is on.
+// the random key of each set and the oscillators' random transpose (as it plays: its direction taken, trDirected), the step
+// each set is on; and the Transpose modulation target's value (degrees: the routed LFOs x 24; the first modulation voice's).
 struct Draws {
     std::array<std::array<float, NV>, 2> u{}, octave{};
     std::array<float, 2> key{};
     float transpose = 0;
     std::array<int, 2> step{};
+    float modTranspose = 0;
 };
 // The controls added after the law: Transpose, Global Pitch Knob, Fine, Bend; per set Pitch, Octave ("8"), Fine.
 struct Tuning {
@@ -513,6 +537,10 @@ inline std::array<std::vector<float>, 2> notes(const Arrays& a, float voices, co
     std::array<std::array<float, NV>, 2> octs;
     std::array<float, NV> oscLaw{};      // each oscillator voice's note before Round pitch and the tuning (Follow the oscillators)
     const bool follow = a.set[SET_STRIDE + S_FOLLOW_OSC] > 0.5f;
+    // the random transpose on the resonators: scale degrees on their index (as before) or semitones after their scale; the
+    // Transpose target on their index too (SynthDef: Select of the same terms, so the sums keep their order)
+    const bool combSemis = a.set[SET_STRIDE + S_TR_SEMITONES] > 0.5f;
+    const float combShiftT = a.seq[Q_COMB_TRANSPOSE] > 0.5f ? a.set[SET_STRIDE + S_SHIFT] + d.modTranspose : a.set[SET_STRIDE + S_SHIFT];
     for(int s = 0; s < 2; ++s) {
         const float* p = a.set.data() + SET_STRIDE * s;
         for(int v = 0; v < NV; ++v) octs[s][v] = (12.0f * d.octave[s][v]) + (12.0f * p[S_OCTAVE]);
@@ -531,13 +559,15 @@ inline std::array<std::vector<float>, 2> notes(const Arrays& a, float voices, co
                 const float p0 = octs[s][v] + (60.0f + p[S_SHIFT]);
                 tm = clip(p0 + ((12.0f * std::log2(std::max(std::fabs(x), 1e-9f))) * scSign(x)), -127.0f, 127.0f);
             } else if(mode == 0) {                                 // scale steps
-                const float add = d.key[s] + p[S_SHIFT] + gtr + 0.0f + inversion + (s == 1 ? d.transpose : 0.0f);
+                const float add = s == 0 ? d.key[s] + p[S_SHIFT] + gtr + d.modTranspose + inversion
+                                         : d.key[s] + combShiftT + gtr + 0.0f + inversion + (combSemis ? 0.0f : d.transpose);
                 const float xi = x + add;
                 const float o = std::floor(xi / size);
-                const float post = root + (s == 0 ? d.transpose : 0.0f) + (noteRaw * p[S_KEY_EXTRA]);
+                const float post = s == 0 ? root + d.transpose + (noteRaw * p[S_KEY_EXTRA])
+                                          : root + 0.0f + (noteRaw * p[S_KEY_EXTRA]) + (combSemis ? d.transpose : 0.0f);
                 tm = (12.0f * o) + tableAt(lib, a, address, xi - (size * o)) + octs[s][v] + post;
             } else {                                               // key map: the nearest key's note, a fraction kept (or the key below)
-                const float x0 = x + (60.0f + p[S_SHIFT] + gtr);
+                const float x0 = x + (60.0f + (s == 0 ? p[S_SHIFT] + d.modTranspose : combShiftT) + gtr);
                 const float xi = p[S_WHOLE_KEYS] > 0.5f ? std::floor(x0 + 0.0001f) : x0;
                 const float lo = std::floor(xi);
                 const float xr = std::fabs((xi - lo) - 0.5f) < 0.0002f ? 2.0f * std::floor((lo + 1.0f) * 0.5f) : std::floor(xi + 0.5f);

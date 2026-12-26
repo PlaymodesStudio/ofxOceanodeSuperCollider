@@ -248,14 +248,16 @@
 	//           Mono LFO's "Interval" (12 x LFO) on the oscillators' map.
 	//   law     Scale steps: index + Shift + key (+ the step's inversion, + the oscillators' random transpose for the
 	//             resonators) is a degree of the step's table: 12 x its octave + the table's semitones + 12 x Octave + the
-	//             random octave + the step's root (+ the oscillators' random transpose for the oscillators; + the played
-	//             note once more with Key follow 2), through the Gliss low-pass.
+	//             random octave + the step's root (+ the oscillators' random transpose for the oscillators, and for the
+	//             resonators with "in semitones", \pset slot 63, instead of on their index; + the played note once more
+	//             with Key follow 2), through the Gliss low-pass.
 	//           Harmonic series: the index is a harmonic number over 60 + Shift + the set's octave and random octave:
 	//             + 12 log2|index| (a negative index sounds below the base, 0 the base), held in -127 .. 127.
 	//           Key map: index + 60 + Shift (semitones) lands on what the table gives its key (the nearest of the 12, a half
 	//             to the even one; a fraction is kept; with Whole keys the key below, the fraction dropped), + 12 x Octave
 	//             + the random octave.
-	//           The Mono LFO's "Transpose" (24 x LFO) moves the oscillators' index (scale degrees / key map semitones).
+	//           The Mono LFO's "Transpose" (24 x LFO) moves the oscillators' index (scale degrees / key map semitones), and
+	//           the resonators' too with \pseq slot 4.
 	//   then    + the voice's offset (\poff, semitones) + Pitch + 12 x "8" + Fine + the played note - 60 + Global Pitch
 	//           (knob, fine, bend, vibrato) + detune x a draw -1..1 per voice (the SAME draw for the voice's oscillator and
 	//           resonator; drawn again on every note and, with "detune on clock", on the oscillators' clock) + LFO2 amount x
@@ -270,7 +272,8 @@
 	//   tables, of which no preset reaches the last two in Sequence mode: steps 3 and 4 play the second here) and, with
 	//   more than one slot, draws its random octave and key again each time the step returns to the first.
 	// Random octave ("8rnd" R): 12 x |round(U(-R, R))|, one value for all voices unless "poly". Random key: round(U(-K, K))
-	//   degrees. Random transpose: U(-T, T) rounded to a multiple of its Q, semitones (also added to the resonator's index).
+	//   degrees. Random transpose: U(-T, T) rounded to a multiple of its Q, semitones (also added to the resonator's index,
+	//   or with "in semitones" after their scale); up only |x| or down only -|x| with \pset slot 31 (POLYCOMB 2025's abs).
 	//   A value that is never drawn again (step off) is what the ensemble drew when it was loaded: the "Draw" controls
 	//   (defaults: what the offline renders of the ensemble always give: one octave up on both sets, resonator key + 2).
 	pitchPart = {
@@ -286,7 +289,7 @@
 		var pmot, glideOn, settled, oscGT, combGT, detOnce, onceTrig, oscQ, combQ, oscS, combS, staticOf, glided;
 		var vibSin, modPitch, modComb, oscLen, oscStep, oscWrap, noteDrawO, noteDrawC;
 		var oAddr, oSize, oKey, oTr, cAddr, cSize, cKey, cTr, oBuf, cBuf;
-		var follow, combRound;
+		var follow, combRound, combShiftT, trDeg, trSemi;
 
 		tabs = [
 			["Hirajoshi", [0, 2, 3, 7, 8]], ["Kumai", [0, 2, 3, 7, 9]], ["Min Pent", [0, 3, 5, 7, 10]], ["Maj Pent", [0, 2, 4, 7, 9]],
@@ -361,9 +364,11 @@
 		//          resonators: of their clock) | 20 .. 22 random transpose: range, quantum, on the clock | 23 glide between
 		//          scale notes | 24 detune on the clock | 25 steps this set walks (1: its own scale only) | 26 detune wide
 		//          (semitones, added to the set's Detune) | 27 round pitch | 28 the resonators follow the oscillators (resonators' set
-		//          only) | 29 1 - the random octave's chance (0: every voice takes it) | 30 random octave direction (0 up, 1 down, 2 either) | 31 spare
+		//          only) | 29 1 - the random octave's chance (0: every voice takes it) | 30 random octave direction (0 up, 1 down, 2 either) |
+		//          31 the oscillators' set: the random transpose's direction (0 either way, 1 up only, 2 down only); the resonators'
+		//          set: 1 the oscillators' random transpose moves them in semitones after their scale, 0 in degrees of their index
 		//   \pseq  0 beats per tick of the resonators' clock | 1 of the oscillators' clock | 2 Gate Trans | 3 the Harmony step
-		//          held to be heard (step + 1; 0: the steps run) | 4 .. 5 spare |
+		//          held to be heard (step + 1; 0: the steps run) | 4 the Transpose target moves the resonators' index too | 5 spare |
 		//          6 + 8 step + 4 set + [table address, table size, inversion (degrees), root (semitones)], steps 1 .. 8
 		//          (step 1: each set's own scale) | 70 .. 79 spare
 		//   \ptab  12 tables x (size, 32 values): user tables. A table's address: a row r of `tabs` at 12 r, \ptab's
@@ -477,7 +482,8 @@
 		oscKey = TRand.kr(os.(17).neg, os.(17), t).round * SetResetFF.kr(t, 0);
 		oscOct = octaves.(os.(8), os.(12), (oscTick * (os.(14) + oscWrap).min(1)) + noteDrawO, os.(15), os.(13), os.(29), os.(30));
 		t = (oscTick * (os.(22) + oscWrap).min(1)) + noteDrawO;
-		oscTr = TRand.kr(os.(20).neg, os.(20), t).round(os.(21)) * SetResetFF.kr(t, 0);
+		oscTr = TRand.kr(os.(20).neg, os.(20), t).round(os.(21));
+		oscTr = Select.kr(os.(31), [oscTr, oscTr.abs, oscTr.abs.neg]) * SetResetFF.kr(t, 0);      // (up only / down only: \pset slot 31)
 		combOct = octaves.(cs.(8), cs.(12), (combTick * (cs.(14) + combWrap).min(1)) + noteDrawC, cs.(15), cs.(13), cs.(29), cs.(30));
 
 		// ── the law ──
@@ -519,10 +525,15 @@
 		// (post: + the played note once more with Key follow 2, \pset slot 10)
 		noteRaw = pitch - 60;
 		oscSeq = tone.(oscM, oscKey + os.(7) + gtr + monoTrans + oKey, oBuf[0], oBuf[1], oSize, oscOct, oTr + oscTr + (noteRaw * os.(10)), glissCoef.(os.(23)));
-		combSeq = tone.(combM, combKey + cs.(7) + gtr + oscTr + cKey, cBuf[0], cBuf[1], cSize, combOct, cTr + (noteRaw * cs.(10)), glissCoef.(cs.(23)));
+		// the resonators: Shift (+ the Transpose target with \pseq slot 4); the oscillators' random transpose on their index
+		// (degrees) or, with \pset slot 63, after their scale (semitones). Selects in the places the terms always had, so
+		// the sums add in the order they always did (with both switches off: the same numbers, bit for bit)
+		combShiftT = Select.kr(pseq[4], [cs.(7), cs.(7) + monoTrans]);
+		trDeg = Select.kr(cs.(31), [oscTr, 0]); trSemi = Select.kr(cs.(31), [0, oscTr]);
+		combSeq = tone.(combM, combKey + combShiftT + gtr + trDeg + cKey, cBuf[0], cBuf[1], cSize, combOct, cTr + (noteRaw * cs.(10)) + trSemi, glissCoef.(cs.(23)));
 		oscTM = [oscSeq, harmonic.(oscM, os.(7), oscOct), keymap.(oscM, 60 + (os.(7) + monoTrans) + gtr, oBuf[0], oBuf[1], oscOct, os.(11))].flop
 			.collect { |x, i| Select.kr(oscMode, x) + poff[i] };
-		combTM = [combSeq, harmonic.(combM, cs.(7), combOct), keymap.(combM, 60 + cs.(7) + gtr, cBuf[0], cBuf[1], combOct, cs.(11))].flop
+		combTM = [combSeq, harmonic.(combM, cs.(7), combOct), keymap.(combM, 60 + combShiftT + gtr, cBuf[0], cBuf[1], combOct, cs.(11))].flop
 			.collect { |x, i| Select.kr(combMode, x) + poff[24 + i] };
 		// Played notes: the voice's own note in place of the set's law (and of the played note: what follows adds it, so it
 		// is taken off here); tuning, detune and vibrato stay
