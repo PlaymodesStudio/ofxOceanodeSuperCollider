@@ -247,10 +247,81 @@ static void appendHardStart(const ofxSCServer* server, std::vector<ofxOscMessage
     extras.push_back(hard);
 }
 
+// A probe after every VST synth the score sends notes to (built at time
+// zero): OceanodeNRTProbe prints to scsynth's log whether anything came out
+// of it, which renderNRT reads. Effects are not probed: silence can be right
+// for them.
+static std::vector<int> appendVSTProbes(const ofxSCServer* server, std::vector<ofxOscMessage>& extras){
+    struct Vst { bool atZero = false, mono = false, notes = false; int out = -1; };
+    std::map<int, Vst> vsts;
+    auto number = [](const ofxOscMessage& m, int i, double& v){
+        if(i >= (int)m.getNumArgs()) return false;
+        switch(m.getArgType(i)){
+            case OFXOSC_TYPE_INT32: v = m.getArgAsInt32(i); return true;
+            case OFXOSC_TYPE_INT64: v = (double)m.getArgAsInt64(i); return true;
+            case OFXOSC_TYPE_FLOAT: v = m.getArgAsFloat(i); return true;
+            case OFXOSC_TYPE_DOUBLE: v = m.getArgAsDouble(i); return true;
+            default: return false;
+        }
+    };
+    auto outIn = [&](const ofxOscMessage& m, int from, Vst& vst){
+        for(int i = from; i + 1 < (int)m.getNumArgs(); i++){
+            double v = 0.0;
+            if(m.getArgType(i) == OFXOSC_TYPE_STRING && m.getArgAsString(i) == "out" && number(m, i + 1, v)) vst.out = (int)std::lround(v);
+        }
+    };
+    server->forEachNRTMessage([&](double time, const ofxOscMessage& m){
+        const std::string& address = m.getAddress();
+        double id = 0.0;
+        if(address == "/s_new" && m.getNumArgs() > 1 && m.getArgType(0) == OFXOSC_TYPE_STRING && number(m, 1, id)){
+            std::string def = m.getArgAsString(0);
+            std::string lower = ofToLower(def);
+            if(lower.rfind("vst", 0) != 0) return;
+            auto& vst = vsts[(int)id];
+            vst.atZero = time <= 1e-9;
+            vst.mono = lower == "vstmono";
+            outIn(m, 4, vst);
+        }else if(address == "/n_set" && number(m, 0, id)){
+            auto it = vsts.find((int)id);
+            if(it != vsts.end() && time <= 1e-9) outIn(m, 1, it->second);
+        }else if(address == "/u_cmd" && number(m, 0, id)){
+            auto it = vsts.find((int)id);
+            if(it == vsts.end() || it->second.notes || m.getNumArgs() < 4) return;
+            if(m.getArgType(2) != OFXOSC_TYPE_STRING || m.getArgAsString(2) != "/midi_msg" || m.getArgType(3) != OFXOSC_TYPE_BLOB) return;
+            const ofBuffer blob = m.getArgAsBlob(3);
+            if(blob.size() >= 3){
+                const auto* b = reinterpret_cast<const unsigned char*>(blob.getData());
+                if((b[0] & 0xF0) == 0x90 && b[2] > 0) it->second.notes = true;
+            }
+        }
+    });
+    std::vector<int> ids;
+    for(const auto& [id, vst] : vsts){
+        if(!vst.atZero || !vst.notes || vst.out < 0) continue;
+        ofxOscMessage probe;
+        probe.setAddress("/s_new");
+        probe.addStringArg("OceanodeNRTProbe");
+        probe.addIntArg(-1);
+        probe.addIntArg(3);           // after the VST synth
+        probe.addIntArg(id);
+        probe.addStringArg("bus"); probe.addFloatArg((float)vst.out);
+        probe.addStringArg("stereo"); probe.addFloatArg(vst.mono ? 0.0f : 1.0f);
+        probe.addStringArg("id"); probe.addFloatArg((float)id);
+        extras.push_back(probe);
+        ids.push_back(id);
+    }
+    return ids;
+}
+
 bool serverManager::writeNRTScore(const std::string& path, double endTime) const{
     if(server == nullptr) return false;
     std::vector<ofxOscMessage> extras;
     appendHardStart(server, extras);
+    {
+        const auto ids = appendVSTProbes(server, extras);
+        std::lock_guard<std::mutex> lock(nrtProbeMutex);
+        nrtProbeIds[path] = ids;
+    }
     return server->writeNRTScore(path, endTime, extras, nrtBlockSeconds());
 }
 
@@ -277,6 +348,11 @@ bool serverManager::writeNRTStemScore(const std::string& path, double endTime, i
     redirect.addFloatArg((float)bus);
     std::vector<ofxOscMessage> extras{redirect};
     appendHardStart(server, extras);
+    {
+        const auto ids = appendVSTProbes(server, extras);
+        std::lock_guard<std::mutex> lock(nrtProbeMutex);
+        nrtProbeIds[path] = ids;
+    }
     return server->writeNRTScore(path, endTime, extras, nrtBlockSeconds());
 }
 
@@ -336,6 +412,45 @@ std::size_t serverManager::getNRTEventCount() const{
 }
 
 int serverManager::renderNRT(const std::string& scorePath, const std::string& outputPath, int outputChannels) const{
+    std::vector<int> probed;
+    {
+        std::lock_guard<std::mutex> lock(nrtProbeMutex);
+        const auto it = nrtProbeIds.find(scorePath);
+        if(it != nrtProbeIds.end()) probed = it->second;
+    }
+    constexpr int attempts = 3;
+    int result = -1;
+    for(int attempt = 1; attempt <= attempts; ++attempt){
+        result = renderNRTOnce(scorePath, outputPath, outputChannels);
+        if(result != 0 || probed.empty()) return result;
+        // What each probe printed last ("nrtprobe: <id * 2 + heard>").
+        std::set<int> heard;
+        std::ifstream log(outputPath + ".log");
+        const std::string tag = "nrtprobe:";
+        for(std::string line; std::getline(log, line); ){
+            const size_t at = line.find(tag);
+            if(at == std::string::npos) continue;
+            const long value = std::lround(std::atof(line.c_str() + at + tag.size()));
+            if(value % 2 == 1) heard.insert((int)(value / 2));
+        }
+        std::vector<int> silent;
+        for(int id : probed) if(heard.count(id) == 0) silent.push_back(id);
+        if(silent.empty()) return result;
+        std::string which;
+        for(int id : silent) which += (which.empty() ? "" : ", ") + ofToString(id);
+        if(attempt < attempts){
+            ofLogWarning("serverManager") << "NRT render: VST instrument node " << which
+                                          << " made no sound (a plugin can open without an error and stay"
+                                          << " silent); rendering again (" << attempt + 1 << "/" << attempts << ")";
+        }else{
+            ofLogError("serverManager") << "NRT render: VST instrument node " << which << " stayed silent in "
+                                        << attempts << " renders of " << scorePath;
+        }
+    }
+    return result;
+}
+
+int serverManager::renderNRTOnce(const std::string& scorePath, const std::string& outputPath, int outputChannels) const{
     if(server == nullptr) return -1;
 
     std::string scPath = ofToDataPath("Supercollider/Scsynth/bin/scsynth", true);

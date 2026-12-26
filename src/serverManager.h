@@ -147,7 +147,15 @@ public:
     // Whether any Output on this server has something patched into it. A
     // server with none makes no sound, so an offline render can skip it.
     bool hasConnectedOutput() const;
+    // Renders a score with scsynth. A VST instrument the score sends notes
+    // to carries a probe (OceanodeNRTProbe, see writeNRTScore); one that
+    // stayed silent for the whole render -- a plugin can open without an
+    // error and never sound -- makes it render again, up to three times.
     int renderNRT(const std::string& scorePath, const std::string& outputPath, int outputChannels = 2) const;
+    int renderNRTOnce(const std::string& scorePath, const std::string& outputPath, int outputChannels) const;
+    // The probed VST nodes of each score written (by score path).
+    mutable std::mutex nrtProbeMutex;
+    mutable std::map<std::string, std::vector<int>> nrtProbeIds;
     
     void setVolume(float volume);
     void setDelay(int delay);
