@@ -231,6 +231,7 @@ private:
         std::string engineDef;
         bool settlePending = false;      // on _M while the morph rests at R or T: swap once idle
         int idleReads = 0;               // consecutive all-silent playhead reads
+        float pauser = -1;               // \pauser the engine has (-1: not sent yet; 1: sleeps when idle)
         bool created = false;
     };
     struct Pad {
@@ -350,6 +351,9 @@ private:
     void replaceEngine(ofxSCServer*, Pad& p);
     void syncFx(ofxSCServer*, Pad& p);       // create / free the effects after their On
     void sendEngine(ofxSCServer*, Pad& p, bool includeNotes=true);
+    void syncPadPause(ofxSCServer*, Pad& p, PadSC& sc);   // \pauser: idle pads sleep when the node can wake them
+    bool wakePad(PadSC& sc, ofxSCServer* srv, const char* control = nullptr, int value = 0);   // /n_run 1 + \wake (+ control) to a sleeping pad
+    void sendFire(PadSC& sc, int count, ofxSCServer* srv); // \fire, waking a sleeping pad in the same packet
     void sendFx(ofxSCServer*, Pad& p, int fx);
     void sendStrip(ofxSCServer*, Pad& p);
     void sendChannelInputs(Pad& p, bool pitchOnly=false);          // trig bus, pitch, gate/velocity level (after Channel or the inputs changed)

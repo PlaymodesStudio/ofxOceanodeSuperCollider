@@ -14,6 +14,7 @@
 //   effect that is off costs nothing), each replacing the pad's bus:
 //     SampleBoxEQ_N, SampleBoxComp_N, SampleBoxSat_N, SampleBoxEcho_N,
 //     SampleBoxReverb_N, SampleBoxImage_N (N > 1)
+//                           _R sleeps when idle (\pauser 1, see the pad's def).
 //   SampleBoxStrip_N        level, mute: into the node's Out (\mix, summed
 //                           with the other pads) and the pad's own output
 //                           (\padout); its peak on \meterbus.
@@ -286,7 +287,25 @@ spaceMaster = { |input, n, size, decay, predelay, lowpass, position, spread, mix
                         vm.(29, Latch.kr(\velocity.kr(1), voiceTrig)).clip(0, 1) * \loaded.kr(0);
                     // the window's playhead: position 0..1, -1 when silent
                     [raw, Select.kr(A2K.kr(amp) > 0.001, [-1, A2K.kr(frame / frames)]), held, A2K.kr(endPos >= (len - 1)),
-                     Latch.kr(\velocity.kr(1) * level, voiceTrig), TRand.kr(-1, 1, voiceTrig)]
+                     Latch.kr(\velocity.kr(1) * level, voiceTrig), TRand.kr(-1, 1, voiceTrig), A2K.kr(amp)]
+                };
+                // An idle Resample pad sleeps (\pauser 1: the node sets it when it can
+                // wake the pad, i.e. no Trig/Gate Audio cable and no transport Sync):
+                // every voice below -100 dB, none held, no trigger and no gate, for
+                // 0.1 s. The node resumes it with /n_run 1 in the packet of its next
+                // \fire. Until it first sleeps the pad plays exactly as before; what a
+                // sleep leaves out is under -100 dB (the voices' release tails, the
+                // filter's ring). Not the Stretch readers (_T, _M): Warp1's grains
+                // would come back out of phase. Any other send to a sleeping pad
+                // (controls, \stop) comes with /n_run 1 and \wake: 0.2 s awake, so
+                // a stop is taken before the next note and lagged controls settle.
+                if(stretchVariant == 0) {
+                    var awake = Sweep.kr(\wake.tr(0), 1) < 0.2;
+                    var quiet = (voices.collect(_[6]).sum < 1e-5) * (voices.collect(_[2]).sum < 0.5)
+                        * (trig < 0.5) * (\gate.kr(0) <= 0) * (1 - awake);
+                    // blocks quiet in a row (0 on any sound); PauseSelf fires on its rising edge
+                    var quietBlocks = Integrator.kr(quiet, quiet);
+                    PauseSelf.kr((quietBlocks > (0.1 * ControlRate.ir)) * (\pauser.kr(0) > 0.5));
                 };
                 source = voices.collect(_[0]).sum;
                 Out.kr(\vis.kr(0), voices.collect(_[1]));

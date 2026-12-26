@@ -920,6 +920,8 @@ void scSampleBox::sendEngine(ofxSCServer* srv, Pad& p, bool includeNotes) {
     if(!p.auditionHeld && !p.autoPlaying) updates.set("gate", ch < (int)trigger.get().size() ? trigger.get()[ch] : 0.0f);
     }
     updates.send();
+    syncPadPause(srv, p, sc);
+    wakePad(sc, srv);   // asleep: its lagged controls (Transpose, Filter) settle before the next note
 }
 
 void scSampleBox::sendFx(ofxSCServer* srv, Pad& p, int fx) {
@@ -1049,6 +1051,7 @@ void scSampleBox::sendChannelInputs(Pad& p, bool pitchOnly) {
         const int ch = padChannel(p);
         ofxSCSynth* s = sc.engine;
         if(!pitchOnly) s->set("trigbus", inputBuses.count(srv) && inputBuses[srv] >= 0 ? inputBuses[srv] + ch : -1);
+        if(!pitchOnly) syncPadPause(srv, p, sc);
         const int pb = pitchIn.bus(srv);
         if(pb >= 0) s->mapan("pitch", pb + ch, 1); else s->set("pitch", valueFor(pitch.get(), ch, 60.0f));
         s->set("dur", valueFor(duration.get(), ch, 1.0f));
@@ -1121,6 +1124,7 @@ void scSampleBox::createPad(ofxSCServer* srv, Pad& p) {
     p.mod.create(srv, sc.sources->nodeID, sc.routes->nodeID, sc.gateBus ? sc.gateBus->index : 0);
     sc.engineDef = engineDef(p);
     sc.engine = new ofxSCSynth(sc.engineDef, srv);
+    sc.pauser = -1;
     sendEngine(srv, p);
     sc.engine->createAndRun(0, sc.voices->nodeID, true);
     requestAnchor();
@@ -1161,6 +1165,7 @@ void scSampleBox::replaceEngine(ofxSCServer* srv, Pad& p) {
     sc.settlePending = false;
     sc.idleReads = 0;
     sc.engine = new ofxSCSynth(sc.engineDef, srv);
+    sc.pauser = -1;
     sendEngine(srv, p);
     sc.engine->createAndRun(4, old->nodeID, true);   // replace
     delete old;
@@ -1262,7 +1267,7 @@ void scSampleBox::resetInputBusses(ofxSCServer* srv, int) {
 void scSampleBox::fire(Pad& p) {
     ++p.fireCount;
     if(p.loop.get()) p.loopRunning = true;
-    for(auto& [srv, sc] : p.sc) if(sc.engine) sc.engine->set("fire", p.fireCount);
+    for(auto& [srv, sc] : p.sc) if(sc.engine) sendFire(sc, p.fireCount, srv);
 }
 void scSampleBox::resumeNotes(ofxSCServer* srv, Pad& p) {
     if(!p.loop.get() || !(p.autoPlaying || p.loopRunning)) return;
@@ -1271,12 +1276,48 @@ void scSampleBox::resumeNotes(ofxSCServer* srv, Pad& p) {
     if(p.autoPlaying && p.gateMode.get()) it->second.engine->set("gate", 1.0f);
     // only this server's engine: the others still play theirs
     // (their Changed.kr sees the next fire as one change, whatever the jump)
-    it->second.engine->set("fire", ++p.fireCount);
+    sendFire(it->second, ++p.fireCount, srv);
+}
+
+// An idle pad's engine sleeps (\pauser 1, samplebox.scd: every voice under
+// -100 dB, none held, no gate, for 0.1 s) while every note reaches it through
+// fire(), which wakes it: not with a Trig/Gate Audio cable (the server reads
+// that, C++ never sees the edge) nor with Sync (its transport clock must keep
+// running), and only the Resample engine (_R: Warp1's grains would come back
+// out of phase). Turning it off resumes a sleeping engine.
+void scSampleBox::syncPadPause(ofxSCServer* srv, Pad& p, PadSC& sc) {
+    if(!sc.engine) return;
+    const bool cable = inputBuses.count(srv) && inputBuses[srv] >= 0;
+    const bool resample = sc.engineDef.size() > 2 && sc.engineDef.compare(sc.engineDef.size() - 2, 2, "_R") == 0;
+    const float want = (!cable && !p.synced() && resample) ? 1.0f : 0.0f;
+    if(want == sc.pauser) return;
+    sc.pauser = want;
+    sc.engine->set("pauser", want);
+    if(want == 0 && sc.engine->isCreated()) sc.engine->run(true);
+}
+
+// A send that may find the engine asleep: one packet with /n_run 1 (and \wake:
+// 0.2 s awake, samplebox.scd) and the control, so the wake shares the send's
+// timetag (a scheduled note stays sample-placed). control empty: only the wake.
+bool scSampleBox::wakePad(PadSC& sc, ofxSCServer* srv, const char* control, int value) {
+    if(!sc.engine || sc.pauser <= 0 || !sc.engine->isCreated()) return false;
+    ofxOscBundle bundle;
+    ofxOscMessage run, set;
+    run.setAddress("/n_run"); run.addIntArg(sc.engine->nodeID); run.addIntArg(1);
+    set.setAddress("/n_set"); set.addIntArg(sc.engine->nodeID);
+    set.addStringArg("wake"); set.addFloatArg(1.0f);
+    if(control && *control) { set.addStringArg(control); set.addIntArg(value); }
+    bundle.addMessage(run); bundle.addMessage(set);
+    srv->sendBundle(bundle);
+    return true;
+}
+void scSampleBox::sendFire(PadSC& sc, int count, ofxSCServer* srv) {
+    if(sc.engine && !wakePad(sc, srv, "fire", count)) sc.engine->set("fire", count);
 }
 void scSampleBox::stop(Pad& p) {
     p.loopRunning = false;
     ++p.stopCount;
-    for(auto& [srv, sc] : p.sc) if(sc.engine) sc.engine->set("stop", p.stopCount);
+    for(auto& [srv, sc] : p.sc) if(sc.engine && !wakePad(sc, srv, "stop", p.stopCount)) sc.engine->set("stop", p.stopCount);
 }
 
 void scSampleBox::resendParametersForNRT() {
