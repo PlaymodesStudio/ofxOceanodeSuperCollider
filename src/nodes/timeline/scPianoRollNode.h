@@ -123,6 +123,14 @@ public:
             // velocity when its Velocity output is cabled.
             for(auto* cable : gateParameter->getOutConnections()) {
                 auto& pin = cable->getSinkParameter();
+                // A pin whose router holds one value (a drone's level, a plain
+                // pitch): one voice, played by every channel of what is behind
+                // it. A plain SynthDef reads a list's indexes as channels and
+                // spreads a single value to all of them, so two voices would be
+                // two channels (the second silent between notes). The pin's
+                // value can hold a longer list it was once sent: not a count.
+                if(auto* behind = scMacroPins::routerBehindPin(pin);
+                   behind != nullptr && dynamic_cast<::router<float>*>(behind) != nullptr) { out.voices = 1; break; }
                 if(pin.valueType() == typeid(std::vector<float>).name())
                     out.voices = std::max<int>(1, (int)pin.cast<std::vector<float>>().getParameter().get().size());
                 else if(pin.valueType() == typeid(std::vector<int>).name())
