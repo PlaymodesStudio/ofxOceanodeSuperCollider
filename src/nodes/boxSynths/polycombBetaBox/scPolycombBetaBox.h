@@ -292,6 +292,7 @@ private:
     std::vector<float> followNotes;
     int followSerial = 0;                                 // counts the held sets (a server compares it with its followSent)
     std::vector<int> laneSrc, laneOct, laneHeld;          // Voice Gates + Extra Voices "Octave up": PolycombBox's expansion
+    pcbPitch::VoicePool voicePool;                        // Voice Gates + Voice Pool (Pitch_Voice_Pool): notes to free voices, tails kept
     float soundSc(const std::string& sc) const;           // a sound control's value by its SynthDef name (const)
     bool followsInput() const;                            // a set follows the held notes (scale steps)
     bool updateFollowNotes();                             // the held notes now; true when they changed
@@ -1009,6 +1010,8 @@ inline float scPolycombBetaBox::playedNote() const {
 inline void scPolycombBetaBox::voiceLanes(std::vector<float>& notes, std::vector<float>& levels) {
     const int n = soundVoices();
     const auto& p = pitch.get(); const auto& g = gate.get();
+    // Voice Pool: each new note on a free voice, releases keep theirs (incoming pitches only)
+    if(playedNotes() != 0 && mapValue("Pitch_Voice_Pool") > 0.5f) { voicePool.update(n, p, g, notes, levels); return; }
     auto at = [](const std::vector<float>& v, int i, float d) { return v.empty() ? d : v[std::min((size_t)i, v.size() - 1)]; };
     notes.assign(n, 60.0f); levels.assign(n, 0.0f);
     for(int i = 0; i < n; ++i) { notes[i] = at(p, i, 60.0f); levels[i] = std::max(0.0f, at(g, i, 0.0f)); }

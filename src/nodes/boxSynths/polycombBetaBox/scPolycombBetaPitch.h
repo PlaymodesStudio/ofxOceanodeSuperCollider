@@ -187,6 +187,7 @@ struct Map {
     int vibLaw = 0;           // 0 the ensemble's Tr-Poly vibrato (a random rate up to Vib Rate, smoothed), 1 PolycombBox's
     bool detuneOnce = false;  // the detune drawn once, when the synth starts (PolycombBox), not on every note
     int extraVoices = 0;      // Incoming pitches with more voices than notes: 0 repeat the notes, 1 the last note, 2 an octave up each round
+    bool voicePool = false;   // Incoming pitches + Voice Gates: each new note takes the voice silent longest; a releasing voice keeps its note
     bool combFollowsOsc = false;   // the resonators play the oscillators' notes (PolycombBox's "own map" off): \pset S_FOLLOW_OSC
     bool combTranspose = false;    // the Transpose modulation target moves the resonators' index too: \pseq Q_COMB_TRANSPOSE
     int audition = 0;         // not a setting (never saved): the Harmony step the window holds to be heard, 1 .. 8; 0 the steps run
@@ -199,6 +200,52 @@ inline float trDirected(float x, int dir) { return dir == TrUp ? std::fabs(x) : 
 inline std::array<float, 8> motionArray(const Map& m) {
     return {m.set[0].voiceGlide, m.set[1].voiceGlide, float(m.vibLaw), m.set[0].vibRandom, m.set[1].vibRandom, m.detuneOnce ? 1.0f : 0.0f, 0.0f, 0.0f};
 }
+// Voice Pool (Incoming pitches + Voice Gates): the Pitch / Gate slots are notes, the voices a pool. A slot whose gate
+// opens (or whose pitch changes while open) is a new note: it takes the voice silent longest (one never used first; all
+// sounding: the one started longest ago). A closed slot releases its voice, which keeps its note and so its tail. Same
+// input twice: nothing changes (the node asks from more than one place per send).
+struct VoicePool {
+    std::vector<int> slotOf, voiceOf;        // voice -> its slot (-1 none); slot -> its voice (-1 none)
+    std::vector<float> note, slotPitch;      // each voice's note; each slot's pitch when it took its voice
+    std::vector<long> since;                 // when the voice started (sounding) or was released (silent)
+    std::vector<float> lastP, lastG;
+    long clock = 0;
+    int voices = 0;
+    void reset(int n) { voices = n; slotOf.assign(n, -1); note.assign(n, 60.0f); since.assign(n, 0); voiceOf.clear(); slotPitch.clear(); lastP.clear(); lastG.clear(); clock = 0; }
+    // n voices; p / g the Pitch and Gate vectors (a short Gate repeats its last value). Out: each voice's note and level.
+    void update(int n, const std::vector<float>& p, const std::vector<float>& g, std::vector<float>& notes, std::vector<float>& levels) {
+        if(n != voices) reset(n);
+        auto at = [](const std::vector<float>& v, size_t i, float d) { return v.empty() ? d : v[std::min(i, v.size() - 1)]; };
+        if(p != lastP || g != lastG) {
+            lastP = p; lastG = g;
+            const size_t k = p.size();
+            if(voiceOf.size() < k) { voiceOf.resize(k, -1); slotPitch.resize(k, 0.0f); }
+            // releases first (a closed slot, or a new pitch on an open one), so their voices can be taken by what starts now
+            for(size_t i = 0; i < voiceOf.size(); ++i) {
+                const int v = voiceOf[i];
+                if(v < 0) continue;
+                const bool open = i < k && at(g, i, 0.0f) > 0.0f;
+                if(!open || p[i] != slotPitch[i]) { slotOf[v] = -1; since[v] = ++clock; voiceOf[i] = -1; }
+            }
+            for(size_t i = 0; i < k; ++i) {
+                if(voiceOf[i] >= 0 || at(g, i, 0.0f) <= 0.0f) continue;
+                int best = -1;
+                for(int v = 0; v < n; ++v)    // silent longest
+                    if(slotOf[v] < 0 && (best < 0 || since[v] < since[best])) best = v;
+                if(best < 0)                  // all sounding: steal the oldest note
+                    for(int v = 0; v < n; ++v) if(best < 0 || since[v] < since[best]) best = v;
+                if(best < 0) continue;
+                if(slotOf[best] >= 0) voiceOf[slotOf[best]] = -1;
+                slotOf[best] = int(i); voiceOf[i] = best; slotPitch[i] = p[i]; note[best] = p[i]; since[best] = ++clock;
+            }
+        }
+        notes.assign(n, 60.0f); levels.assign(n, 0.0f);
+        for(int v = 0; v < n; ++v) {
+            notes[v] = note[v];
+            if(slotOf[v] >= 0) levels[v] = std::max(0.0f, at(g, size_t(slotOf[v]), 0.0f));
+        }
+    }
+};
 // the played notes shared out over the voices by the Extra voices rule (Incoming pitches)
 inline float voiceNote(const std::vector<float>& notes, int v, int rule) {
     if(notes.empty()) return 60.0f;
@@ -340,6 +387,8 @@ inline const std::vector<Field>& fields() {
         [](const Map& m) { return m.detuneOnce ? 1.0f : 0.0f; }, [](Map& m, float v) { m.detuneOnce = v > 0.5f; });
     add("Pitch_Extra_Voices", "Extra Voices", KInt, 0, 2, -1, "Incoming pitches with more voices than notes: repeat the notes, the last note (PolycombBox), or an octave up each round",
         [](const Map& m) { return float(m.extraVoices); }, [](Map& m, float v) { m.extraVoices = std::clamp(int(std::lround(v)), 0, 2); });
+    add("Pitch_Voice_Pool", "Voice Pool", KBool, 0, 1, -1, "Incoming pitches with Voice Gates: each new note takes the voice that has been silent longest, and a releasing voice keeps its note until its tail ends (the voice count is the pool: more voices than notes leave room for the tails)",
+        [](const Map& m) { return m.voicePool ? 1.0f : 0.0f; }, [](Map& m, float v) { m.voicePool = v > 0.5f; });
     for(int k = 1; k < MAX_STEPS; ++k) {
         const std::string p = "Pitch_Step_" + std::to_string(k + 1) + "_";
         const std::string n = "Step " + std::to_string(k + 1);

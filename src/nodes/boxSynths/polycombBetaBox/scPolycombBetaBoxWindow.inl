@@ -864,16 +864,21 @@ inline void scPolycombBetaBox::drawPitchTab(float w) {
     };
     const pcbPitch::Map map = pitchMap();
     // Pitch input: what the notes on the Pitch input do. "Transposes the map": the played note moves both maps (the
-    // ensemble's way). "Plays the notes": every voice of BOTH maps plays one of the held notes (each map's Map
-    // "Incoming pitches"); a sound with only one map on them shows "Mixed" until a choice is made.
+    // ensemble's way). "Plays the notes": PolycombBox's Incoming pitches: every voice of BOTH maps plays one of the held
+    // notes (each map's Map "Incoming pitches") with its own envelope (Voice Gates), the extra voices by the Extra voices
+    // rule, or with Voice pool each new note on a free voice so the tails ring on. Older sounds on the incoming notes with
+    // one envelope, or with only one map on them, show as such until a choice is made.
     {
         const int played = playedNotes();
+        auto* vgates = soundControl("Voice_Gates");
+        const bool ownEnv = vgates && vgates->value() > 0.5f;
+        auto setVoiceGates = [vgates](bool on) { if(!vgates) return; if(vgates->discrete) vgates->i = on ? 1 : 0; else vgates->f = on ? 1.0f : 0.0f; };
         next(sw);
         ImGui::BeginGroup();
         ImGui::PushID("pitch-input");
         ui.labelled("Pitch input", "Osc_Map_Notes", sw);
-        const char* names[] = {"Transposes the map", "Plays the notes", "Mixed (one map plays them)"};
-        const int now = played == 0 ? 0 : played == 3 ? 1 : 2;
+        const char* names[] = {"Transposes the map", "Plays the notes", "Plays the notes, one envelope", "Mixed (one map plays them)"};
+        const int now = played == 0 ? 0 : played == 3 ? (ownEnv ? 1 : 2) : 3;
         if(ImGui::BeginCombo("##v", names[now])) {
             if(ImGui::Selectable(names[0], now == 0))
                 for(const char* k : {"Osc_Map_Notes", "Comb_Map_Notes"})
@@ -881,17 +886,30 @@ inline void scPolycombBetaBox::drawPitchTab(float w) {
             if(ImGui::Selectable(names[1], now == 1)) {
                 setMapValue("Osc_Map_Notes", float(pcbPitch::PlayedNotes));
                 setMapValue("Comb_Map_Notes", float(pcbPitch::PlayedNotes));
+                setVoiceGates(true);
             }
+            if(now == 2 && ImGui::Selectable(names[2], true)) {}
             ImGui::EndCombo();
         }
         if(ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
             ImGui::SetTooltip("Transposes the map: the played note moves every voice of both maps (their scales follow it).\n"
-                              "Plays the notes: each voice, oscillators and resonators alike, plays one of the notes held on the Pitch input;\n"
-                              "the maps' scale and index columns then do nothing (their tuning still does).%s",
-                              now == 2 ? "\n\nMixed: this sound has only one map on the incoming notes (each map's Map menu); the other still follows the scale." : "");
+                              "Plays the notes: as PolycombBox's Incoming pitches: each voice, oscillators and resonators alike, plays one\n"
+                              "of the notes on the Pitch input with its own envelope; the maps' scale and index columns then do nothing.%s",
+                              now == 2 ? "\n\nThis sound plays the notes with one envelope for all voices (as it was saved): pick Plays the notes for one per voice."
+                              : now == 3 ? "\n\nMixed: this sound has only one map on the incoming notes (each map's Map menu); the other still follows the scale." : "");
         ImGui::PopID();
         ImGui::EndGroup();
-        if(played) { next(sw); ImGui::BeginGroup(); ui.labelW = 78; mapControl("Pitch_Extra_Voices", "Extra voices", sw); ui.labelW = 62; ImGui::EndGroup(); }
+        if(played) {
+            // PolycombBox's Extra (the pool) and Expand pitches (here the Extra voices rule)
+            const bool pool = mapValue("Pitch_Voice_Pool") > 0.5f;
+            next(120 * z); ImGui::BeginGroup();
+            if(ownEnv) {
+                mapControl("Pitch_Voice_Pool", "Voice pool");
+                if(ImGui::IsItemHovered()) ImGui::SetTooltip("Each new note takes the voice silent longest, and a releasing voice keeps its note until its tail ends\n(PolycombBox's Extra voices). Set Voices higher than the notes you hold to leave room for the tails.");
+            }
+            ImGui::EndGroup();
+            if(!(ownEnv && pool)) { next(sw); ImGui::BeginGroup(); ui.labelW = 78; mapControl("Pitch_Extra_Voices", "Extra voices", sw); ui.labelW = 62; ImGui::EndGroup(); }
+        }
     }
     global("Transpose", "Transpose", "%+.2f st", "Semitones on every voice (a modulation target: Pitch)");
     // Glide: how long each voice takes to reach a new note (PolycombBox's voice glide, both maps): heard on every note
