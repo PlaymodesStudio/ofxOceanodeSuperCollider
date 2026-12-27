@@ -557,14 +557,49 @@ public:
             fresh.getParameter<int>("N Chan").set(old.getParameter<int>("N Chan").get());
         ofxOceanodeTimelineInstrument newNotes;
         fresh.getTimelineInstrument(newNotes);
+        // A synth replaced by a macro from the library (no note roles): its
+        // notes go to the macro's pitch and gate pins (a drone's level as the
+        // gate), found by name as createMacroChannel finds them. A synth the
+        // timeline played directly gets a Timeline Piano Roll beside the macro,
+        // cabled to those pins, and the track's note bindings move to the roll
+        // (a vector of notes cannot be bound straight to a macro's float pin).
+        ofxOceanodeAbstractParameter* macroPitch = nullptr;
+        ofxOceanodeAbstractParameter* macroGate = nullptr;
+        ofxOceanodeAbstractParameter* macroVelocity = nullptr;
+        scPianoRollNode* roll = nullptr;
+        if(auto* freshMacro = dynamic_cast<ofxOceanodeNodeMacro*>(&fresh);
+           synth && freshMacro != nullptr && newNotes.pitch == nullptr && newNotes.gate == nullptr) {
+            macroPitch = macroPin(*freshMacro, pitchName, true);
+            if(macroPitch == nullptr) macroPitch = macroPin(*freshMacro, pitchName);   // an int pitch
+            macroGate = macroPin(*freshMacro, gateName);
+            if(macroGate == nullptr) macroGate = macroPin(*freshMacro, levelName, true);
+            macroVelocity = macroPin(*freshMacro, velocityName);
+            const bool cabled = (oldNotes.pitch != nullptr && oldNotes.pitch->hasInConnection()) || oldNotes.gate->hasInConnection();
+            if(!cabled && macroPitch != nullptr && macroGate != nullptr) {
+                auto* rollNode = container->createNodeFromName("Timeline Piano Roll");
+                roll = rollNode == nullptr ? nullptr : dynamic_cast<scPianoRollNode*>(&rollNode->getNodeModel());
+                if(rollNode != nullptr && roll == nullptr) rollNode->deleteSelf();
+                if(roll != nullptr) {
+                    rollNode->getNodeGui().setPosition(oldNode->getNodeGui().getPosition() + glm::vec2(-320.0f, 0.0f));
+                    container->createConnection(*roll->pitchOutput(), *macroPitch);
+                    container->createConnection(*roll->gateOutput(), *macroGate);
+                    if(macroVelocity != nullptr) container->createConnection(*roll->velocityOutput(), *macroVelocity);
+                }
+            }
+            // Its channel count, where it has one and nothing sets it.
+            if(auto* nChan = macroPin(*freshMacro, nChanName); nChan != nullptr && nChan->valueType() == typeid(int).name() && !nChan->hasInConnection())
+                nChan->cast<int>().getParameter().set(channels);
+        }
         // Where an old parameter goes: its role (a synth's notes, the first
         // audio input and output), else the parameter of the same name.
         // (A macro from the library has no note roles: its pins go by name.)
         const bool oldMacro = dynamic_cast<ofxOceanodeNodeMacro*>(&old) != nullptr;
         auto counterpart = [&](ofxOceanodeAbstractParameter& p) -> ofxOceanodeAbstractParameter* {
-            if(&p == oldNotes.pitch) return newNotes.pitch;
-            if(&p == oldNotes.gate) return newNotes.gate;
-            if(&p == oldNotes.velocity) return newNotes.velocity;
+            if(&p == oldNotes.pitch) return newNotes.pitch != nullptr ? newNotes.pitch : roll != nullptr ? roll->pitchOutput() : macroPitch;
+            if(&p == oldNotes.gate) return newNotes.gate != nullptr ? newNotes.gate : roll != nullptr ? roll->gateOutput() : macroGate;
+            if(&p == oldNotes.velocity)
+                return newNotes.velocity != nullptr ? newNotes.velocity
+                     : roll != nullptr ? (macroVelocity != nullptr ? roll->velocityOutput() : nullptr) : macroVelocity;
             if(oldMacro && pitchName(p.getName()) && newNotes.pitch != nullptr) return newNotes.pitch;
             if(oldMacro && gateName(p.getName()) && newNotes.gate != nullptr) return newNotes.gate;
             if(oldMacro && velocityName(p.getName()) && newNotes.velocity != nullptr) return newNotes.velocity;
