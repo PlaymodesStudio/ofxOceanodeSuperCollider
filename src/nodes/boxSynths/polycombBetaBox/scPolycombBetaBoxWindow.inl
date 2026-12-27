@@ -51,7 +51,7 @@ inline void scPolycombBetaBox::drawWindow() {
             ImGui::EndTabItem();
         };
         const auto gap = []{ ImGui::Spacing(); ImGui::Spacing(); };
-        tab("Sound", [this](float tw){ drawLayout(0, tw); });
+        tab("Sound", [this](float tw){ drawLayout(0, tw); drawCharacter(tw); });
         tab("Pitch", [this](float tw){ drawPitchTab(tw); });
         // everything that moves the sound: who moves what (the matrix), the LFOs (the ensemble's among them), the envelopes
         tab("Modulation", [this, gap](float tw){
@@ -65,7 +65,6 @@ inline void scPolycombBetaBox::drawWindow() {
             mod.drawEnvelopeCards(tw, {});
         }, mod.jumpFlags(scModulation::JumpBoth));
         tab("Effects", [this](float tw){ drawEffectsTab(tw); });
-        tab("Legacy", [this](float tw){ drawLegacyTab(tw); });
         ImGui::EndTabBar();
     }
     scKeyboardPiano::endContent();
@@ -930,15 +929,15 @@ inline void scPolycombBetaBox::drawPitchTab(float w) {
     // the rarer instrument settings: shown when a sound uses them or "..." is open
     {
         const float smooth = soundValue("Glide", 0.0017f);
-        const bool smoothUsed = std::abs(smooth - 0.0017f) > 1e-5f || controls.published.count("Glide");
-        if(pitchMore || smoothUsed) global("Glide", "Smoothing", "%.4f s", "PolyComb's note smoothing: how the played note itself slides (the ensemble's tiny Glide; no effect on incoming notes)");
+        (void)smooth;   // (most sounds store their own: it stays heard, shown only behind "...")
+        if(pitchMore || controls.published.count("Glide")) global("Glide", "Smoothing", "%.4f s", "PolyComb's note smoothing: how the played note itself slides (the ensemble's tiny Glide; no effect on incoming notes)");
         for(const char* key : {"Fine", "Bend"})
             if(pitchMore || std::abs(soundValue(key, 0.5f) - 0.5f) > 1e-6f || controls.published.count(key))
                 global(key, key, "%.3f", key[0] == 'F' ? "Global Pitch Fine: 0.5 = none, 0 .. 1 = -1 .. +1 semitone" : "Global Pitch Bend: 0.5 = none, 0 .. 1 = -12 .. +12 semitones");
         if(pitchMore || map.gateTrans) { next(sw); ImGui::BeginGroup(); mapControl("Pitch_Gate_Trans", "Played note as scale steps"); ImGui::EndGroup(); }
         next(30 * z);
         if(ImGui::Button(pitchMore ? "less##pitchmore" : "...##pitchmore")) pitchMore = !pitchMore;
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s", pitchMore ? "Fold away the rarer settings" : "More: note smoothing, Fine, Bend, played note as scale steps");
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s", pitchMore ? "Fold away the rarer settings" : "More: note smoothing, Fine, Bend, played note as scale steps, and every map option (Num waves, Reverse, Group, Key follow, Round pitch, offsets)");
     }
     ImGui::Spacing();
     // one map at a time: the oscillators' or the resonators' (a switch, so neither can sit out of sight)
@@ -1103,29 +1102,25 @@ inline void scPolycombBetaBox::drawMapCard(int s, float w) {
         }
     }
     mapControl(P + "Step", "Step", col, "%.2f");
-    {   // the rest only when a sound uses it, or opened
+    mapControl(P + "Lowest", "Lowest note", col, "%.0f");
+    {   // the older index options: only those this sound uses (Custom draws any spread); all of them with the top row's "..."
         bool offsets = false;
         for(float o : set.offsets) offsets = offsets || o != 0.0f;
-        const bool used = (!custom && (std::abs(set.waves - 1) > 1e-6f || set.reverse || set.group > 0)) || (custom && (offsets || set.reverse))
-                       || set.lowest != 0.0f || set.keyFollow != 1.0f || set.wholeKeys || set.roundPitch > 0;
-        ImGui::SetNextItemOpen(used, ImGuiCond_Once);
-        if(ImGui::TreeNodeEx("More##geometry", ImGuiTreeNodeFlags_SpanAvailWidth)) {
-            ui.labelW = 78;
-            if(custom) {
-                ImGui::TextDisabled("Each voice's offset (semitones)");
-                customBars(s, P + "Offsets", col, 48 * z, true, accent);
-                mapControl(P + "Reverse", "Reverse", col);
-            } else {
-                mapControl(P + "Waves", "Num waves", col - 10 * z, "%.2f");
-                mapControl(P + "Reverse", "Reverse", col);
-                mapControl(P + "Group", "Group size", col - 10 * z, set.group > 0 ? "%.0f" : "off");
-            }
-            if(stepsLaw || set.keyFollow != 1.0f) mapControl(P + "Key_Follow", "Key follow", col - 10 * z, "%.2f x");
-            if(keyMap || set.wholeKeys) mapControl(P + "Whole_Keys", "Whole keys");
-            mapControl(P + "Round", "Round pitch", col - 10 * z, set.roundPitch > 0 ? "%.1f st" : "off");
-            mapControl(P + "Lowest", "Lowest note", col - 10 * z, "%.0f");
-            ImGui::TreePop();
+        const bool all = pitchMore;
+        const bool waves = all || std::abs(set.waves - 1) > 1e-6f, reverse = all || set.reverse, group = all || set.group > 0;
+        const bool keyFollow = all || set.keyFollow != 1.0f, whole = keyMap || set.wholeKeys, round = all || set.roundPitch > 0;
+        ui.labelW = 78;
+        if(custom) {
+            if(offsets || all) { ImGui::TextDisabled("Each voice's offset (semitones)"); customBars(s, P + "Offsets", col, 48 * z, true, accent); }
+            if(reverse) mapControl(P + "Reverse", "Reverse", col);
+        } else {
+            if(waves) mapControl(P + "Waves", "Num waves", col - 10 * z, "%.2f");
+            if(reverse) mapControl(P + "Reverse", "Reverse", col);
+            if(group) mapControl(P + "Group", "Group size", col - 10 * z, set.group > 0 ? "%.0f" : "off");
         }
+        if(keyFollow && (stepsLaw || set.keyFollow != 1.0f)) mapControl(P + "Key_Follow", "Key follow", col - 10 * z, "%.2f x");
+        if(whole) mapControl(P + "Whole_Keys", "Whole keys");
+        if(round) mapControl(P + "Round", "Round pitch", col - 10 * z, set.roundPitch > 0 ? "%.1f st" : "off");
     }
     ImGui::EndGroup();
     }
@@ -1443,7 +1438,7 @@ inline void scPolycombBetaBox::drawMotionKnobs(int s, float w, ImU32 color) {
     };
     auto glide = [&]{
         if(follows || !scale) return;
-        if(!(scaleGlideMatters(s, map) || more)) return;
+        if(!more) return;   // (the top row's Glide is the one shown; the scale glide stays in each sound, heard as stored)
         item("glide", "Scale glide", P + "Glide", 0.0001f, 8.0f, fmt("%.3g s", t.glide), t.glide > 0.0011f && scaleGlideMatters(s, map),
              "How a voice glides to a new scale note (heard when something changes the scale: the steps, a redraw, the played note)",
              {}, 0, nullptr, nullptr, true);
@@ -1740,6 +1735,104 @@ inline void scPolycombBetaBox::drawHarmonySteps(float w) {
 }
 
 // ── Legacy: what the layout does not place ───────────────────────────────────
+
+// ── Character: the older ensembles' stages (PolyComb 1.7 / 6 / 7) as chips ──────────────────────────────────
+// A sound that uses one shows its chip: its name, ONE amount, "..." (the stage's other settings, kept and heard) and x
+// (off: the stage's controls back to their defaults). "+ character" adds one at the ensemble's typical setting.
+// "All legacy controls" opens the full list (what the Legacy tab held), so nothing an older preset uses is out of reach.
+inline void scPolycombBetaBox::drawCharacter(float w) {
+    const float z = scBoxLayout::zoom();
+    struct Chip { const char* name; const char* amount; float typical; std::vector<const char*> details; const char* tip; };
+    static const std::vector<Chip> chips = {
+        {"Ring mod", "Ring_Mod", 0.5f, {"Ring_Mod_Ratio", "Ring_Mod_Shape", "Ring_Mod_Detune"}, "The source times a sine (PolyComb 1.7)"},
+        {"Sub", "Sub_Level", 0.5f, {"Sub_Law", "Sub_Octave", "Sub_Semitones", "Sub_Release", "Sub_Transpose", "Sub_Attack", "Sub_Decay", "Sub_Sustain",
+                                    "Sub_Env_Release", "Sub_Attack_Curve", "Sub_Decay_Curve", "Sub_Release_Curve", "Sub_Vel_Sens"}, "A sine under the voices (1.7's level follower, or PolycombBox's Sub)"},
+        {"Delta", "Delta_Gain", 1.0f, {"Delta_LFO_1", "Delta_LFO_2", "Delta_Time", "Delta_Power", "Delta_Low_Pass", "Post_Cutoff_Delta", "Osc_Pitch_Delta", "Comb_Pitch_Delta"},
+         "A modulation source: how much two LFOs moved (route Delta in the Modulation tab)"},
+        {"1.7 vibrato", "Osc_Sine_Vibrato", 0.1f, {"Osc_Sine_Vibrato_Rate"}, "The oscillators' own sine vibrato, one for all voices (PolyComb 1.7)"},
+        {"1.7 comb", nullptr, 0.0f, {"Comb_Post_Saturator", "Comb_Extra_Samples", "Comb_Loop_DC_Block"}, "The older comb loops' details: saturator after the mix, extra loop samples, DC block"},
+        {"Output gain", "Output_Gain", 0.0f, {}, "dB after everything (older presets' level matching)"},
+    };
+    auto changed = [this](const char* key) { auto* c = soundControl(key); return c && std::abs(c->value() - c->def) > 1e-6f; };
+    auto active = [&](const Chip& c) {
+        if(c.amount && changed(c.amount)) return true;
+        if(!c.amount) for(const char* k : c.details) if(changed(k)) return true;
+        return false;
+    };
+    auto setValue = [this](const char* key, float v) {
+        auto* c = soundControl(key); if(!c) return;
+        if(c->discrete) c->i = int(std::lround(v)); else c->f = v;
+    };
+    auto reset = [&](const Chip& c) {
+        if(c.amount) if(auto* a = soundControl(c.amount)) setValue(c.amount, a->def);
+        for(const char* k : c.details) if(auto* d = soundControl(k)) setValue(k, d->def);
+    };
+    ImGui::Spacing(); ImGui::Spacing();
+    ui.sectionHeader("Character", w, nullptr, IM_COL32(190, 170, 220, 255));
+    ImGui::PushID("character");
+    const float right = ImGui::GetCursorPosX() + w;
+    bool first = true, any = false;
+    for(const auto& c : chips) {
+        if(!active(c)) continue;
+        any = true;
+        const float cw = 300 * z;
+        if(!first && ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + 10 * z + cw <= right) ImGui::SameLine(0, 10 * z);
+        first = false;
+        ImGui::PushID(c.name);
+        ImGui::BeginGroup();
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextColored(ImColor(IM_COL32(200, 185, 230, 255)), "%s", c.name);
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s", c.tip);
+        ImGui::SameLine(80 * z);
+        if(c.amount) if(auto* a = soundControl(c.amount)) {
+            ui.labelW = 0;
+            ImGui::BeginGroup();
+            if(a->discrete) ui.combo(a->i, "", 150 * z); else ui.slider(a->f, "", 150 * z, a->fmt.c_str(), a->log);
+            ImGui::EndGroup();
+            if(ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip("%s\n%s", a->label.c_str(), a->help.c_str());
+        }
+        if(!c.amount) { ImGui::AlignTextToFramePadding(); ImGui::TextDisabled("(on)"); }
+        if(!c.details.empty()) {
+            ImGui::SameLine(0, 4 * z);
+            if(ImGui::Button("...")) ImGui::OpenPopup("##details");
+            if(ImGui::IsItemHovered()) ImGui::SetTooltip("Its other settings");
+            if(ImGui::BeginPopup("##details")) {
+                ui.labelW = 110;
+                ImGui::TextDisabled("%s", c.tip);
+                for(const char* k : c.details) if(auto* d = soundControl(k)) if(engineKeyShown(k)) drawControl(*d, 300 * z);
+                if(std::string(c.name) == "Delta") {
+                    ImGui::BeginGroup(); ui.sliderInt(deltaA, "Delta LFO A", 300 * z); ImGui::EndGroup();
+                    ImGui::BeginGroup(); ui.sliderInt(deltaB, "Delta LFO B", 300 * z); ImGui::EndGroup();
+                }
+                ImGui::EndPopup();
+            }
+        }
+        ImGui::SameLine(0, 4 * z);
+        if(ImGui::Button("x")) reset(c);
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Switch it off (its settings back to their defaults)");
+        ImGui::EndGroup();
+        ImGui::PopID();
+    }
+    if(!any) { ImGui::AlignTextToFramePadding(); ImGui::TextDisabled("None: the ensemble's voice as it is."); }
+    // add one / every legacy control
+    if(ImGui::Button("+ character")) ImGui::OpenPopup("##add");
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Add a stage of the older ensembles");
+    if(ImGui::BeginPopup("##add")) {
+        for(const auto& c : chips) {
+            if(active(c) || !c.amount || c.typical == 0.0f) continue;
+            if(ImGui::Selectable(c.name)) setValue(c.amount, c.typical);
+            if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s", c.tip);
+        }
+        ImGui::EndPopup();
+    }
+    ImGui::SameLine(0, 10 * z);
+    if(ImGui::Button("All legacy controls")) ImGui::OpenPopup("##legacy");
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Every control only the older ensembles' presets use (PolyComb 1.7, 6 and 7)");
+    ImGui::SetNextWindowSizeConstraints(ImVec2(600 * z, 200 * z), ImVec2(1200 * z, 700 * z));
+    if(ImGui::BeginPopup("##legacy")) { drawLegacyTab(std::max(600 * z, std::min(w, 1100 * z))); ImGui::EndPopup(); }
+    ImGui::PopID();
+    ui.labelW = 70;
+}
 
 inline void scPolycombBetaBox::drawLegacyTab(float w) {
     const float z = scBoxLayout::zoom();

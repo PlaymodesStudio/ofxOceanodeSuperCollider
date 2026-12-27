@@ -185,6 +185,7 @@ private:
         ofParameter<float> f;
         ofParameter<int> i;
         bool discrete = false, log = false;
+        float def = 0.0f;         // the SynthDef's default (a character chip switched off goes back to it)
         bool node = false;        // the node's own (the pitch map's older controls): sent inside the pitch arrays, not by name
         std::string sc, group, label, fmt, help;
         std::string key() const { return discrete ? i.getEscapedName() : f.getEscapedName(); }
@@ -419,6 +420,7 @@ private:
     void drawSource2(float w);             // the oscillator's "+ Source 2" / its row (Sound tab)
     void drawGraphic(int graphic, float w, ImU32 color);
     void drawLegacyTab(float w);
+    void drawCharacter(float w);           // the Sound tab's character chips: the older ensembles' stages a sound uses
     bool pitchKeyUsed(const std::string& key);
     // the Pitch tab (scPolycombBetaBoxWindow.inl): PolycombBox's map columns over the pitch map
     void drawPitchTab(float w);
@@ -530,6 +532,7 @@ inline void scPolycombBetaBox::setup() {
             c->fmt = sliderFormat(item.value("fmt", std::string("%.3f"))); c->log = item.value("log", false);
             c->discrete = item["mode"] == "switch";
             c->node = item.value("node", false);
+            c->def = item["def"].get<float>();
             if(c->discrete) {
                 const auto options = item.value("options", std::vector<std::string>());
                 c->i.set(name, item["def"].get<int>(), item["min"].get<int>(), item["max"].get<int>());
