@@ -1179,6 +1179,11 @@ void serverManager::recomputeGraph(){
         if(audioMixer) for(auto* node:newNodesList) node->graphWillRebuild(server);
         outputBussesRefToNode.clear();
         server->setBLatency(true);
+        // Packed into a few timed bundles: scsynth keeps ~2048 timetagged
+        // bundles pending and drops the rest without a word, and a big patch
+        // sends thousands here (moves, bus wiring). A lost /n_before left a
+        // macro's synths ahead of their inputs: silent until a reload.
+        server->beginCoalescing();
         releaseLeavingBusses(true); // (Nothing left to release when they were reused above.)
         for(auto node : nodesList){
             if(node == nullptr) continue;
@@ -1340,6 +1345,7 @@ void serverManager::recomputeGraph(){
             // rebuild before the runtime can send gains or retire graph leases.
             mixerGraphSyncID=server->requestSync();
         } else for(auto* node:nodesList) node->graphDidRebuild(server,true);
+        server->endCoalescing();
         server->setBLatency(false);
         // The new synths' /n_go come back first; the bank preload waits
         deferPreload();
