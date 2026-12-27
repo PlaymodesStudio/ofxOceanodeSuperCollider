@@ -535,6 +535,7 @@ public:
     ofxOceanodeNodeModel* replaceNode(ofxOceanodeNodeModel& old, const std::string& model, int channels,
             const std::function<void(ofxOceanodeAbstractParameter&, ofxOceanodeAbstractParameter&)>& moved,
             std::string& error) override {
+        channels = std::clamp(channels, 1, 64);   // (what it is sized to builds a SynthDef that wide)
         auto* container = old.getHostContainer();
         if(container == nullptr) { error = "Its node has no canvas."; return nullptr; }
         const auto& nodes = container->getParameterGroupNodesMap();
