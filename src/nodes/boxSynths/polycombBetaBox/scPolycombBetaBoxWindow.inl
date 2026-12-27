@@ -862,26 +862,87 @@ inline void scPolycombBetaBox::drawPitchTab(float w) {
     auto global = [&](const char* key, const char* label, const char* fmt, const char* tip) {
         next(sw); ImGui::BeginGroup(); soundSlider(key, label, sw, fmt, tip); ImGui::EndGroup();
     };
+    const pcbPitch::Map map = pitchMap();
+    // Pitch input: what the notes on the Pitch input do. "Transposes the map": the played note moves both maps (the
+    // ensemble's way). "Plays the notes": every voice of BOTH maps plays one of the held notes (each map's Map
+    // "Incoming pitches"); a sound with only one map on them shows "Mixed" until a choice is made.
+    {
+        const int played = playedNotes();
+        next(sw);
+        ImGui::BeginGroup();
+        ImGui::PushID("pitch-input");
+        ui.labelled("Pitch input", "Osc_Map_Notes", sw);
+        const char* names[] = {"Transposes the map", "Plays the notes", "Mixed (one map plays them)"};
+        const int now = played == 0 ? 0 : played == 3 ? 1 : 2;
+        if(ImGui::BeginCombo("##v", names[now])) {
+            if(ImGui::Selectable(names[0], now == 0))
+                for(const char* k : {"Osc_Map_Notes", "Comb_Map_Notes"})
+                    if(int(std::lround(mapValue(k))) == pcbPitch::PlayedNotes) setMapValue(k, float(pcbPitch::ScaleSteps));
+            if(ImGui::Selectable(names[1], now == 1)) {
+                setMapValue("Osc_Map_Notes", float(pcbPitch::PlayedNotes));
+                setMapValue("Comb_Map_Notes", float(pcbPitch::PlayedNotes));
+            }
+            ImGui::EndCombo();
+        }
+        if(ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
+            ImGui::SetTooltip("Transposes the map: the played note moves every voice of both maps (their scales follow it).\n"
+                              "Plays the notes: each voice, oscillators and resonators alike, plays one of the notes held on the Pitch input;\n"
+                              "the maps' scale and index columns then do nothing (their tuning still does).%s",
+                              now == 2 ? "\n\nMixed: this sound has only one map on the incoming notes (each map's Map menu); the other still follows the scale." : "");
+        ImGui::PopID();
+        ImGui::EndGroup();
+        if(played) { next(sw); ImGui::BeginGroup(); ui.labelW = 78; mapControl("Pitch_Extra_Voices", "Extra voices", sw); ui.labelW = 62; ImGui::EndGroup(); }
+    }
     global("Transpose", "Transpose", "%+.2f st", "Semitones on every voice (a modulation target: Pitch)");
-    global("Glide", "Glide", "%.4f s", "How long the played note takes to reach a new note");
+    // Glide: how long each voice takes to reach a new note (PolycombBox's voice glide, both maps): heard on every note
+    // change, incoming notes, Harmony steps and random redraws alike
+    {
+        next(sw);
+        ImGui::BeginGroup();
+        const float g = map.set[0].voiceGlide;
+        combined("glide", "Glide", sw, g, 0.0f, 4.0f, g > 0 ? "%.2f s" : "off",
+                 "How long each voice takes to glide to a new note: incoming notes, Harmony steps, random redraws (0: none; at least 0.02 s)",
+                 [this](float v) { v = std::max(0.0f, v); setMapValue("Osc_Map_Voice_Glide", v); setMapValue("Comb_Map_Voice_Glide", v); },
+                 {"Osc_Map_Voice_Glide"});
+        ImGui::EndGroup();
+    }
     global("Detune", "Detune", "%.3f", "Added to both sets' detune (a modulation target)");
     global("Vib_A", "Vib Amp", "%.3f st", "One vibrato for every voice: its depth in semitones (a modulation target)");
     global("Vib_F", "Vib Rate", "%.3f", "Its rate: 0.06 .. 16 Hz");
-    // Fine and Bend: the older Global Pitch knobs, kept for sounds and timelines that move them
-    for(const char* key : {"Fine", "Bend"})
-        if(std::abs(soundValue(key, 0.5f) - 0.5f) > 1e-6f || controls.published.count(key))
-            global(key, key, "%.3f", key[0] == 'F' ? "Global Pitch Fine: 0.5 = none, 0 .. 1 = -1 .. +1 semitone" : "Global Pitch Bend: 0.5 = none, 0 .. 1 = -12 .. +12 semitones");
-    next(220 * z);
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("Pitch %s / %.1f   |   %d voices", scPitchMapView::noteName(scGateVoices::at(pitch.get(), 0, 60.0f)).c_str(),
-                        scGateVoices::at(pitch.get(), 0, 60.0f), pcbPitch::voicesOf(scValue("voices")));
+    // the rarer instrument settings: shown when a sound uses them or "..." is open
+    {
+        const float smooth = soundValue("Glide", 0.0017f);
+        const bool smoothUsed = std::abs(smooth - 0.0017f) > 1e-5f || controls.published.count("Glide");
+        if(pitchMore || smoothUsed) global("Glide", "Smoothing", "%.4f s", "PolyComb's note smoothing: how the played note itself slides (the ensemble's tiny Glide; no effect on incoming notes)");
+        for(const char* key : {"Fine", "Bend"})
+            if(pitchMore || std::abs(soundValue(key, 0.5f) - 0.5f) > 1e-6f || controls.published.count(key))
+                global(key, key, "%.3f", key[0] == 'F' ? "Global Pitch Fine: 0.5 = none, 0 .. 1 = -1 .. +1 semitone" : "Global Pitch Bend: 0.5 = none, 0 .. 1 = -12 .. +12 semitones");
+        if(pitchMore || map.gateTrans) { next(sw); ImGui::BeginGroup(); mapControl("Pitch_Gate_Trans", "Played note as scale steps"); ImGui::EndGroup(); }
+        next(30 * z);
+        if(ImGui::Button(pitchMore ? "less##pitchmore" : "...##pitchmore")) pitchMore = !pitchMore;
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s", pitchMore ? "Fold away the rarer settings" : "More: note smoothing, Fine, Bend, played note as scale steps");
+    }
     ImGui::Spacing();
-    // the two maps always side by side (oscillators left, resonators right), each at least readable: a narrow
-    // window scrolls sideways instead of stacking or clipping the resonators' map
-    const float cw = std::max((w - scBoxLayout::gapW()) * 0.5f, 540 * z);
-    ImGui::BeginGroup(); drawMapCard(0, cw); ImGui::EndGroup();
-    ImGui::SameLine(0, scBoxLayout::gapW());
-    ImGui::BeginGroup(); drawMapCard(1, cw); ImGui::EndGroup();
+    // one map at a time: the oscillators' or the resonators' (a switch, so neither can sit out of sight)
+    {
+        const ImU32 accents[2] = {IM_COL32(150, 165, 255, 255), IM_COL32(236, 178, 96, 255)};
+        const char* labels[2] = {"Oscillators map", map.combFollowsOsc ? "Resonators map (follow the oscillators)" : "Resonators map"};
+        for(int k = 0; k < 2; ++k) {
+            if(k) ImGui::SameLine(0, 4 * z);
+            const bool on = mapShown == k;
+            const ImVec4 c = ImGui::ColorConvertU32ToFloat4(accents[k]);
+            ImGui::PushStyleColor(ImGuiCol_Button, on ? ImVec4(c.x * 0.45f, c.y * 0.45f, c.z * 0.45f, 1.0f) : ImGui::GetStyleColorVec4(ImGuiCol_FrameBg));
+            ImGui::PushStyleColor(ImGuiCol_Text, on ? ImVec4(1, 1, 1, 1) : c);
+            if(ImGui::Button(labels[k], ImVec2(0, 0))) mapShown = k;
+            ImGui::PopStyleColor(2);
+        }
+        ImGui::SameLine(0, 12 * z);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("Pitch %s / %.1f   |   %d voices", scPitchMapView::noteName(scGateVoices::at(pitch.get(), 0, 60.0f)).c_str(),
+                            scGateVoices::at(pitch.get(), 0, 60.0f), pcbPitch::voicesOf(scValue("voices")));
+    }
+    mapShown = std::clamp(mapShown, 0, 1);
+    ImGui::BeginGroup(); drawMapCard(mapShown, w); ImGui::EndGroup();
     ImGui::Spacing();
     drawHarmonySteps(w);
     ui.labelW = savedLabel;
@@ -918,9 +979,6 @@ inline void scPolycombBetaBox::drawMapCard(int s, float w) {
         ImGui::SameLine(0, 10 * z);
         ImGui::AlignTextToFramePadding();
         ImGui::TextDisabled("%s", follows ? "each voice plays its oscillator's note: only 3 is the resonators' own" : "(off: the resonators' own map)");
-    } else {   // (the same height as the resonators' line, so the two cards' columns stay level)
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextDisabled("Each voice's note: 1 the scale, 2 which step of it, 3 the voice's tuning");
     }
     if(follows) ImGui::BeginDisabled();
     // 1  the scale
@@ -984,10 +1042,8 @@ inline void scPolycombBetaBox::drawMapCard(int s, float w) {
         std::string held;
         for(float n : heldNotes) held += scPitchMapView::noteName(n) + " ";
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + col);
-        ImGui::TextDisabled("Every voice plays one of the notes held on the Pitch input, in turn. Now: %s", held.empty() ? "(none yet)" : held.c_str());
+        ImGui::TextDisabled("Every voice plays one of the notes held on the Pitch input, in turn (Pitch input, top). Now: %s", held.empty() ? "(none yet)" : held.c_str());
         ImGui::PopTextWrapPos();
-        ui.labelW = 78;
-        mapControl("Pitch_Extra_Voices", "Extra voices", col);
     }
     if(!played) {
         ui.labelW = 78;
@@ -1003,11 +1059,12 @@ inline void scPolycombBetaBox::drawMapCard(int s, float w) {
         }
     }
     ImGui::EndGroup();
+    // 2  which step each voice plays: a shape over the voices, or Custom (each voice's step and offset, drawn).
+    // (Incoming pitches: the voices play the held notes, no step: the column is left out)
+    if(!played) {
     ImGui::SameLine(0, gap);
-    // 2  which step each voice plays: a shape over the voices, or Custom (each voice's step and offset, drawn)
     ImGui::BeginGroup();
     ImGui::TextColored(ImColor(accent), "2  INDEX GEOMETRY");
-    if(played) ImGui::BeginDisabled();
     const bool custom = set.shape == pcbPitch::Custom;
     const auto indices = pcbPitch::indexOf(arrays, scValue("voices"), s, 0.0f);
     if(custom) customBars(s, P + "Custom", col, 64 * z, false, accent);
@@ -1052,8 +1109,8 @@ inline void scPolycombBetaBox::drawMapCard(int s, float w) {
             ImGui::TreePop();
         }
     }
-    if(played) ImGui::EndDisabled();
     ImGui::EndGroup();
+    }
     if(follows) ImGui::EndDisabled();
     ImGui::SameLine(0, gap);
     // 3  tuning and vibrato (the SynthDef's controls of this set)
@@ -1070,18 +1127,9 @@ inline void scPolycombBetaBox::drawMapCard(int s, float w) {
                          oc->f = octaves; pc->f = v - 12.0f * octaves;
                      }, {pk});
     }
-    soundSlider(S + "Fine", "Fine tune", col, "%+.3f st", "Fine tuning of this set, semitones");
-    {
-        const std::string dk = S + "Detune", wk = P + "Detune_Wide";
-        auto* dc = soundControl(dk);
-        const float wide = mapValue(wk);
-        if(dc)
-            combined("detune", "Detune", col, dc->f.get() + wide, 0, 2, "%.2f st", "A random offset per voice, up to this many semitones (drawn again on every note)",
-                     [this, dc, wk, wide](float v) {
-                         if(v >= wide) { dc->f = std::min(1.0f, v - wide); if(v - wide > 1.0f) setMapValue(wk, v - 1.0f); }
-                         else { setMapValue(wk, v); dc->f = 0.0f; }
-                     }, {dk});
-    }
+    // (Detune: the knob under the notes. Fine: only when a sound uses it or it is published)
+    if(std::abs(soundValue(S + "Fine", 0.0f)) > 1e-6f || controls.published.count(S + "Fine"))
+        soundSlider(S + "Fine", "Fine tune", col, "%+.3f st", "Fine tuning of this set, semitones");
     soundSlider(S + "Vibrato_Rate", "Vib Rate", col, "%.2f Hz", "Each voice's own slow vibrato: a random rate up to this");
     soundSlider(S + "Vibrato", "Vib Amp", col, "%.2f st", "Its depth, semitones");
     ImGui::EndGroup();
@@ -1378,7 +1426,7 @@ inline void scPolycombBetaBox::drawMotionKnobs(int s, float w, ImU32 color) {
     auto glide = [&]{
         if(follows || !scale) return;
         if(!(scaleGlideMatters(s, map) || more)) return;
-        item("glide", "Glide", P + "Glide", 0.0001f, 8.0f, fmt("%.3g s", t.glide), t.glide > 0.0011f && scaleGlideMatters(s, map),
+        item("glide", "Scale glide", P + "Glide", 0.0001f, 8.0f, fmt("%.3g s", t.glide), t.glide > 0.0011f && scaleGlideMatters(s, map),
              "How a voice glides to a new scale note (heard when something changes the scale: the steps, a redraw, the played note)",
              {}, 0, nullptr, nullptr, true);
     };
@@ -1440,8 +1488,9 @@ inline void scPolycombBetaBox::drawMotionKnobs(int s, float w, ImU32 color) {
         ImGui::EndGroup();
     };
     auto voiceGlide = [&]{
+        // (the top row's Glide sets both maps: a map's own knob only for the resonators, when theirs differs)
+        if(s == 0 || follows || std::abs(t.voiceGlide - map.set[0].voiceGlide) < 1e-6f) return;
         const bool used = t.voiceGlide > 0;
-        if(!(used || more)) return;
         item("vglide", "Voice glide", P + "Voice_Glide", 0, 10, used ? fmt("%.2f s", t.voiceGlide) : "off", used && !follows,
              follows ? "The resonators follow the oscillators' voice glide" : "PolycombBox: seconds each voice takes to glide to a new note", {}, 0, nullptr, nullptr);
     };
@@ -1461,7 +1510,7 @@ inline void scPolycombBetaBox::drawMotionKnobs(int s, float w, ImU32 color) {
         const ImVec2 p0 = ImGui::GetCursorScreenPos();
         ImGui::SetCursorScreenPos(ImVec2(p0.x + (cw - d) * 0.5f, p0.y + 2 * z));
         if(ImGui::InvisibleButton("##plus", ImVec2(d, d))) motionMore[s] = !motionMore[s];
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s", more ? "Fold away what this sound does not use" : "More: what this sound does not use (voice glide, vibrato random, ...)");
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s", more ? "Fold away what this sound does not use" : "More: what this sound does not use (scale glide, octave chance, vibrato random, ...)");
         auto* dl = ImGui::GetWindowDrawList();
         const ImVec2 c(p0.x + cw * 0.5f, p0.y + 2 * z + d * 0.5f);
         dl->AddCircle(c, d * 0.5f, IM_COL32(74, 81, 96, 255), 32, 1.2f * z);
@@ -1486,7 +1535,6 @@ inline void scPolycombBetaBox::drawMotionKnobs(int s, float w, ImU32 color) {
         for(int k = 0; k < mod.lfoCount; ++k)
             if(size_t(k * tn + int(TTranspose)) < mod.matrix.size() && std::abs(mod.matrix[k * tn + int(TTranspose)]) > 1e-4f) transposeRouted = true;
         if(transposeRouted || map.combTranspose || more) mapControl("Comb_Map_Transpose_Target", "Transpose target moves the resonators too");
-        if(map.gateTrans || more) mapControl("Pitch_Gate_Trans", "Played note as scale steps");
     } else if(map.combTranspose && !follows) {
         std::string mono;
         const int tn = (int)mod.targets().size();
