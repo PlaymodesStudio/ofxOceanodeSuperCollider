@@ -940,26 +940,15 @@ inline void scPolycombBetaBox::drawPitchTab(float w) {
         if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s", pitchMore ? "Fold away the rarer settings" : "More: note smoothing, Fine, Bend, played note as scale steps, and every map option (Num waves, Reverse, Group, Key follow, Round pitch, offsets)");
     }
     ImGui::Spacing();
-    // one map at a time: the oscillators' or the resonators' (a switch, so neither can sit out of sight)
-    {
-        const ImU32 accents[2] = {IM_COL32(150, 165, 255, 255), IM_COL32(236, 178, 96, 255)};
-        const char* labels[2] = {"Oscillators map", map.combFollowsOsc ? "Resonators map (follow the oscillators)" : "Resonators map"};
-        for(int k = 0; k < 2; ++k) {
-            if(k) ImGui::SameLine(0, 4 * z);
-            const bool on = mapShown == k;
-            const ImVec4 c = ImGui::ColorConvertU32ToFloat4(accents[k]);
-            ImGui::PushStyleColor(ImGuiCol_Button, on ? ImVec4(c.x * 0.45f, c.y * 0.45f, c.z * 0.45f, 1.0f) : ImGui::GetStyleColorVec4(ImGuiCol_FrameBg));
-            ImGui::PushStyleColor(ImGuiCol_Text, on ? ImVec4(1, 1, 1, 1) : c);
-            if(ImGui::Button(labels[k], ImVec2(0, 0))) mapShown = k;
-            ImGui::PopStyleColor(2);
-        }
-        ImGui::SameLine(0, 12 * z);
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextDisabled("Pitch %s / %.1f   |   %d voices", scPitchMapView::noteName(scGateVoices::at(pitch.get(), 0, 60.0f)).c_str(),
-                            scGateVoices::at(pitch.get(), 0, 60.0f), pcbPitch::voicesOf(scValue("voices")));
-    }
-    mapShown = std::clamp(mapShown, 0, 1);
-    ImGui::BeginGroup(); drawMapCard(mapShown, w); ImGui::EndGroup();
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("Pitch %s / %.1f   |   %d voices", scPitchMapView::noteName(scGateVoices::at(pitch.get(), 0, 60.0f)).c_str(),
+                        scGateVoices::at(pitch.get(), 0, 60.0f), pcbPitch::voicesOf(scValue("voices")));
+    // the two maps side by side (oscillators left, resonators right), as in PolycombBox: each takes half the window, so
+    // both are always in view (below ~640 px the tab scrolls sideways rather than squeezing them unreadable)
+    const float cw = std::max((w - scBoxLayout::gapW()) * 0.5f, 320 * z);
+    ImGui::BeginGroup(); drawMapCard(0, cw); ImGui::EndGroup();
+    ImGui::SameLine(0, scBoxLayout::gapW());
+    ImGui::BeginGroup(); drawMapCard(1, cw); ImGui::EndGroup();
     ImGui::Spacing();
     drawHarmonySteps(w);
     ui.labelW = savedLabel;
@@ -996,6 +985,9 @@ inline void scPolycombBetaBox::drawMapCard(int s, float w) {
         ImGui::SameLine(0, 10 * z);
         ImGui::AlignTextToFramePadding();
         ImGui::TextDisabled("%s", follows ? "each voice plays its oscillator's note: only 3 is the resonators' own" : "(off: the resonators' own map)");
+    } else {   // (the same height as the resonators' line, so the two cards' columns stay level)
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("1 the scale, 2 which step of it, 3 the voice's tuning");
     }
     if(follows) ImGui::BeginDisabled();
     // 1  the scale

@@ -435,7 +435,6 @@ private:
     bool scaleGlideMatters(int set, const pcbPitch::Map& map);
     void noteRange(int set, std::vector<std::pair<float, float>>& range);   // each voice's lowest / highest note under the motion
     bool motionMore[2] = {false, false};   // the "+" of a map's knobs: show what this sound does not use
-    int mapShown = 0;                      // the Pitch tab's map: 0 the oscillators', 1 the resonators'
     bool pitchMore = false;                // the Pitch tab's top row "...": the rarer instrument settings
     bool ownRedrawClock = false;          // the oscillators' clock shown apart while it equals the steps' (to set it apart)
     int auditionStep = 0;                 // a Harmony step held to be heard (1 .. 8; 0: the steps run): \pseq slot 3, never saved
