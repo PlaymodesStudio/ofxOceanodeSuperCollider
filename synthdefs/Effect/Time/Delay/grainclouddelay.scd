@@ -8,7 +8,7 @@
 	
 	// Parameters
 	amp = OceanodeParameter.ar(\levels, 1, n, 0, 1, "vf");
-	delayTime = OceanodeParameter.ar(\delay, 1, n, 0.1, 5, "vf");
+	delayTime = OceanodeTime.ar(\delay, 1, n, 0.1, 5, "vf");
 	trigRate = OceanodeParameter.ar(\trigrate, 10, n, 1, 50, "vf");
 	grainDur = OceanodeParameter.ar(\graindur, 0.35, n, 0.01, 1, "vf");
 	rate = OceanodeParameter.ar(\pitch, 0, n, -24, 24, "vf").midiratio;

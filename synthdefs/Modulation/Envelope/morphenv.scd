@@ -6,7 +6,7 @@
 
 	// Parameters
 	trigger = OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi");
-	timeMs = OceanodeParameterLag.ar(\timems, 1000, n, 1, 10000, "vf", 1/30, true);
+	timeMs = OceanodeTime.ar(\timems, 1000, n, 1, 10000, "vf", 1/30, true, scale: 1000);
 	skew = OceanodeParameterLag.ar(\skew, 0.5, n, 0.00001, 0.99999, "vf", 1/30, true);
 	shape = OceanodeParameterLag.ar(\shape, 0.5, n, 0, 1, "vf", 1/30, true);
 	levels = OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true);

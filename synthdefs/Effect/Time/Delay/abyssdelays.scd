@@ -28,10 +28,10 @@
     var time1, time2, fb1, fb2, wob1, wob2, xfb, tone, routing, lofi;
     var each = { |p| p.asArray };
 
-    time1   = each.(OceanodeParameter.kr(\time1, 0.21, n, 0.02, 1.4, "vf"));
+    time1   = each.(OceanodeTime.kr(\time1, 0.21, n, 0.02, 1.4, "vf"));
     fb1     = each.(OceanodeParameterLag.kr(\feedback1, 0.35, n, 0.0, 1.1, "vf", 1/30, true));
     wob1    = each.(OceanodeParameterLag.kr(\wobble1, 0.1, n, 0.0, 1.0, "vf", 1/30, true));
-    time2   = each.(OceanodeParameter.kr(\time2, 0.38, n, 0.02, 1.4, "vf"));
+    time2   = each.(OceanodeTime.kr(\time2, 0.38, n, 0.02, 1.4, "vf"));
     fb2     = each.(OceanodeParameterLag.kr(\feedback2, 0.35, n, 0.0, 1.1, "vf", 1/30, true));
     wob2    = each.(OceanodeParameterLag.kr(\wobble2, 0.1, n, 0.0, 1.0, "vf", 1/30, true));
     routing = each.(OceanodeParameterDropdown.kr(\routing, 0, n, "Series:Parallel"));

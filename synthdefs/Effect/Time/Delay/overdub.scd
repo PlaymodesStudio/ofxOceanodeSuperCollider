@@ -3,7 +3,7 @@
     var del, sig, mx, dry, feedback, send, dec;
 
     // Parameters
-    del = OceanodeParameterLag.ar(\delay, 0.5, n, 0, 4, "vf", 0.4, true);
+    del = OceanodeTime.ar(\delay, 0.5, n, 0, 4, "vf", 0.4, true);
     mx = OceanodeParameterLag.ar(\mix, 0.5, n, 0, 1, "vf", 1/30, true);
     send = OceanodeParameterLag.ar(\send, 0, n, 0, 1, "vf", 1/30, true);
 	dec=OceanodeParameterLag.ar(\decay, 100, n, 0, 100, "vf", 1/30, true);

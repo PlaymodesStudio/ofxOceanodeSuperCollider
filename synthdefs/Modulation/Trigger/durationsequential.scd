@@ -9,7 +9,7 @@
 	var dutyTrig;
 
 	// Parameters
-	durationVec = OceanodeParameterLag.ar(\durationvec, 100, n, 1, 10000, "vf", 1/30, true); // Duration in ms for each channel
+	durationVec = OceanodeTime.ar(\durationvec, 100, n, 1, 10000, "vf", 1/30, true, scale: 1000); // Duration in ms for each channel
 	chance = OceanodeParameterLag.ar(\chance, 1, n, 0, 1, "vf", 1/30, true);
 	reset = OceanodeParameter.ar(\reset, 0, 1, 0, 1, "vi");
 	seed = OceanodeParameter.kr(\seed, 0, 1, 0, 65536, "i");

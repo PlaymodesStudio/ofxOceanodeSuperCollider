@@ -20,7 +20,7 @@
 	input = In.ar(OceanodeInput.kr(\in), n);
 
 	// Parameter definitions with proper ranges
-	preDelay = OceanodeParameterLag.ar(\predelay, 0.001, n, 0, 1, "vf", 0.05, true);
+	preDelay = OceanodeTime.ar(\predelay, 0.001, n, 0, 1, "vf", 0.05, true);
 
 	// Create dry signal path
 	dry = input;

@@ -10,7 +10,7 @@
 	var autoplayA = OceanodeParameter.ar(\autoplay, 1, n, 0, 1, "vi");
 	var playA = OceanodeParameter.ar(\play, 0, n, 0, 1, "vi");
 	var fixedtimeA = OceanodeParameter.ar(\fixedtime, 0, n, 0, 1, "vi");
-	var recmsA = OceanodeParameter.ar(\recms, 1000, n, 0, 10000, "vf");
+	var recmsA = OceanodeTime.ar(\recms, 1000, n, 0, 10000, "vf", scale: 1000);
 	var declickA = OceanodeParameter.ar(\declick, 0.1, n, 0, 1, "vf");
 
 	inputAll = In.ar(OceanodeInput.kr(\in), n);

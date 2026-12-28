@@ -9,7 +9,7 @@
 	input = In.ar(OceanodeInput.kr(\in), n);
 
 	// Duration parameter in milliseconds
-	duration = OceanodeParameterLag.ar(\duration, 100, n, 1, 10000, "vf", 1/30, true);
+	duration = OceanodeTime.ar(\duration, 100, n, 1, 10000, "vf", 1/30, true, scale: 1000);
 
 	// S&H toggle: 1 = latch duration at trigger time (default), 0 = immediate response
 	sAndH = OceanodeParameter.kr(\sh, 1, 1, 0, 1, "b");

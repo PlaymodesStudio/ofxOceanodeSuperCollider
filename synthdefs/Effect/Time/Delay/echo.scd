@@ -4,7 +4,7 @@
 
 	// Parameters
 	fb = OceanodeParameter.ar(\feed, 0.5, n, 0, 1, "vf");
-	del = OceanodeParameterLag.ar(\delay, 0.2, n, 0.01, 2, "vf", 1/30, true);
+	del = OceanodeTime.ar(\delay, 0.2, n, 0.01, 2, "vf", 1/30, true);   // Sec / Beats
 	cut = OceanodeParameterLag.ar(\cutoff, 60, n, 12, 120, "vf", 1/30, true).midicps;
 	res = OceanodeParameter.ar(\resonance, 0.2, n, 0, 1, "vf");
 	selfilt = OceanodeParameterDropdown.ar(\filtertype, 0, n, "LowPass:HighPass:BandPass:PeakEQ");

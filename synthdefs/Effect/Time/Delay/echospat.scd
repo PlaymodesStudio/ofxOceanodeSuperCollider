@@ -5,7 +5,7 @@
 
     // Parameters with proper ranges from Synthdefs.json
     send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
-    del = OceanodeParameterLag.ar(\delay, 0.2, n, 0.01, 2, "vf", 1/30, true);
+    del = OceanodeTime.ar(\delay, 0.2, n, 0.01, 2, "vf", 1/30, true);
     pattern = OceanodeParameter.kr(\pattern, 0, n, 0, 3, "vi");
     fb = OceanodeParameter.ar(\feed, 0.3, n, 0, 1, "vf");
     selfilt = OceanodeParameter.kr(\filtertype, 0, n, 0, 3, "vi");

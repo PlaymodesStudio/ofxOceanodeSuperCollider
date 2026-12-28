@@ -14,7 +14,7 @@
 	var tms, fb, loop, x, ap, l, r, wet, rnd, dl, sel, env;
 
 	in = In.ar(OceanodeInput.kr(\in), 1);
-	delay = OceanodeParameter.kr(\delay, 252.5, 1, 5, 500, "f");      // delAy, ms
+	delay = OceanodeTime.kr(\delay, 252.5, 1, 5, 500, "f", scale: 1000, unitSize: n);      // delAy, ms
 	time = OceanodeParameter.kr(\time, 0.55, 1, 0.1, 1, "f");         // tiMe: allpass decay, s
 	rev = OceanodeParameter.kr(\rev, 5.05, 1, 0.1, 10, "f");          // reV: reverb time, s
 	lpf = OceanodeParameter.kr(\lpf, 107.5, 1, 80, 135, "f");         // lPf, semitones

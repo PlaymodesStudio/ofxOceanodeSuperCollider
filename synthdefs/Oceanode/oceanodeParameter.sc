@@ -117,6 +117,45 @@ OceanodeInternalBuffer{
 	}
 }
 
+// A time control that can also be set in beats. It is OceanodeParameterLag
+// with the same name, default, range, units and lag (so old presets load into
+// the same control, in seconds or ms as before), plus two controls next to it:
+//   \<name>_unit   dropdown Sec / Beats (Sec, the default, is the old control)
+//   \<name>_beats  the time in beats, following the tempo
+// and returns the time in the control's own units either way. `scale` is
+// units per second: 1 for a seconds control, 1000 for a ms one. A time from
+// beats is held inside the control's own range (a fixed DelayC length stays
+// safe at slow tempos). The node sends the tempo to \tbpm (scSynthdef sees the
+// "Sec:Beats" dropdown); the same control OceanodeTransport.bpm reads.
+//     del = OceanodeTime.ar(\delay, 0.2, n, 0.01, 2, "vf", 1/30, true);
+//     ms  = OceanodeTime.kr(\timems, 250, n, 1, 2000, "vf", scale: 1000);
+OceanodeTime {
+	// unitSize: a control of one value in a synth of n channels gives n here
+	// (the node fills a dropdown for every channel; a one-value control would
+	// spill into the controls after it), and the first one is used.
+	*fromBeats {arg name, size, min, max, scale, beats, own, unitSize;
+		var unit = OceanodeParameterDropdown.kr((name ++ "_unit").asSymbol, 0, unitSize ? size, "Sec:Beats");
+		var bpm = \tbpm.kr(120).max(1).lag(0.05);
+		var time = (beats * 60 / bpm * scale).clip(min, max);
+		if(unitSize.notNil and: { unitSize != size }) { unit = unit.asArray[0] };
+		^own + (unit * (time - own))
+	}
+
+	*ar {arg name, default, size, min, max, units = "vf", lagtime = 0, fixedLag = false,
+			scale = 1, beatsDefault = 1, beatsMax = 16, unitSize;
+		var own = OceanodeParameterLag.ar(name, default, size, min, max, units, lagtime, fixedLag);
+		var beats = OceanodeParameterLag.ar((name ++ "_beats").asSymbol, beatsDefault, size, 0, beatsMax, units, lagtime, fixedLag);
+		^this.fromBeats(name, size, min, max, scale, beats, own, unitSize)
+	}
+
+	*kr {arg name, default, size, min, max, units = "vf", lagtime = 0, fixedLag = false,
+			scale = 1, beatsDefault = 1, beatsMax = 16, unitSize;
+		var own = OceanodeParameterLag.kr(name, default, size, min, max, units, lagtime, fixedLag);
+		var beats = OceanodeParameterLag.kr((name ++ "_beats").asSymbol, beatsDefault, size, 0, beatsMax, units, lagtime, fixedLag);
+		^this.fromBeats(name, size, min, max, scale, beats, own, unitSize)
+	}
+}
+
 // Void parameter: a bang button in Oceanode (connects from void outputs).
 // Each bang sets the trigger control to 1 for one control block.
 //     reset = OceanodeParameterVoid.kr(\reset);

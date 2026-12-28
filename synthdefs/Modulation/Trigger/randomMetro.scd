@@ -10,7 +10,7 @@
 	*/
 
 	range = OceanodeParameterLag.ar(\range, 1000, n, 0, 10000, "vf", 1/30, true);
-	minms = OceanodeParameterLag.ar(\minms, 1, n, 0.1, 10000, "vf", 1/30, true);
+	minms = OceanodeTime.ar(\minms, 1, n, 0.1, 10000, "vf", 1/30, true, scale: 1000);
 	curve = OceanodeParameterLag.ar(\curve, 1, n, 0, 40, "vf", 1/30, true);
 	chance = OceanodeParameterLag.ar(\chance, 1, n, 0, 1, "vf", 1/30, true);
 	fire = OceanodeParameterVoid.ar(\fire);

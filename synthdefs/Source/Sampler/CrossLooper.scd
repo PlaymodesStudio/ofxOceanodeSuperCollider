@@ -8,7 +8,7 @@
 	levels = OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true);
 	pitch = OceanodeParameter.ar(\pitch, 0, n, -24, 24, "vf");
 	start = OceanodeParameter.ar(\start, 0, n, 0, 1, "vf");
-	loopDur = OceanodeParameter.ar(\loopdur, 0.5, n, 0.01, 10, "vf"); // Now in seconds, with appropriate range
+	loopDur = OceanodeTime.ar(\loopdur, 0.5, n, 0.01, 10, "vf"); // Now in seconds, with appropriate range
 	xfadeTime = OceanodeParameter.ar(\xfadetime, 0.1, n, 0, 1, "vf");
 	buf = OceanodeParameter.ar(\bufnum, 0, n, 0, 1000, "vi");
 

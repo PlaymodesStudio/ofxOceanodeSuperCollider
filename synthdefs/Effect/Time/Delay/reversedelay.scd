@@ -5,7 +5,7 @@
 	var sr = SampleRate.ir;
 	var frames = ((syncTimeout * (1 + maxRate) + 0.1) * 48000).asInteger; // full range up to 48 kHz
 
-	delay = OceanodeParameterLag.ar(\delayms, 500, n, 20, maxDelay * 1000, "vf", 1/30, true) / 1000;
+	delay = OceanodeTime.ar(\delayms, 500, n, 20, maxDelay * 1000, "vf", 1/30, true, scale: 1000) / 1000;
 	rate = OceanodeParameterLag.ar(\rate, 1, n, 0.25, maxRate, "vf", 1/30, true);
 	feedback = OceanodeParameterLag.ar(\feedback, 0, n, 0, 0.95, "vf", 1/30, true);
 	sync = OceanodeParameter.ar(\sync, 0, n, 0, 1, "vi");

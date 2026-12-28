@@ -3,7 +3,7 @@
 	var input, output, delayms, delaytime, mix;
 	
 	// Parameters
-	delayms = OceanodeParameter.ar(\delayms, 0, n, 0, 1000, "vf");
+	delayms = OceanodeTime.ar(\delayms, 0, n, 0, 1000, "vf", scale: 1000);
 	mix = OceanodeParameter.ar(\mix, 0.5, n, 0, 1, "vf");
 	
 	// Convert milliseconds to seconds

@@ -532,6 +532,11 @@ void scSynthdef::setup(){
             vector<string> splitString = ofSplitString(specMap["units"], ":");
             splitString.erase(splitString.begin());
             parameterReference = addParameterDropdown(vi, paramName, ofToInt(specMap["default"]), splitString);
+            // OceanodeTime's Sec / Beats switch: this synth reads the tempo (\tbpm)
+            if(splitString == std::vector<std::string>{"Sec", "Beats"}){
+                tempoAware = true;
+                tempoUnitParams.push_back(paramName);
+            }
             
             setValuesToSynths = [this, toSendName, vi, sentCache](bool force){
                 // No NaN check: these are integers, and std::isnan(int)
@@ -674,6 +679,11 @@ void scSynthdef::setup(){
         }
     }));
 
+    // Times in beats (OceanodeTime): a new synth gets the tempo at once
+    if(tempoAware){
+        listeners.push(resendParams.newListener([this](){ sendTempo(true); }));
+    }
+
     // Sync To Transport: only for a SynthDef written for it (OceanodeTransport)
     for(const auto& spec : synthDescription.params){
         const auto units = spec.second.find("units");
@@ -814,7 +824,30 @@ void scSynthdef::sendTransportAnchors(){
     }
 }
 
+// OceanodeTime turns beats into seconds inside the synth, at the tempo sent
+// here: on every change of the transport's tempo (automation included), sync
+// or no sync. Synced, the anchors send it too, timetagged; the same value.
+void scSynthdef::sendTempo(bool force){
+    if(!tempoAware || synths.empty() || waitingForSynthdef) return;
+    const float bpm = std::max(1.0f, getFrameTransportState().current.bpm);
+    if(!force && bpm == sentTempo) return;
+    sentTempo = bpm;
+    for(auto synthServer : synths) synthServer.second->set("tbpm", bpm);
+}
+
+// A preset saved before a time control had its Sec / Beats switch loads in
+// seconds, as it was saved, also into a node that was left on Beats.
+void scSynthdef::presetRecallBeforeSettingParameters(ofJson& json){
+    loadBeforeConnections(json);
+    for(const auto& name : tempoUnitParams){
+        if(!getParameterGroup().contains(name)) continue;
+        const auto key = getParameterGroup().get(name).getEscapedName();
+        if(!json.contains(key)) json[key] = 0;
+    }
+}
+
 void scSynthdef::update(ofEventArgs &e){
+    sendTempo(false);
     sendTransportAnchors();
     followTypeBuild();
     if(pendingTriggerRestores.empty()) return;

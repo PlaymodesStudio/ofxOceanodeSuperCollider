@@ -9,7 +9,7 @@
 	feedback = OceanodeParameter.ar(\fb, 0.5, n, 0, 0.99, "vf");
 	loGain = OceanodeParameter.ar(\logain, 0, n, -12, 12, "vf");
 	hiGain = OceanodeParameter.ar(\higain, 0, n, -12, 12, "vf");
-	time = OceanodeParameterLag.ar(\time, 1, n, 0.1, 5, "vf", 0.4, true);
+	time = OceanodeTime.ar(\time, 1, n, 0.1, 5, "vf", 0.4, true);
 	mix = OceanodeParameter.ar(\mix, 0.5, n, 0, 1, "vf");
 	send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
 	

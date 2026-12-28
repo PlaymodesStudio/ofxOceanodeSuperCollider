@@ -4,7 +4,7 @@
 	
 	// Parameters
 	fb = OceanodeParameterLag.ar(\feed, 1, n, 0, 1, "vf", 1/30, true);
-	del = OceanodeParameterLag.ar(\delay, 0.05, n, 0, 1, "vf", 1/30, true);
+	del = OceanodeTime.ar(\delay, 0.05, n, 0, 1, "vf", 1/30, true);
 	mx = OceanodeParameterLag.ar(\mix, 0, n, 0, 1, "vf", 1/30, true);
 	grainsz = OceanodeParameterLag.ar(\grainsize, 0.1, n, 0.01, 1, "vf", 1/30, true);
 	pitchsh = OceanodeParameterLag.ar(\pitchshift, 0.5, n, 0.01, 4, "vf", 1/30, true);

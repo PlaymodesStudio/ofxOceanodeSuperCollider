@@ -3,7 +3,7 @@
 	var bufferSize = 8;
 	var input, output;
 	// Parameters - all are per-channel vectors
-	var delayTime = OceanodeParameterLag.ar(\delay, 0.25, n, 0.01, 2, "vf", 1/30, true);
+	var delayTime = OceanodeTime.ar(\delay, 0.25, n, 0.01, 2, "vf", 1/30, true);
 	var grainDur = OceanodeParameterLag.ar(\dur, 0.1, n, 0.01, 0.5, "vf", 1/30, true);
 	var durJitter = OceanodeParameterLag.ar(\durjitter, 0, n, 0, 1, "vf", 1/30, true);
 	var grainTrigger = OceanodeParameter.ar(\trigger, 0, n, 0, 1, "vi");

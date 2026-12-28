@@ -8,7 +8,7 @@
 
 	// Input parameters
 	pattern = OceanodeParameter.ar(\pattern, [1, 0, 1, 0, 1, 1, 0, 1], 1, 0, 1, "vf").flat; // 8-step pattern (size 8 made it 8x8)
-	durationMs = OceanodeParameter.ar(\durationms, 4000, n, 500, 32000, "vf"); // Pattern duration
+	durationMs = OceanodeTime.ar(\durationms, 4000, n, 500, 32000, "vf", scale: 1000); // Pattern duration
 	minFreq = OceanodeParameter.ar(\minfreq, 80, n, 20, 2000, "vf"); // Min frequency
 	maxFreq = OceanodeParameter.ar(\maxfreq, 800, n, 50, 4000, "vf"); // Max frequency
 	reset = OceanodeParameter.ar(\reset, 0, n, 0, 1, "vf"); // Reset trigger

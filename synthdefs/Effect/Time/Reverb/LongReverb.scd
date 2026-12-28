@@ -4,7 +4,7 @@
     var dry, wet, temp, sig;
     
     // Control parameters
-    predel = OceanodeParameterLag.ar(\predelay, 1, n, 0, 5, "vf", 1/30, true);
+    predel = OceanodeTime.ar(\predelay, 1, n, 0, 5, "vf", 1/30, true);
     revtime = OceanodeParameterLag.ar(\time, 4, n, 0.1, 20, "vf", 1/30, true);
     lpf = OceanodeParameterLag.ar(\lowpass, 100, n, 20, 127, "vf", 1/30, true).midicps;
     hpf = OceanodeParameterLag.ar(\hipass, 12, n, 0, 127, "vf", 1/30, true).midicps;

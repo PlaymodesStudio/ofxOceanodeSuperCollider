@@ -10,7 +10,7 @@
 	// Parameters
 	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vi");
 	useSustain = OceanodeParameter.ar(\usesustain, 0, n, 0, 1, "vi");
-	timeMs = OceanodeParameterLag.ar(\timems, 1000, n, 1, 10000, "vf", 1/30, true);
+	timeMs = OceanodeTime.ar(\timems, 1000, n, 1, 10000, "vf", 1/30, true, scale: 1000);
 	peakX = OceanodeParameterLag.ar(\peakx, 0.3, n, 0.01, 0.99, "vf", 1/30, true);
 	inflection1 = OceanodeParameterLag.ar(\inflection1, 0.5, n, 0.01, 0.99, "vf", 1/30, true);
 	shape1 = OceanodeParameterLag.ar(\shape1, 0, n, -1, 1, "vf", 1/30, true);

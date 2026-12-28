@@ -29,7 +29,7 @@
     */
 
     // Oceanode parameters. Values are vectors of n channels.
-    predelay = OceanodeParameterLag.ar(\predelay, 20, n, 0, 1000, "vf", 1/30, true).asArray; // ms
+    predelay = OceanodeTime.ar(\predelay, 20, n, 0, 1000, "vf", 1/30, true, scale: 1000).asArray; // ms
     spread = OceanodeParameterLag.ar(\spread, 0.15, n, -1, 1, "vf", 1/30, true).asArray;
     size = OceanodeParameterLag.ar(\size, 30, n, 0, 60, "vf", 1/30, true).asArray;
     decay = OceanodeParameterLag.ar(\decay, 4, n, 0.05, 60, "vf", 1/30, true).asArray; // seconds

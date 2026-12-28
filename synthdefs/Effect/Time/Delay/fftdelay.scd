@@ -6,7 +6,7 @@
 	var i_fft = 11;  // FFT size parameter
 
 	// Parameters
-	delayTime = OceanodeParameter.ar(\delaytime, 0.1, n, 0, 1, "vf");
+	delayTime = OceanodeTime.ar(\delaytime, 0.1, n, 0, 1, "vf");
 	feed = OceanodeParameter.ar(\feed, 0.4, n, 0, 0.99, "vf");
 	threshAbove = OceanodeParameter.ar(\threshabove, 0, n, 0, 3, "vf");
 	threshBelow = OceanodeParameter.ar(\threshbelow, 3, n, 0, 3, "vf");

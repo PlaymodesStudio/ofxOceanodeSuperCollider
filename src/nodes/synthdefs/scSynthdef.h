@@ -56,7 +56,7 @@ public:
     void setup() override;
     void update(ofEventArgs &e) override;
     void loadBeforeConnections(ofJson& json) override;
-    void presetRecallBeforeSettingParameters(ofJson& json) override { loadBeforeConnections(json); }
+    void presetRecallBeforeSettingParameters(ofJson& json) override;
 
 
     void presetWillBeLoaded() override{
@@ -249,6 +249,13 @@ protected:
     void requestTransportAnchor();
     // Once per frame while synced: the anchors due, timetagged at their instant.
     void sendTransportAnchors();
+
+    // Times in beats (OceanodeTime in oceanodeParameter.sc): its Sec / Beats
+    // dropdowns, and the tempo the synths were last told (\tbpm).
+    bool tempoAware = false;
+    std::vector<std::string> tempoUnitParams;
+    float sentTempo = -1.0f;
+    void sendTempo(bool force);
 };
 
 #endif /* scSynthdef_h */

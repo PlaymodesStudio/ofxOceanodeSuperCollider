@@ -7,7 +7,7 @@
 	// Parameters
 	panctrl = OceanodeParameterLag.ar(\pan, 0, n, -1, 1, "vf", 1/30, true);
 	amp = OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true);
-	del = OceanodeParameterLag.ar(\delay, 0.25, n, 0.01, 1, "vf", 1/30, true);
+	del = OceanodeTime.ar(\delay, 0.25, n, 0.01, 1, "vf", 1/30, true);
 	dens = OceanodeParameterLag.ar(\density, 30, n, 1, 100, "vf", 1/30, true);
 	graindur = OceanodeParameterLag.ar(\graindur, 0.07, n, 0.01, 0.5, "vf", 1/30, true);
 	echoes = OceanodeParameterLag.ar(\echoes, 12, n, 1, 30, "vf", 1/30, true);

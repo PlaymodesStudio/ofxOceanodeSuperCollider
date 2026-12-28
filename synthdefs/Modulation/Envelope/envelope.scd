@@ -8,8 +8,8 @@
 	att = OceanodeParameterLag.ar(\att, 10, n, 0, 1000, "vf") / 1000.0;
 	dec = OceanodeParameterLag.ar(\dec, 100, n, 0, 5000, "vf") / 1000.0;
 	sus = OceanodeParameterLag.ar(\sus, 0.5, n, 0, 1, "vf");
-	rel = OceanodeParameterLag.ar(\rel, 500, n, 0, 10000, "vf") / 1000.0;
-	hold = OceanodeParameterLag.ar(\hold, 1000, n, 0, 10000, "vf") / 1000.0;
+	rel = OceanodeTime.ar(\rel, 500, n, 0, 10000, "vf", scale: 1000) / 1000.0;
+	hold = OceanodeTime.ar(\hold, 1000, n, 0, 10000, "vf", scale: 1000) / 1000.0;
 	peak = OceanodeParameterLag.ar(\peak, 1, n, 0, 1, "vf");
 	curv = OceanodeParameterLag.ar(\curve, -4, n, -10, 10, "vf");
 	lev = OceanodeParameterLag.ar(\level, 1, n, 0, 1, "vf", 1/30, true);

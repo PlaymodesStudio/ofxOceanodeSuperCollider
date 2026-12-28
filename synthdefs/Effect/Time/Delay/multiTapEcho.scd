@@ -20,7 +20,7 @@
     // showed n-1 controls that did nothing. Each tap is placed in the n-channel field by PanAz.
 
     // --- Tap 1 ---
-    time1  = OceanodeParameterLag.ar(\time1,  500, 1, 1, 2000, "vf", 1/30, true) / 1000;
+    time1  = OceanodeTime.ar(\time1,  500, 1, 1, 2000, "vf", 1/30, true, scale: 1000, unitSize: n) / 1000;
     vol1   = OceanodeParameter.ar(   \vol1,   0.5, 1, 0, 1,    "vf");
     feed1  = OceanodeParameter.ar(   \feed1,  0.0, 1, 0, 1,    "vf");
     pan1   = OceanodeParameter.ar(   \pan1,   0.0, 1, -1, 1,   "vf");
@@ -33,7 +33,7 @@
     w1 = RLPF.ar(w1, lpcut1.at(0), 1 - res1.at(0));
 
     // --- Tap 2 ---
-    time2  = OceanodeParameterLag.ar(\time2,  500, 1, 1, 2000, "vf", 1/30, true) / 1000;
+    time2  = OceanodeTime.ar(\time2,  500, 1, 1, 2000, "vf", 1/30, true, scale: 1000, unitSize: n) / 1000;
     vol2   = OceanodeParameter.ar(   \vol2,   0.5, 1, 0, 1,    "vf");
     feed2  = OceanodeParameter.ar(   \feed2,  0.0, 1, 0, 1,    "vf");
     pan2   = OceanodeParameter.ar(   \pan2,   0.0, 1, -1, 1,   "vf");
@@ -46,7 +46,7 @@
     w2 = RLPF.ar(w2, lpcut2.at(0), 1 - res2.at(0));
 
     // --- Tap 3 ---
-    time3  = OceanodeParameterLag.ar(\time3,  500, 1, 1, 2000, "vf", 1/30, true) / 1000;
+    time3  = OceanodeTime.ar(\time3,  500, 1, 1, 2000, "vf", 1/30, true, scale: 1000, unitSize: n) / 1000;
     vol3   = OceanodeParameter.ar(   \vol3,   0.5, 1, 0, 1,    "vf");
     feed3  = OceanodeParameter.ar(   \feed3,  0.0, 1, 0, 1,    "vf");
     pan3   = OceanodeParameter.ar(   \pan3,   0.0, 1, -1, 1,   "vf");
@@ -59,7 +59,7 @@
     w3 = RLPF.ar(w3, lpcut3.at(0), 1 - res3.at(0));
 
     // --- Tap 4 ---
-    time4  = OceanodeParameterLag.ar(\time4,  500, 1, 1, 2000, "vf", 1/30, true) / 1000;
+    time4  = OceanodeTime.ar(\time4,  500, 1, 1, 2000, "vf", 1/30, true, scale: 1000, unitSize: n) / 1000;
     vol4   = OceanodeParameter.ar(   \vol4,   0.5, 1, 0, 1,    "vf");
     feed4  = OceanodeParameter.ar(   \feed4,  0.0, 1, 0, 1,    "vf");
     pan4   = OceanodeParameter.ar(   \pan4,   0.0, 1, -1, 1,   "vf");

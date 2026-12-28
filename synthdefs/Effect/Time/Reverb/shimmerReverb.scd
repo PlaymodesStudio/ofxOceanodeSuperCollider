@@ -4,7 +4,7 @@
 
 	// Parameter controls with proper ranges
 	var send = OceanodeParameter.ar(\send, 1, n, 0, 1, "vf");
-	var predelay = OceanodeParameter.ar(\predelay, 0.1, n, 0, 1, "vf");
+	var predelay = OceanodeTime.ar(\predelay, 0.1, n, 0, 1, "vf");
 	var shimmer = OceanodeParameter.ar(\shimmer, 0.5, n, 0, 1, "vf");
 	var tail = OceanodeParameter.ar(\tail, 3, n, 0.1, 16, "vf");
 	var ratio1 = OceanodeParameter.ar(\ratio1, 2, n, 1, 4, "vf");

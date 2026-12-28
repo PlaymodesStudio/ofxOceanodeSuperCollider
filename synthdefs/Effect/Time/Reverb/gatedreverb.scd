@@ -23,7 +23,7 @@
     manualTrig = OceanodeParameter.kr(\g_manualtrig, 0, n, 0, 1, "vi");
 
     // Reverb parameters
-    predelay = OceanodeParameterLag.ar(\predelay, 0.02, n, 0, 0.2, "vf", 1/30, true);
+    predelay = OceanodeTime.ar(\predelay, 0.02, n, 0, 0.2, "vf", 1/30, true);
     revtime = OceanodeParameterLag.ar(\time, 3, n, 0.1, 60, "vf", 1/30, true);
     damp = OceanodeParameterLag.ar(\damp, 0.2, n, 0, 1, "vf", 1/30, true);
     size = OceanodeParameterLag.ar(\size, 1, n, 0.5, 5, "vf", 1/30, true);

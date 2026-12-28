@@ -7,7 +7,7 @@
 	var delayTimes, decayTimes, diffusionCoef;
 
 	send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
-	predelay = OceanodeParameterLag.ar(\predelay, 0.1, n, 0, 1, "vf", 1/30, true);
+	predelay = OceanodeTime.ar(\predelay, 0.1, n, 0, 1, "vf", 1/30, true);
 	shimmer = OceanodeParameterLag.ar(\shimmer, 0.5, n, 0, 1, "vf", 1/30, true);
 	feedback = OceanodeParameterLag.ar(\feedback, 0.3, n, 0, 1, "vf", 1/30, true);
 	diffusion = 1-(OceanodeParameterLag.ar(\diffusion, 0.7, n, 0, 1, "vf", 1/30, true));

@@ -10,7 +10,7 @@
 
 	// Parameters
 	amp = OceanodeParameter.ar(\levels, 1, n, 0, 1, "vf");
-	delayTime = OceanodeParameter.ar(\delay, 1, n, 0.1, 5, "vf");
+	delayTime = OceanodeTime.ar(\delay, 1, n, 0.1, 5, "vf");
 	delayJitter = OceanodeParameter.ar(\delay_jit, 0.1, n, 0, 1, "vf");
 	trigRate = OceanodeParameter.ar(\trighz, 10, n, 1, 50, "vf");
 	periodicity = OceanodeParameter.ar(\periodicity, 0, n, 0, 1, "vf");

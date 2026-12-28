@@ -2,9 +2,9 @@
 ~synthCreator.value("BeatRepeat", {|n|
 	var inputAll, sigAll;
 	var onoffA = OceanodeParameter.ar(\go, 0, n, 0, 1, "vi");
-	var recmsA = OceanodeParameter.ar(\repms, 1000, n, 1, 3000, "vf");
+	var recmsA = OceanodeTime.ar(\repms, 1000, n, 1, 3000, "vf", scale: 1000);
 	var adaptA = OceanodeParameter.ar(\adaptlength, 0, n, 0, 1, "vi");
-	var offsetA = OceanodeParameter.ar(\offset, 0, n, 0, 1000, "vf") / 1000.0;
+	var offsetA = OceanodeTime.ar(\offset, 0, n, 0, 1000, "vf", scale: 1000) / 1000.0;
 	var gateA = OceanodeParameter.ar(\gate, 1, n, 0, 1, "vf");
 	var declickA = OceanodeParameter.ar(\declick, 0.005, n, 0, 0.1, "vf");
 	var rateA = OceanodeParameter.ar(\rate, 1, n, 0, 4, "vf");
