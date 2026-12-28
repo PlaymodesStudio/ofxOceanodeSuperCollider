@@ -404,6 +404,7 @@ void scVST::sendMidiProgramChange(int channel, int program, ofxSCServer* server,
 
 void scVST::sendMidiToInstance(ofxSCServer* server, ofxSCSynth* synth, int channel, int status, int data1, int data2) {
 	// OPTIMIZATION: Use stack-allocated OSC message to avoid heap allocation
+	noteActivity(synth->nodeID, status, data2);   // (the watchdog: is it being played?)
 	ofxOscMessage m;
 	m.setAddress("/u_cmd");
 	m.addIntArg(synth->nodeID);

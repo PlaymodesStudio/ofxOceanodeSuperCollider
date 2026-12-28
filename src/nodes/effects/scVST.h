@@ -304,6 +304,44 @@ private:
 	
 	// VST readiness tracking
 	std::set<int> readyInstances;
+
+	// Sandbox (inspector): the plugin runs in a process of its own
+	// (VSTPlugin's sandbox mode), so opening it again starts it afresh.
+	ofParameter<bool> sandbox;
+	int openMode() const { return sandbox.get() ? 1 : 0; }   // VSTPlugin /open modes: 0 in process, 1 sandbox, 2 bridge
+
+	// Watchdog. Some plugins open now and then without any error and stay
+	// silent (SWAM: about one instance in a few, any of its instruments), and
+	// so does every instance of that plugin opened again in the same process.
+	// An OceanodeVSTWatch synth after each instance reports its output peak;
+	// one that stays at exactly zero while it is sent notes is opened again,
+	// in a sandbox (a fresh process brings it back), its state restored. The
+	// watch goes as soon as the instance is heard. Offline renders have their
+	// own probe (serverManager's NRT probe).
+	struct InstanceWatch {
+		ofxSCServer* server = nullptr;
+		ofxSCSynth* vst = nullptr;
+		ofxSCSynth* watch = nullptr;
+		float silentSeconds = 0.0f;
+		int revivals = 0;
+		bool reviving = false;
+		bool done = false;   // heard, or given up: taken away on the next update
+	};
+	std::map<int, InstanceWatch> instanceWatches;   // by the plugin synth's node
+	std::map<ofxSCSynth*, ofEventListener> watchListeners;
+	std::mutex noteActivityMutex;                   // notes go out from the scheduler's thread too
+	std::map<int, int> heldNotes;                   // per plugin synth node
+	std::set<int> notesSinceReport;
+	std::atomic<int> watchCount{0};
+	std::vector<int> watchesToDisarm;   // taken away on the next update, not inside their own reply
+	void noteActivity(int nodeID, int status, int velocity);
+	void armWatch(ofxSCServer* server, ofxSCSynth* vst);
+	void disarmWatch(int nodeID);
+	void disarmWatches(ofxSCServer* server);
+	void placeWatches(ofxSCServer* server);
+	void handleWatchReport(int nodeID, float peak);
+	void reviveInstance(int nodeID);
+	int instanceOutputBus(ofxSCServer* server, int index, int bus, int& channels);
 	bool waitForAllInstancesReady(int timeoutMs = 10000);
 	bool areAllInstancesReady();
 	

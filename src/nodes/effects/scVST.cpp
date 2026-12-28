@@ -441,6 +441,7 @@ void scVST::setup(){
 	
 	// Inspector parameters
 	addInspectorParameter(enableMultithreading.set("Multithreading", true));
+	addInspectorParameter(sandbox.set("Sandbox", false));
 	addInspectorParameter(singleInstance.set("Single Instance", true));
 	addInspectorParameter(monoInstancing.set("Mono Instancing", false));
 	addInspectorParameter(syncToTransport.set("Sync To Transport", false));
@@ -809,6 +810,11 @@ void scVST::setup(){
 		
 		updateFXPCacheIfNeeded();
 		updateParameterDebouncedCacheIfNeeded();
+		if(!watchesToDisarm.empty()) {
+			auto ids = std::move(watchesToDisarm);
+			watchesToDisarm.clear();
+			for(int id : ids) disarmWatch(id);
+		}
 	}));
 	
 	loadCacheFromGlobal();
@@ -1509,7 +1515,7 @@ void scVST::loadSelectedPlugin() {
 				openMsg.addStringArg(pluginOpenTarget());
 				openMsg.addIntArg(1); // Request GUI editor
 				openMsg.addIntArg(enableMultithreading.get() ? 1 : 0);
-				openMsg.addIntArg(0); // Normal mode
+				openMsg.addIntArg(openMode()); // own process when Sandbox is on
 				invalidateSentValues();  // /open changes the plugin state
 				serverInstances.first->sendMsg(openMsg);
 			}
@@ -1857,6 +1863,19 @@ void scVST::handleVSTOpen(ofxOscMessage& msg) {
 		
 		if(success) {
 			readyInstances.insert(nodeID); readyGeneration++;
+			// The watchdog: a new instance is watched until it is heard; one
+			// opened again by it is watched once more.
+			if(auto watched = instanceWatches.find(nodeID); watched != instanceWatches.end()) {
+				if(watched->second.reviving) {
+					watched->second.reviving = false;
+					watched->second.silentSeconds = 0.0f;
+					ofLogNotice("scVST") << getNodeCacheKey() << ": instance " << nodeID << " opened again in a sandbox";
+				}
+			} else {
+				for(auto& serverInstances : synthInstances)
+					for(auto* synth : serverInstances.second)
+						if(synth != nullptr && synth->nodeID == nodeID) armWatch(serverInstances.first, synth);
+			}
 			
 			// Enhanced progress tracking for parallel loading
 			int totalExpectedInstances = 0;
@@ -1992,7 +2011,7 @@ void scVST::handleVSTOpen(ofxOscMessage& msg) {
 						openMsg.addStringArg(currentPluginPath);
 						openMsg.addIntArg(1);
 						openMsg.addIntArg(enableMultithreading.get() ? 1 : 0);
-						openMsg.addIntArg(0);
+						openMsg.addIntArg(openMode());
 						invalidateSentValues();
 						serverInstances.first->sendMsg(openMsg);
 					}
@@ -2296,6 +2315,7 @@ void scVST::freeVSTInstances(ofxSCServer* server) {
 		ofLogWarning("scVST") << "Cannot free VST instances: server is null";
 		return;
 	}
+	disarmWatches(server);
 	
 	if(synthInstances.count(server) == 0) {
 		//ofLogNotice("scVST") << "No VST instances to free for this server";
@@ -2623,7 +2643,7 @@ void scVST::createSynth(ofxSCServer* server){
 				// worker thread only adds a second clock to a render whose whole
 				// point is determinism.
 				openMsg.addIntArg((capturing || !enableMultithreading.get()) ? 0 : 1);
-				openMsg.addIntArg(0); // Normal mode
+				openMsg.addIntArg(capturing ? 0 : openMode()); // own process when Sandbox is on (live only)
 				invalidateSentValues();  // /open changes the plugin state
 				server->sendMsg(openMsg);
 
@@ -2681,6 +2701,7 @@ void scVST::moveSynthBefore(ofxSCServer* server, int nodeID){
 			}
 		}
 	}
+	placeWatches(server);
 }
 
 int scVST::getLastSynthID(ofxSCServer* server){
@@ -2724,22 +2745,8 @@ void scVST::setOutputBus(ofxSCServer* server, int index, int bus){
 	for (int i = 0; i < numInstances; ++i) {
 		if (synthInstances[server][i] == nullptr) continue;
 		
-		int instanceOutputBus   = bus;
-		int channelsPerInstance = 2; // default for stereo mode
-		
-		if (singleInstance.get() || matrixMode.get()) {
-			// One plugin instance sees the entire ambisonic bus
-			instanceOutputBus   = bus;
-			channelsPerInstance = numChannels.get();   // e.g., 4/9/16…
-		} else if (monoInstancing.get()) {
-			// 1 channel per instance → lay them out consecutively
-			instanceOutputBus   = bus + i;
-			channelsPerInstance = 1;
-		} else {
-			// Stereo instancing → 2 channels per instance
-			instanceOutputBus   = bus + (i * 2);
-			channelsPerInstance = 2;
-		}
+		int channelsPerInstance = 2;
+		const int instanceOutputBus = this->instanceOutputBus(server, i, bus, channelsPerInstance);
 		
 		// Tell the SuperCollider synth how many channels it should expose on 'out'
 		synthInstances[server][i]->set("out",         instanceOutputBus);
@@ -2884,3 +2891,148 @@ void scVST::drawSeparator() {
 #include "scVSTPresets.inl"
 #include "scVSTFxp.inl"
 #include "scVSTMidi.inl"
+
+// ── Watchdog: a plugin instance that opened silent ─────────────────────────
+
+int scVST::instanceOutputBus(ofxSCServer* server, int index, int bus, int& channels) {
+	if(singleInstance.get() || matrixMode.get()) {
+		channels = numChannels.get();   // one instance sees the whole bus
+		return bus;
+	}
+	if(monoInstancing.get()) {
+		channels = 1;                   // one channel per instance, in a row
+		return bus + index;
+	}
+	channels = 2;                       // two channels per instance
+	return bus + index * 2;
+}
+
+void scVST::noteActivity(int nodeID, int status, int velocity) {
+	if(watchCount.load(std::memory_order_relaxed) == 0) return;
+	const int kind = status & 0xF0;
+	if(kind != 0x90 && kind != 0x80) return;
+	std::lock_guard<std::mutex> lock(noteActivityMutex);
+	if(kind == 0x90 && velocity > 0) {
+		heldNotes[nodeID]++;
+		notesSinceReport.insert(nodeID);
+	} else {
+		auto held = heldNotes.find(nodeID);
+		if(held != heldNotes.end() && held->second > 0) held->second--;
+	}
+}
+
+void scVST::armWatch(ofxSCServer* server, ofxSCSynth* vst) {
+	if(server == nullptr || vst == nullptr || vst->nodeID <= 0) return;
+	if(server->isNRTCapturing() || instanceWatches.count(vst->nodeID) > 0) return;
+	const auto out = outputBuses.find(server);
+	if(out == outputBuses.end() || out->second.count(0) == 0) return;   // not wired yet: nothing to read
+	const auto& instances = synthInstances[server];
+	const auto at = std::find(instances.begin(), instances.end(), vst);
+	if(at == instances.end()) return;
+	int channels = 2;
+	const int bus = instanceOutputBus(server, (int)(at - instances.begin()), out->second.at(0), channels);
+	auto* watch = new ofxSCSynth("OceanodeVSTWatch", server);
+	watch->set("bus", bus);
+	watch->set("stereo", channels >= 2 ? 1 : 0);
+	watch->create(3, vst->nodeID);   // right after the plugin: it reads what the plugin wrote
+	const int nodeID = vst->nodeID;
+	watchListeners[watch] = watch->newFeedbackMessage.newListener([this, nodeID](ofxOscMessage& m) {
+		if(m.getAddress() == "/vst_watch" && m.getNumArgs() >= 3) handleWatchReport(nodeID, m.getArgAsFloat(2));
+	});
+	InstanceWatch& w = instanceWatches[nodeID];
+	w.server = server;
+	w.vst = vst;
+	w.watch = watch;
+	watchCount.fetch_add(1, std::memory_order_relaxed);
+}
+
+void scVST::disarmWatch(int nodeID) {
+	auto found = instanceWatches.find(nodeID);
+	if(found == instanceWatches.end()) return;
+	if(found->second.watch != nullptr) {
+		watchListeners.erase(found->second.watch);
+		found->second.watch->free();
+		delete found->second.watch;
+	}
+	instanceWatches.erase(found);
+	watchCount.fetch_sub(1, std::memory_order_relaxed);
+	std::lock_guard<std::mutex> lock(noteActivityMutex);
+	heldNotes.erase(nodeID);
+	notesSinceReport.erase(nodeID);
+}
+
+void scVST::disarmWatches(ofxSCServer* server) {
+	std::vector<int> ids;
+	for(const auto& entry : instanceWatches) if(entry.second.server == server) ids.push_back(entry.first);
+	for(int id : ids) disarmWatch(id);
+}
+
+void scVST::placeWatches(ofxSCServer* server) {
+	for(auto& entry : instanceWatches) {
+		InstanceWatch& w = entry.second;
+		if(w.server == server && w.watch != nullptr && w.vst != nullptr && w.vst->nodeID > 0) w.watch->moveAfter(w.vst->nodeID);
+	}
+}
+
+void scVST::handleWatchReport(int nodeID, float peak) {
+	auto found = instanceWatches.find(nodeID);
+	if(found == instanceWatches.end()) return;
+	InstanceWatch& w = found->second;
+	if(w.done) return;
+	if(peak > 0.000001f) {   // heard: nothing more to watch
+		w.done = true;
+		watchesToDisarm.push_back(nodeID);
+		return;
+	}
+	if(w.reviving) return;
+	bool played = false;
+	{
+		std::lock_guard<std::mutex> lock(noteActivityMutex);
+		const auto held = heldNotes.find(nodeID);
+		played = (held != heldNotes.end() && held->second > 0) || notesSinceReport.count(nodeID) > 0;
+		notesSinceReport.erase(nodeID);
+	}
+	// Silence says nothing while it is not played, or while it is paused.
+	if(!played || !runsOn(w.server)) return;
+	w.silentSeconds += 0.25f;   // a report every quarter second
+	if(w.silentSeconds >= 1.5f) reviveInstance(nodeID);
+}
+
+void scVST::reviveInstance(int nodeID) {
+	auto found = instanceWatches.find(nodeID);
+	if(found == instanceWatches.end()) return;
+	InstanceWatch& w = found->second;
+	if(w.revivals >= 2) {
+		ofLogWarning("scVST") << getNodeCacheKey() << ": instance " << nodeID
+							  << " is still silent while played after opening it again; leaving it";
+		w.done = true;
+		watchesToDisarm.push_back(nodeID);
+		return;
+	}
+	w.revivals++;
+	w.reviving = true;
+	w.silentSeconds = 0.0f;
+	ofLogWarning("scVST") << getNodeCacheKey() << ": instance " << nodeID << " of " << currentPluginPath
+						  << " is silent while played; opening it again in a sandbox (" << w.revivals << ")";
+	// As if it had never opened: the /vst_open that answers restores the
+	// plugin's state (handleVSTOpen) and the sent values go out again.
+	readyInstances.erase(nodeID); readyGeneration++;
+	fxpAppliedInstances.erase(nodeID);
+	ofxOscMessage closeMsg;
+	closeMsg.setAddress("/u_cmd");
+	closeMsg.addIntArg(nodeID);
+	closeMsg.addIntArg(vstUGenIndex());
+	closeMsg.addStringArg("/close");
+	w.server->sendMsg(closeMsg);
+	ofxOscMessage openMsg;
+	openMsg.setAddress("/u_cmd");
+	openMsg.addIntArg(nodeID);
+	openMsg.addIntArg(vstUGenIndex());
+	openMsg.addStringArg("/open");
+	openMsg.addStringArg(pluginOpenTarget());
+	openMsg.addIntArg(1);
+	openMsg.addIntArg(enableMultithreading.get() ? 1 : 0);
+	openMsg.addIntArg(1);   // a sandbox: a process of its own, opened afresh
+	invalidateSentValues();
+	w.server->sendMsg(openMsg);
+}
