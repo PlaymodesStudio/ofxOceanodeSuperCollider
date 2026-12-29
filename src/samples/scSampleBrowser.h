@@ -22,6 +22,9 @@
 //      a search of freesound.org (scFreesound.h). Its sounds are auditioned
 //      and dragged like local files; the ones used are kept as WAV in
 //      <data>/Supercollider/Samples/Freesound/.
+//    • "Splice": the user's Splice library on this machine (scSplice.h): new
+//      downloads listed first; the ones used are copied to
+//      <data>/Supercollider/Samples/Splice/.
 //  Optional: onActivate(path) is called on a double-click or Enter on a file
 //  (RhythmBox leaves it unset: there, a file is assigned by drag & drop only).
 //
@@ -36,6 +39,7 @@
 #include "ofxSCBuffer.h"
 #include "imgui.h"
 #include "scFreesound.h"
+#include "scSplice.h"
 #include "scSampleEmbedding.h"
 #include <algorithm>
 #include <filesystem>
@@ -64,7 +68,7 @@ public:
 
     void         setPreviewServer(ofxSCServer* s) { previewServer = s; }
     const std::string& getDir() const              { return browseDir; }
-    void setFreesoundMode(bool on)                 { freesoundMode = on; }
+    void setFreesoundMode(bool on)                 { source = on ? Source::Freesound : Source::Files; }
 
     // The folder as a node saves it: relative to the data folder when inside
     // it, so a project shared between machines holds no machine's own path
@@ -172,30 +176,43 @@ public:
             ImGui::IsMouseClicked(ImGuiMouseButton_Middle)) &&
            !ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows))
             stopPreview();
-        // Source: local folders or freesound.org
+        // Source: local folders, freesound.org or the Splice library
         {
-            const float half = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
-            auto tab = [&](const char* label, bool on) {
+            const float third = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * 2) / 3.0f;
+            auto tab = [&](const char* label, Source which) {
+                const bool on = source == which;
                 ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(on ? ImGuiCol_ButtonActive : ImGuiCol_Button));
-                const bool clicked = ImGui::Button(label, ImVec2(std::max(1.0f, half), 0));
+                const bool clicked = ImGui::Button(label, ImVec2(std::max(1.0f, third), 0));
                 ImGui::PopStyleColor();
-                return clicked;
+                if(clicked && !on) {
+                    source = which;
+                    stopPreview();
+                    if(which == Source::Files) refresh(browseDir);   // a sound kept meanwhile may be in this folder
+                }
             };
-            if(tab("Files", !freesoundMode) && freesoundMode) {
-                freesoundMode = false;
-                stopPreview();
-                refresh(browseDir);   // a sound kept meanwhile may be in this folder
-            }
+            tab("Files", Source::Files);
             ImGui::SameLine();
-            if(tab("Freesound", freesoundMode) && !freesoundMode) { freesoundMode = true; stopPreview(); }
+            tab("Freesound", Source::Freesound);
+            ImGui::SameLine();
+            tab("Splice", Source::Splice);
         }
-        if(freesoundMode) {
+        if(source == Source::Freesound) {
             scFreesound::Panel::Host host;
             host.preview     = [this](const std::string& path){ triggerPreview(path); };
             host.stopPreview = [this](){ stopPreview(); };
             host.activate    = onActivate;
             host.payloadType = payloadType;
             freesound.draw(host, ofToDataPath("Supercollider/Samples", true));
+            return;
+        }
+        if(source == Source::Splice) {
+            scSplice::Panel::Host host;
+            host.preview     = [this](const std::string& path){ triggerPreview(path); };
+            host.stopPreview = [this](){ stopPreview(); };
+            host.activate    = onActivate;
+            host.payloadType = payloadType;
+            host.extensions  = extensions;
+            splice.draw(host, ofToDataPath("Supercollider/Samples", true));
             return;
         }
         // Navigation bar
@@ -358,8 +375,10 @@ private:
     std::vector<Entry> browseEntries;
     int                browserSel = -1;   // keyboard-selected entry index (-1 = none)
 
-    bool               freesoundMode = false;
+    enum class Source { Files, Freesound, Splice };
+    Source             source = Source::Files;
     scFreesound::Panel freesound;
+    scSplice::Panel    splice;
 
     ofxSCServer* previewServer = nullptr;
     ofxSCBuffer* previewBuf    = nullptr;

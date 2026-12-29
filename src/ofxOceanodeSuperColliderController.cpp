@@ -33,6 +33,13 @@
 #else
 #define SC_HAS_TIMELINE_RENDER 0
 #endif
+#if __has_include("ofxOceanodeSampleBrowser.h")
+#include "ofxOceanodeSampleBrowser.h"
+#include "samples/scSampleBrowser.h"
+#define SC_HAS_SAMPLE_BROWSER 1
+#else
+#define SC_HAS_SAMPLE_BROWSER 0
+#endif
 #include <array>
 #include <cstring>
 
@@ -134,9 +141,34 @@ ofxOceanodeSuperColliderController::ofxOceanodeSuperColliderController() : ofxOc
                               "offline, over this timeline's loop range, or the whole song when it has none");
     };
 #endif
+#if SC_HAS_SAMPLE_BROWSER
+    // The timeline's "+ Track > Wave track...": the nodes' sample browser
+    // (WAV only: what a Wave clip reads), auditioned on the first server.
+    ofxOceanodeSampleBrowser::provider().draw = [this](const ofxOceanodeSampleBrowser::Host& host){
+        if(!timelineSampleBrowser){
+            timelineSampleBrowser = std::make_shared<scSampleBrowser>("timelineSamples", std::vector<std::string>{".wav"},
+                                                                     ofxOceanodeSampleBrowser::payloadType());
+            timelineSampleBrowser->refresh(ofToDataPath("Supercollider/Samples", true));
+        }
+        ofxSCServer* server = nullptr;
+        for(auto* sm : outputServers) if(sm && sm->getServer()){ server = sm->getServer(); break; }
+        timelineSampleBrowser->setPreviewServer(server);
+        timelineSampleBrowser->onActivate = host.choose;
+        ImGui::BeginChild("##timelineSampleBrowser", ImVec2(0, 0), false);
+        timelineSampleBrowser->draw(ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y);
+        ImGui::EndChild();
+    };
+    ofxOceanodeSampleBrowser::provider().hidden = [this](){
+        if(timelineSampleBrowser) timelineSampleBrowser->stopPreview();
+    };
+#endif
 }
 
 ofxOceanodeSuperColliderController::~ofxOceanodeSuperColliderController(){
+#if SC_HAS_SAMPLE_BROWSER
+    ofxOceanodeSampleBrowser::provider() = {};
+    timelineSampleBrowser.reset();
+#endif
 #if SC_HAS_TIMELINE_RENDER
     ofxOceanodeTimelineRender::menuProvider() = nullptr;
     if(timelineRenderState != TimelineRenderState::Idle && ofxOceanodeTimelineRender::host().suspendLoops)

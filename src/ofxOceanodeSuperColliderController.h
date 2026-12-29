@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 #include <atomic>
@@ -26,6 +27,7 @@ class scPreferences;
 class scNode;
 
 class ofxSCBuffer;
+class scSampleBrowser;
 class ofxOceanodeSuperColliderController : public ofxOceanodeBaseController{
 public:
     ofxOceanodeSuperColliderController();
@@ -363,6 +365,9 @@ private:
     std::function<void()> synthdefReloadCallback;
     scSynthdefSync synthdefSync;
     scPresetShare presetShare;
+    // The timeline's "+ Track > Wave track..." browser (ofxOceanodeSampleBrowser.h):
+    // files, Freesound and Splice, auditioned on the first server. Made on first use.
+    std::shared_ptr<scSampleBrowser> timelineSampleBrowser;
 
     enum class NRTArmState { Disarmed, Settling, Armed };
     NRTArmState nrtArmState = NRTArmState::Disarmed;
