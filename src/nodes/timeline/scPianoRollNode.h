@@ -77,7 +77,27 @@ public:
         followTargets();
     }
 
-    void update(ofEventArgs&) override { followTargets(); }
+    void update(ofEventArgs&) override {
+        followTargets();
+        followSongTranspose();
+    }
+
+    // The Song's Transpose (its macro's router of that name, a float in
+    // semitones), when this node sits in the Song: added to its own, read
+    // each update. A change moves the notes already playing, as its own does.
+    void followSongTranspose() {
+        float semitones = 0.0f;
+        auto* canvas = getHostContainer();
+        auto* macro = scMacroPins::macroHolding(canvas);
+        if(macro != nullptr && macro->getInspectorParameterGroup().contains("Local Name") &&
+           macro->getInspectorParameter<std::string>("Local Name").get() == "Song")
+            for(auto* node : canvas->getAllModules())
+                if(auto* r = dynamic_cast<::router<float>*>(&node->getNodeModel()))
+                    if(r->getNameParam().get() == "Transpose") { semitones = r->getValue().get(); break; }
+        if(semitones == songTranspose) return;
+        songTranspose = semitones;
+        if(!raw.empty()) pitch.set(raw);
+    }
 
     // Each output takes timestamped events while something behind its cables
     // does (see the top). Public for the tests, which run no update loop.
@@ -94,7 +114,7 @@ public:
             if(wanted)
                 ofxOceanodeScheduling::registerParameterTarget(output, this,
                     [this, output, i](const ofxOceanodeScheduledParameterEvent& event) {
-                        if(i != 0 || transpose.get() == 0) return forward(*output, event);
+                        if(i != 0 || totalTranspose() == 0.0f) return forward(*output, event);
                         auto moved = event;
                         moved.value = transposedText(event.value);
                         return forward(*output, moved);
@@ -159,7 +179,8 @@ public:
 private:
     // One step, in beats (a quarter note): 1/1 = 4 ... 1/32 = 0.125.
     double stepBeats() const { return 4.0 / std::pow(2.0, ofClamp(stepDuration.get(), 0, 5)); }
-    float transposed(float note) const { return ofClamp(note + static_cast<float>(transpose.get()), 0.0f, 127.0f); }
+    float totalTranspose() const { return static_cast<float>(transpose.get()) + songTranspose; }
+    float transposed(float note) const { return ofClamp(note + totalTranspose(), 0.0f, 127.0f); }
     // A timestamped pitch event's text (comma separated values), transposed.
     std::string transposedText(const std::string& text) const {
         // (The timeline's own codec: ofxOceanodeTimelineScheduler's withLiveVoices.)
@@ -183,6 +204,7 @@ private:
     ofParameter<std::vector<float>> pitch, gate, velocity;
     ofParameter<int> transpose, stepOffset, stepDuration;
     std::vector<float> raw; // the last pitch as the roll sent it, untransposed
+    float songTranspose = 0.0f; // the Song's Transpose (followSongTranspose)
     ofEventListener pitchListener, transposeListener;
     bool registered[3] = {false, false, false};
     std::shared_ptr<ofxOceanodeParameter<std::vector<float>>> pitchParameter, gateParameter, velocityParameter;

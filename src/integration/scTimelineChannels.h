@@ -801,6 +801,23 @@ public:
     }
 
     // ── The mixer's structure (returns, groups, the master) ──
+    SongControls songControls(ofxOceanodeContainer& canvas) override {
+        SongControls controls;
+        auto* song = songMacro(canvas, false);
+        auto inner = song == nullptr ? nullptr : song->getContainer();
+        if(inner == nullptr) return controls;
+        for(auto* node : inner->getAllModules()) {
+            auto* router = dynamic_cast<abstractRouter*>(&node->getNodeModel());
+            if(router == nullptr) continue;
+            const std::string& name = router->getNameParam().get();
+            // (By name and type: a router of another type by that name is the user's.)
+            if(name == kSongBpm && dynamic_cast<::router<float>*>(router) != nullptr) controls.bpm = scMacroPins::routerValue(*router);
+            else if(name == kSongTranspose && dynamic_cast<::router<float>*>(router) != nullptr) controls.transpose = scMacroPins::routerValue(*router);
+            else if(name == kSongTrackSwitch && dynamic_cast<::router<std::vector<int>>*>(router) != nullptr)
+                controls.trackSwitch = scMacroPins::routerValue(*router);
+        }
+        return controls;
+    }
     ofxOceanodeNodeModel* songMixer(ofxOceanodeContainer& canvas, bool make, int channels) override {
         auto* song = songMacro(canvas, make);
         auto inner = song == nullptr ? nullptr : song->getContainer();
@@ -1656,13 +1673,18 @@ private:
 
     // The canvas's Song macro (a macro whose Local Name is "Song"); made
     // when `make` and there is none.
+    // When `make`, a Song without its controls (one made before them) gets
+    // them (songControlRouters).
     static ofxOceanodeNodeMacro* songMacro(ofxOceanodeContainer& canvas, bool make) {
         float right = 0.0f;
         for(auto* node : canvas.getAllModules()) {
             right = std::max(right, node->getNodeGui().getPosition().x);
             auto* macro = dynamic_cast<ofxOceanodeNodeMacro*>(&node->getNodeModel());
             if(macro == nullptr || !macro->getInspectorParameterGroup().contains("Local Name")) continue;
-            if(macro->getInspectorParameter<std::string>("Local Name").get() == "Song") return macro;
+            if(macro->getInspectorParameter<std::string>("Local Name").get() == "Song") {
+                if(make) songControlRouters(*macro, canvas.getTransportState().bpm);
+                return macro;
+            }
         }
         if(!make) return nullptr;
         canvas.beginCanvasEdit();
@@ -1674,8 +1696,54 @@ private:
                 macro->getInspectorParameter<std::string>("Local Name").set("Song");
         }
         canvas.endCanvasEdit();
+        if(macro != nullptr) songControlRouters(*macro, canvas.getTransportState().bpm);
         return macro;
     }
+
+    // The Song's controls, pins on the Song macro (routers inside it, in a
+    // column at its left): BPM, Transpose and Track Switch (see the
+    // provider's songControls). Each one missing is made, in one canvas edit
+    // of the Song's canvas, with its range and starting value set before
+    // anything reads it (a router starts at 0..1, value 0: a tempo of 0 and
+    // the first track off). BPM starts at `bpm`, the tempo now.
+    static void songControlRouters(ofxOceanodeNodeMacro& song, float bpm) {
+        auto inner = song.getContainer();
+        if(inner == nullptr) return;
+        auto present = [&](const std::string& name) {
+            for(auto* node : inner->getAllModules())
+                if(auto* router = dynamic_cast<abstractRouter*>(&node->getNodeModel()))
+                    if(router->getNameParam().get() == name) return true;
+            return false;
+        };
+        const bool bpmThere = present(kSongBpm), transposeThere = present(kSongTranspose), switchThere = present(kSongTrackSwitch);
+        if(bpmThere && transposeThere && switchThere) return;
+        inner->beginCanvasEdit();
+        if(!bpmThere)
+            if(auto* pin = makeRouter(*inner, song, "Router f", kSongBpm, glm::vec2(-320.0f, 40.0f)))
+                if(auto* r = dynamic_cast<::router<float>*>(scMacroPins::routerBehindPin(*pin))) {
+                    r->getMin().set(20.0f);
+                    r->getMax().set(300.0f);
+                    r->getValue().set(ofClamp(bpm > 0.0f ? bpm : 120.0f, 20.0f, 300.0f));
+                }
+        if(!transposeThere)
+            if(auto* pin = makeRouter(*inner, song, "Router f", kSongTranspose, glm::vec2(-320.0f, 110.0f)))
+                if(auto* r = dynamic_cast<::router<float>*>(scMacroPins::routerBehindPin(*pin))) {
+                    r->getMin().set(-48.0f);
+                    r->getMax().set(48.0f);
+                    r->getValue().set(0.0f);
+                }
+        if(!switchThere)
+            if(auto* pin = makeRouter(*inner, song, "Router v_i", kSongTrackSwitch, glm::vec2(-320.0f, 180.0f)))
+                if(auto* r = dynamic_cast<::router<std::vector<int>>*>(scMacroPins::routerBehindPin(*pin))) {
+                    r->getMin().set({0});
+                    r->getMax().set({1});
+                    r->getValue().set({1});
+                }
+        inner->endCanvasEdit();
+    }
+    static constexpr const char* kSongBpm = "BPM";
+    static constexpr const char* kSongTranspose = "Transpose";
+    static constexpr const char* kSongTrackSwitch = "Track Switch";
 
     // The Song's Mixer Pro, with an Output after it; both made the first time,
     // the mixer `channels` wide. An existing one keeps its width (its strips
