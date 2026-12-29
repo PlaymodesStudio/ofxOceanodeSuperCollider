@@ -25,6 +25,7 @@ class serverManager;
 class scPreferences;
 class scNode;
 
+class ofxSCBuffer;
 class ofxOceanodeSuperColliderController : public ofxOceanodeBaseController{
 public:
     ofxOceanodeSuperColliderController();
@@ -281,6 +282,13 @@ private:
         // timeline can seek: what rang into In from before it would be in
         // the loop twice.
         bool loopable = false;
+        // Live sources (scNode::getLiveSourceChannels, a radio stream): the
+        // span is first played in real time and each one's bus recorded, then
+        // the offline render plays those files in their place.
+        bool recordLive = true;
+        // Debug (autorender.json "liveNodes"): nodes recorded live as if they
+        // were live sources, by name as in the preset ("SC_SampleBox_5").
+        std::vector<std::string> liveTestNodes;
     };
     void openTimelineRender(const TimelineRenderSettings& settings);
     bool isTimelineRendering() const { return timelineRenderState != TimelineRenderState::Idle; }
@@ -446,7 +454,27 @@ private:
     void resolveBakeBus();
     void finishNRTBake(bool ok, const std::string& message);
 
-    enum class TimelineRenderState { Idle, Arming, Capturing, Rendering };
+    enum class TimelineRenderState { Idle, LiveArming, LiveRecording, LiveClosing, Arming, Capturing, Rendering };
+    // One live source being recorded on one server (the live pass).
+    struct TimelineLiveCapture {
+        serverManager* manager = nullptr;
+        scNode* node = nullptr;
+        std::string name;
+        int channels = 2, bus = -1, recorder = -1;
+        ofxSCBuffer* buffer = nullptr;
+        std::string path;
+    };
+    std::vector<TimelineLiveCapture> timelineLive;
+    int timelineLiveStep = 0;
+    uint64_t timelineLiveStepFrame = 0, timelineLiveStartMs = 0, timelineLiveLastMoveMs = 0, timelineLiveCloseMs = 0;
+    int64_t timelineLiveOutMs = -1;
+    double timelineLivePrevBeat = 0.0;
+    std::vector<std::string> timelineLiveNames;   // the window's list, refreshed with the Source lists
+    bool collectLiveSources();
+    void beginLivePass();
+    void updateLivePass();
+    void releaseLiveCapture(bool removeFiles);
+    void armTimelineRender();
     TimelineRenderState timelineRenderState = TimelineRenderState::Idle;
     TimelineRenderSettings timelineRender;      // what the window edits
     TimelineRenderSettings timelineRenderRun;   // what the running render uses

@@ -131,6 +131,14 @@ public:
     std::vector<NRTStem> getNRTStems() const;
     bool writeNRTScore(const std::string& path, double endTime = -1.0) const;
     double nrtBlockSeconds() const;
+    // Render Audio's live sources (scNode::getLiveSourceChannels): the synth
+    // of each (its id in the capture) gets a player of its live recording
+    // right after it in the master and stem scores, replacing what it writes.
+    // delay: score seconds before the recording's start (the transport lead).
+    struct NRTLiveTake { int node = -1; int channels = 2; std::string path; int bus = -1; };   // bus: the node's, when the score does not say
+    void setNRTLiveTakes(const std::vector<NRTLiveTake>& takes, double delay) { nrtLiveTakes = takes; nrtLiveDelay = delay; }
+    // Takes whose synth the last score written did not contain (not played).
+    int getNRTLiveTakesMissing() const { return nrtLiveMissing; }
     // Same capture, but the file-writing synth reads `bus` instead.
     bool writeNRTStemScore(const std::string& path, double endTime, int bus) const;
     // Bake (scBake): the same capture, but the file is `channels` channels of
@@ -154,6 +162,9 @@ public:
     int renderNRT(const std::string& scorePath, const std::string& outputPath, int outputChannels = 2) const;
     int renderNRTOnce(const std::string& scorePath, const std::string& outputPath, int outputChannels) const;
     // The probed VST nodes of each score written (by score path).
+    std::vector<NRTLiveTake> nrtLiveTakes;
+    double nrtLiveDelay = 0.0;
+    mutable int nrtLiveMissing = 0;
     mutable std::mutex nrtProbeMutex;
     mutable std::map<std::string, std::vector<int>> nrtProbeIds;
     
@@ -219,6 +230,7 @@ public:
     void setSuspendDelay(float seconds){ suspendDelay = seconds < 0.0f ? 0.0f : seconds; }
 
     bool hasGraphNodes() const { return !nodesList.empty(); }
+    const std::vector<scNode*>& getGraphNodes() const { return nodesList; }
     // Whether the graph runs nodes besides its Outputs and MacroMixer audio
     // bridges: a server that only plays a mixer's (silent) bridge is free for
     // the mixer's next graph (MacroMixerServerAllocator).

@@ -222,6 +222,11 @@ public:
     virtual ofParameter<bool>* getWindowToggle(){return nullptr;};
     
     virtual int getLastSynthID(ofxSCServer* server){return -1;};
+    // A source that plays what only exists in real time (a radio stream):
+    // Render Audio records its output bus live first, then plays that file
+    // in its place in the offline render. Its channel count (1-8); 0 for
+    // every other node.
+    virtual int getLiveSourceChannels(){ return 0; }
     
     ofEvent<void> destroyedNode;
     

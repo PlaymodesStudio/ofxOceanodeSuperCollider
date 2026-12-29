@@ -313,10 +313,82 @@ static std::vector<int> appendVSTProbes(const ofxSCServer* server, std::vector<o
     return ids;
 }
 
+// Render Audio's live sources: after each source synth in the score, a
+// player of what it played live (OceanodeLivePlay<n>, loaded whole), writing
+// over its bus. Its out bus is read from the score, not the live node.
+static void appendLivePlayers(const ofxSCServer* server, const std::vector<serverManager::NRTLiveTake>& nrtLiveTakes,
+                              double nrtLiveDelay, int& nrtLiveMissing, std::vector<ofxOscMessage>& extras){
+    nrtLiveMissing = 0;
+    if(nrtLiveTakes.empty() || server == nullptr) return;
+    std::map<int, int> outs;          // source synth -> out bus, as created
+    int highestBuffer = -1;
+    auto number = [](const ofxOscMessage& m, int i, double& v){
+        if(i >= (int)m.getNumArgs()) return false;
+        switch(m.getArgType(i)){
+            case OFXOSC_TYPE_INT32: v = m.getArgAsInt32(i); return true;
+            case OFXOSC_TYPE_INT64: v = (double)m.getArgAsInt64(i); return true;
+            case OFXOSC_TYPE_FLOAT: v = m.getArgAsFloat(i); return true;
+            case OFXOSC_TYPE_DOUBLE: v = m.getArgAsDouble(i); return true;
+            default: return false;
+        }
+    };
+    auto outOf = [&](const ofxOscMessage& m, int from, int& out){
+        for(int i = from; i + 1 < (int)m.getNumArgs(); i++){
+            double v = 0.0;
+            if(m.getArgType(i) == OFXOSC_TYPE_STRING && m.getArgAsString(i) == "out" && number(m, i + 1, v)) out = (int)std::lround(v);
+        }
+    };
+    std::set<int> wanted;
+    for(const auto& take : nrtLiveTakes) wanted.insert(take.node);
+    server->forEachNRTMessage([&](double time, const ofxOscMessage& m){
+        const std::string& address = m.getAddress();
+        double v = 0.0;
+        if(address.rfind("/b_", 0) == 0 && number(m, 0, v)) highestBuffer = std::max(highestBuffer, (int)v);
+        if(address == "/s_new" && m.getNumArgs() > 1 && number(m, 1, v) && wanted.count((int)v)){
+            int out = -1;
+            outOf(m, 4, out);
+            outs[(int)v] = out;
+        }else if(address == "/g_new"){
+            // A node made of several synths names its group: the player goes after it
+            for(int i = 0; number(m, i, v); i += 3) if(wanted.count((int)v)) outs.emplace((int)v, -1);
+        }else if(address == "/n_set" && time <= 1e-9 && number(m, 0, v) && outs.count((int)v)){
+            outOf(m, 1, outs[(int)v]);
+        }
+    });
+    int buffer = std::max(highestBuffer + 1, 900);   // NRT renders run with -b 1024
+    for(const auto& take : nrtLiveTakes){
+        auto it = outs.find(take.node);
+        if(it != outs.end() && it->second < 0) it->second = take.bus;
+        if(it == outs.end() || it->second < 0 || take.channels < 1 || take.channels > 8){
+            nrtLiveMissing++;
+            ofLogWarning("serverManager") << "Render Audio: the live source " << take.node << " is not in the score; "
+                                          << ofFilePath::getFileName(take.path) << " is not played";
+            continue;
+        }
+        ofxOscMessage read;
+        read.setAddress("/b_allocRead");
+        read.addIntArg(buffer);
+        read.addStringArg(take.path);
+        extras.push_back(read);
+        ofxOscMessage play;
+        play.setAddress("/s_new");
+        play.addStringArg("OceanodeLivePlay" + ofToString(take.channels));
+        play.addIntArg(-1);
+        play.addIntArg(3);           // right after the source synth
+        play.addIntArg(take.node);
+        play.addStringArg("out"); play.addFloatArg((float)it->second);
+        play.addStringArg("buf"); play.addFloatArg((float)buffer);
+        play.addStringArg("delay"); play.addFloatArg((float)nrtLiveDelay);
+        extras.push_back(play);
+        buffer++;
+    }
+}
+
 bool serverManager::writeNRTScore(const std::string& path, double endTime) const{
     if(server == nullptr) return false;
     std::vector<ofxOscMessage> extras;
     appendHardStart(server, extras);
+    appendLivePlayers(server, nrtLiveTakes, nrtLiveDelay, nrtLiveMissing, extras);
     {
         const auto ids = appendVSTProbes(server, extras);
         std::lock_guard<std::mutex> lock(nrtProbeMutex);
@@ -348,6 +420,7 @@ bool serverManager::writeNRTStemScore(const std::string& path, double endTime, i
     redirect.addFloatArg((float)bus);
     std::vector<ofxOscMessage> extras{redirect};
     appendHardStart(server, extras);
+    appendLivePlayers(server, nrtLiveTakes, nrtLiveDelay, nrtLiveMissing, extras);
     {
         const auto ids = appendVSTProbes(server, extras);
         std::lock_guard<std::mutex> lock(nrtProbeMutex);

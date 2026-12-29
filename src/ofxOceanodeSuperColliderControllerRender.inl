@@ -7,6 +7,9 @@
 //  anonymous helpers and statics there are visible here). Not compiled on its own.
 //
 
+#include "ofxSCBuffer.h"
+#include "ofxSCNode.h"
+
 int ofxOceanodeSuperColliderController::maxNRTChannels() const{
     // Every server renders the same width, so the narrowest one sets it.
     int channels = std::numeric_limits<int>::max();
@@ -77,7 +80,6 @@ void ofxOceanodeSuperColliderController::startTimelineRender(){
     timelineRenderRun.channels = std::max(1, std::min(s.channels, maxNRTChannels()));
     // Folding needs more than two channels to fold
     timelineRenderRun.stereoDownmix = s.stereoDownmix && timelineRenderRun.channels > 2;
-    const int fileChannels = timelineRenderRun.stereoDownmix ? 2 : timelineRenderRun.channels;
     ofDirectory::createDirectory(ofFilePath::getEnclosingDirectory(timelineRenderRun.path, false), false, true);
     timelineRenderTempPath = ofFilePath::removeExt(timelineRenderRun.path) + "_fullrender.wav";
 
@@ -100,7 +102,8 @@ void ofxOceanodeSuperColliderController::startTimelineRender(){
     nrtRemoveDC = timelineRenderRun.removeDC;
 
     // Before arming: the timelines schedule ahead, across a loop's wrap too.
-    // Several cycles: the loops stay on and play In..Out again each time.
+    // Several cycles: the loops stay on and play In..Out again each time
+    // (the live pass plays the same way).
     host.suspendLoops(timelineRenderRun.cycles <= 1);
     // The capture starts at the transport's start, beat 0 at time 0, or a
     // pre-roll before In, that beat at time 0.
@@ -110,6 +113,22 @@ void ofxOceanodeSuperColliderController::startTimelineRender(){
         timelineRenderStartBeat = std::max(0.0, timelineRenderRun.inBeat -
             std::max(0.0f, timelineRenderRun.prerollBars) * std::max(0.25, timelineRenderRun.beatsPerBar));
 #endif
+    timelineRenderArmedAt = ofGetElapsedTimeMillis();
+    // What only exists live is recorded first, in real time, from the same
+    // start, with the same loops: file time is transport time.
+    if(timelineRenderRun.recordLive && collectLiveSources()){
+        beginLivePass();
+        return;
+    }
+    armTimelineRender();
+#endif
+}
+
+void ofxOceanodeSuperColliderController::armTimelineRender(){
+#if SC_HAS_TIMELINE_RENDER
+    auto& host = ofxOceanodeTimelineRender::host();
+    (void)host;
+    const int fileChannels = timelineRenderRun.stereoDownmix ? 2 : timelineRenderRun.channels;
     // Stopped while arming, the timeline shuts its gates (and nothing new
     // opens one), so the state the capture writes at time zero has them
     // closed and what opens on beat 0 is an edge (see beginNRTRecording).
@@ -121,7 +140,6 @@ void ofxOceanodeSuperColliderController::startTimelineRender(){
     if(timelineRenderStartBeat > 0.0) host.seekGlobalBeat(timelineRenderStartBeat);
 #endif
     timelineRenderArmFrame = ofGetFrameNum();
-    timelineRenderArmedAt = ofGetElapsedTimeMillis();
     timelineRenderState = TimelineRenderState::Arming;
     timelineRenderMessage.clear();
     timelineRenderFailed = false;
@@ -155,6 +173,10 @@ void ofxOceanodeSuperColliderController::pollAutoRender(){
     settings.tailSeconds = json.value("tail", 2.0f);
     settings.keepScore = json.value("keepScore", true);
     settings.cycles = json.value("cycles", 1);
+    settings.recordLive = json.value("live", true);
+    settings.liveTestNodes.clear();
+    if(json.contains("liveNodes") && json["liveNodes"].is_array())
+        for(const auto& name : json["liveNodes"]) if(name.is_string()) settings.liveTestNodes.push_back(name.get<std::string>());
     settings.onGlobalClock = true;
     ofLogNotice("Render") << "autorender.json: rendering " << settings.inBeat << ".." << settings.outBeat << " to " << settings.path;
     openTimelineRender(settings);
@@ -162,8 +184,202 @@ void ofxOceanodeSuperColliderController::pollAutoRender(){
 #endif
 }
 
+// ---- Live sources: recorded in real time before the offline capture ----
+
+static std::string timelineLiveNodeName(scNode* node){
+    std::string name = node->nodeName() + "_" + ofToString(node->getNumIdentifier());
+    std::replace(name.begin(), name.end(), ' ', '_');
+    return name;
+}
+
+bool ofxOceanodeSuperColliderController::collectLiveSources(){
+    // (A failed render's recordings stay on disk beside it.)
+    releaseLiveCapture(false);
+    timelineLive.clear();
+    const std::string base = ofFilePath::removeExt(timelineRenderTempPath);
+    for(auto manager : outputServers){
+        if(manager == nullptr || manager->getServer() == nullptr) continue;
+        for(scNode* node : manager->getGraphNodes()){
+            if(node == nullptr) continue;
+            const std::string name = timelineLiveNodeName(node);
+            int channels = node->getLiveSourceChannels();
+            if(channels <= 0){
+                const auto& test = timelineRenderRun.liveTestNodes;
+                if(std::find(test.begin(), test.end(), name) == test.end()) continue;
+                channels = node->getOutputNumChannels(0) > 0 ? node->getOutputNumChannels(0) : 2;
+            }
+            const int bus = node->getOutputBusIndex(manager->getServer(), 0);
+            if(bus < 0) continue;
+            TimelineLiveCapture live;
+            live.manager = manager;
+            live.node = node;
+            live.name = name;
+            live.channels = std::clamp(channels, 1, 8);
+            live.bus = bus;
+            live.path = base + "_live" + ofToString((int)timelineLive.size() + 1) + ".wav";
+            timelineLive.push_back(live);
+        }
+    }
+    return !timelineLive.empty();
+}
+
+void ofxOceanodeSuperColliderController::beginLivePass(){
+#if SC_HAS_TIMELINE_RENDER
+    // Parked at the capture's start, stopped for a frame first, as arming does.
+    ofxOceanodeTime::getInstance()->setIsPlaying(false);
+    ofxOceanodeTime::getInstance()->resetTransportToStart();
+#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
+    if(timelineRenderStartBeat > 0.0) ofxOceanodeTimelineRender::host().seekGlobalBeat(timelineRenderStartBeat);
+#endif
+    timelineRenderArmFrame = ofGetFrameNum();
+    timelineLiveStep = 0;
+    timelineRenderState = TimelineRenderState::LiveArming;
+    timelineRenderMessage.clear();
+    timelineRenderFailed = false;
+#endif
+}
+
+void ofxOceanodeSuperColliderController::updateLivePass(){
+#if SC_HAS_TIMELINE_RENDER
+    auto& host = ofxOceanodeTimelineRender::host();
+    const uint64_t now = ofGetElapsedTimeMillis();
+    if(timelineRenderState == TimelineRenderState::LiveArming){
+        if(timelineLiveStep == 0){
+            if(ofGetFrameNum() < timelineRenderArmFrame + 2) return;
+            // A file per source, written as it plays (DiskOut).
+            for(auto& live : timelineLive){
+                ofxSCServer* server = live.manager->getServer();
+                live.buffer = new ofxSCBuffer(65536, live.channels, server);
+                if(live.buffer->index < 0){
+                    finishTimelineRender(false, "No free buffer to record " + live.name + " live");
+                    return;
+                }
+                live.buffer->alloc();
+                ofxOscMessage write;
+                write.setAddress("/b_write");
+                write.addIntArg(live.buffer->index);
+                write.addStringArg(live.path);
+                write.addStringArg("wav");
+                write.addStringArg("float");
+                write.addIntArg(0);
+                write.addIntArg(0);
+                write.addIntArg(1);     // left open for DiskOut
+                server->sendMsg(write);
+                live.recorder = ofxSCNode::id_base++;   // node ids are one counter for every server
+            }
+            timelineLiveStep = 1;
+            timelineLiveStepFrame = ofGetFrameNum();
+            return;
+        }
+        // A few frames for the files to open.
+        if(ofGetFrameNum() < timelineLiveStepFrame + 8) return;
+        // Each recorder at the tail of the tree (after its source, wherever
+        // the graph moves it), started now: the transport's first events are
+        // due a few ms after the frame that starts it (measured: recorders
+        // timetagged with the server latency, 0.2 s, began that much late).
+        for(auto& live : timelineLive){
+            ofxSCServer* server = live.manager->getServer();
+            ofxOscMessage rec;
+            rec.setAddress("/s_new");
+            rec.addStringArg("OceanodeLiveRec" + ofToString(live.channels));
+            rec.addIntArg(live.recorder);
+            rec.addIntArg(1);
+            rec.addIntArg(0);
+            rec.addStringArg("bus"); rec.addFloatArg((float)live.bus);
+            rec.addStringArg("buf"); rec.addFloatArg((float)live.buffer->index);
+            server->sendMsg(rec);
+        }
+        ofxOceanodeTime::getInstance()->setIsPlaying(true);
+        timelineLiveStartMs = timelineLiveLastMoveMs = now;
+        timelineLiveOutMs = -1;
+        timelineLivePrevBeat = timelineRenderStartBeat;
+        timelineRenderState = TimelineRenderState::LiveRecording;
+        return;
+    }
+    if(timelineRenderState == TimelineRenderState::LiveRecording){
+        const double beat = host.globalBeat ? host.globalBeat() : 0.0;
+        if(beat > timelineLivePrevBeat + 1e-9) timelineLiveLastMoveMs = now;
+        timelineLivePrevBeat = beat;
+        if(timelineLiveOutMs < 0 && beat >= timelineRenderRun.outBeat){
+            timelineLiveOutMs = (int64_t)now;
+            if(timelineRenderRun.stopAtOut) ofxOceanodeTime::getInstance()->setIsPlaying(false);
+        }
+        if(timelineLiveOutMs < 0 && now - timelineLiveLastMoveMs > 5000){
+            ofxOceanodeTime::getInstance()->setIsPlaying(false);
+            finishTimelineRender(false, "The transport stopped before Out while recording the live sources");
+            return;
+        }
+        if(timelineLiveOutMs < 0) return;
+        // The tail too, and the latency the transport's last events carry.
+        const float latency = timelineLive.empty() ? 0.0f : timelineLive.front().manager->getServer()->getLatency();
+        if(now < (uint64_t)timelineLiveOutMs + (uint64_t)((timelineRenderRun.tailSeconds + latency) * 1000.0f) + 250) return;
+        ofxOceanodeTime::getInstance()->setIsPlaying(false);
+        for(auto& live : timelineLive){
+            ofxSCServer* server = live.manager->getServer();
+            ofxOscMessage stop;
+            stop.setAddress("/n_free");
+            stop.addIntArg(live.recorder);
+            server->sendMsg(stop);
+            ofxOscMessage close;
+            close.setAddress("/b_close");
+            close.addIntArg(live.buffer->index);
+            server->sendMsg(close);
+        }
+        timelineLiveCloseMs = now;
+        timelineRenderState = TimelineRenderState::LiveClosing;
+        return;
+    }
+    // LiveClosing: the files finished, then the offline render as usual.
+    if(now < timelineLiveCloseMs + 750) return;
+    for(auto& live : timelineLive){
+        if(live.buffer != nullptr){ live.buffer->free(); delete live.buffer; live.buffer = nullptr; }
+        live.recorder = -1;
+        std::ifstream in(live.path, std::ios::binary | std::ios::ate);
+        if(!in || (long long)in.tellg() <= 4096){
+            finishTimelineRender(false, "Recording " + live.name + " live did not write " + live.path);
+            return;
+        }
+    }
+    ofLogNotice("ofxOceanodeSuperColliderController") << "Render Audio: " << timelineLive.size()
+        << " live source(s) recorded in " << (now - timelineLiveStartMs) / 1000.0 << " s";
+    armTimelineRender();
+#endif
+}
+
+// Frees what the live pass holds on the servers; the files too, if asked.
+void ofxOceanodeSuperColliderController::releaseLiveCapture(bool removeFiles){
+    for(auto& live : timelineLive){
+        ofxSCServer* server = live.manager != nullptr ? live.manager->getServer() : nullptr;
+        if(server != nullptr && live.recorder >= 0){
+            ofxOscMessage stop;
+            stop.setAddress("/n_free");
+            stop.addIntArg(live.recorder);
+            server->sendMsg(stop);
+        }
+        live.recorder = -1;
+        if(live.buffer != nullptr){
+            if(server != nullptr){
+                ofxOscMessage close;
+                close.setAddress("/b_close");
+                close.addIntArg(live.buffer->index);
+                server->sendMsg(close);
+            }
+            live.buffer->free();
+            delete live.buffer;
+            live.buffer = nullptr;
+        }
+        if(removeFiles) std::remove(live.path.c_str());
+    }
+    if(removeFiles) timelineLive.clear();
+}
+
 void ofxOceanodeSuperColliderController::updateTimelineRender(){
 #if SC_HAS_TIMELINE_RENDER
+    if(timelineRenderState == TimelineRenderState::LiveArming || timelineRenderState == TimelineRenderState::LiveRecording ||
+       timelineRenderState == TimelineRenderState::LiveClosing){
+        updateLivePass();
+        return;
+    }
     if(timelineRenderState == TimelineRenderState::Arming){
         if(isNRTSettling()) return;
         // At least one whole frame stopped (see startTimelineRender)
@@ -199,6 +415,18 @@ void ofxOceanodeSuperColliderController::updateTimelineRender(){
         // After the reset to the start that begins a capture.
         if(timelineRenderStartBeat > 0.0) renderHost.seekGlobalBeat(timelineRenderStartBeat);
 #endif
+        // The live recordings, each after its source's synth as the capture
+        // has it now (the graph the score starts from).
+        for(auto manager : outputServers){
+            if(manager == nullptr) continue;
+            std::vector<serverManager::NRTLiveTake> takes;
+            for(const auto& live : timelineLive){
+                if(live.manager != manager || live.node == nullptr || manager->getServer() == nullptr) continue;
+                takes.push_back({live.node->getLastSynthID(manager->getServer()), live.channels, live.path,
+                                 live.node->getOutputBusIndex(manager->getServer(), 0)});
+            }
+            manager->setNRTLiveTakes(takes, timelineRenderLead);
+        }
         setTimelineRenderUnthrottled(timelineRenderRun.fastCapture);
         return;
     }
@@ -344,6 +572,12 @@ void ofxOceanodeSuperColliderController::completeTimelineRender(){
     timelineRenderShowPath = master ? timelineRenderRun.path : firstStem;
 
     std::string message = "Rendered " + clockText(length) + (loop ? " as a loop (the tail folded onto its start)" : "");
+    if(!timelineLive.empty()){
+        int missing = 0;
+        for(auto manager : outputServers) if(manager != nullptr) missing += manager->getNRTLiveTakesMissing();
+        message += ", " + ofToString((int)timelineLive.size()) + (timelineLive.size() == 1 ? " live source" : " live sources") +
+                   " recorded first" + (missing > 0 ? " (" + ofToString(missing) + " not found in the render: not heard)" : "");
+    }
     if(master) message += " to " + timelineRenderRun.path;
     if(stemsDone > 0){
         message += std::string(master ? " and " : " as ") + ofToString(stemsDone) + (stemsDone == 1 ? " stem" : " stems") +
@@ -421,6 +655,9 @@ void ofxOceanodeSuperColliderController::setTimelineRenderUnthrottled(bool unthr
 }
 
 void ofxOceanodeSuperColliderController::finishTimelineRender(bool ok, const std::string& message){
+    for(auto manager : outputServers) if(manager != nullptr) manager->setNRTLiveTakes({}, 0.0);
+    // The recordings go with the scores: kept when those are, or to look into a failure.
+    releaseLiveCapture(ok && !timelineRenderRun.keepScore);
     nrtSourceLabels = timelineRenderSavedSourceLabels;
     nrtRecordStems = timelineRenderSavedRecordStems;
     nrtServerMasters = timelineRenderSavedServerMasters;
@@ -440,6 +677,12 @@ void ofxOceanodeSuperColliderController::finishTimelineRender(bool ok, const std
 }
 
 void ofxOceanodeSuperColliderController::cancelTimelineRender(){
+    if(timelineRenderState == TimelineRenderState::LiveArming || timelineRenderState == TimelineRenderState::LiveRecording ||
+       timelineRenderState == TimelineRenderState::LiveClosing){
+        ofxOceanodeTime::getInstance()->setIsPlaying(false);
+        finishTimelineRender(false, "Cancelled");
+        return;
+    }
     if(timelineRenderState == TimelineRenderState::Arming){
         disarmNRTRecording();
         finishTimelineRender(false, "Cancelled");
@@ -594,6 +837,12 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
                 timelineRenderSourceNames.resize(outputServers.size());
                 for(std::size_t i = 0; i < outputServers.size(); i++)
                     timelineRenderSourceNames[i] = getNRTSourceNames((int)i);
+                timelineLiveNames.clear();
+                for(auto manager : outputServers){
+                    if(manager == nullptr) continue;
+                    for(scNode* node : manager->getGraphNodes())
+                        if(node != nullptr && node->getLiveSourceChannels() > 0) timelineLiveNames.push_back(timelineLiveNodeName(node));
+                }
             }
             s.stemSources.resize(outputServers.size());
         }
@@ -627,6 +876,33 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
             if(ImGui::IsItemHovered()) ImGui::SetTooltip("Off: only the stems are written");
             if(missingStems)
                 ImGui::TextColored(warn, "A chosen stem source is not in the patch any more: pick another.");
+        }
+        if(!timelineLiveNames.empty()){
+            std::string names;
+            for(const auto& name : timelineLiveNames) names += (names.empty() ? "" : ", ") + name;
+            ImGui::Checkbox("Record live sources first", &s.recordLive);
+            if(ImGui::IsItemHovered())
+                ImGui::SetTooltip("%s only exist%s live (a radio stream): the offline render cannot\n"
+                                  "play %s. On: the span is first played in real time (you hear it) with its\n"
+                                  "automation, %s recorded, then the offline render plays the recording in\n"
+                                  "%s place. Off: %s silent in the render.",
+                                  names.c_str(), timelineLiveNames.size() == 1 ? "s" : "",
+                                  timelineLiveNames.size() == 1 ? "it" : "them",
+                                  timelineLiveNames.size() == 1 ? "its bus" : "their buses",
+                                  timelineLiveNames.size() == 1 ? "its" : "their",
+                                  timelineLiveNames.size() == 1 ? "it is" : "they are");
+            if(s.recordLive){
+                const double secondsPerBeat = 60.0 / std::max(1.0f, s.bpm);
+                double start = 0.0;
+#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
+                if(!s.fromStart || s.loopable) start = s.loopable ? s.inBeat
+                    : std::max(0.0, s.inBeat - std::max(0.0f, s.prerollBars) * std::max(0.25, s.beatsPerBar));
+#endif
+                const double beats = s.inBeat + (s.outBeat - s.inBeat) * std::max(1, s.cycles) - start;
+                ImGui::SameLine();
+                ImGui::TextDisabled("(%s, about %s in real time)", names.c_str(),
+                                    clockText(beats * secondsPerBeat + s.tailSeconds).c_str());
+            }
         }
         ImGui::Checkbox("Capture as fast as possible", &s.fastCapture);
         if(ImGui::IsItemHovered())
@@ -667,7 +943,22 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
         const double total = std::max(1e-6, timelineRenderRun.outBeat - timelineRenderStartBeat);
         float fraction = 0.0f;
         std::string stage;
-        if(timelineRenderState == TimelineRenderState::Arming){
+        if(timelineRenderState == TimelineRenderState::LiveArming){
+            stage = "Preparing to record the live sources...";
+        }else if(timelineRenderState == TimelineRenderState::LiveRecording){
+            const double beat = ofxOceanodeTimelineRender::host().globalBeat
+                ? ofxOceanodeTimelineRender::host().globalBeat() : 0.0;
+            const double bpb = std::max(0.25, timelineRenderRun.beatsPerBar);
+            fraction = (float)std::min(1.0, std::max(0.0, (beat - timelineRenderStartBeat) / total));
+            char text[128];
+            if(timelineLiveOutMs < 0)
+                std::snprintf(text, sizeof(text), "Recording the live sources in real time: bar %.1f of %.1f",
+                              beat / bpb + 1.0, timelineRenderRun.outBeat / bpb + 1.0);
+            else std::snprintf(text, sizeof(text), "Recording the live sources: the tail");
+            stage = text;
+        }else if(timelineRenderState == TimelineRenderState::LiveClosing){
+            stage = "Closing the live recordings...";
+        }else if(timelineRenderState == TimelineRenderState::Arming){
             stage = "Preparing the patch...";
         }else if(timelineRenderState == TimelineRenderState::Capturing){
             const double beat = ofxOceanodeTimelineRender::host().globalBeat
