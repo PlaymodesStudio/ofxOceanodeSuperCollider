@@ -5,6 +5,7 @@
 
 #include "scSynthdefCompiler.h"
 #include "scClassLibraryConfig.h"
+#include "../scChildEnvironment.h"
 #include "../serverManager.h"
 #include "imgui.h"
 #include <cstring>
@@ -294,15 +295,7 @@ std::string scSynthdefCompiler::runScript(const ScriptJob& job){
     for(auto& arg : args) argv.push_back(const_cast<char*>(arg.c_str()));
     argv.push_back(nullptr);
 
-    std::vector<std::string> envStrings;
-    for(char** e = environ; *e; e++){
-        if(!job.home.empty() && std::strncmp(*e, "HOME=", 5) == 0) continue;
-        envStrings.push_back(*e);
-    }
-    if(!job.home.empty()) envStrings.push_back("HOME=" + job.home);
-    std::vector<char*> envp;
-    for(auto& entry : envStrings) envp.push_back(const_cast<char*>(entry.c_str()));
-    envp.push_back(nullptr);
+    scChildEnvironment envp(job.home);   // job.home for HOME, without a debugger's injections
 
     posix_spawn_file_actions_t actions;
     posix_spawn_file_actions_init(&actions);

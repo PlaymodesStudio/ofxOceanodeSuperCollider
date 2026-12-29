@@ -11,6 +11,7 @@
 #include "ofThread.h"
 #include "serverManager.h"
 #include "scServerVersion.h"
+#include "scChildEnvironment.h"
 #include <atomic>
 #include <filesystem>
 #include <fstream>
@@ -305,7 +306,8 @@ private:
 #ifdef POSIX_SPAWN_CLOEXEC_DEFAULT
             posix_spawnattr_setflags(&attributes, POSIX_SPAWN_CLOEXEC_DEFAULT);
 #endif
-            error = posix_spawn(&pid, scPath.c_str(), &actions, &attributes, argv.data(), environ);
+            scChildEnvironment childEnvironment;   // without a debugger's injections (scChildEnvironment.h)
+            error = posix_spawn(&pid, scPath.c_str(), &actions, &attributes, argv.data(), childEnvironment.data());
             posix_spawn_file_actions_destroy(&actions);
             posix_spawnattr_destroy(&attributes);
             close(fds[1]);

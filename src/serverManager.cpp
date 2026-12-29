@@ -6,6 +6,7 @@
 //
 
 #include "serverManager.h"
+#include "scChildEnvironment.h"
 #include "synthdefs/scLazyDefaults.h"
 #include "nodes/boxSynths/shared/scSynthdefIndex.h"
 #include "synthdefs/scSCSynthPluginPaths.h"

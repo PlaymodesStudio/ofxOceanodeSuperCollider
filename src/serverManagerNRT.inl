@@ -600,7 +600,8 @@ int serverManager::renderNRTOnce(const std::string& scorePath, const std::string
     posix_spawn_file_actions_adddup2(&actions, STDOUT_FILENO, STDERR_FILENO);
 
     pid_t pid = -1;
-    const int spawned = posix_spawn(&pid, scPath.c_str(), &actions, nullptr, argv.data(), environ);
+    scChildEnvironment childEnvironment;   // without a debugger's injections (scChildEnvironment.h)
+    const int spawned = posix_spawn(&pid, scPath.c_str(), &actions, nullptr, argv.data(), childEnvironment.data());
     posix_spawn_file_actions_destroy(&actions);
     if(spawned != 0){
         ofLogError("serverManager") << "NRT render: could not start " << scPath
