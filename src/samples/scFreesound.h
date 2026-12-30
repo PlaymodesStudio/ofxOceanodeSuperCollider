@@ -103,6 +103,7 @@ struct Query {
     bool        oneShot = false, loopable = false;
     int         sort = 0;          // index into sortKeys()
     int         page = 1;
+    int         pageSize = 50;     // 1..150
 };
 
 struct SearchResult {
@@ -501,7 +502,7 @@ inline SearchResult search(const std::string& key, const Query& query) {
     if(!filter.empty()) config += "data-urlencode = " + configQuote("filter=" + filter) + '\n';
     config += "data-urlencode = \"fields=id,name,username,license,duration,type,previews,note_name,note_confidence,bpm\"\n";
     config += "data-urlencode = " + configQuote(std::string("sort=") + sortKeys()[sort].second) + '\n';
-    config += "data-urlencode = \"page_size=50\"\n";
+    config += "data-urlencode = " + configQuote("page_size=" + ofToString(ofClamp(query.pageSize, 1, 150))) + '\n';
     config += "data-urlencode = " + configQuote("page=" + ofToString(std::max(1, query.page))) + '\n';
     std::string body;
     const int status = curlWithConfig(config, body);
@@ -566,6 +567,55 @@ inline std::string fetchOriginal(const Sound& sound, const std::string& path, Au
         fs::rename(part, path, ignored);
     }
     return ignored ? "The file could not be written." : "";
+}
+
+// The login and the credential, read once for the whole app (any panel,
+// the composer assistant). `key`: the API key, the credential's secret.
+inline void loadAuth(Auth& auth, const std::string& key) {
+    namespace fs = std::filesystem;
+    std::lock_guard<std::mutex> lock(auth.mutex);
+    if(auth.loaded) return;
+    auth.loaded = true;
+    auth.clientId     = loadClientId();
+    auth.clientSecret = key;
+    auth.redirectUri  = loadConfigValue("redirect_uri");
+    const bool usable = auth.redirectUri.rfind("https://", 0) == 0 || auth.redirectUri.rfind("http://localhost", 0) == 0 ||
+                        auth.redirectUri.rfind("http://127.0.0.1", 0) == 0;
+    if(!usable) auth.redirectUri = defaultRedirectUri();
+    auth.tokenFile = (fs::path(ofFilePath::getUserHomeDir()) / "Library/Application Support/Oceanode/freesound_token.json").string();
+    loadTokens(auth);
+}
+
+// Auditioned sounds: local (the data folder may be a shared one).
+inline std::string defaultCacheDir() {
+    return (std::filesystem::path(ofFilePath::getUserHomeDir()) / "Library/Caches/Oceanode/Freesound").string();
+}
+
+// Any thread, blocking: the cached `from` copied to <keepDir>/<file> (under
+// another name until whole: a drop never gets half a file), and the sound's
+// credit line added to <keepDir>/credits.txt (CC-BY needs the attribution).
+inline bool keepFile(const Sound& sound, const std::string& from, const std::string& keepDir, const std::string& file) {
+    namespace fs = std::filesystem;
+    const std::string dest = keepDir + "/" + file;
+    std::error_code error;
+    fs::create_directories(keepDir, error);   // first sound ever kept
+    error.clear();
+    const std::string part = dest + ".part";
+    fs::copy_file(from, part, fs::copy_options::overwrite_existing, error);
+    if(!error) fs::rename(part, dest, error);
+    if(error) {
+        std::error_code ignored;
+        fs::remove(part, ignored);
+        ofLogError("scFreesound") << "keep " << dest << ": " << error.message();
+        return false;
+    }
+    static std::mutex creditsMutex;   // one line at a time from the copy workers
+    std::lock_guard<std::mutex> one(creditsMutex);
+    std::ofstream credits(keepDir + "/credits.txt", std::ios::app);
+    credits << file << " | \"" << sound.name << "\" by " << sound.username
+            << " | " << licenseLabel(sound.license) << " " << sound.license
+            << " | https://freesound.org/s/" << sound.id << "/\n";
+    return true;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -944,20 +994,10 @@ private:
         started = true;
         key = loadKey();
         keepDir  = (fs::path(samplesDir) / "Freesound").string();
-        cacheDir = (fs::path(ofFilePath::getUserHomeDir()) / "Library/Caches/Oceanode/Freesound").string();
+        cacheDir = defaultCacheDir();
+        loadAuth(*auth, key);
         {
             std::lock_guard<std::mutex> lock(auth->mutex);
-            if(!auth->loaded) {
-                auth->loaded = true;
-                auth->clientId     = loadClientId();
-                auth->clientSecret = key;
-                auth->redirectUri  = loadConfigValue("redirect_uri");
-                const bool usable = auth->redirectUri.rfind("https://", 0) == 0 || auth->redirectUri.rfind("http://localhost", 0) == 0 ||
-                                    auth->redirectUri.rfind("http://127.0.0.1", 0) == 0;
-                if(!usable) auth->redirectUri = defaultRedirectUri();
-                auth->tokenFile = (fs::path(ofFilePath::getUserHomeDir()) / "Library/Application Support/Oceanode/freesound_token.json").string();
-                loadTokens(*auth);
-            }
             authVersion = auth->version;
             loggedIn = !auth->refreshToken.empty();
         }
@@ -1103,26 +1143,9 @@ private:
         if(fs::exists(dest, error)) { kept[dest] = {Ready, now}; return dest; }
         kept[dest] = {Fetching, now};
         if(copying) *copying = true;
-        std::thread([state = state, from = cachePath(sound), dest, file, keepDir = keepDir, sound]() {
-            std::error_code error;
-            fs::create_directories(keepDir, error);   // first sound ever kept
-            error.clear();
-            // Under another name until whole: a drop never gets half a file
-            const std::string part = dest + ".part";
-            fs::copy_file(from, part, fs::copy_options::overwrite_existing, error);
-            if(!error) fs::rename(part, dest, error);
-            if(error) {
-                std::error_code ignored;
-                fs::remove(part, ignored);
-                ofLogError("scFreesound") << "keep " << dest << ": " << error.message();
-            } else {
-                static std::mutex creditsMutex;   // one line at a time from the copy workers
-                std::lock_guard<std::mutex> one(creditsMutex);
-                std::ofstream credits(keepDir + "/credits.txt", std::ios::app);
-                credits << file << " | \"" << sound.name << "\" by " << sound.username
-                        << " | " << licenseLabel(sound.license) << " " << sound.license
-                        << " | https://freesound.org/s/" << sound.id << "/\n";
-            }
+        std::thread([state = state, from = cachePath(sound), file, keepDir = keepDir, sound]() {
+            const bool error = !keepFile(sound, from, keepDir, file);
+            const std::string dest = keepDir + "/" + file;
             std::lock_guard<std::mutex> lock(state->mutex);
             state->kept[dest] = error ? Failed : Ready;
             state->keptChanged = true;

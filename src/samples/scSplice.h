@@ -122,7 +122,124 @@ inline std::string keyName(const std::string& key, const std::string& chord) {
 inline std::string prefsPath() {
     return (fs::path(home()) / "Library/Application Support/Oceanode/splice_browser.json").string();
 }
+
+// Reads Splice's database (any thread, blocking: sqlite3 and, with
+// `rescanFiles`, a walk of the Splice folder and `extraFolders` into
+// `fileIndex`, file name -> path). `rows`: newest bought first; `message`:
+// a status line; `downloads`: where Splice downloads to.
+inline void readLibrary(const std::string& dir, const std::vector<std::string>& extraFolders,
+                        std::unordered_map<std::string, std::string>& fileIndex, bool rescanFiles,
+                        std::vector<Sound>& rows, std::string& message, std::string& downloads) {
+    // Where Splice downloads to (its own setting), else its default.
+    downloads = (fs::path(home()) / "Splice").string();
+    {
+        const ofJson settings = ofLoadJson(dir + "/settings.json");
+        if(settings.is_object() && settings.contains("splice_folder") && settings["splice_folder"].is_string() &&
+           !settings["splice_folder"].get<std::string>().empty())
+            downloads = settings["splice_folder"].get<std::string>();
+    }
+    // Read-only, and through the WAL: a download Splice has not
+    // checkpointed yet is in sounds.db-wal.
+    const std::string uri = "file:" + dir + "/sounds.db?mode=ro";
+    const std::string sql =
+        "select s.id, s.filename, s.local_path, s.bpm, s.audio_key, s.chord_type, s.sample_type, s.tags, "
+        "s.duration, s.purchased_at, p.name as pack from samples s left join packs p on p.uuid = s.pack_uuid "
+        "order by s.purchased_at desc, s.id desc";
+    int code = 0;
+    const std::string out = runCapture("/usr/bin/sqlite3 -readonly -json " + shellQuote(uri) + " " +
+                                       shellQuote(sql) + " 2>&1", code);
+    ofJson json;
+    bool ok = code == 0;
+    if(ok) {
+        try { json = out.empty() ? ofJson::array() : ofJson::parse(out); }
+        catch(...) { ok = false; }
+    }
+    // File names to paths: the Splice folder and the user's extra folders.
+    if(rescanFiles) {
+        std::unordered_map<std::string, std::string> index;
+        std::vector<std::string> roots = extraFolders;
+        roots.insert(roots.begin(), downloads);
+        for(const auto& root : roots) {
+            std::error_code ec;
+            for(auto it = fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, ec);
+                !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+                if(!it->is_regular_file(ec)) continue;
+                index.emplace(it->path().filename().string(), it->path().string());
+            }
+        }
+        fileIndex = std::move(index);
+    }
+    if(ok && json.is_array()) {
+        auto str = [](const ofJson& j, const char* k) {
+            return j.contains(k) && j[k].is_string() ? j[k].get<std::string>() : std::string();
+        };
+        int onDisk = 0;
+        for(const auto& r : json) {
+            Sound s;
+            s.id = r.contains("id") && r["id"].is_number() ? r["id"].get<long long>() : 0;
+            s.fileName = str(r, "filename");
+            s.pack = str(r, "pack");
+            s.tags = str(r, "tags");
+            s.type = str(r, "sample_type");
+            s.key = keyName(str(r, "audio_key"), str(r, "chord_type"));
+            s.bpm = r.contains("bpm") && r["bpm"].is_number() ? r["bpm"].get<float>() : 0;
+            s.durationMs = r.contains("duration") && r["duration"].is_number() ? r["duration"].get<int>() : 0;
+            s.purchasedAt = str(r, "purchased_at");
+            std::error_code ec;
+            const std::string local = str(r, "local_path");
+            if(!local.empty() && fs::exists(local, ec)) s.path = local;
+            else {
+                const auto found = fileIndex.find(s.fileName);
+                if(found != fileIndex.end() && fs::exists(found->second, ec)) s.path = found->second;
+            }
+            if(!s.path.empty()) ++onDisk;
+            rows.push_back(std::move(s));
+        }
+        message = ofToString(rows.size()) + " sounds in your Splice library, " + ofToString(onDisk) + " on this disk";
+    } else {
+        message = "Could not read Splice's library (" + (out.empty() ? std::string("sqlite3 failed") : out.substr(0, 160)) + ")";
+    }
+}
+
 } // namespace detail
+
+// The folders the user added in the panel (Folders...), where moved sounds are looked for.
+inline std::vector<std::string> loadExtraFolders() {
+    std::vector<std::string> folders;
+    const ofJson j = ofLoadJson(detail::prefsPath());
+    if(j.is_object() && j.contains("folders") && j["folders"].is_array())
+        for(const auto& f : j["folders"]) if(f.is_string()) folders.push_back(f.get<std::string>());
+    return folders;
+}
+
+// Whether a sound fits a search: every word in its name, tags, pack, key or
+// bpm (any case); typeFilter 0 any, 1 loops, 2 one-shots.
+inline bool matches(const Sound& s, const std::vector<std::string>& words, int typeFilter) {
+    if(typeFilter == 1 && s.type != "loop") return false;
+    if(typeFilter == 2 && s.type != "oneshot") return false;
+    const std::string hay = ofToLower(s.fileName + " " + s.tags + " " + s.pack + " " + s.key + " " +
+                                      (s.bpm > 0 ? ofToString(s.bpm) : std::string()));
+    for(const auto& w : words) if(hay.find(w) == std::string::npos) return false;
+    return true;
+}
+
+// The sound's copy in <samplesDir>/Splice (made if missing), so patches and
+// presets never point into the Splice folder; the original's path when the
+// copy cannot be made.
+inline std::string keepCopy(const std::string& path, const std::string& samplesDir) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path dir = fs::path(samplesDir) / "Splice";
+    const fs::path dest = dir / fs::path(path).filename();
+    if(fs::exists(dest, ec) && fs::file_size(dest, ec) == fs::file_size(path, ec)) return dest.string();
+    fs::create_directories(dir, ec);
+    fs::copy_file(path, dest, fs::copy_options::overwrite_existing, ec);
+    if(ec) {
+        ofLogWarning("scSplice") << "could not copy " << path << " into " << dir << ": " << ec.message();
+        return path;
+    }
+    return dest.string();
+}
 
 // The library as read from Splice's database, refreshed on a worker.
 class Library {
@@ -175,78 +292,9 @@ public:
 
 private:
     void read(const std::string& dir, const std::vector<std::string>& extraFolders, bool rescanFiles) {
-        namespace fs = std::filesystem;
         std::vector<Sound> rows;
-        std::string message;
-        // Where Splice downloads to (its own setting), else its default.
-        std::string downloads = (fs::path(detail::home()) / "Splice").string();
-        {
-            const ofJson settings = ofLoadJson(dir + "/settings.json");
-            if(settings.is_object() && settings.contains("splice_folder") && settings["splice_folder"].is_string() &&
-               !settings["splice_folder"].get<std::string>().empty())
-                downloads = settings["splice_folder"].get<std::string>();
-        }
-        // Read-only, and through the WAL: a download Splice has not
-        // checkpointed yet is in sounds.db-wal.
-        const std::string uri = "file:" + dir + "/sounds.db?mode=ro";
-        const std::string sql =
-            "select s.id, s.filename, s.local_path, s.bpm, s.audio_key, s.chord_type, s.sample_type, s.tags, "
-            "s.duration, s.purchased_at, p.name as pack from samples s left join packs p on p.uuid = s.pack_uuid "
-            "order by s.purchased_at desc, s.id desc";
-        int code = 0;
-        const std::string out = detail::runCapture("/usr/bin/sqlite3 -readonly -json " + detail::shellQuote(uri) + " " +
-                                                   detail::shellQuote(sql) + " 2>&1", code);
-        ofJson json;
-        bool ok = code == 0;
-        if(ok) {
-            try { json = out.empty() ? ofJson::array() : ofJson::parse(out); }
-            catch(...) { ok = false; }
-        }
-        // File names to paths: the Splice folder and the user's extra folders.
-        if(rescanFiles) {
-            std::unordered_map<std::string, std::string> index;
-            std::vector<std::string> roots = extraFolders;
-            roots.insert(roots.begin(), downloads);
-            for(const auto& root : roots) {
-                std::error_code ec;
-                for(auto it = fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, ec);
-                    !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
-                    if(!it->is_regular_file(ec)) continue;
-                    index.emplace(it->path().filename().string(), it->path().string());
-                }
-            }
-            fileIndex = std::move(index);
-        }
-        if(ok && json.is_array()) {
-            auto str = [](const ofJson& j, const char* k) {
-                return j.contains(k) && j[k].is_string() ? j[k].get<std::string>() : std::string();
-            };
-            int onDisk = 0;
-            for(const auto& r : json) {
-                Sound s;
-                s.id = r.contains("id") && r["id"].is_number() ? r["id"].get<long long>() : 0;
-                s.fileName = str(r, "filename");
-                s.pack = str(r, "pack");
-                s.tags = str(r, "tags");
-                s.type = str(r, "sample_type");
-                s.key = detail::keyName(str(r, "audio_key"), str(r, "chord_type"));
-                s.bpm = r.contains("bpm") && r["bpm"].is_number() ? r["bpm"].get<float>() : 0;
-                s.durationMs = r.contains("duration") && r["duration"].is_number() ? r["duration"].get<int>() : 0;
-                s.purchasedAt = str(r, "purchased_at");
-                std::error_code ec;
-                const std::string local = str(r, "local_path");
-                if(!local.empty() && fs::exists(local, ec)) s.path = local;
-                else {
-                    const auto found = fileIndex.find(s.fileName);
-                    if(found != fileIndex.end() && fs::exists(found->second, ec)) s.path = found->second;
-                }
-                if(!s.path.empty()) ++onDisk;
-                rows.push_back(std::move(s));
-            }
-            message = ofToString(rows.size()) + " sounds in your Splice library, " + ofToString(onDisk) + " on this disk";
-        } else {
-            message = "Could not read Splice's library (" + (out.empty() ? std::string("sqlite3 failed") : out.substr(0, 160)) + ")";
-        }
+        std::string message, downloads;
+        detail::readLibrary(dir, extraFolders, fileIndex, rescanFiles, rows, message, downloads);
         {
             std::lock_guard<std::mutex> lock(mutex);
             incoming = std::move(rows);
@@ -393,20 +441,7 @@ public:
 private:
     // The sound's copy in <samplesDir>/Splice (made if missing); the
     // original's path when the copy cannot be made.
-    std::string keep(const Sound& s, const std::string& samplesDir) {
-        namespace fs = std::filesystem;
-        std::error_code ec;
-        const fs::path dir = fs::path(samplesDir) / "Splice";
-        const fs::path dest = dir / fs::path(s.path).filename();
-        if(fs::exists(dest, ec) && fs::file_size(dest, ec) == fs::file_size(s.path, ec)) return dest.string();
-        fs::create_directories(dir, ec);
-        fs::copy_file(s.path, dest, fs::copy_options::overwrite_existing, ec);
-        if(ec) {
-            ofLogWarning("scSplice") << "could not copy " << s.path << " into " << dir << ": " << ec.message();
-            return s.path;
-        }
-        return dest.string();
-    }
+    std::string keep(const Sound& s, const std::string& samplesDir) { return keepCopy(s.path, samplesDir); }
 
     void filter(const std::vector<std::string>& extensions) {
         shownGeneration = library.getGeneration();
@@ -416,17 +451,11 @@ private:
         for(int i = 0; i < (int)sounds.size(); ++i) {
             const auto& s = sounds[i];
             if(onDiskOnly && s.path.empty()) continue;
-            if(typeFilter == 1 && s.type != "loop") continue;
-            if(typeFilter == 2 && s.type != "oneshot") continue;
             if(!extensions.empty()) {
                 const std::string ext = ofToLower(std::filesystem::path(s.fileName).extension().string());
                 if(std::find(extensions.begin(), extensions.end(), ext) == extensions.end()) continue;
             }
-            const std::string hay = ofToLower(s.fileName + " " + s.tags + " " + s.pack + " " + s.key + " " +
-                                              (s.bpm > 0 ? ofToString(s.bpm) : std::string()));
-            bool all = true;
-            for(const auto& w : words) if(hay.find(w) == std::string::npos) { all = false; break; }
-            if(all) shown.push_back(i);
+            if(matches(s, words, typeFilter)) shown.push_back(i);
         }
         // NEW first, then the library's order (latest bought first).
         std::stable_sort(shown.begin(), shown.end(), [&](int a, int b) { return sounds[a].isNew && !sounds[b].isNew; });
@@ -455,9 +484,7 @@ private:
 
     void loadPrefs() {
         prefsLoaded = true;
-        const ofJson j = ofLoadJson(detail::prefsPath());
-        if(j.is_object() && j.contains("folders") && j["folders"].is_array())
-            for(const auto& f : j["folders"]) if(f.is_string()) extraFolders.push_back(f.get<std::string>());
+        extraFolders = loadExtraFolders();
     }
     void savePrefs() {
         ofJson j;
