@@ -513,11 +513,6 @@ public:
         int strip = -1;
         return mixerOf(source, strip);
     }
-    float channelLevel(ofxOceanodeNodeModel& source) override {
-        int strip = -1;
-        auto* mixer = mixerOf(source, strip);
-        return mixer == nullptr ? -1.0f : mixer->stripLevel(strip);
-    }
 
     // A track macro's N Chan pin drives its synth and effects; nodes it does
     // not reach (a graph from before, an effect cabled by hand) are set one
@@ -863,10 +858,6 @@ public:
         if(pro == nullptr) return false;
         state = pro->stripState(index);
         return !state.is_null();
-    }
-    bool setStripState(ofxOceanodeNodeModel& mixer, int index, const ofJson& state) override {
-        auto* pro = dynamic_cast<scMixerPro*>(&mixer);
-        return pro != nullptr && pro->setStripState(index, state);
     }
     bool removeStrip(ofxOceanodeNodeModel& mixer, int index) override {
         auto* pro = dynamic_cast<scMixerPro*>(&mixer);
