@@ -31,6 +31,7 @@
 #include "timelineHarmony.h"
 #include "../nodes/boxSynths/shared/scChordLink.h"
 #include "../nodes/boxSynths/harmonyBox/scHarmonyBoxEngine.h"
+#include "../nodes/boxSynths/chordBox/scChordBoxHarmony.h"
 #include "ofxOceanodeChordNames.h"
 #include "../scNode.h"
 #include "../nodes/routing/scMixerPro.h"
@@ -41,7 +42,9 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <filesystem>
 #include <functional>
+#include <memory>
 #include <map>
 #include <set>
 
@@ -85,6 +88,80 @@ public:
             for(const auto& slot : engine.slots) chords.push_back(slot.chord);
             if(static_cast<int>(chords.size()) > engine.s.numChords) chords.resize(engine.s.numChords);
             return chords;
+        };
+        // ...and loads ChordBox's saved progressions: its snapshots, banks and
+        // presets (data/nodeSnapshots/ChordBox), each a ChordBox "state".
+        ofxOceanodeTimelineHarmonyTheory::progressionSources() = []() {
+            namespace theory = ofxOceanodeTimelineHarmonyTheory;
+            std::vector<theory::ProgressionSource> sources;
+            const std::filesystem::path dir = ofToDataPath("nodeSnapshots/ChordBox", true);
+            auto add = [&](const std::string& group, const std::string& name, const std::filesystem::path& file, int slot) {
+                theory::ProgressionSource source;
+                source.group = group;
+                source.name = name;
+                source.load = [file, slot](std::vector<theory::ProgressionItem>& items, harmonybox::Key& key, std::string& note) {
+                    ofJson j;
+                    try { j = ofLoadJson(file.string()); } catch(...) { return false; }
+                    if(slot >= 0) j = j.contains("slots") && j["slots"].is_array() && slot < (int)j["slots"].size() ? j["slots"][slot] : ofJson();
+                    if(!j.is_object() || !j.contains("state") || !j["state"].is_object()) return false;
+                    // One engine with the libraries, read once (its state is replaced each time).
+                    static std::unique_ptr<chordbox::Engine> engine;
+                    if(engine == nullptr) {
+                        engine = std::make_unique<chordbox::Engine>();
+                        engine->loadLibraries(ofToDataPath("Supercollider/Pitchclass/", true));
+                    }
+                    engine->fromJson(j["state"]);
+                    engine->invalidate();
+                    engine->seed = 1;
+                    engine->originBeat = 0.0;
+                    items = chordbox::harmonyItems(*engine, std::max(16.0, engine->lapBeats()));
+                    key = chordbox::keyOf(*engine);
+                    note.clear();
+                    switch(engine->progressionOrder) {
+                        case chordbox::ORDER_INDEX: note = "Played by index: each step once, a bar each."; break;
+                        case chordbox::ORDER_RANDOM: note = "Random order: one take of it (seed 1)."; break;
+                        case chordbox::ORDER_MARKOV: note = "Markov order: one take of it (seed 1)."; break;
+                        default: break;
+                    }
+                    if(engine->useExternalScale) note += std::string(note.empty() ? "" : " ") + "Its scale came from its Scale input: read as major.";
+                    if(std::none_of(engine->outputs.begin(), engine->outputs.end(), [](const auto& o) { return o.sourceMode == chordbox::SOURCE_CHORD; }))
+                        note += std::string(note.empty() ? "" : " ") + "No output plays the chord.";
+                    return true;
+                };
+                sources.push_back(std::move(source));
+            };
+            auto nameIn = [](const std::filesystem::path& file, const std::string& fallback) {
+                try { const auto j = ofLoadJson(file.string()); if(j.is_object() && j.contains("name") && j["name"].is_string()) return j["name"].get<std::string>(); } catch(...) {}
+                return fallback;
+            };
+            std::error_code ec;
+            // Snapshots, by slot.
+            for(int k = 0; k < 128; ++k) {
+                const auto file = dir / ("snapshot_" + std::to_string(k) + ".json");
+                if(std::filesystem::exists(file, ec)) add("ChordBox snapshots", std::to_string(k + 1) + ": " + nameIn(file, "Snapshot"), file, -1);
+            }
+            // Banks, each its slots.
+            std::vector<std::filesystem::path> files;
+            for(const auto& e : std::filesystem::directory_iterator(dir / "banks", ec))
+                if(e.is_regular_file(ec) && e.path().extension() == ".json") files.push_back(e.path());
+            std::sort(files.begin(), files.end());
+            for(const auto& file : files) {
+                ofJson j;
+                try { j = ofLoadJson(file.string()); } catch(...) { continue; }
+                if(!j.contains("slots") || !j["slots"].is_array()) continue;
+                for(int k = 0; k < (int)j["slots"].size(); ++k) {
+                    const auto& slot = j["slots"][k];
+                    if(!slot.is_object() || !slot.contains("state")) continue;
+                    add("ChordBox bank " + file.stem().string(), std::to_string(k + 1) + ": " + slot.value("name", std::string("Snapshot")), file, k);
+                }
+            }
+            // Named presets.
+            files.clear();
+            for(const auto& e : std::filesystem::directory_iterator(dir / "Presets", ec))
+                if(e.is_regular_file(ec) && e.path().extension() == ".json") files.push_back(e.path());
+            std::sort(files.begin(), files.end());
+            for(const auto& file : files) add("ChordBox presets", file.stem().string(), file, -1);
+            return sources;
         };
     }
 

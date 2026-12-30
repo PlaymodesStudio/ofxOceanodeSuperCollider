@@ -23,10 +23,8 @@
 
 namespace harmonybake {
 
-struct Item {
-    harmonybox::Chord chord;
-    double beats = 0.0; // its length; 0: one bar
-};
+// A chord and its length in beats (0: one bar).
+using Item = ofxOceanodeTimelineHarmonyTheory::ProgressionItem;
 
 // The written chords' count, 0 when there is no timeline in the canvas
 // (`message` then says so). `key` goes in at the start bar when it is not
@@ -50,25 +48,7 @@ inline int write(ofxOceanodeNodeModel& node, const std::vector<Item>& items, con
     const double start = std::floor(std::max(0.0, beat) / bar + 1e-9) * bar;
 
     manager.beginTimelineEdit(*sequence); // (closed and recorded by the editor, with the click)
-    auto& h = sequence->harmony;
-    h.shown = true;
-    double end = start;
-    for(const auto& item : items) end += item.beats > 1e-6 ? item.beats : bar;
-    const auto there = theory::keyAt(h, start);
-    const auto afterwards = theory::keyAt(h, end);   // the key after the baked bars, as it was
-    const bool hadKeys = !h.keys.empty();
-    if(!hadKeys || (forceKey && (there.tonic != harmonybox::pc(key.tonic) || there.mode != key.mode))) {
-        theory::putKey(h, hadKeys ? start : 0.0, key.tonic, key.mode);
-        // Only for the baked bars: the song's key comes back after them.
-        const auto now = theory::keyAt(h, end);
-        if(hadKeys && (now.tonic != afterwards.tonic || now.mode != afterwards.mode)) theory::putKey(h, end, afterwards.tonic, afterwards.mode);
-    }
-    double at = start;
-    for(const auto& item : items) {
-        const double length = item.beats > 1e-6 ? item.beats : bar;
-        theory::putChord(h, theory::fromChord(item.chord, at, length));
-        at += length;
-    }
+    theory::writeProgression(sequence->harmony, items, key, start, bar, forceKey);
     manager.reharmonize(*sequence);        // Follow lanes re-voice in the same undo step,
     manager.refreshPianoTools(*sequence);  // and an arp from the harmony
     message = std::to_string(items.size()) + " chords at bar " + std::to_string(static_cast<int>(std::llround(start / bar)) + 1) +

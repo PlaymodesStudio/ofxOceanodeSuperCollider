@@ -43,6 +43,7 @@
 #include "scChordBoxEngine.h"
 #include "../shared/scChordLink.h"
 #include "../shared/scSnapshots.h"
+#include "scChordBoxHarmony.h"
 #include "../shared/scHarmonyBake.h"
 #include "../../../integration/scAssistantControls.h"
 #include "../../../ui/scDropdowns.h"
@@ -1217,36 +1218,11 @@ private:
 #if OFXOCEANODESC_HAS_TIMELINE
     std::string bakeMessage; // what the last "To Harmony track" wrote
     // The progression's chords, each with its length, from step 1: one lap
-    // (Ascending, Descending), else the beats the view shows.
-    std::vector<harmonybake::Item> harmonyItems(){
-        const bool lap = engine.progressionOrder == chordbox::ORDER_ASC || engine.progressionOrder == chordbox::ORDER_DESC;
-        const double span = lap ? engine.lapBeats() : (double)viewBeats;
-        std::vector<harmonybake::Item> items;
-        double beat = engine.originBeat;
-        while(beat < engine.originBeat + span - 1e-6 && items.size() < 128){
-            const auto ev = engine.eventAt(beat + 1e-9); // (a copy: the cache may grow)
-            std::vector<int> pcs;
-            float lowest = 1e9f;
-            // (only the outputs that play the chord: not Scale, Root, Key or Sum)
-            for(size_t o = 0; o < ev.outs.size(); o++){
-                if(o < engine.outputs.size() && engine.outputs[o].sourceMode != chordbox::SOURCE_CHORD) continue;
-                for(float n : ev.outs[o]){ pcs.push_back(harmonybox::pc((int)std::lround(n))); lowest = std::min(lowest, n); }
-            }
-            const double end = std::min(ev.start + ev.dur, engine.originBeat + span);
-            const double length = std::max(1e-3, end - beat);
-            if(!pcs.empty()){
-                std::sort(pcs.begin(), pcs.end());
-                pcs.erase(std::unique(pcs.begin(), pcs.end()), pcs.end());
-                items.push_back({harmonybox::fromPcs(pcs, harmonybox::pc((int)std::lround(lowest))), length});
-            } else if(!items.empty()) items.back().beats += length; // (a rest, or no chord output: the chord before holds)
-            beat = std::max(end, beat + 1e-3);
-        }
-        return items;
-    }
+    // (Ascending, Descending), else the beats the view shows; the Index
+    // order: each step once, a bar each.
+    std::vector<harmonybake::Item> harmonyItems(){ return chordbox::harmonyItems(engine, (double)viewBeats); }
     void bakeToHarmony(){
-        harmonybox::Key key;
-        key.tonic = engine.globalKey;
-        harmonybake::write(*this, harmonyItems(), key, bakeMessage, false);
+        harmonybake::write(*this, harmonyItems(), chordbox::keyOf(engine), bakeMessage, false);
     }
 public:
     // For the timeline's composition assistant (get_node): the progression as
