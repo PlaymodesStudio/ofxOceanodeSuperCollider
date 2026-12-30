@@ -892,6 +892,8 @@ public:
             else if(name == kSongTranspose && dynamic_cast<::router<float>*>(router) != nullptr) controls.transpose = scMacroPins::routerValue(*router);
             else if(name == kSongTrackSwitch && dynamic_cast<::router<std::vector<int>>*>(router) != nullptr)
                 controls.trackSwitch = scMacroPins::routerValue(*router);
+            else if(name == kSongPattern && dynamic_cast<::router<int>*>(router) != nullptr)
+                controls.pattern = scMacroPins::routerValue(*router);
         }
         return controls;
     }
@@ -1778,7 +1780,7 @@ private:
     }
 
     // The Song's controls, pins on the Song macro (routers inside it, in a
-    // column at its left): BPM, Transpose and Track Switch (see the
+    // column at its left): BPM, Transpose, Track Switch and Pattern (see the
     // provider's songControls). Each one missing is made, in one canvas edit
     // of the Song's canvas, with its range and starting value set before
     // anything reads it (a router starts at 0..1, value 0: a tempo of 0 and
@@ -1792,8 +1794,9 @@ private:
                     if(router->getNameParam().get() == name) return true;
             return false;
         };
-        const bool bpmThere = present(kSongBpm), transposeThere = present(kSongTranspose), switchThere = present(kSongTrackSwitch);
-        if(bpmThere && transposeThere && switchThere) return;
+        const bool bpmThere = present(kSongBpm), transposeThere = present(kSongTranspose), switchThere = present(kSongTrackSwitch),
+                   patternThere = present(kSongPattern);
+        if(bpmThere && transposeThere && switchThere && patternThere) return;
         inner->beginCanvasEdit();
         if(!bpmThere)
             if(auto* pin = makeRouter(*inner, song, "Router f", kSongBpm, glm::vec2(-320.0f, 40.0f)))
@@ -1816,11 +1819,21 @@ private:
                     r->getMax().set({1});
                     r->getValue().set({1});
                 }
+        // Pattern: the pattern the Song's timeline plays, from 1 (the timeline
+        // sets it to its own pattern on first sight).
+        if(!patternThere)
+            if(auto* pin = makeRouter(*inner, song, "Router i", kSongPattern, glm::vec2(-320.0f, 250.0f)))
+                if(auto* r = dynamic_cast<::router<int>*>(scMacroPins::routerBehindPin(*pin))) {
+                    r->getMin().set(1);
+                    r->getMax().set(99);
+                    r->getValue().set(1);
+                }
         inner->endCanvasEdit();
     }
     static constexpr const char* kSongBpm = "BPM";
     static constexpr const char* kSongTranspose = "Transpose";
     static constexpr const char* kSongTrackSwitch = "Track Switch";
+    static constexpr const char* kSongPattern = "Pattern";
 
     // The Song's Mixer Pro, with an Output after it; both made the first time,
     // the mixer `channels` wide. An existing one keeps its width (its strips
