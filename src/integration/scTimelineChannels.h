@@ -778,6 +778,8 @@ public:
     }
 
     bool moveEffect(ofxOceanodeNodeModel& effect, ofxOceanodeNodeModel& after, std::string& error) override {
+        // After itself: where it is (cabling it there would feed it its own output).
+        if(&effect == &after) return true;
         auto* container = effect.getHostContainer();
         auto* in = firstAudioInput(effect);
         auto* out = firstAudioOutput(effect);
