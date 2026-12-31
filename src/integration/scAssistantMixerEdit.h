@@ -15,6 +15,7 @@
 #pragma once
 
 #include "scAssistantMixer.h"
+#include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
@@ -144,14 +145,36 @@ inline bool edit(ofJson& state, const std::string& stripQuery, const std::vector
                 << (gain <= 1e-4 ? std::string("off") : dB(gain)) << "\n";
         } else if(key == "duck_by" || key == "sidechain" || key == "ducked_by") {
             ensureArray("sidechain", 6, {0, 1.0, 10.0, 200.0, -18.0, 0});
-            int source = 0;
+            // One track, or several with commas (the strip ducks to the loudest; 4 at most)
+            std::vector<int> sources;
             if(!isOff(value)) {
-                for(size_t k = 0; k < trackNames.size(); ++k) if(lower(trackNames[k]) == lower(value)) source = static_cast<int>(k) + 1;
-                if(source == 0) return bad("No track strip \"" + value + "\" to duck by (or \"off\").");
-                if(list == "tracks" && source == static_cast<int>(index) + 1) return bad("A strip cannot duck by itself.");
+                std::string rest = value;
+                bool whole = false;   // (a track whose name has a comma)
+                for(const auto& name : trackNames) if(lower(name) == lower(value)) whole = true;
+                while(true) {
+                    const size_t comma = whole ? std::string::npos : rest.find(',');
+                    std::string name = rest.substr(0, comma);
+                    while(!name.empty() && name.front() == ' ') name.erase(0, 1);
+                    while(!name.empty() && name.back() == ' ') name.pop_back();
+                    int source = 0;
+                    for(size_t k = 0; k < trackNames.size(); ++k) if(lower(trackNames[k]) == lower(name)) source = static_cast<int>(k) + 1;
+                    if(source == 0) return bad("No track strip \"" + name + "\" to duck by (or \"off\").");
+                    if(list == "tracks" && source == static_cast<int>(index) + 1) return bad("A strip cannot duck by itself.");
+                    if(std::find(sources.begin(), sources.end(), source) == sources.end()) sources.push_back(source);
+                    if(comma == std::string::npos) break;
+                    rest.erase(0, comma + 1);
+                }
+                if(sources.size() > 4) return bad("A strip ducks by 4 tracks at most.");
             }
-            strip["sidechain"][0] = source;
-            out << "  ducked by: " << (source == 0 ? std::string("off") : trackNames[static_cast<size_t>(source - 1)]) << "\n";
+            strip["sidechain"][0] = sources.empty() ? 0 : sources[0];
+            strip["sidechainMore"] = ofJson::array();
+            out << "  ducked by: ";
+            if(sources.empty()) out << "off";
+            for(size_t k = 0; k < sources.size(); ++k) {
+                if(k > 0) strip["sidechainMore"].push_back(sources[k]);
+                out << (k ? " + " : "") << trackNames[static_cast<size_t>(sources[k] - 1)];
+            }
+            out << "\n";
         } else if(key == "duck_strength" || key == "duck_attack" || key == "duck_release" || key == "duck_threshold") {
             ensureArray("sidechain", 6, {0, 1.0, 10.0, 200.0, -18.0, 0});
             const int slot = key == "duck_strength" ? 1 : key == "duck_attack" ? 2 : key == "duck_release" ? 3 : 4;
@@ -201,7 +224,7 @@ inline bool edit(ofJson& state, const std::string& stripQuery, const std::vector
             if(isOff(value)) { strip["wide"]["bassMono"] = false; out << "  mono lows: off\n"; }
             else { if(!number(strip["wide"], "bassFreq", "mono below", value, 40, 400, "Hz")) return false; strip["wide"]["bassMono"] = true; strip["wide"]["on"] = true; }
         }
-        else return bad("Unknown setting \"" + rawKey + "\". Settings: level (dB), pan, mute, solo, send <return> (dB or off), duck_by (track or off), "
+        else return bad("Unknown setting \"" + rawKey + "\". Settings: level (dB), pan, mute, solo, send <return> (dB or off), duck_by (track, several with commas, or off), "
                         "duck_strength, duck_threshold, duck_attack, duck_release, adapt, highpass (Hz or off), hp_slope, comp (on/off), comp_threshold, "
                         "comp_ratio, comp_attack, comp_release, comp_makeup, comp_mix, sat (on/off), sat_drive, sat_mix, echo (on/off), echo_beats, "
                         "echo_feedback, echo_mix, reverb (on/off), reverb_decay, reverb_size, reverb_predelay, reverb_mix, width, mono_below (Hz or off).");

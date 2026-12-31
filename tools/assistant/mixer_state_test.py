@@ -70,6 +70,15 @@ int main(int argc, char** argv) {
         expect(refused("Long Bass", {{"level", "-3"}, {"sparkle", "11"}}).find("Unknown setting") != std::string::npos, "An unknown setting refuses the whole call");
         expect(refused("Nope", {{"level", "-3"}}).find("return Space") != std::string::npos, "An unknown strip lists the strips");
         expect(refused("Kick", {{"duck_by", "Kick"}}).find("itself") != std::string::npos, "No ducking by itself");
+        {   // several sources: the first in "sidechain", the others in "sidechainMore"
+            const std::string second = state["tracks"][1].value("name", std::string());
+            text = ok("Long Bass", {{"duck_by", "Kick, " + second}});
+            expect(text.find("ducked by: Kick + " + second) != std::string::npos && text.find("ducked by Kick + " + second + " (strength") != std::string::npos &&
+                   state["tracks"][4]["sidechain"][0] == 1 && state["tracks"][4]["sidechainMore"] == ofJson::array({2}), "Two duck sources: " + text);
+            expect(refused("Long Bass", {{"duck_by", "Kick, Long Bass"}}).find("itself") != std::string::npos, "No ducking by itself in a list");
+            text = ok("Long Bass", {{"duck_by", "Kick"}});
+            expect(state["tracks"][4]["sidechainMore"].empty() && text.find("ducked by Kick (strength") != std::string::npos, "Back to one source");
+        }
         expect(refused("Bass", {{"send Hall", "-6"}}).find("Returns: Space; Echo;") != std::string::npos, "An unknown return lists the returns");
         expect(refused("Bass", {{"comp_ratio", "50"}}).find("1 .. 20") != std::string::npos, "A ratio out of range says the range");
         if(failures) return 1;

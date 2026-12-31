@@ -1275,9 +1275,19 @@ void scMixerPro::reorderTracks(const std::vector<int>& order) {
     nextTimelinePrune = ofGetElapsedTimef() + 1.0f;   // the strips it left are pruned once the timeline agrees
     // Sidechain sources refer to track numbers
     for(Track* tr : allStrips()) {
+        // (the extra sources first: loadStrip brought them with their old numbers)
+        std::vector<int> more;
+        for(int m : tr->scMore) {
+            const int s = m - 1;
+            const int moved = s >= 0 && s < oldCount && newPosition[s] >= 0 ? newPosition[s] + 1 : 0;
+            if(moved > 0 && std::find(more.begin(), more.end(), moved) == more.end()) more.push_back(moved);
+        }
         const int s = tr->scSource.get() - 1;
-        if(s < 0) continue;
-        tr->scSource.set(s < oldCount && newPosition[s] >= 0 ? newPosition[s] + 1 : 0);
+        int first = s >= 0 && s < oldCount && newPosition[s] >= 0 ? newPosition[s] + 1 : 0;
+        // (its first source deleted: the next one takes its place)
+        if(first == 0 && !more.empty()) { first = more.front(); more.erase(more.begin()); }
+        tr->scMore = more;
+        if(tr->scSource.get() != first) tr->scSource.set(first);
     }
     vector<float> g(order.size(), 1.0f), b(order.size(), 0.0f);
     for(int i = 0; i < (int)order.size(); i++) {
@@ -1867,7 +1877,9 @@ bool scMixerPro::stripNeedsSource(const Track& tr) {
     // (all strips, without building allStrips(): this runs per track per frame)
     auto ducksTo = [&tr](const Track& other) {
         if(&other == &tr || other.scKeyTap.get() != 0 || other.scStrength.get() <= 0.0f) return false;
-        return other.scSource.get() - 1 == tr.index;
+        if(other.scSource.get() - 1 == tr.index) return true;
+        for(int m : other.scMore) if(m - 1 == tr.index) return true;
+        return false;
     };
     for(const auto& t : tracks) if(ducksTo(*t)) return true;
     for(const auto& b : buses) if(ducksTo(*b)) return true;
@@ -2622,6 +2634,35 @@ void scMixerPro::sendAll(Track& tr) {
     tr.sentScBus = -1;
     tr.sentScKey = 0.0f;
     tr.sentScGain = -1.0f;   // update() sends it
+    tr.sentScBusMore.fill(-2);
+    tr.sentScGainMore.fill(-1.0f);
+    tr.sentScKeyMore = -1.0f;
+}
+
+// The strip's sources, the first one (SC Source) first: existing tracks, not
+// the strip itself (a submaster or return may duck to any track), no repeats.
+int scMixerPro::sidechainSources(const Track& tr, std::array<int, MAX_SC_SOURCES>& out) const {
+    int count = 0;
+    auto add = [&](int oneBased) {
+        const int s = oneBased - 1;
+        if(s < 0 || s >= (int)tracks.size() || count >= MAX_SC_SOURCES) return;
+        if(!tr.isBus && s == tr.index) return;
+        if(std::find(out.begin(), out.begin() + count, s) == out.begin() + count) out[count++] = s;
+    };
+    add(tr.scSource.get());
+    for(int m : tr.scMore) add(m);
+    return count;
+}
+
+void scMixerPro::setSidechainMore(Track& tr, const ofJson& list) {
+    tr.scMore.clear();
+    if(!list.is_array()) return;
+    for(const auto& v : list) {
+        if(!v.is_number()) continue;
+        const int s = ofClamp(static_cast<int>(std::lround(v.get<double>())), 0, MAX_TRACKS);
+        if(s > 0 && (int)tr.scMore.size() < MAX_SC_SOURCES - 1 &&
+           std::find(tr.scMore.begin(), tr.scMore.end(), s) == tr.scMore.end()) tr.scMore.push_back(s);
+    }
 }
 
 void scMixerPro::sendSidechainShape(Track& tr) {
@@ -2636,38 +2677,68 @@ void scMixerPro::sendSidechainShape(Track& tr) {
 
 // Each target chooses which source tap to read. On the same server both taps
 // remain SC control-rate; across servers the chosen held key is relayed.
+// The first source goes through scBus / scKey / scGain, the others through
+// scBusMore / scGainMore / scKeyMore (mixerpro.scd: the loudest key ducks).
 void scMixerPro::routeSidechains() {
     for(auto& tr : tracks) tr->keyNeededMask = 0;
     forEachStrip([&](Track* trp) {
         Track& tr = *trp;
-        const int s = tr.scSource.get() - 1;
-        Track* src = (s >= 0 && s < (int)tracks.size() && (tr.isBus || s != tr.index) && tr.scStrength.get() > 0.0f)
-                   ? tracks[s].get() : nullptr;
-        int bus = -1;
+        const int tap = tr.scKeyTap.get() == 1 ? 1 : 0;
+        std::array<int, MAX_SC_SOURCES> sources;
+        const int count = tr.scStrength.get() > 0.0f ? sidechainSources(tr, sources) : 0;
         tr.scMode = 0;
-        if(src) {
-            if(tr.synth && src->synth && src->vuBus && src->liveServer == tr.liveServer) {
-                bus = src->vuBus->index + currentChannels + (tr.scKeyTap.get() == 1 ? 1 : 0);
-                tr.scMode = 1;
-            } else {
-                tr.scMode = 2;
-                if(tr.synth) src->keyNeededMask |= 1 << (tr.scKeyTap.get() == 1 ? 1 : 0);
+        // Post: the source as heard -- through its submaster too (muted or
+        // silenced by solo: no ducking; its fader scales the key)
+        auto gainOf = [&](Track& src) {
+            if(tap != 1 || !routedToBus(src)) return 1.0f;
+            const Track* b = busFor(src);
+            return isSilenced(*b) ? 0.0f : ofClamp(b->level.get(), 0.0f, kTrackMaxGain);
+        };
+        // (returns the key's control bus, or -1 for a relayed source)
+        auto busOf = [&](Track& src) {
+            if(tr.synth && src.synth && src.vuBus && src.liveServer == tr.liveServer) {
+                if(tr.scMode == 0) tr.scMode = 1;
+                return src.vuBus->index + currentChannels + tap;
             }
-        }
+            tr.scMode = 2;
+            if(tr.synth) src.keyNeededMask |= 1 << tap;
+            return -1;
+        };
+        Track* src = count > 0 ? tracks[sources[0]].get() : nullptr;
+        const int bus = src ? busOf(*src) : -1;
+        tr.scFirstRelay = src && bus < 0 ? src->index : -1;
         if(tr.synth && bus != tr.sentScBus) {
             tr.synth->set("scBus", bus);
             tr.sentScBus = bus;
         }
-        // Post: the source as heard -- through its submaster too (muted or
-        // silenced by solo: no ducking; its fader scales the key)
-        float gain = 1.0f;
-        if(src && tr.scKeyTap.get() == 1 && routedToBus(*src)){
-            const Track* b = busFor(*src);
-            gain = isSilenced(*b) ? 0.0f : ofClamp(b->level.get(), 0.0f, kTrackMaxGain);
-        }
+        const float gain = src ? gainOf(*src) : 1.0f;
         if(tr.synth && std::abs(gain - tr.sentScGain) > 1e-4f){
             tr.synth->set("scGain", gain);
             tr.sentScGain = gain;
+        }
+        // The other sources
+        std::array<int, 3> moreBus{{-1, -1, -1}};
+        std::array<float, 3> moreGain{{1.0f, 1.0f, 1.0f}};
+        tr.scMoreRelay.fill(-1);
+        for(int k = 1; k < count; k++) {
+            Track& more = *tracks[sources[k]];
+            moreBus[k - 1] = busOf(more);
+            moreGain[k - 1] = gainOf(more);
+            if(moreBus[k - 1] < 0) {
+                tr.scMoreRelay[k - 1] = more.index;
+                tr.scMoreRelayGain[k - 1] = moreGain[k - 1];
+            }
+        }
+        if(!tr.synth) return;
+        if(moreBus != tr.sentScBusMore) {
+            tr.synth->set("scBusMore", std::vector<int>(moreBus.begin(), moreBus.end()));
+            tr.sentScBusMore = moreBus;
+        }
+        bool gainChanged = false;
+        for(int k = 0; k < 3; k++) if(std::abs(moreGain[k] - tr.sentScGainMore[k]) > 1e-4f) gainChanged = true;
+        if(gainChanged) {
+            tr.synth->set("scGainMore", std::vector<float>(moreGain.begin(), moreGain.end()));
+            tr.sentScGainMore = moreGain;
         }
     });
 }
@@ -2676,15 +2747,23 @@ void scMixerPro::sendSidechainKeys() {
     forEachStrip([&](Track* trp) {
         Track& tr = *trp;
         if(!tr.synth) return;
-        float key = 0.0f;
+        const int tap = tr.scKeyTap.get() == 1 ? 1 : 0;
+        auto heldKey = [&](int s) {
+            return s >= 0 && s < (int)tracks.size() && tracks[s]->synth ? tracks[s]->key[tap] : 0.0f;
+        };
+        float key = 0.0f, keyMore = 0.0f;
         if(tr.scMode == 2) {
-            const int s = tr.scSource.get() - 1;
-            if(s >= 0 && s < (int)tracks.size() && tracks[s]->synth)
-                key = tracks[s]->key[tr.scKeyTap.get() == 1 ? 1 : 0];
+            key = heldKey(tr.scFirstRelay);
+            // (their gains here: scGainMore belongs to the same-server ones)
+            for(int k = 0; k < 3; k++) keyMore = std::max(keyMore, heldKey(tr.scMoreRelay[k]) * tr.scMoreRelayGain[k]);
         }
         if(std::abs(key - tr.sentScKey) > 1e-4f) {
             tr.synth->set("scKey", key);
             tr.sentScKey = key;
+        }
+        if(std::abs(keyMore - tr.sentScKeyMore) > 1e-4f) {
+            tr.synth->set("scKeyMore", keyMore);
+            tr.sentScKeyMore = keyMore;
         }
     });
 }

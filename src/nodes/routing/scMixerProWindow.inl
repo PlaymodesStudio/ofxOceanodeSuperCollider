@@ -806,36 +806,94 @@ void scMixerPro::drawTrackStrip(Track& tr, float w, float h) {
         y += 2.0f * knobR + 4.0f * zoom;
     }
 
-    // Sidechain: button (shows the source) + popup with the controls
+    // Sidechain: button (shows the sources) + popup with the controls
     {
-        const int s = tr.scSource.get() - 1;
-        const bool valid = s >= 0 && s < (int)tracks.size() && (tr.isBus || s != tr.index);
+        std::array<int, MAX_SC_SOURCES> sources;
+        const int sourceCount = sidechainSources(tr, sources);
+        const bool valid = sourceCount > 0;
+        const int s = valid ? sources[0] : -1;
         std::string label = "SC";
-        if(valid) label = (tr.scMode == 2 ? "SC~ " : "SC < ") + ofToString(s + 1);
+        if(valid) label = (tr.scMode == 2 ? "SC~ " : "SC < ") + ofToString(s + 1) + (sourceCount > 1 ? " +" + ofToString(sourceCount - 1) : "");
         label += "##sc";
         ImGui::SetCursorScreenPos(ImVec2(start.x + pad, y));
         pushButtonColours(valid ? ImVec4(0.78f, 0.45f, 0.12f, 1.0f) : ImVec4(0.22f, 0.22f, 0.25f, 1.0f));
         if(ImGui::Button(label.c_str(), ImVec2(innerW, btnH))) ImGui::OpenPopup("##sidechain");
         ImGui::PopStyleColor(3);
-        if(ImGui::IsItemHovered() && valid)
-            ImGui::SetTooltip("Ducked by %d: %s%s", s + 1, tracks[s]->name.c_str(),
-                              tr.scMode == 2 ? "\nOther server: relayed via Oceanode (~20-40 ms)" : "");
+        if(ImGui::IsItemHovered() && valid) {
+            std::string tip = "Ducked by";
+            for(int k = 0; k < sourceCount; k++)
+                tip += (sourceCount > 1 ? "\n  " : " ") + ofToString(sources[k] + 1) + ": " + tracks[sources[k]]->name;
+            if(sourceCount > 1) tip += "\n(the loudest one)";
+            if(tr.scMode == 2) tip += "\nOther server: relayed via Oceanode (~20-40 ms)";
+            ImGui::SetTooltip("%s", tip.c_str());
+        }
         if(ImGui::BeginPopup("##sidechain")) {
             const float fieldW = 170.0f * zoom;
             ImGui::TextDisabled("Sidechain: duck \"%s\" by", tr.name.c_str());
-            ImGui::SetNextItemWidth(fieldW);
-            const std::string current = valid ? ofToString(s + 1) + ": " + tracks[s]->name : std::string("Off");
-            if(ImGui::BeginCombo("Source", current.c_str())) {
-                if(ImGui::Selectable("Off", !valid)) tr.scSource.set(0);
-                for(auto& other : tracks) {
-                    if(!tr.isBus && other->index == tr.index) continue;
-                    std::string l = ofToString(other->index + 1) + ": " + other->name;
-                    if(other->server != tr.server) l += "  (S" + ofToString(other->server + 1) + ", via Oceanode)";
-                    if(ImGui::Selectable(l.c_str(), other->index == s)) tr.scSource.set(other->index + 1);
+            // The sources as the strip stores them: SC Source (publishable), then the added ones
+            auto storeSources = [&](const std::vector<int>& list) {   // track indices
+                tr.scMore.clear();
+                for(size_t k = 1; k < list.size() && k < (size_t)MAX_SC_SOURCES; k++) tr.scMore.push_back(list[k] + 1);
+                const int first = list.empty() ? 0 : list[0] + 1;
+                if(tr.scSource.get() != first) tr.scSource.set(first);
+            };
+            std::vector<int> list(sources.begin(), sources.begin() + sourceCount);
+            auto trackLabel = [&](const Track& other) {
+                std::string l = ofToString(other.index + 1) + ": " + other.name;
+                if(other.server != tr.server) l += "  (S" + ofToString(other.server + 1) + ", via Oceanode)";
+                return l;
+            };
+            auto taken = [&](int index) { return std::find(list.begin(), list.end(), index) != list.end(); };
+            bool changed = false;
+            // One row a source (the first row is there with no source too: "Off")
+            const int rows = std::max(1, (int)list.size());
+            int removeRow = -1;
+            for(int row = 0; row < rows; row++) {
+                ImGui::PushID(row);
+                const int current = row < (int)list.size() ? list[row] : -1;
+                ImGui::SetNextItemWidth(fieldW);
+                const std::string preview = current >= 0 ? ofToString(current + 1) + ": " + tracks[current]->name : std::string("Off");
+                if(ImGui::BeginCombo(row == 0 ? "Source" : "##more", preview.c_str())) {
+                    if(row == 0 && ImGui::Selectable("Off", current < 0)) { list.clear(); changed = true; }
+                    for(auto& other : tracks) {
+                        if(!tr.isBus && other->index == tr.index) continue;
+                        if(other->index != current && taken(other->index)) continue;
+                        if(ImGui::Selectable(trackLabel(*other).c_str(), other->index == current) && other->index != current) {
+                            if(row < (int)list.size()) list[row] = other->index; else list.push_back(other->index);
+                            changed = true;
+                        }
+                    }
+                    ImGui::EndCombo();
                 }
-                ImGui::EndCombo();
+                if(row == 0) drawPublishPopup(tr.scSource.getEscapedName());
+                if(list.size() > 1) {   // (removing the first one: the next becomes SC Source)
+                    ImGui::SameLine();
+                    if(ImGui::SmallButton("x")) removeRow = row;
+                    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Remove this source");
+                }
+                ImGui::PopID();
             }
-            drawPublishPopup(tr.scSource.getEscapedName());
+            if(removeRow >= 0 && removeRow < (int)list.size()) { list.erase(list.begin() + removeRow); changed = true; }
+            // Add source: the tracks not chosen yet
+            if(!list.empty()) {
+                const bool full = (int)list.size() >= MAX_SC_SOURCES;
+                ImGui::BeginDisabled(full);
+                if(ImGui::Button("+ Add source", ImVec2(fieldW, 0))) ImGui::OpenPopup("##addSidechainSource");
+                ImGui::EndDisabled();
+                if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                    ImGui::SetTooltip(full ? "%d sources at most" : "The strip ducks to the loudest of its sources (%d at most)", MAX_SC_SOURCES);
+                if(ImGui::BeginPopup("##addSidechainSource")) {
+                    bool any = false;
+                    for(auto& other : tracks) {
+                        if((!tr.isBus && other->index == tr.index) || taken(other->index)) continue;
+                        any = true;
+                        if(ImGui::Selectable(trackLabel(*other).c_str())) { list.push_back(other->index); changed = true; }
+                    }
+                    if(!any) ImGui::TextDisabled("No other track");
+                    ImGui::EndPopup();
+                }
+            }
+            if(changed) storeSources(list);
             int keyTap = tr.scKeyTap.get();
             ImGui::SetNextItemWidth(fieldW);
             if(ImGui::Combo("Key tap", &keyTap, "Pre\0Post\0")) tr.scKeyTap.set(keyTap);
@@ -855,7 +913,8 @@ void scMixerPro::drawTrackStrip(Track& tr, float w, float h) {
             slider("Release", tr.scRelease, "%.0f ms", ImGuiSliderFlags_Logarithmic);
             if(valid) {
                 if(tr.scMode == 1) ImGui::TextDisabled("Same server: sample-accurate (1 block)");
-                else if(tr.scMode == 2) ImGui::TextDisabled("Other server: relayed via Oceanode (~20-40 ms)");
+                else if(tr.scMode == 2) ImGui::TextDisabled(sourceCount > 1 ? "Sources on another server: relayed via Oceanode (~20-40 ms)"
+                                                                            : "Other server: relayed via Oceanode (~20-40 ms)");
                 else if(tr.scStrength.get() <= 0.0f) ImGui::TextDisabled("Strength 0: off");
             }
             ImGui::EndPopup();

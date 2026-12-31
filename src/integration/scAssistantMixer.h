@@ -64,10 +64,17 @@ inline std::vector<std::string> stripParts(const ofJson& s, const std::vector<st
         if(mode > 0 && mode < 4) parts.push_back(std::string("adapt ") + modes[mode] + (in > 0 ? " from " + std::to_string(in) + " ch" : ""));
     }
     const auto& sc = s.contains("sidechain") ? s["sidechain"] : ofJson();
-    const int source = static_cast<int>(at(sc, 0));
-    if(source > 0) {
-        const std::string from = source - 1 < static_cast<int>(trackNames.size()) ? trackNames[static_cast<size_t>(source - 1)]
-                                                                                 : "strip " + std::to_string(source);
+    // (the first source, then "sidechainMore": the strip ducks to the loudest)
+    std::vector<int> sources;
+    if(static_cast<int>(at(sc, 0)) > 0) sources.push_back(static_cast<int>(at(sc, 0)));
+    if(s.contains("sidechainMore") && s["sidechainMore"].is_array())
+        for(size_t k = 0; k < s["sidechainMore"].size(); ++k)
+            if(const int more = static_cast<int>(at(s["sidechainMore"], k)); more > 0) sources.push_back(more);
+    if(!sources.empty()) {
+        std::string from;
+        for(const int source : sources)
+            from += (from.empty() ? "" : " + ") + (source - 1 < static_cast<int>(trackNames.size()) ? trackNames[static_cast<size_t>(source - 1)]
+                                                                                                   : "strip " + std::to_string(source));
         parts.push_back("ducked by " + from + " (strength " + fixed(at(sc, 1, 1.0), 2) + ", threshold " + fixed(at(sc, 4, -18.0), 1) +
                         " dB, attack " + fixed(at(sc, 2, 10.0), 0) + " ms, release " + fixed(at(sc, 3, 200.0), 0) + " ms" +
                         (at(sc, 5) > 0.5 ? ", post-fader key" : "") + ")");

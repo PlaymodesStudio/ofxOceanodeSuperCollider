@@ -1344,7 +1344,7 @@ private:
         ofJson state = mixer.stripState(strip);
         if(!state.is_object()) return;
         for(const auto& [key, value] : preset["strip"].items())
-            if(key != "name" && key != "color" && key != "output" && key != "sidechain" && key != "mute" && key != "solo" && key != "server" &&
+            if(key != "name" && key != "color" && key != "output" && key != "sidechain" && key != "sidechainMore" && key != "mute" && key != "solo" && key != "server" &&
                key != "adapt")   // (the channel adapter depends on the widths there)
                 state[key] = value;
         mixer.setStripState(strip, state);

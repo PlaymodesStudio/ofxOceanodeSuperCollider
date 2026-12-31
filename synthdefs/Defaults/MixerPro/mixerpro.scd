@@ -17,6 +17,10 @@
 // 1 at scThresh (linear; a key at or above the threshold ducks fully), then
 // LagUD (scAttack / scRelease, ms) and gain = 1 - scStrength * env. With
 // scStrength 0 the gain is 1.
+// More sources (up to 3 beside the first): \scBusMore (-1 unused) with their
+// \scGainMore for the ones on this server, \scKeyMore for the loudest of the
+// ones on other servers (its gain already applied). The key is the loudest of
+// all the sources: any of them at the threshold ducks fully.
 //   mixerProEQN     -- per-channel insert: 5-band EQ (graphiceqN's bands)
 //   mixerProDCN     -- per-channel insert: DC correction (LeakDC)
 //   mixerProEQDCN   -- both
@@ -87,6 +91,7 @@ channelCounts.do({|numChannels|
         var normPositions, rightFavor, leftFavor, balanceGains;
         var balanceSq, panPos, leftGain, rightGain;
         var keyLevels, preKey, postKey, scBus, scEnv, duck, sendBus, gateGain, gateRate;
+        var scBusMore, scGainMore, scMoreKeys;
 
         // --- INPUT ---
         inputSig = In.ar(in, numChannels);
@@ -140,6 +145,12 @@ channelCounts.do({|numChannels|
         // \scGain: what the source goes through after its strip (Post: its
         // submaster's mute / solo and fader; Pre: 1)
         scEnv = Select.kr(scBus >= 0, [\scKey.kr(0), In.kr(scBus.max(0), 1)]) * \scGain.kr(1);
+        // more sources: the loudest key wins
+        scBusMore = NamedControl.kr(\scBusMore, -1 ! 3).asArray;
+        scGainMore = NamedControl.kr(\scGainMore, 1 ! 3).asArray;
+        // (Select, not a product: an unused one reads control bus 0, and NaN * 0 is still NaN)
+        scMoreKeys = scBusMore.collect { |bus, i| Select.kr(bus >= 0, [DC.kr(0), In.kr(bus.max(0), 1).asArray[0]]) * scGainMore[i] };
+        scEnv = (scMoreKeys ++ [\scKeyMore.kr(0)]).inject(scEnv, { |a, b| a.max(b) });
         scEnv = Select.kr(CheckBadValues.kr(scEnv, 0, 0) > 0, [scEnv, 0]);
         scEnv = LagUD.kr((scEnv / \scThresh.kr(0.125).max(0.0001)).clip(0, 1), \scAttack.kr(10) * 0.001, \scRelease.kr(200) * 0.001);
         duck = 1 - (\scStrength.kr(0).clip(0, 1) * scEnv);

@@ -19,6 +19,7 @@ ofJson scMixerPro::saveStrip(Track& tr) {
     t["eq"] = tr.eq.get();
     t["dc"] = tr.dc.get();
     t["sidechain"] = {tr.scSource.get(), tr.scStrength.get(), tr.scAttack.get(), tr.scRelease.get(), tr.scThreshold.get(), tr.scKeyTap.get()};
+    t["sidechainMore"] = tr.scMore;   // more sources (track numbers), beside sidechain[0]
     t["adapt"] = {tr.adaptMode.get(), tr.inChannels.get(), tr.rotate.get()};
     t["bands"] = ofJson::array();
     for(int b = 0; b < scEQEditor::NUM_BANDS; b++)
@@ -136,6 +137,7 @@ void scMixerPro::loadStrip(Track& tr, const ofJson& j) {
         tr.scSource.set(0);
         tr.scKeyTap.set(0);
     }
+    setSidechainMore(tr, j.contains("sidechainMore") ? j["sidechainMore"] : ofJson());
     // Comp / Rvb: values first, then the switches (a missing block: off,
     // defaults -- a preset from before the inserts existed)
     const ofJson none = ofJson::object();
@@ -406,6 +408,8 @@ void scMixerPro::applyStripMorph(Track& tr, const ofJson& j) {
         setIfChanged(tr.scRelease, stripNum(sc[3], tr.scRelease.get()));
         if(sc.size() >= 5) setIfChanged(tr.scThreshold, stripNum(sc[4], tr.scThreshold.get()));
         if(sc.size() >= 6) setIfChanged(tr.scKeyTap, ofClamp(stripInt(sc[5], tr.scKeyTap.get()), 0, 1));
+        // (a state from before the extra sources: one source)
+        setSidechainMore(tr, j.contains("sidechainMore") ? j["sidechainMore"] : ofJson());
     }
     const ofJson& c = block("comp"); const ofJson& r = block("rvb"); const ofJson& hj = block("hp");
     const ofJson& sj = block("sat"); const ofJson& ej = block("echo"); const ofJson& wj = block("wide");

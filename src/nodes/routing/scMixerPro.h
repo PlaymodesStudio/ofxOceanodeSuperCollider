@@ -55,6 +55,9 @@
 //  Every track writes both envelopes after its VU channels. On one server the
 //  target reads the selected control bus directly; across servers the node
 //  relays the selected held key every frame as scKey (~20-40 ms).
+//  A strip can have more sources (its sidechain menu, "Add source", up to
+//  MAX_SC_SOURCES in all): it ducks to the loudest of their keys. They share
+//  the strip's key tap and shape; each one is same-server or relayed on its own.
 //
 //  Channel adapter. A track's source can have a different channel count (M)
 //  than the mixer (N): Adapt Mode (Direct / Wrap / Blocks / Stretch), In Ch
@@ -240,6 +243,7 @@ private:
 public:
     static constexpr int MAX_CHANNELS = 16;
     static constexpr int MAX_TRACKS   = 64;
+    static constexpr int MAX_SC_SOURCES = 4;   // per strip: SC Source + 3 more (mixerpro.scd \scBusMore)
     static constexpr int MAX_BUSES    = 16;
     static constexpr int MAX_RETURNS  = 4;
     void setBpm(float bpm) override;
@@ -342,6 +346,7 @@ private:
         ofParameter<bool>  eq, dc;
         ofParameter<vector<float>> vuOut;    // node output, when published
         ofParameter<int>   scSource;         // 1-based track, 0 = off
+        std::vector<int>   scMore;           // more sources (1-based tracks), at most MAX_SC_SOURCES - 1
         ofParameter<int>   scKeyTap;         // 0 pre-fader/mute, 1 post-fader/mute
         ofParameter<float> scStrength, scAttack, scRelease, scThreshold;
         ofParameter<int>   adaptMode;        // 0 Direct, 1 Wrap, 2 Blocks, 3 Stretch
@@ -409,7 +414,13 @@ private:
         int   sentScBus = -2;                // -2: nothing sent yet
         float sentScKey = -1.0f;
         float sentScGain = -1.0f;
-        int   scMode = 0;                    // 0 off, 1 same server, 2 via Oceanode
+        int   scMode = 0;                    // 0 off, 1 same server, 2 via Oceanode (any source relayed)
+        std::array<int, 3>   sentScBusMore{{-2, -2, -2}};
+        std::array<float, 3> sentScGainMore{{-1.0f, -1.0f, -1.0f}};
+        float sentScKeyMore = -1.0f;
+        int   scFirstRelay = -1;             // track index of a relayed first source, -1 none
+        std::array<int, 3>   scMoreRelay{{-1, -1, -1}};      // track index of a relayed extra source, -1 none
+        std::array<float, 3> scMoreRelayGain{{1.0f, 1.0f, 1.0f}};
         std::array<float, 2> key{0.0f, 0.0f}; // held pre/post keys for other servers
         int   keyNeededMask = 0;             // cross-server taps: bit 0 pre, bit 1 post
 
@@ -625,6 +636,9 @@ private:
     int  chainInput(const Track& tr) const;
     void sendSidechainKeys();
     void sendSidechainShape(Track& tr);
+    // Every valid sidechain source of a strip (track indices, the first one first)
+    int sidechainSources(const Track& tr, std::array<int, MAX_SC_SOURCES>& out) const;
+    void setSidechainMore(Track& tr, const ofJson& list);
     int  vuBusChannels() const { return currentChannels + 5; }   // VU + pre/post keys + held keys + comp GR
 
     // --- publishing (as GrainBox / BeatRepeat Pro) ---
