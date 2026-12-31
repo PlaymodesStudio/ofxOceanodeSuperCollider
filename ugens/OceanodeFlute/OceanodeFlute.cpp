@@ -120,6 +120,7 @@ struct FluteVoice : public Unit {
     long insist;            // samples left during which the asked mode is tuned, whatever is heard
     int retries;            // pushes left if the new register does not take
     double trim;            // the bore's correction from the pitch heard, a fraction of the period
+    long settle;            // samples left after a jump of the breath, during which the pitch heard is not trimmed on
     Listen zc;
     double modeCut;
     int block;
@@ -214,6 +215,12 @@ void FluteVoice_next(FluteVoice* unit, int inNumSamples) {
     const double ob = clipd(IN0(OVERBLOW), 0, 6);
     const float blow = 1.f / (1.f + (float)ob);
     const float meanA = 1 - std::exp(-2 * M_PI * 3 / sr);
+    // A breath that jumps (a note blown from silence) is followed at once: the slow
+    // followers are for what moves within a note (vibrato, the noise), which stays
+    // inside the zone and keeps its sway of the pitch. Left slow, the tuning was that
+    // of the silence before and each blown note scooped up into its pitch.
+    const float zone = 0.12f;
+    const float fastA = 1 - std::exp(-1 / (0.004 * sr));
     double mean = unit->mean;
     const double track = clipd(IN0(TRACK), 0, 20);
     const float limit = clipd(IN0(LIMIT), 0.2, 10);
@@ -288,7 +295,11 @@ void FluteVoice_next(FluteVoice* unit, int inNumSamples) {
         const float e = exc[i];
         const float period = (float)sr / f;
         // Flute's breath-dependent shortening, its jitter only (its level would detune)
-        mean += meanA * (e - mean);
+        {
+            const double d = e - mean;
+            const double over = d > zone ? d - zone : (d < -zone ? d + zone : 0);
+            mean += meanA * (d - over) + fastA * over;
+        }
         const float bd = clipd(period * trim + corr - (e - (float)mean) * (float)(sr / 20000.0), 2.f, maxB);
         // read before this sample's v is written: d >= 2 touches only earlier samples
         const float fd = readC(unit->bore, mb, unit->wb, bd);
@@ -343,7 +354,7 @@ void FluteVoice_next(FluteVoice* unit, int inNumSamples) {
                     hm = k;
                     // the trim: where the model misses (saturation, odd settings) the
                     // pitch heard pulls the bore slowly onto the note
-                    if (k == unit->mode && unit->insist <= 0 && zc.nP >= 4 && std::fabs(f0 / zc.f0Start - 1) < 0.003) {
+                    if (k == unit->mode && unit->insist <= 0 && unit->settle <= 0 && zc.nP >= 4 && std::fabs(f0 / zc.f0Start - 1) < 0.003) {
                         const double ratio = (T0 / k) / (zc.sumP / zc.nP);   // heard / wanted frequency
                         unit->trim = clipd(unit->trim + 0.25 * (ratio - 1), -0.1, 0.1);
                     }
@@ -375,7 +386,18 @@ void FluteVoice_next(FluteVoice* unit, int inNumSamples) {
     unit->mean = std::isfinite(mean) ? mean : 0;
     {
         const double m = xs / inNumSamples, var = std::max(0.0, xss / inNumSamples - m * m);
-        if (std::isfinite(m) && std::isfinite(var)) { unit->xm += xa * (m - unit->xm); unit->xv += xa * (var - unit->xv); }
+        if (std::isfinite(m) && std::isfinite(var)) {
+            const double xf = 1 - std::exp(-inNumSamples / (0.003 * sr));
+            const double dm = m - unit->xm;
+            const double om = dm > zone ? dm - zone : (dm < -zone ? dm + zone : 0);
+            unit->xm += xa * (dm - om) + xf * om;
+            const double zv = 0.02 + 0.1 * unit->xv;
+            const double dv = var - unit->xv;
+            const double ov = dv > zv ? dv - zv : (dv < -zv ? dv + zv : 0);
+            unit->xv += xa * (dv - ov) + xf * ov;
+            if (om != 0 || ov != 0) unit->settle = (long)(0.06 * sr);
+            else if (unit->settle > 0) unit->settle -= inNumSamples;
+        }
     }
     unit->y1 = zap(y1); unit->y2 = zap(y2);
 }
@@ -404,7 +426,7 @@ void FluteVoice_Ctor(FluteVoice* unit) {
     unit->y1 = unit->y2 = 0;
     unit->mean = IN0(EXC);
     unit->xm = IN0(EXC); unit->xv = 0;
-    unit->asked = unit->heard = 0; unit->insist = 0; unit->retries = 0; unit->trim = 0;
+    unit->asked = unit->heard = 0; unit->insist = 0; unit->retries = 0; unit->trim = 0; unit->settle = 0;
     std::memset(&unit->zc, 0, sizeof(Listen));
     unit->mode = 0; unit->modeCut = std::max(10.f, IN0(LPF));
     unit->lpfFreq = -1; unit->solved = 0;
