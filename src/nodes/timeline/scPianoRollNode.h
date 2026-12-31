@@ -127,7 +127,16 @@ public:
     bool getTimelineInstrument(ofxOceanodeTimelineInstrument& out) override {
         ofxOceanodeTimelineInstrument behind;
         auto* synth = synthBehind();
-        const bool known = synth != nullptr && synth->getTimelineInstrument(behind);
+        bool known = synth != nullptr && synth->getTimelineInstrument(behind);
+        // Only when this Gate plays the synth's own gate. Cabled to another of its
+        // parameters (FlutePro droning with its Gate held, the notes blown through
+        // Noise), the synth's voices are not this roll's: a two-channel one would get
+        // two voices, each note on one channel only (see below).
+        if(known) {
+            bool playsGate = false;
+            for(auto* sink : scMacroPins::sinksThrough(*gateParameter)) if(sink == behind.gate) { playsGate = true; break; }
+            known = playsGate;
+        }
         out = {};
         out.pitch = pitchParameter.get();
         out.gate = gateParameter.get();
