@@ -876,6 +876,26 @@ public:
         auto* song = songMacro(canvas, false);
         auto inner = song == nullptr ? nullptr : song->getContainer();
         if(inner == nullptr) return controls;
+        // A Song just loaded (or seen for the first time: pasted) that lacks
+        // controls (one made before them) gets them, once: one the user
+        // deletes later stays deleted until the next track or load. An empty
+        // Song is left alone (it gets them with its first track). Loads are
+        // heard from the Song's own canvas, which a preset load keeps when
+        // both presets have the macro.
+        auto& seen = songsSeen[canvas.getCanvasID()];
+        if(seen.song.lock() != inner) {
+            seen.song = inner;
+            seen.check = true;
+            auto* flag = &seen.check;   // (a map's entries stay where they are)
+            seen.loaded = inner->allNodesCreated.newListener([flag]() { *flag = true; });
+        }
+        if(seen.check) {
+            seen.check = false;
+            // Made now: handed over from the next ask on, so the timeline sees
+            // them afresh (its own tempo and pattern stand, not their starting
+            // values against what the Song before this one showed).
+            if(!inner->getAllModules().empty() && songControlRouters(*song, canvas.getTransportState().bpm)) return controls;
+        }
         for(auto* node : inner->getAllModules()) {
             auto* router = dynamic_cast<abstractRouter*>(&node->getNodeModel());
             if(router == nullptr) continue;
@@ -1778,9 +1798,10 @@ private:
     // of the Song's canvas, with its range and starting value set before
     // anything reads it (a router starts at 0..1, value 0: a tempo of 0 and
     // the first track off). BPM starts at `bpm`, the tempo now.
-    static void songControlRouters(ofxOceanodeNodeMacro& song, float bpm) {
+    // True when any was made.
+    static bool songControlRouters(ofxOceanodeNodeMacro& song, float bpm) {
         auto inner = song.getContainer();
-        if(inner == nullptr) return;
+        if(inner == nullptr) return false;
         auto present = [&](const std::string& name) {
             for(auto* node : inner->getAllModules())
                 if(auto* router = dynamic_cast<abstractRouter*>(&node->getNodeModel()))
@@ -1789,24 +1810,37 @@ private:
         };
         const bool bpmThere = present(kSongBpm), transposeThere = present(kSongTranspose), switchThere = present(kSongTrackSwitch),
                    patternThere = present(kSongPattern);
-        if(bpmThere && transposeThere && switchThere && patternThere) return;
+        if(bpmThere && transposeThere && switchThere && patternThere) return false;
+        // Their column: where the Song's controls already are, else left of
+        // everything in the Song (an older Song has its Piano Rolls there).
+        float x = -320.0f;
+        bool placed = false;
+        for(auto* node : inner->getAllModules()) {
+            auto* router = dynamic_cast<abstractRouter*>(&node->getNodeModel());
+            const std::string name = router == nullptr ? std::string() : router->getNameParam().get();
+            const float nodeX = node->getNodeGui().getPosition().x;
+            if(name == kSongBpm || name == kSongTranspose || name == kSongTrackSwitch || name == kSongPattern) {
+                x = nodeX;
+                placed = true;
+            } else if(!placed) x = std::min(x, nodeX - 360.0f);
+        }
         inner->beginCanvasEdit();
         if(!bpmThere)
-            if(auto* pin = makeRouter(*inner, song, "Router f", kSongBpm, glm::vec2(-320.0f, 40.0f)))
+            if(auto* pin = makeRouter(*inner, song, "Router f", kSongBpm, glm::vec2(x, 40.0f)))
                 if(auto* r = dynamic_cast<::router<float>*>(scMacroPins::routerBehindPin(*pin))) {
                     r->getMin().set(20.0f);
                     r->getMax().set(300.0f);
                     r->getValue().set(ofClamp(bpm > 0.0f ? bpm : 120.0f, 20.0f, 300.0f));
                 }
         if(!transposeThere)
-            if(auto* pin = makeRouter(*inner, song, "Router f", kSongTranspose, glm::vec2(-320.0f, 110.0f)))
+            if(auto* pin = makeRouter(*inner, song, "Router f", kSongTranspose, glm::vec2(x, 110.0f)))
                 if(auto* r = dynamic_cast<::router<float>*>(scMacroPins::routerBehindPin(*pin))) {
                     r->getMin().set(-48.0f);
                     r->getMax().set(48.0f);
                     r->getValue().set(0.0f);
                 }
         if(!switchThere)
-            if(auto* pin = makeRouter(*inner, song, "Router v_i", kSongTrackSwitch, glm::vec2(-320.0f, 180.0f)))
+            if(auto* pin = makeRouter(*inner, song, "Router v_i", kSongTrackSwitch, glm::vec2(x, 180.0f)))
                 if(auto* r = dynamic_cast<::router<std::vector<int>>*>(scMacroPins::routerBehindPin(*pin))) {
                     r->getMin().set({0});
                     r->getMax().set({1});
@@ -1815,18 +1849,27 @@ private:
         // Pattern: the pattern the Song's timeline plays, from 1 (the timeline
         // sets it to its own pattern on first sight).
         if(!patternThere)
-            if(auto* pin = makeRouter(*inner, song, "Router i", kSongPattern, glm::vec2(-320.0f, 250.0f)))
+            if(auto* pin = makeRouter(*inner, song, "Router i", kSongPattern, glm::vec2(x, 250.0f)))
                 if(auto* r = dynamic_cast<::router<int>*>(scMacroPins::routerBehindPin(*pin))) {
                     r->getMin().set(1);
                     r->getMax().set(99);
                     r->getValue().set(1);
                 }
         inner->endCanvasEdit();
+        return true;
     }
     static constexpr const char* kSongBpm = "BPM";
     static constexpr const char* kSongTranspose = "Transpose";
     static constexpr const char* kSongTrackSwitch = "Track Switch";
     static constexpr const char* kSongPattern = "Pattern";
+    // The Song (its canvas) last seen on each canvas, and whether it is to be
+    // checked for its controls (just seen, or just loaded): songControls.
+    struct SongSeen {
+        std::weak_ptr<ofxOceanodeContainer> song;
+        ofEventListener loaded;
+        bool check = false;
+    };
+    std::map<std::string, SongSeen> songsSeen;
 
     // The Song's Mixer Pro, with an Output after it; both made the first time,
     // the mixer `channels` wide. An existing one keeps its width (its strips
