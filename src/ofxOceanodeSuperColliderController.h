@@ -236,6 +236,9 @@ private:
     // the file is cut to them afterwards. Every timeline's loop is suspended
     // for the capture so it plays straight through Out.
     struct TimelineRenderSettings {
+        // A project without a timeline: the patch runs free from the top of
+        // the transport for outBeat beats (the window asks for seconds).
+        bool freeRun = false;
         std::string timelineName;
         double inBeat = 0.0, outBeat = 16.0;
         double beatsPerBar = 4.0;

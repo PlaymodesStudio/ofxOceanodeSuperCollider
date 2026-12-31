@@ -67,7 +67,7 @@ ofxOceanodeSuperColliderController::ofxOceanodeSuperColliderController() : ofxOc
                 timelineRenderWindowOpen = true;
             }else{
                 TimelineRenderSettings settings = timelineRender;   // tail, channels... as last time
-                const bool renamed = settings.timelineName != range.timelineName;
+                const bool renamed = settings.timelineName != range.timelineName || settings.freeRun == range.hasTimeline;
                 settings.timelineName = range.timelineName;
                 if(range.hasRange){
                     settings.inBeat = range.inBeat;
@@ -76,8 +76,17 @@ ofxOceanodeSuperColliderController::ofxOceanodeSuperColliderController() : ofxOc
                 settings.beatsPerBar = std::max(0.25, range.beatsPerBar);
                 settings.bpm = std::max(1.0f, range.bpm);
                 settings.onGlobalClock = range.onGlobalClock;
+                if(!range.hasTimeline){
+                    // No timeline: from the top, for the length last asked for (a minute the first time).
+                    const double seconds = settings.freeRun ? (settings.outBeat - settings.inBeat) * 60.0 / settings.bpm : 60.0;
+                    settings.inBeat = 0.0;
+                    settings.outBeat = std::max(1.0, seconds) * settings.bpm / 60.0;
+                    settings.cycles = 1;
+                    settings.loopable = false;
+                }
+                settings.freeRun = !range.hasTimeline;
                 if(settings.path.empty() || renamed){
-                    std::string name = range.timelineName.empty() ? std::string("Timeline") : range.timelineName;
+                    std::string name = !range.hasTimeline ? std::string("FreeRun") : range.timelineName.empty() ? std::string("Timeline") : range.timelineName;
                     for(char& c : name) if(!std::isalnum((unsigned char)c) && c != '-' && c != '_') c = '_';
                     const std::string folder = settings.path.empty()
                         ? ofToDataPath("Supercollider/Renders", true)
@@ -89,7 +98,8 @@ ofxOceanodeSuperColliderController::ofxOceanodeSuperColliderController() : ofxOc
         }
         if(ImGui::IsItemHovered())
             ImGui::SetTooltip("Render the SuperCollider master, and stems if wanted, to WAV,\n"
-                              "offline, between this timeline's In and Out (its loop range)");
+                              "offline, between this timeline's In and Out (its loop range).\n"
+                              "Without a timeline: the patch as it runs free, for a length you set.");
         // The DAW's bounce: the master and a stem per track of the Song's
         // mixer (named after the tracks), set up in the same window.
         if(!running && ImGui::MenuItem("Bounce song and stems...")){

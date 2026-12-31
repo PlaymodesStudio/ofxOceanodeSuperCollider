@@ -53,7 +53,17 @@ void ofxOceanodeSuperColliderController::startTimelineRender(){
 #if SC_HAS_TIMELINE_RENDER
     auto& host = ofxOceanodeTimelineRender::host();
     timelineRenderFailed = true;
-    if(!host.globalBeat || !host.suspendLoops){ timelineRenderMessage = "The timeline is not available"; return; }
+    // A project without a timeline (or whose timeline window was never drawn) has nobody to fill the host's
+    // hooks: the root transport is all a free-running patch needs.
+    if(!host.globalBeat)
+        host.globalBeat = [](){ auto* root = ofxOceanodeShared::getRootContainer(); return root != nullptr ? root->getTransportState().beatPosition : 0.0; };
+    if(!host.suspendLoops) host.suspendLoops = [](bool){};
+    if(!host.seekGlobalBeat)
+        host.seekGlobalBeat = [](double beat){
+            auto* root = ofxOceanodeShared::getRootContainer();
+            if(root == nullptr) return;
+            if(auto transport = root->getTransport()) transport->seekToBeat(std::max(0.0, beat));
+        };
     if(isNRTBusy()){ timelineRenderMessage = "Another offline capture, render or bake is running"; return; }
     const auto& s = timelineRender;
     if(!s.onGlobalClock){ timelineRenderMessage = "This timeline runs on a clock of its own"; return; }
@@ -174,6 +184,8 @@ void ofxOceanodeSuperColliderController::pollAutoRender(){
     settings.keepScore = json.value("keepScore", true);
     settings.cycles = json.value("cycles", 1);
     settings.recordLive = json.value("live", true);
+    // ("free": true, or no timeline at all: the patch runs free from the top for `out` beats.)
+    settings.freeRun = json.value("free", false);
     settings.liveTestNodes.clear();
     if(json.contains("liveNodes") && json["liveNodes"].is_array())
         for(const auto& name : json["liveNodes"]) if(name.is_string()) settings.liveTestNodes.push_back(name.get<std::string>());
@@ -706,13 +718,28 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
     auto& s = timelineRender;
     const bool idle = timelineRenderState == TimelineRenderState::Idle;
     const auto& shown = idle ? s : timelineRenderRun;
-    ImGui::Text("Timeline: %s", shown.timelineName.empty() ? "(main)" : shown.timelineName.c_str());
+    if(shown.freeRun) ImGui::TextUnformatted("No timeline: the patch as it runs free");
+    else ImGui::Text("Timeline: %s", shown.timelineName.empty() ? "(main)" : shown.timelineName.c_str());
 
     if(idle){
         const double bpb = std::max(0.25, s.beatsPerBar);
         float inBar = (float)(s.inBeat / bpb + 1.0);
         float outBar = (float)(s.outBeat / bpb + 1.0);
         ImGui::PushItemWidth(em * 8.0f);
+        if(s.freeRun){
+            // How long, in seconds: the transport starts at the top and runs that long at the project's tempo.
+            const double secondsPerBeat = 60.0 / std::max(1.0f, s.bpm);
+            float seconds = (float)((s.outBeat - s.inBeat) * secondsPerBeat);
+            if(ImGui::InputFloat("Length (s)", &seconds, 10.0f, 60.0f, "%.1f")){
+                s.inBeat = 0.0;
+                s.outBeat = std::max(1.0f, std::min(seconds, 4.0f * 3600.0f)) / secondsPerBeat;
+            }
+            if(ImGui::IsItemHovered())
+                ImGui::SetTooltip("How much of the free-running patch is rendered, from the moment the transport starts\n"
+                                  "at its top. Clocks and random generators run as they do live, so each render is a new take.");
+            ImGui::SameLine();
+            ImGui::TextDisabled("%.1f bars at %.0f BPM", (s.outBeat - s.inBeat) / bpb, s.bpm);
+        }else{
         if(ImGui::InputFloat("In (bar)", &inBar, 1.0f, 4.0f, "%.2f"))
             s.inBeat = std::max(0.0, ((double)inBar - 1.0) * bpb);
         ImGui::SameLine();
@@ -721,6 +748,7 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
         if(ImGui::IsItemHovered())
             ImGui::SetTooltip("Filled from the timeline's loop range. The tail runs past Out\n"
                               "for releases and reverbs (see Stop at Out, and Loopable).");
+        }
         ImGui::InputFloat("Tail (s)", &s.tailSeconds, 0.5f, 2.0f, "%.1f");
         s.tailSeconds = std::max(0.0f, std::min(120.0f, s.tailSeconds));
         ImGui::SameLine();
