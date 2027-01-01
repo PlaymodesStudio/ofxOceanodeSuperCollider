@@ -88,12 +88,24 @@ public:
     void followSongTranspose() {
         float semitones = 0.0f;
         auto* canvas = getHostContainer();
-        auto* macro = scMacroPins::macroHolding(canvas);
-        if(macro != nullptr && macro->getInspectorParameterGroup().contains("Local Name") &&
-           macro->getInspectorParameter<std::string>("Local Name").get() == "Song")
-            for(auto* node : canvas->getAllModules())
-                if(auto* r = dynamic_cast<::router<float>*>(&node->getNodeModel()))
-                    if(r->getNameParam().get() == "Transpose") { semitones = r->getValue().get(); break; }
+        // The router is looked for when the canvas gains or loses a node, and
+        // twice a second besides (a router or the macro renamed); between
+        // those its Value is only read.
+        const uint64_t revision = canvas == nullptr ? 0 : canvas->getNodesRevision();
+        const uint64_t frame = ofGetFrameNum();
+        if(canvas != songCanvas || revision != songRevision || frame >= songLookAt) {
+            songCanvas = canvas;
+            songRevision = revision;
+            songLookAt = frame + 30;
+            songRouter = nullptr;
+            auto* macro = scMacroPins::macroHolding(canvas);
+            if(macro != nullptr && macro->getInspectorParameterGroup().contains("Local Name") &&
+               macro->getInspectorParameter<std::string>("Local Name").get() == "Song")
+                for(auto* node : canvas->getAllModules())
+                    if(auto* r = dynamic_cast<::router<float>*>(&node->getNodeModel()))
+                        if(r->getNameParam().get() == "Transpose") { songRouter = r; break; }
+        }
+        if(songRouter != nullptr) semitones = songRouter->getValue().get();
         if(semitones == songTranspose) return;
         songTranspose = semitones;
         if(!raw.empty()) pitch.set(raw);
@@ -214,6 +226,9 @@ private:
     ofParameter<int> transpose, stepOffset, stepDuration;
     std::vector<float> raw; // the last pitch as the roll sent it, untransposed
     float songTranspose = 0.0f; // the Song's Transpose (followSongTranspose)
+    ::router<float>* songRouter = nullptr;              // that router, as last found
+    const ofxOceanodeContainer* songCanvas = nullptr;   // where, and at which nodes revision
+    uint64_t songRevision = 0, songLookAt = 0;
     ofEventListener pitchListener, transposeListener;
     bool registered[3] = {false, false, false};
     std::shared_ptr<ofxOceanodeParameter<std::vector<float>>> pitchParameter, gateParameter, velocityParameter;

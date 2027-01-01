@@ -351,7 +351,14 @@ private:
         ofxSCServer* server; State& st; ofxOscMessage message; bool pending = false; size_t bytes = 32;
         GroupSend(ofxSCServer* s, State& state) : server(s), st(state) { reset(); }
         void reset() { message.clear(); message.setAddress("/n_setn"); message.addIntArg(st.groups[SlVoice]->nodeID); bytes = 32; }
-        void set(const std::string& name, float v) { set(name, std::vector<float>{v}); }
+        // (One value: compared in place, a vector made only when it changed.)
+        void set(const std::string& name, float v) {
+            auto& full = st.full[name];
+            if(full.size() == 1) full[0] = v; else full.assign(1, v);
+            const auto it = st.sent.find(name);
+            if(it != st.sent.end() && it->second.size() == 1 && it->second[0] == v) return;
+            set(name, std::vector<float>{v});
+        }
         void set(const std::string& name, const std::vector<float>& v) {
             if(v.empty()) return;
             st.full[name] = v;
@@ -454,6 +461,9 @@ private:
     static const pcbPitch::Library& pitchLibrary();
     float scValue(const std::string& sc);
     pcbPitch::Map pitchMap();
+    const pcbPitch::Map& drawnPitchMap();
+    pcbPitch::Map drawnMap;
+    uint64_t drawnMapFrame = 0;   // the frame drawnMap was read at, + 1
     pcbPitch::Tuning pitchTuning();
     void drawControl(SoundControl&, float w);
     void drawEffectsTab(float w);
@@ -927,7 +937,8 @@ inline void scPolycombBetaBox::sendSound(ofxSCServer* server, State& st) {
         batch.set(c->sc, v);
     }
     {   // the pitch map, packed (scPolycombBetaPitch.h): what the SynthDef's PITCH block reads
-        pcbPitch::Map map = pitchMap();
+        const pcbPitch::Map plain = pitchMap();
+        pcbPitch::Map map = plain;
         map.audition = auditionStep;   // (a Harmony step the window holds: not a setting)
         if(followsInput()) pcbPitch::applyFollow(map, followNotes);   // (Follow Input: the held notes' scale)
         const auto arrays = pcbPitch::pitchArrays(map, scValue("voices"), pitchLibrary());
@@ -936,7 +947,7 @@ inline void scPolycombBetaBox::sendSound(ofxSCServer* server, State& st) {
         batch.set("pset", std::vector<float>(arrays.set.begin(), arrays.set.end()));
         batch.set("pseq", std::vector<float>(arrays.seq.begin(), arrays.seq.end()));
         batch.set("ptab", std::vector<float>(arrays.tab.begin(), arrays.tab.end()));
-        const auto motion = pcbPitch::motionArray(pitchMap());   // PolycombBox's pitch motion (\pmot)
+        const auto motion = pcbPitch::motionArray(plain);   // PolycombBox's pitch motion (\pmot)
         batch.set("pmot", std::vector<float>(motion.begin(), motion.end()));
     }
     // each voice reads its own channel: of the 24 spread over the voices (2), or channel V - 1 (3, Mod Voices "One per voice")

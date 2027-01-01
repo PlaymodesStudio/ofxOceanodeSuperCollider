@@ -128,10 +128,6 @@ public:
     // Track strip `index` takes this name and colour (its input and fader
     // are renamed, as when the window renames it). False out of range.
     bool setStripLook(int index, const std::string& name, const ofColor& color);
-    // Track strip `index`'s level now (its loudest channel, 0..2; 0 out of
-    // range). Asking keeps the meters read for half a second, as while the
-    // window shows them: a meter elsewhere (a timeline track) asks each frame.
-    float stripLevel(int index);
     int stripCount() const { return (int)tracks.size(); }
     // The order the window shows the track strips in (the timeline's track
     // order); strips not listed follow. Only the view: no strip moves (their
@@ -202,7 +198,10 @@ public:
     // the grid with the notes. It lives as long as its strip.
     std::shared_ptr<ofxOceanodeAbstractParameter> muteGateParameter(int kind, int index);
     bool setMuteGlide(int kind, int index, float milliseconds);
-    // The level of a bus, return or the master (kind 3), as stripLevel.
+    // A strip's level now (its loudest channel, 0..2; 0 out of range): a
+    // track, a bus, a return or the master (kind 3). Asking keeps the meters
+    // read for half a second, as while the window shows them: a meter
+    // elsewhere (a timeline track) asks each frame.
     float stripLevelOf(int kind, int index);
     // ---- The timeline's FX tracks (ofxOceanodeTimelineFxTracks.inl) ----
     // A track carries what the strips it targets play through effects of
@@ -215,7 +214,6 @@ public:
     // Outputs "FX 1".."FX n", after the server outputs: made on demand (no
     // fewer again while the node lives), their count saved with the mixer so
     // their cables come back on load.
-    int fxOutputCount() const { return fxOutputs; }
     bool ensureFxOutputs(int count);
     // FX slot `slot`'s (0-based) output port; nullptr when it has none.
     ofxOceanodeAbstractParameter* fxOutput(int slot);
@@ -237,9 +235,8 @@ public:
     // Both are solo-safe (a soloed track keeps them), and are never routed.
     // Saved with the strip.
     bool setFxRole(int kind, int index, int role);
-    int fxRoleOf(int kind, int index);
 private:
-    float metersWantedUntil = 0.0f;   // stripLevel's demand (ofGetElapsedTimef)
+    float metersWantedUntil = 0.0f;   // stripLevelOf's demand (ofGetElapsedTimef)
 public:
     static constexpr int MAX_CHANNELS = 16;
     static constexpr int MAX_TRACKS   = 64;

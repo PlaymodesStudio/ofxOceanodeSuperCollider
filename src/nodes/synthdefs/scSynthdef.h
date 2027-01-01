@@ -145,6 +145,17 @@ protected:
     // Every frame: moves the synths to the build the type control now asks for
     void followTypeBuild();
     static void forgetTypeBuilds();
+    bool hasTypeBuilds();
+    const std::set<std::string>* typeBuildNames();
+    uint64_t typeBuildsKnown = 0;
+    bool typeBuildsFound = false;
+    // getOutputWrittenChannels' last answer
+    struct WrittenMemo {
+        std::string build;
+        int index = -1, width = -1;
+        uint64_t generation = 0;
+        float until = 0.0f;
+    } writtenMemo;
     // A type that keeps changing (a timeline lane or snapshots stepping
     // through it) would swap the synth at every step, with a click each time:
     // two changes within 2 s keep the ordinary build for the next 10 s.

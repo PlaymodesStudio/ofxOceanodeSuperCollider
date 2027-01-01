@@ -161,7 +161,6 @@ public:
     // The node is going away: a bake of it stops, and `done` is never called.
     void cancelNRTBake(const scNode* node);
     bool isNRTBaking() const { return bakeState != BakeState::Idle; }
-    const scNode* getNRTBakeNode() const { return bake.node; }
     // "Arming", "Capturing" or "Rendering", for the baking node's display.
     std::string getNRTBakeStage() const;
     bool isNRTBusy() const {

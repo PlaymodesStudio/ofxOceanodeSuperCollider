@@ -15,6 +15,12 @@ inline void scWaspBox::setup() {
         for (auto &synth : synths)
             sendModControls(synth.first);
     }));
+    // On: the modulation and the effects stop with the synth
+    own.push(synthOn.newListener([this](bool &) {
+        for (auto &[s, st] : states)
+            if (st.created)
+                st.root->run(shouldRun(s));
+    }));
 }
 
 inline void scWaspBox::setupModulationAndEffects() {
@@ -205,7 +211,7 @@ inline void scWaspBox::createExtras(ofxSCServer *server) {
     }
     st.root = new ofxSCGroup(server);
     st.root->create(3, it->second->nodeID);   // after the synth
-    st.root->run(getActive() && !isGraphSuspended(server));
+    st.root->run(shouldRun(server));   // with the synth: off with the node's On
     for (auto *&g : st.groups) {
         g = new ofxSCGroup(server);
         g->create(1, st.root->nodeID);
@@ -333,7 +339,7 @@ inline void scWaspBox::activate() {
     scSynthdef::activate();
     for (auto &[s, st] : states)
         if (st.created)
-            st.root->run(!isGraphSuspended(s));
+            st.root->run(synthOn && !isGraphSuspended(s));
 }
 
 inline void scWaspBox::deactivate() {
@@ -347,7 +353,7 @@ inline void scWaspBox::applyGraphSuspended(ofxSCServer *server, bool suspended) 
     scSynthdef::applyGraphSuspended(server, suspended);
     auto it = states.find(server);
     if (it != states.end() && it->second.created)
-        it->second.root->run(getActive() && !suspended);
+        it->second.root->run(getActive() && synthOn && !suspended);
 }
 
 inline void scWaspBox::resendParametersForNRT() {

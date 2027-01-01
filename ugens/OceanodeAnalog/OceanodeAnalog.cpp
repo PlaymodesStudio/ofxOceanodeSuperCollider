@@ -34,6 +34,7 @@
 #include "SC_PlugIn.h"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <alloca.h>
 
 static InterfaceTable* ft;
@@ -816,20 +817,32 @@ static void ReaktorComb_next(ReaktorComb* unit, int inNumSamples) {
 //   0 LP (4-pole)  1 HP (2-pole)  2 BP (2-pole)  3 notch  4 LP2  5 LP4  6 HP2
 //   7 HP4  8 BP2  9 BP4  10 BL4 (1-pole HP, 3-pole LP)  11 notch
 // type at audio rate switches per sample (the stages are shared by every type).
+// The ladder's g = tan(pi fc / sr) and G = g / (1 + g) for the last cutoff asked: the same numbers while it holds
+// (lastFc starts as NaN, which equals nothing: the first sample computes them).
+struct ReaktorMulti4Coefs {
+    double lastFc = std::numeric_limits<double>::quiet_NaN(), g = 0.0, G = 0.0;
+};
 struct ReaktorMulti4 : public Unit {
     double s[4];
+    ReaktorMulti4Coefs coefs;
 };
 static void ReaktorMulti4_next(ReaktorMulti4* unit, int inNumSamples);
 static void ReaktorMulti4_Ctor(ReaktorMulti4* unit) {
     for (double& v : unit->s) v = 0.0;
+    unit->coefs = ReaktorMulti4Coefs();
     SETCALC(ReaktorMulti4_next);
     OUT0(0) = 0.0f;
 }
 // the kernel, shared with PolyCombBoxFilter (types 12..23): one sample, x the input, the type already 0..11
-static inline double reaktorMulti4Tick(double* s, double x0, double fcIn, double resIn, int type, double sr) {
-    const double fc = std::clamp(fcIn, 10.0, sr * 0.45);
+static inline double reaktorMulti4Tick(double* s, ReaktorMulti4Coefs& coefs, double x0, double fcIn, double resIn, int type, double sr) {
+    if (fcIn != coefs.lastFc) {
+        const double fc = std::clamp(fcIn, 10.0, sr * 0.45);
+        coefs.g = std::tan(M_PI * fc / sr);
+        coefs.G = coefs.g / (1.0 + coefs.g);
+        coefs.lastFc = fcIn;
+    }
     const double k = 4.0 * std::clamp(resIn, 0.0, 0.995);
-    const double g = std::tan(M_PI * fc / sr), G = g / (1.0 + g);
+    const double G = coefs.G;
     // y4 = G^4 u + S, u = x - k y4
     const double S = G * G * G * (1.0 - G) * s[0] + G * G * (1.0 - G) * s[1] + G * (1.0 - G) * s[2] + (1.0 - G) * s[3];
     const double G4 = G * G * G * G;
@@ -863,7 +876,7 @@ static void ReaktorMulti4_next(ReaktorMulti4* unit, int inNumSamples) {
     double* s = unit->s;
     for (int i = 0; i < inNumSamples; ++i) {
         const int type = std::clamp((int)at(3, i), 0, 11);   // per sample when audio rate
-        out[i] = (float)reaktorMulti4Tick(s, in[i], at(1, i), at(2, i), type, sr);
+        out[i] = (float)reaktorMulti4Tick(s, unit->coefs, in[i], at(1, i), at(2, i), type, sr);
     }
 }
 
@@ -897,6 +910,7 @@ struct ReaktorColorComb : public Unit {
     int mask, writePos;
     double s1, s2;
     double lastFl, cf, cq;   // arSat: the Multi 2-Pole's coefficients for the last cutoff
+    double tanFl, tanG;      // the plain loop: tan(pi fl / sr) for the last (clipped) cutoff
     bool tried;
 };
 static void ReaktorColorComb_next(ReaktorColorComb* unit, int inNumSamples);
@@ -915,6 +929,7 @@ static void ReaktorColorComb_Ctor(ReaktorColorComb* unit) {
     unit->writePos = 0;
     unit->s1 = unit->s2 = 0.0;
     unit->lastFl = -1.0; unit->cf = 1.0; unit->cq = 1.0;
+    unit->tanFl = std::numeric_limits<double>::quiet_NaN(); unit->tanG = 0.0;
     SETCALC(ReaktorColorComb_next);
     OUT0(0) = 0.0f;
 }
@@ -969,7 +984,8 @@ static void ReaktorColorComb_next(ReaktorColorComb* unit, int inNumSamples) {
             continue;
         }
         // Cytomic / Simper SVF, low-pass output
-        const double g = std::tan(M_PI * fl / sr);
+        if (fl != unit->tanFl) { unit->tanG = std::tan(M_PI * fl / sr); unit->tanFl = fl; }
+        const double g = unit->tanG;
         const double a1 = 1.0 / (1.0 + g * (g + k)), a2 = g * a1, a3 = g * a2;
         const double v3 = y - s2, v1 = a1 * s1 + a2 * v3, v2 = s2 + a2 * s1 + a3 * v3;
         s1 = 2.0 * v1 - s1;
@@ -1011,6 +1027,7 @@ struct ReaktorComb2 : public Unit {
     int mask, writePos;
     double s1, s2, sh;
     double lastFl, cf, cq, cor;   // exact: the Multi 2-Pole's coefficients and the delay correction (samples) for the last cutoff
+    double tanFl, tanG;           // the plain loop: tan(pi fl / sr) for the last (clipped) cutoff
     bool tried;
 };
 static void ReaktorComb2_next(ReaktorComb2* unit, int inNumSamples);
@@ -1029,6 +1046,7 @@ static void ReaktorComb2_Ctor(ReaktorComb2* unit) {
     unit->writePos = 0;
     unit->s1 = unit->s2 = unit->sh = 0.0;
     unit->lastFl = -1.0; unit->cf = 1.0; unit->cq = 1.0; unit->cor = 0.0;
+    unit->tanFl = std::numeric_limits<double>::quiet_NaN(); unit->tanG = 0.0;
     SETCALC(ReaktorComb2_next);
     OUT0(0) = 0.0f;
 }
@@ -1089,7 +1107,8 @@ static void ReaktorComb2_next(ReaktorComb2* unit, int inNumSamples) {
             v2 = s2;
         } else {
             // 2-pole low-pass, Q 0.5 (k = 2), zero-delay state-variable form
-            const double gg = std::tan(M_PI * fl / sr);
+            if (fl != unit->tanFl) { unit->tanG = std::tan(M_PI * fl / sr); unit->tanFl = fl; }
+            const double gg = unit->tanG;
             const double a1 = 1.0 / (1.0 + gg * (gg + 2.0)), a2 = gg * a1, a3 = gg * a2;
             const double v3 = d - s2, v1 = a1 * s1 + a2 * v3;
             v2 = s2 + a2 * s1 + a3 * v3;
@@ -1398,7 +1417,8 @@ static void PolyCombOsc_run(PolyCombOsc* unit, int inNumSamples, float* out) {
         if (wave <= 4) {
             double inc = f * isr;
             if (wave >= 1) {
-                inc = (f + dep * std::sin(2.0 * M_PI * mph)) * isr;
+                // (no FM depth: the same f, without the sine)
+                inc = (dep == 0.0 ? f : f + dep * std::sin(2.0 * M_PI * mph)) * isr;
                 mph += mf * isr;
                 mph -= std::floor(mph);
             }
@@ -1551,7 +1571,7 @@ static void PolyCombOsc_nextBox(PolyCombOsc* unit, int inNumSamples, int wave, f
             if (fAudio) f = IN(0)[i];
             if (dAudio) dep = IN(5)[i];
             // f: the carrier with the FM (PB: f = fr + fm), the detune spread from it (d = f * poly)
-            const float ff = (float)(f + dep * std::sin(2.0 * M_PI * mph));
+            const float ff = (float)(dep == 0.0 ? f : f + dep * std::sin(2.0 * M_PI * mph));   // (no depth: f, without the sine)
             mph += mf * isr;
             mph -= std::floor(mph);
             float P;
@@ -2107,6 +2127,7 @@ struct PolyCombBoxFilter : public Unit {
     ScBPass bl4; ScSOS s5a, s5b; ScBPass bh6; ScSOS s7a, s7b;
     ScBPF bp8; ScBPF bp9a, bp9b; ScOnePole op10[4]; ScBRF br11a, br11b;
     double rm[4];        // ReaktorMulti4's stages (types 12..23, shared as in ReaktorMulti4)
+    ReaktorMulti4Coefs rmCoefs;
 };
 static void PolyCombBoxFilter_next(PolyCombBoxFilter* unit, int inNumSamples);
 
@@ -2190,7 +2211,7 @@ static float PolyCombBoxFilter_make(PolyCombBoxFilter* unit, int t, float x, con
         case 11: return unit->br11b.ctor(unit, unit->br11a.ctor(unit, x, k.fc(unit), k.rq2()), k.fc(unit), k.rq2());
         default:
             // ReaktorMulti4_Ctor: the stages at 0, nothing run (the twelve types share them)
-            if (!reaktorMade) for (double& v : unit->rm) v = 0.0;
+            if (!reaktorMade) { for (double& v : unit->rm) v = 0.0; unit->rmCoefs = ReaktorMulti4Coefs(); }
             unit->made |= 0xFFFu << 12;
             return 0.0f;
     }
@@ -2273,7 +2294,7 @@ static void PolyCombBoxFilter_next(PolyCombBoxFilter* unit, int inNumSamples) {
             const float* rin = IN(2);
             double* s = unit->rm;
             for (int i = 0; i < inNumSamples; ++i) {
-                const float o = (float)reaktorMulti4Tick(s, in[i], fA ? fin[i] : fin[0], rA ? rin[i] : rin[0], type, sr);
+                const float o = (float)reaktorMulti4Tick(s, unit->rmCoefs, in[i], fA ? fin[i] : fin[0], rA ? rin[i] : rin[0], type, sr);
                 out[i] = std::isfinite(o) ? o : 0.0f;
             }
         }
@@ -2296,6 +2317,9 @@ static void PolyCombBoxFilter_next(PolyCombBoxFilter* unit, int inNumSamples) {
 struct PhaserStages : public Unit {
     double s[16];
     double fbPrev;
+    // each stage's tan(...) for the last freq, stage count and spread: the same numbers while those hold
+    double lastF, lastSpread, g[16];
+    int lastStages;
 };
 
 static void PhaserStages_next(PhaserStages* unit, int inNumSamples) {
@@ -2310,11 +2334,19 @@ static void PhaserStages_next(PhaserStages* unit, int inNumSamples) {
         mult[k] = stages > 1 ? std::pow(2.0, spread * ((double)k / (stages - 1) - 0.5)) : 1.0;
     double* s = unit->s;
     double y = unit->fbPrev;
+    if (stages != unit->lastStages || spread != unit->lastSpread) {
+        unit->lastStages = stages; unit->lastSpread = spread;
+        unit->lastF = std::numeric_limits<double>::quiet_NaN();
+    }
     for (int i = 0; i < inNumSamples; i++) {
         const double f = inAt(unit, 1, i);
+        if (f != unit->lastF) {
+            for (int k = 0; k < stages; k++) unit->g[k] = std::tan(M_PI * clampd(f * mult[k], 5.0, nyq) / SAMPLERATE);
+            unit->lastF = f;
+        }
         double x = in[i] + fb * (y / (1.0 + std::fabs(y)));   // soft clip in the loop (slope 1 at 0, bounded)
         for (int k = 0; k < stages; k++) {
-            const double g = std::tan(M_PI * clampd(f * mult[k], 5.0, nyq) / SAMPLERATE);
+            const double g = unit->g[k];
             const double v = (x - s[k]) * g / (1.0 + g);
             const double lp = v + s[k];
             s[k] = lp + v;
@@ -2330,6 +2362,8 @@ static void PhaserStages_next(PhaserStages* unit, int inNumSamples) {
 static void PhaserStages_Ctor(PhaserStages* unit) {
     for (int k = 0; k < 16; k++) unit->s[k] = 0;
     unit->fbPrev = 0;
+    unit->lastF = unit->lastSpread = std::numeric_limits<double>::quiet_NaN();
+    unit->lastStages = -1;
     SETCALC(PhaserStages_next);
     PhaserStages_next(unit, 1);
     for (int k = 0; k < 16; k++) unit->s[k] = 0;

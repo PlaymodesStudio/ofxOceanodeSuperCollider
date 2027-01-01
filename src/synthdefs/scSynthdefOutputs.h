@@ -21,6 +21,7 @@
 #ifndef scSynthdefOutputs_h
 #define scSynthdefOutputs_h
 
+#include <atomic>
 #include <cstdint>
 #include <fstream>
 #include <map>
@@ -138,7 +139,10 @@ inline Cache& cache() { static Cache c; return c; }
 // Channels the SynthDef in `file` writes at the bus its control `control`
 // holds ("out"), or -1 when that cannot be told for certain. Read once per
 // file and control; forget() after SynthDefs were rebuilt.
-inline int width(const std::string& file, const std::string& control) {
+// `missing` (optional): set when the file could not be read, which is not
+// remembered (it may be installed later).
+inline int width(const std::string& file, const std::string& control, bool* missing = nullptr) {
+    if(missing != nullptr) *missing = false;
     if(file.empty() || control.empty()) return -1;
     auto& c = detail::cache();
     const std::string key = file + "\n" + control;
@@ -148,16 +152,21 @@ inline int width(const std::string& file, const std::string& control) {
         if(found != c.widths.end()) return found->second;
     }
     const int result = detail::read(file, control);
-    if(result == -2) return -1;
+    if(result == -2) { if(missing != nullptr) *missing = true; return -1; }
     std::lock_guard<std::mutex> lock(c.mutex);
     c.widths[key] = result;
     return result;
 }
 
+// Counts the forget() calls: what a caller remembers of width() holds while
+// this stays the same.
+inline std::atomic<uint64_t>& generation() { static std::atomic<uint64_t> g{1}; return g; }
+
 inline void forget() {
     auto& c = detail::cache();
     std::lock_guard<std::mutex> lock(c.mutex);
     c.widths.clear();
+    ++generation();
 }
 
 } // namespace scSynthdefOutputs

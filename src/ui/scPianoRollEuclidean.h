@@ -26,6 +26,7 @@
 
 #pragma once
 
+#include <unordered_map>
 #include "../ofxOceanodeSuperColliderConfig.h"
 
 #if OFXOCEANODESC_HAS_TIMELINE
@@ -209,10 +210,29 @@ inline uint64_t hashNotes(const std::vector<ofxOceanodeTimelinePianoNote>& notes
 inline bool readsHarmony(const eucroll::Roll& roll, const ofxOceanodeTimelineHarmony* harmony) {
     return roll.scaleMode != eucroll::SCALE_NAMED && support::hasHarmony(harmony);
 }
+inline uint64_t hashSettings(const eucroll::Roll& roll) { return std::hash<std::string>{}(settingsToJson(roll).dump()); }
+inline uint64_t hashInputs(uint64_t settings, int scaleMode, uint64_t take, const ofxOceanodeTimelinePianoToolContext& context) {
+    uint64_t h = metrobox::hashOf(settings, take, static_cast<uint64_t>(std::llround(context.contentBeats * 96000.0)));
+    return scaleMode != eucroll::SCALE_NAMED && support::hasHarmony(context.harmony) ? metrobox::hashOf(h, support::hashHarmony(context)) : h;
+}
 inline uint64_t hashInputs(const State& st, const ofxOceanodeTimelinePianoToolContext& context) {
-    uint64_t h = metrobox::hashOf(std::hash<std::string>{}(settingsToJson(st.roll).dump()), st.take,
-                                  static_cast<uint64_t>(std::llround(context.contentBeats * 96000.0)));
-    return readsHarmony(st.roll, context.harmony) ? metrobox::hashOf(h, support::hashHarmony(context)) : h;
+    return hashInputs(hashSettings(st.roll), st.roll.scaleMode, st.take, context);
+}
+// The same for a lane's stored settings, which stale() asks many times a
+// second for every lane: read and written out once per distinct settings,
+// then found by the stored JSON's own hash.
+struct StoredSettings { uint64_t hash = 0; int scaleMode = 0; };
+inline StoredSettings storedSettings(const ofJson& stored) {
+    thread_local std::unordered_map<size_t, StoredSettings> memo;
+    const size_t key = std::hash<ofJson>{}(stored);
+    if(const auto it = memo.find(key); it != memo.end()) return it->second;
+    eucroll::Roll roll;
+    std::vector<std::string> unknown;
+    settingsFromJson(stored, roll, &unknown);
+    const StoredSettings known{hashSettings(roll), roll.scaleMode};
+    if(memo.size() > 512) memo.clear();
+    memo.emplace(key, known);
+    return known;
 }
 
 // What sounds on the Harmony track under each stretch of the clip's content,
@@ -308,7 +328,10 @@ inline bool stale(ofxOceanodeTimelinePianoToolContext& context) {
     const auto& j = lane.pianoToolState[kKey];
     if(j.value("pending", false)) return true;
     if(hashNotes(lane.pianoNotes) != j.value("rendered", uint64_t(0))) return false;
-    return hashInputs(load(lane), context) != j.value("inputs", uint64_t(0));
+    const auto settings = j.find("settings");
+    if(settings == j.end()) return hashInputs(load(lane), context) != j.value("inputs", uint64_t(0));
+    const StoredSettings known = storedSettings(*settings);
+    return hashInputs(known.hash, known.scaleMode, j.value("take", uint64_t(1)), context) != j.value("inputs", uint64_t(0));
 }
 inline void refresh(ofxOceanodeTimelinePianoToolContext& context) {
     if(!stale(context)) return;

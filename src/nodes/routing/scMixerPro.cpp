@@ -655,7 +655,14 @@ ofJson scMixerPro::stripState(int index) {
 
 bool scMixerPro::setStripState(int index, const ofJson& state) {
     if(index < 0 || index >= (int)tracks.size() || !state.is_object()) return false;
-    loadStrip(*tracks[index], state);
+    // A state of a few keys (the timeline's, the assistant's) leaves the strip
+    // on its server; a whole one names it.
+    if(state.contains("server")) loadStrip(*tracks[index], state);
+    else {
+        ofJson whole = state;
+        whole["server"] = tracks[index]->server;
+        loadStrip(*tracks[index], whole);
+    }
     syncTrackInputNames();
     syncFaderNames();
     updateMutes();
@@ -915,11 +922,6 @@ bool scMixerPro::setFxRole(int kind, int index, int role) {
     return true;
 }
 
-int scMixerPro::fxRoleOf(int kind, int index) {
-    Track* t = kind == 0 || kind == 1 ? stripByKind(kind, index) : nullptr;
-    return t == nullptr ? 0 : t->fxRole;
-}
-
 bool scMixerPro::setStripLookOf(int kind, int index, const std::string& name, const ofColor& color) {
     if(kind == 0) return setStripLook(index, name, color);
     Track* t = kind == 1 || kind == 2 ? stripByKind(kind, index) : nullptr;
@@ -934,20 +936,14 @@ float scMixerPro::stripLevelOf(int kind, int index) {
     metersWantedUntil = ofGetElapsedTimef() + 0.5f;
     float level = 0.0f;
     if(kind == 3) {
-        for(const auto& entry : serverStates) for(float v : entry.second.master.vu) level = std::max(level, v);
+        // The mixer's own master meter: the sum of the strips, and of the
+        // master stages where a server runs one.
+        for(float v : masterVU) level = std::max(level, v);
         return level;
     }
     Track* t = stripByKind(kind, index);
     if(t == nullptr) return 0.0f;
     for(float v : t->vu) level = std::max(level, v);
-    return level;
-}
-
-float scMixerPro::stripLevel(int index) {
-    metersWantedUntil = ofGetElapsedTimef() + 0.5f;
-    if(index < 0 || index >= (int)tracks.size()) return 0.0f;
-    float level = 0.0f;
-    for(float v : tracks[index]->vu) level = std::max(level, v);
     return level;
 }
 
@@ -1202,6 +1198,9 @@ void scMixerPro::reorderTracks(const std::vector<int>& order) {
 
     struct Snapshot {
         ofJson json;
+        // What the timeline set on it, which is not part of a strip's state
+        int fxRoute = -1;
+        float muteGate = 0.0f, muteGlideMs = 10.0f;
         bool levelOnTimeline = false;   // its Level's automation follows it (by name)
         ofxOceanodeAbstractParameter* inputSource = nullptr;
         std::vector<bool> published;
@@ -1220,6 +1219,9 @@ void scMixerPro::reorderTracks(const std::vector<int>& order) {
         Track& tr = *tracks[j];
         Snapshot& snap = snaps[j];
         snap.json = saveStrip(tr);
+        snap.fxRoute = tr.fxRoute;
+        snap.muteGate = tr.muteGate.get();
+        snap.muteGlideMs = tr.muteGlideMs;
         snap.levelOnTimeline = std::find(timelineKeys.begin(), timelineKeys.end(), tr.levelKey) != timelineKeys.end();
         if(j < (int)inputs.size()) {
             if(auto* in = paramByName(inputs[j].getEscapedName())) {
@@ -1264,7 +1266,22 @@ void scMixerPro::reorderTracks(const std::vector<int>& order) {
 
     // 3. New count, then each position takes its track's settings
     setTrackCount((int)order.size());
-    for(int i = 0; i < (int)order.size(); i++) loadStrip(*tracks[i], snaps[order[i]].json);
+    for(int i = 0; i < (int)order.size(); i++) {
+        Track& tr = *tracks[i];
+        const Snapshot& snap = snaps[order[i]];
+        loadStrip(tr, snap.json);
+        // Its FX route, mute gate and glide go with the track too
+        const int route = tr.fxRole == 0 ? snap.fxRoute : -1;
+        if(tr.fxRoute != route) {
+            tr.fxRoute = route;
+            if(tr.synth) { tr.synth->set("out", trackOutBus(tr)); sendMasterLevel(tr); }
+        }
+        if(tr.muteGlideMs != snap.muteGlideMs) {
+            tr.muteGlideMs = snap.muteGlideMs;
+            if(tr.synth) tr.synth->set("mglide", std::max(0.0f, tr.muteGlideMs) * 0.001f);
+        }
+        if(tr.muteGate.get() != snap.muteGate) tr.muteGate.set(snap.muteGate);
+    }
     syncTrackInputNames();
     reorderingTracks = true;    // the Level names (and their automation) go with the tracks
     syncFaderNames();

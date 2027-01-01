@@ -612,7 +612,7 @@ LFO/envelope/Routing module; specialized processing may exist independently.
 | WavetableBox | Yes | Yes | Yes | Yes, when Pitch and Gate are published |
 | EchoBox | Yes | Yes | Not applicable | Not applicable |
 | WaspBox | No (scSynthdef presets only) | Yes, into 12 SynthDef targets | Yes | Yes (scSynthdef's) |
-| polycombBetaBox | Yes (the ensemble's presets as bank files, chosen in the header) | Yes, into 10 SynthDef targets (one voice) | Yes (one note) | Yes, 1 voice |
+| polycombBetaBox | Yes (the ensemble's presets as bank files, chosen in the header) | Yes, into 29 SynthDef targets (24 modulation voices) | Yes | Yes |
 | SlicerBox | Yes | No shared module | No | No |
 | ArpeggiatorBox, ChordBox, EuclideanBox, HarmonyBox, MetroBox, RhythmBox | Yes | No shared module | No shared piano | No instrument descriptor |
 | DataBox, SpectralFilterBox | No shared snapshot manager | No shared module | No | No |
@@ -624,13 +624,15 @@ right after the synth; the SynthDef reads the target buses (`\modon`,
 nothing while `\modon` is 0 (`tools/waspbox/mod_null_test.py`,
 `tools/waspbox/chain_test.py`).
 
-polycombBetaBox is one synth (`PolycombBetaBox<Channels>`, a ~synthCreator
-SynthDef) under a root group with ModGate1 and the shared modulation; the
-SynthDef reads one control bus per target (`\modon`, `\mpitch`, `\mcut` ...).
-Its window's controls are generated from the `.scd`
-(`tools/polycombbeta/gen_controls.py` -> `scPolycombBetaBoxData.h`); bank files
-are described in `tools/polycombbeta/BANKS.md`. No effect stages, Global Pitch,
-Extra Voices, Pulse or Drone yet.
+polycombBetaBox runs one voice synth per sounding voice and a shared synth
+(`synthdefs/Defaults/PolycombBetaBox/polycombBetaParts.scd`) under a root
+group, with ModGate24 and the shared modulation; the voices read one control
+bus per target (`\modon`, `\mpitch`, `\mcut` ...). Its window's controls are
+generated from the `.scd` (`tools/polycombbeta/gen_controls.py` ->
+`scPolycombBetaBoxData.h`); bank files are described in
+`tools/polycombbeta/BANKS.md`. It has the four standard effect stages
+(compressor, EQ, echo, reverb) and its own voice pool. No Global Pitch or
+Pulse yet.
 
 WavetableBox uses independent Voices and Channels, panning, and the PolyComb
 compressor/EQ/blur/echo/reverb chain. Its bundled wavetable browser is included

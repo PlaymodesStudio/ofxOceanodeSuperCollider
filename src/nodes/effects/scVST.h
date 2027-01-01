@@ -342,7 +342,6 @@ private:
 	void handleWatchReport(int nodeID, float peak);
 	void reviveInstance(int nodeID);
 	int instanceOutputBus(ofxSCServer* server, int index, int bus, int& channels);
-	bool waitForAllInstancesReady(int timeoutMs = 10000);
 	bool areAllInstancesReady();
 	
 	// FXP preset management
@@ -450,7 +449,6 @@ private:
 	bool shouldUseCachedFXP() const;
 	void resetVSTModificationTracking();
 		
-	std::string getPluginCacheKey() const { return currentPluginKey.empty() ? currentPluginPath : currentPluginPath + "|" + currentPluginKey; }
 
 	// Global cache preserves the last state for each node key across instance rebuilds.
 	static std::map<std::string, std::vector<uint8_t>> globalFXPCache;
@@ -556,6 +554,8 @@ private:
 	// Where the VSTPlugin UGen sits in the SynthDef in use (/u_cmd needs it):
 	// 2 in the mono and stereo defs, read from the matrix defs' index.json
 	int vstUGenIndex() const;
+	int lookUpVstUGenIndex() const;
+	mutable std::atomic<int64_t> ugenIndexKept{-1};   // (size << 16) | index
 	void sendMatrixMaps(ofxSCSynth* synth);
 	void rebuildAllVSTInstances();
 
@@ -579,7 +579,6 @@ private:
 	// to the score whether or not the live plugin has answered yet.
 	bool isCapturingNRT() const;
 	void followTransport();
-	void sendQuadMaps(ofxSCSynth* synth);
 	ofParameter<bool> keyboardPiano;
 	ofParameter<void> removeAllParams;
 	

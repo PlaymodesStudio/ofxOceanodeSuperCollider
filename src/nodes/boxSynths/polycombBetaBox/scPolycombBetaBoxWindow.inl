@@ -396,6 +396,13 @@ inline pcbPitch::Map scPolycombBetaBox::pitchMap() {
         v = mapVector(key); return true;
     });
 }
+// The same for the window, which asks many times while it draws the Pitch tab: read once a frame. (Only what is
+// drawn: what is sent to the synths always reads the controls.)
+inline const pcbPitch::Map& scPolycombBetaBox::drawnPitchMap() {
+    const uint64_t frame = ofGetFrameNum();
+    if(drawnMapFrame != frame + 1) { drawnMap = pitchMap(); drawnMapFrame = frame + 1; }
+    return drawnMap;
+}
 inline pcbPitch::Tuning scPolycombBetaBox::pitchTuning() {
     pcbPitch::Tuning tu;
     tu.played = 60.0f;
@@ -413,7 +420,7 @@ inline pcbPitch::Tuning scPolycombBetaBox::pitchTuning() {
 // Without detune, vibratos, LFO 2 and what the clocks draw later (their start values, or the most likely octave).
 inline bool scPolycombBetaBox::voiceNotes(bool comb, std::vector<std::pair<float, float>>& notes) {
     const float voices = scValue("voices");
-    const auto arrays = pcbPitch::pitchArrays(pitchMap(), voices, pitchLibrary());
+    const auto arrays = pcbPitch::pitchArrays(drawnPitchMap(), voices, pitchLibrary());
     const auto tuning = pitchTuning();
     const auto lo = pcbPitch::notes(arrays, voices, pitchLibrary(), tuning, pcbPitch::staticDraws(arrays, 0.0f));
     const auto hi = pcbPitch::notes(arrays, voices, pitchLibrary(), tuning, pcbPitch::staticDraws(arrays, 1.0f));
@@ -861,7 +868,7 @@ inline void scPolycombBetaBox::drawPitchTab(float w) {
     auto global = [&](const char* key, const char* label, const char* fmt, const char* tip) {
         next(sw); ImGui::BeginGroup(); soundSlider(key, label, sw, fmt, tip); ImGui::EndGroup();
     };
-    const pcbPitch::Map map = pitchMap();
+    const pcbPitch::Map& map = drawnPitchMap();
     // Pitch input: what the notes on the Pitch input do. "Transposes the map": the played note moves both maps (the
     // ensemble's way). "Plays the notes": PolycombBox's Incoming pitches: every voice of BOTH maps plays one of the held
     // notes (each map's Map "Incoming pitches") with its own envelope (Voice Gates), the extra voices by the Extra voices
@@ -960,7 +967,7 @@ inline void scPolycombBetaBox::drawMapCard(int s, float w) {
     const ImU32 accent = s == 0 ? IM_COL32(150, 165, 255, 255) : IM_COL32(236, 178, 96, 255);
     const std::string P = s == 0 ? "Osc_Map_" : "Comb_Map_", S = s == 0 ? "Osc_" : "Comb_";
     const auto& lib = pitchLibrary();
-    const pcbPitch::Map map = pitchMap();
+    const pcbPitch::Map& map = drawnPitchMap();
     const auto arrays = pcbPitch::pitchArrays(map, scValue("voices"), lib);
     const pcbPitch::Set& set = map.set[s];
     const int notes = set.notes;
@@ -1207,7 +1214,7 @@ inline void scPolycombBetaBox::customBars(int s, const std::string& key, float w
 // random key and transpose where they are drawn again, every Harmony step the set walks (the pitch model's notes())
 inline void scPolycombBetaBox::noteRange(int s, std::vector<std::pair<float, float>>& range) {
     const float voices = scValue("voices");
-    const pcbPitch::Map map = pitchMap();
+    const pcbPitch::Map& map = drawnPitchMap();
     const auto a = pcbPitch::pitchArrays(map, voices, pitchLibrary());
     const auto tu = pitchTuning();
     const int src = (s == 1 && map.combFollowsOsc) ? 0 : s;          // whose map (and motion) makes these notes
@@ -1366,7 +1373,7 @@ inline bool scPolycombBetaBox::scaleGlideMatters(int s, const pcbPitch::Map& map
 
 inline void scPolycombBetaBox::drawMotionKnobs(int s, float w, ImU32 color) {
     const float z = scBoxLayout::zoom(), cw = 84 * z;
-    const pcbPitch::Map map = pitchMap();
+    const pcbPitch::Map& map = drawnPitchMap();
     const pcbPitch::Set& t = map.set[s];
     const std::string P = s == 0 ? "Osc_Map_" : "Comb_Map_", S = s == 0 ? "Osc_" : "Comb_";
     const bool follows = s == 1 && map.combFollowsOsc;
@@ -1560,7 +1567,7 @@ inline void scPolycombBetaBox::drawMotionKnobs(int s, float w, ImU32 color) {
 inline void scPolycombBetaBox::drawHarmonySteps(float w) {
     const float z = scBoxLayout::zoom();
     const ImU32 blue = IM_COL32(120, 200, 255, 255), pink = IM_COL32(255, 143, 168, 255);
-    const pcbPitch::Map map = pitchMap();
+    const pcbPitch::Map& map = drawnPitchMap();
     const int steps = std::clamp(map.steps, 1, pcbPitch::MAX_STEPS);
     const bool osc = map.set[0].follows, comb = map.set[1].follows;
     const bool on = steps > 1 && (osc || comb);

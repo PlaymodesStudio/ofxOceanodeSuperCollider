@@ -510,8 +510,13 @@ public:
         return chain;
     }
     ofxOceanodeNodeModel* channelMixer(ofxOceanodeNodeModel& source) override {
+        // Its strip is asked for right after (channelStrip): one walk for both
         int strip = -1;
-        return mixerOf(source, strip);
+        auto* mixer = mixerOf(source, strip);
+        askedSource = &source;
+        askedFrame = ofGetFrameNum();
+        askedStrip = mixer != nullptr ? strip : -1;
+        return mixer;
     }
 
     // A track macro's N Chan pin drives its synth and effects; nodes it does
@@ -848,6 +853,9 @@ public:
 
     // ── Strips, and whole channels (Delete / Duplicate track, and undo) ──
     int channelStrip(ofxOceanodeNodeModel& source) override {
+        // (Only the ask that follows channelMixer's: nothing changed between.)
+        if(askedSource == &source && askedFrame == ofGetFrameNum()) { askedSource = nullptr; return askedStrip; }
+        askedSource = nullptr;
         int strip = -1;
         return mixerOf(source, strip) != nullptr ? strip : -1;
     }
@@ -873,16 +881,32 @@ public:
     // ── The mixer's structure (returns, groups, the master) ──
     SongControls songControls(ofxOceanodeContainer& canvas) override {
         SongControls controls;
+        // Asked every update: the canvases are walked again only when one of
+        // them gained or lost a node, when a Song loaded, and twice a second
+        // besides (a macro or a router renamed).
+        auto& seen = songsSeen[canvas.getCanvasID()];
+        const uint64_t frame = ofGetFrameNum();
+        if(seen.memoValid && !seen.check && frame < seen.lookAt && seen.rootRevision == canvas.getNodesRevision()) {
+            const auto held = seen.song.lock();
+            if(seen.memoNoSong ? true : (held != nullptr && held->getNodesRevision() == seen.innerRevision)) return seen.memo;
+        }
+        seen.memoValid = false;
         auto* song = songMacro(canvas, false);
         auto inner = song == nullptr ? nullptr : song->getContainer();
-        if(inner == nullptr) return controls;
+        if(inner == nullptr) {
+            seen.memo = controls;
+            seen.memoNoSong = true;
+            seen.memoValid = true;
+            seen.rootRevision = canvas.getNodesRevision();
+            seen.lookAt = frame + 30;
+            return controls;
+        }
         // A Song just loaded (or seen for the first time: pasted) that lacks
         // controls (one made before them) gets them, once: one the user
         // deletes later stays deleted until the next track or load. An empty
         // Song is left alone (it gets them with its first track). Loads are
         // heard from the Song's own canvas, which a preset load keeps when
         // both presets have the macro.
-        auto& seen = songsSeen[canvas.getCanvasID()];
         if(seen.song.lock() != inner) {
             seen.song = inner;
             seen.check = true;
@@ -908,6 +932,12 @@ public:
             else if(name == kSongPattern && dynamic_cast<::router<int>*>(router) != nullptr)
                 controls.pattern = scMacroPins::routerValue(*router);
         }
+        seen.memo = controls;
+        seen.memoNoSong = false;
+        seen.memoValid = true;
+        seen.rootRevision = canvas.getNodesRevision();
+        seen.innerRevision = inner->getNodesRevision();
+        seen.lookAt = frame + 30;
         return controls;
     }
     ofxOceanodeNodeModel* songMixer(ofxOceanodeContainer& canvas, bool make, int channels) override {
@@ -1107,6 +1137,9 @@ public:
         auto* container = first.getHostContainer();
         if(container == nullptr) { error = "Its node is gone."; return false; }
         std::vector<ofxOceanodeNode*> nodes;
+        // (Without a strip the walk ends wherever its cables do, on nodes
+        // that are not the effect's: only the effect itself goes then.)
+        if(mixer == nullptr) chain.assign(1, &first);
         for(auto* model : chain)
             if(model->getHostContainer() == container)
                 if(auto* node = nodeIn(*container, *model)) nodes.push_back(node);
@@ -1286,8 +1319,9 @@ public:
         return fresh;
     }
 
-    // The mixer strip `source`'s audio reaches, following its first audio
-    // output through any effects in a line; nullptr when it reaches none.
+    // The mixer strip `source`'s audio reaches, through any effects on the
+    // way (by whichever of a node's cables leads there); nullptr when it
+    // reaches none.
     // chain (optional): the nodes passed on the way, `source` first.
     // The audio crosses macro edges on the way (a channel's synth and
     // effects in the track's macro, its strip outside): through the routers
@@ -1295,31 +1329,57 @@ public:
     static scMixerPro* mixerOf(ofxOceanodeNodeModel& source, int& strip,
                                std::vector<ofxOceanodeNodeModel*>* chain = nullptr) {
         if(source.getHostContainer() == nullptr) return nullptr;
-        ofxOceanodeNodeModel* at = &source;
+        // The path that reaches a strip, whichever cable of a node leads
+        // there (one cabled first to a scope and then to its effects too).
         std::set<ofxOceanodeNodeModel*> seen;
-        while(at != nullptr && seen.insert(at).second) {
-            if(chain != nullptr) chain->push_back(at);
-            // Every audio output, in order: a node's first one may be a
-            // side output nothing is cabled to (a compressor's gain
-            // reduction), with the sound leaving by the next.
-            const auto outputs = audioOutputs(*at);
-            if(outputs.empty()) return nullptr;
-            ofxOceanodeNodeModel* next = nullptr;
-            for(auto* output : outputs) {
-                for(auto* sink : scMacroPins::sinksThrough(*output)) {
-                    if(auto* mixer = dynamic_cast<scMixerPro*>(sink->getNodeModel())) {
-                        strip = mixer->stripOfInput(*sink);
-                        if(strip >= 0) return mixer;
-                    }
-                    if(next == nullptr) next = sink->getNodeModel();
-                }
-            }
-            at = next;
+        std::vector<ofxOceanodeNodeModel*> path;
+        if(auto* mixer = mixerBehind(source, strip, seen, path)) {
+            if(chain != nullptr) chain->insert(chain->end(), path.begin(), path.end());
+            return mixer;
         }
+        // No strip: the nodes down each node's first cable, as far as it goes.
+        if(chain != nullptr) {
+            seen.clear();
+            ofxOceanodeNodeModel* at = &source;
+            while(at != nullptr && seen.insert(at).second) {
+                chain->push_back(at);
+                ofxOceanodeNodeModel* next = nullptr;
+                for(auto* output : audioOutputs(*at)) {
+                    for(auto* sink : scMacroPins::sinksThrough(*output))
+                        if(next == nullptr) next = sink->getNodeModel();
+                }
+                at = next;
+            }
+        }
+        return nullptr;
+    }
+    static scMixerPro* mixerBehind(ofxOceanodeNodeModel& at, int& strip, std::set<ofxOceanodeNodeModel*>& seen,
+                                   std::vector<ofxOceanodeNodeModel*>& path) {
+        if(!seen.insert(&at).second) return nullptr;
+        path.push_back(&at);
+        // Every audio output, in order: a node's first one may be a side
+        // output nothing is cabled to (a compressor's gain reduction), with
+        // the sound leaving by the next.
+        std::vector<ofxOceanodeNodeModel*> onward;
+        for(auto* output : audioOutputs(at)) {
+            for(auto* sink : scMacroPins::sinksThrough(*output)) {
+                if(auto* mixer = dynamic_cast<scMixerPro*>(sink->getNodeModel())) {
+                    const int found = mixer->stripOfInput(*sink);
+                    if(found >= 0) { strip = found; return mixer; }
+                }
+                if(sink->getNodeModel() != nullptr) onward.push_back(sink->getNodeModel());
+            }
+        }
+        for(auto* next : onward)
+            if(auto* mixer = mixerBehind(*next, strip, seen, path)) return mixer;
+        path.pop_back();
         return nullptr;
     }
 
 private:
+    ofxOceanodeNodeModel* askedSource = nullptr;   // channelMixer's last ask and its strip
+    int askedStrip = -1;
+    uint64_t askedFrame = 0;
     std::map<std::string, ofxOceanodeTimelineAudioModel> synthdefs;
 
     // ── Macros from the library ──
@@ -1868,6 +1928,10 @@ private:
         std::weak_ptr<ofxOceanodeContainer> song;
         ofEventListener loaded;
         bool check = false;
+        // songControls' last answer, and what it was read from
+        SongControls memo;
+        bool memoValid = false, memoNoSong = false;
+        uint64_t rootRevision = 0, innerRevision = 0, lookAt = 0;
     };
     std::map<std::string, SongSeen> songsSeen;
 

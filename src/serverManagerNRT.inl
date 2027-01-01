@@ -470,6 +470,11 @@ bool serverManager::writeNRTBakeScore(const std::string& path, double endTime, i
     tap.addStringArg("out");
     tap.addFloatArg(0.0f);
     extras.push_back(tap);
+    {   // a VST that opens silent is rendered again, as in the other scores
+        const auto ids = appendVSTProbes(server, extras);
+        std::lock_guard<std::mutex> lock(nrtProbeMutex);
+        nrtProbeIds[path] = ids;
+    }
     return server->writeNRTScore(path, endTime, extras, nrtBlockSeconds());
 }
 

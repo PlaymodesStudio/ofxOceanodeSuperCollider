@@ -100,8 +100,23 @@ int scSynthdef::getOutputWrittenChannels(int index){
         const auto units = spec.second.find("units");
         if(units == spec.second.end() || units->second != "output") continue;
         if(at++ != index) continue;
+        // Asked every frame by an Output (followInputWidth): the answer is
+        // kept while the same build runs and no SynthDef was reloaded.
+        const uint64_t generation = scSynthdefOutputs::generation();
+        if(!builtSynthdef.empty() && writtenMemo.index == index && writtenMemo.generation == generation &&
+           writtenMemo.build == builtSynthdef && ofGetElapsedTimef() < writtenMemo.until) return writtenMemo.width;
         const std::string build = builtSynthdef.empty() ? getSynthdefFilename() : builtSynthdef;
-        return scSynthdefOutputs::width(synthdefFile(build), spec.first);
+        bool missing = false;
+        const int width = scSynthdefOutputs::width(synthdefFile(build), spec.first, &missing);
+        if(!builtSynthdef.empty()){
+            writtenMemo.index = index;
+            writtenMemo.generation = generation;
+            writtenMemo.build = builtSynthdef;
+            writtenMemo.width = width;
+            // (a file that is not there yet is looked for again in a second)
+            writtenMemo.until = missing ? ofGetElapsedTimef() + 1.0f : std::numeric_limits<float>::max();
+        }
+        return width;
     }
     return -1;
 }
@@ -113,10 +128,31 @@ static std::map<std::string, std::set<std::string>>& typeBuildsByFolder(){
     return builds;
 }
 
-void scSynthdef::forgetTypeBuilds(){ typeBuildsByFolder().clear(); }
+// Counts the forgetTypeBuilds() calls (the map is emptied there)
+static uint64_t& typeBuildsGeneration(){ static uint64_t generation = 1; return generation; }
 
-std::string scSynthdef::typeBuildSuffix(const std::string& build){
-    if(synthDescription.filepath.empty()) return {};
+void scSynthdef::forgetTypeBuilds(){ typeBuildsByFolder().clear(); ++typeBuildsGeneration(); }
+
+// Whether this synth has any single-type build installed. Asked every frame
+// (followTypeBuild): read again only after SynthDefs were reloaded.
+bool scSynthdef::hasTypeBuilds(){
+    if(typeBuildsKnown == typeBuildsGeneration()) return typeBuildsFound;
+    typeBuildsKnown = typeBuildsGeneration();
+    typeBuildsFound = false;
+    const auto* names = typeBuildNames();
+    if(names == nullptr){ typeBuildsKnown = 0; return false; }   // no file yet: asked again
+    // "Name12@type3", "Name2_8@type0": the synth's name, then its sizes
+    for(auto name = names->lower_bound(synthdefName); name != names->end(); ++name){
+        if(name->compare(0, synthdefName.size(), synthdefName) != 0) break;
+        const std::string sizes = name->substr(synthdefName.size(), name->find('@') - synthdefName.size());
+        if(sizes.find_first_not_of("0123456789_.-") == std::string::npos){ typeBuildsFound = true; break; }
+    }
+    return typeBuildsFound;
+}
+
+// The single-type builds in this synth's folder, read at the first ask
+const std::set<std::string>* scSynthdef::typeBuildNames(){
+    if(synthDescription.filepath.empty()) return nullptr;
     const std::string folder = ofFilePath::getEnclosingDirectory(synthDescription.filepath, false);
     auto found = typeBuildsByFolder().find(folder);
     if(found == typeBuildsByFolder().end()){
@@ -132,7 +168,13 @@ std::string scSynthdef::typeBuildSuffix(const std::string& build){
         }
         found = typeBuildsByFolder().emplace(folder, std::move(names)).first;
     }
-    const auto& names = found->second;
+    return &found->second;
+}
+
+std::string scSynthdef::typeBuildSuffix(const std::string& build){
+    const auto* installed = typeBuildNames();
+    if(installed == nullptr) return {};
+    const auto& names = *installed;
     if(names.empty()) return {};
     const std::string prefix = build + "@";
     auto first = names.lower_bound(prefix);
@@ -162,7 +204,7 @@ std::string scSynthdef::typeBuildSuffix(const std::string& build){
 }
 
 void scSynthdef::followTypeBuild(){
-    if(waitingForSynthdef || synths.empty()) return;
+    if(waitingForSynthdef || synths.empty() || !hasTypeBuilds()) return;
     const std::string wanted = getSynthdefFilename();
     if(wanted == builtSynthdef) return;
     // Only a change of type build: every other difference has its own path

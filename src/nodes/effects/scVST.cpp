@@ -915,6 +915,17 @@ std::string scVST::matrixDefName() const {
 
 int scVST::vstUGenIndex() const {
 	if(!matrixMode.get()) return 2;
+	// Asked for every MIDI message: the answer is kept per size (one value,
+	// size and index together: notes come from the scheduler's thread too).
+	const int64_t size = (int64_t(matrixBusChannels()) << 20) | (int64_t(matrixPlugChannels()) << 1) | (matrixWideBus.get() ? 1 : 0);
+	const int64_t kept = ugenIndexKept.load(std::memory_order_relaxed);
+	if(kept >= 0 && (kept >> 16) == size) return int(kept & 0xffff);
+	const int index = lookUpVstUGenIndex();
+	if(index >= 0 && index < 0xffff) ugenIndexKept.store((size << 16) | index, std::memory_order_relaxed);
+	return index;
+}
+
+int scVST::lookUpVstUGenIndex() const {
 	// name -> index, written by synthdefs/Defaults/VSTMatrix/vstmatrix.scd
 	static std::map<std::string, int> table;
 	static bool loaded = false;
@@ -965,6 +976,15 @@ int scVST::calculateNumInstances() const {
 
 
 void scVST::searchForVSTPlugins() {
+	// A preset makes its VST nodes one after another: they share one scan of
+	// the disk. A node made later scans again (a plugin installed meanwhile).
+	static std::vector<std::string> scannedNames, scannedPaths;
+	static float scannedAt = -1000.0f;
+	if(ofGetElapsedTimef() - scannedAt < 10.0f && !scannedNames.empty()) {
+		availablePlugins = scannedNames;
+		pluginPaths = scannedPaths;
+		return;
+	}
 	availablePlugins.clear();
 	pluginPaths.clear();
 	
@@ -1088,7 +1108,11 @@ void scVST::searchForVSTPlugins() {
 	if (availablePlugins.empty()) {
 		availablePlugins.push_back("No VST plugins found");
 		pluginPaths.push_back("");
-	}}
+	}
+	scannedNames = availablePlugins;
+	scannedPaths = pluginPaths;
+	scannedAt = ofGetElapsedTimef();
+}
 
 void scVST::markParameterDirty(int paramIndex) {
 	if(paramIndex < 0 || paramIndex >= 1024) return;
@@ -1993,6 +2017,13 @@ void scVST::handleVSTOpen(ofxOscMessage& msg) {
 			}
 		} else {
 			ofLogError("scVST") << "VST Plugin failed to open on node " << nodeID;
+			// A watchdog's own re-open that failed: the watch goes on, so it is
+			// tried once more and then given up (reviveInstance), not left
+			// waiting for an answer that already came.
+			if(auto watched = instanceWatches.find(nodeID); watched != instanceWatches.end() && watched->second.reviving) {
+				watched->second.reviving = false;
+				watched->second.silentSeconds = 0.0f;
+			}
 			// Opened by key (a file holding several plugins) and the server did
 			// not know the key: once more by the file itself, as before keys.
 			// Every instance failed alike; the first reply reopens them all.

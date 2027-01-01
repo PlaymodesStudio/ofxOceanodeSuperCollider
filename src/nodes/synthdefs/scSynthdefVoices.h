@@ -532,8 +532,20 @@ private:
     }
 
     // Voices are what should run: asked for, and what plays them is there
+    // isSynthdefCompiled, asked at every note: a build found on disk is not
+    // looked for again for a second.
+    std::string installedBuild;
+    float installedUntil = 0.0f;
+    bool buildInstalled(const std::string& build){
+        const float now = ofGetElapsedTimef();
+        if(build == installedBuild && now < installedUntil) return true;
+        if(!isSynthdefCompiled(build)) return false;
+        installedBuild = build;
+        installedUntil = now + 1.0f;
+        return true;
+    }
     bool wantsVoices(){
-        return voiceMode.get() && !waitingForSynthdef && isSynthdefCompiled(getSynthdefFilename()) && voiceOutInstalled()
+        return voiceMode.get() && !waitingForSynthdef && buildInstalled(getSynthdefFilename()) && voiceOutInstalled()
             && (!envelopeVoices || voiceEnvInstalled());
     }
 
@@ -781,6 +793,12 @@ private:
                 instrument.addStringArg(c->name);
                 instrument.addFloatArg(sent[c->index]);
                 if(c->name == restControl) rest = sent[c->index];
+            }
+            // A time in Beats is turned into seconds at this tempo
+            // (OceanodeTime): the def's own default would be 120.
+            if(tempoAware){
+                instrument.addStringArg("tbpm");
+                instrument.addFloatArg(std::max(1.0f, getFrameTransportState().current.bpm));
             }
             // its gate comes from the control bus, a block after it is made
             if(!envelopeVoices){

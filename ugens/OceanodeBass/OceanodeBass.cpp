@@ -313,7 +313,8 @@ static void BassVoice_next(BassVoice* u, int n) {
             u->lp[p] = (1 - a[p]) * braw + a[p] * u->lp[p];
             u->h2[p] = (1 - b2[p]) * u->lp[p] + b2[p] * u->h2[p];
             // the finger muting after release: the loop gain falls to ring Damp s
-            const double gd = std::pow(0.001, Lp / (sr * dampT));
+            // (not damped, the gate held: gl is g0 whatever gd is, so its pow is left out)
+            const double gd = u->damping == 0.0 ? 1.0 : std::pow(0.001, Lp / (sr * dampT));
             const double gl = g0[p] * (1 - u->damping * (1 - gd));
             const double vbr = -gl * u->h2[p];
             const double vs = vn + vbr;                        // string velocity at the contact

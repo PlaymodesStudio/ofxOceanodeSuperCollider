@@ -60,6 +60,9 @@ inline uint64_t hashNotes(const std::vector<ofxOceanodeTimelinePianoNote>& notes
         mix(static_cast<uint64_t>(std::llround(n.durationBeats * 96000.0)));
         mix(static_cast<uint64_t>(n.pitch));
         mix(static_cast<uint64_t>(std::llround(n.velocity * 10000.0f)));
+        // A chance set by hand counts as an edit. Only when it is not the
+        // default, so the hashes saved in clips before this still match.
+        if(n.probability != 1.0f) mix(0x9e3779b97f4a7c15ULL ^ static_cast<uint64_t>(std::llround(n.probability * 10000.0f)));
     }
     return h;
 }

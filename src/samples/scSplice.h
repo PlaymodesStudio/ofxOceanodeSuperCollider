@@ -230,8 +230,16 @@ inline std::string keepCopy(const std::string& path, const std::string& samplesD
     namespace fs = std::filesystem;
     std::error_code ec;
     const fs::path dir = fs::path(samplesDir) / "Splice";
-    const fs::path dest = dir / fs::path(path).filename();
-    if(fs::exists(dest, ec) && fs::file_size(dest, ec) == fs::file_size(path, ec)) return dest.string();
+    fs::path dest = dir / fs::path(path).filename();
+    if(fs::exists(dest, ec)) {
+        if(fs::file_size(dest, ec) == fs::file_size(path, ec)) return dest.string();
+        // Another sound of the same name is kept there already (a preset may
+        // play it): this one gets a name of its own, the same at every ask.
+        char tag[12];
+        snprintf(tag, sizeof(tag), "-%08x", (unsigned)(std::hash<std::string>{}(path) & 0xffffffffu));
+        dest = dir / (dest.stem().string() + tag + dest.extension().string());
+        if(fs::exists(dest, ec) && fs::file_size(dest, ec) == fs::file_size(path, ec)) return dest.string();
+    }
     fs::create_directories(dir, ec);
     fs::copy_file(path, dest, fs::copy_options::overwrite_existing, ec);
     if(ec) {
@@ -280,6 +288,7 @@ public:
         const bool rescan = rescanRequested || fileIndex.empty();
         rescanRequested = false;
         reading = true;
+        if(worker.joinable()) worker.join();
         worker = std::thread([this, dir = folder, extraFolders, rescan] { read(dir, extraFolders, rescan); });
     }
 
@@ -301,8 +310,10 @@ private:
             incomingStatus = message;
             spliceFolder = downloads;
         }
-        reading = false;
+        // (In this order: poll() joins on `finished`, and starts no new
+        // read while `reading`.)
         finished = true;
+        reading = false;
     }
 
     std::thread worker;
@@ -374,7 +385,7 @@ public:
             ImGui::TableSetupColumn("Pack", ImGuiTableColumnFlags_WidthStretch, 2.0f);
             ImGui::TableHeadersRow();
             // Keyboard: Up/Down audition, Enter uses.
-            if(ImGui::IsWindowFocused() || ImGui::IsWindowHovered()) {
+            if((ImGui::IsWindowFocused() || ImGui::IsWindowHovered()) && !ImGui::GetIO().WantTextInput) {
                 const int n = (int)shown.size();
                 int moved = -1;
                 if(ImGui::IsKeyPressed(ImGuiKey_DownArrow) && n > 0) moved = std::min(selected + 1, n - 1);
