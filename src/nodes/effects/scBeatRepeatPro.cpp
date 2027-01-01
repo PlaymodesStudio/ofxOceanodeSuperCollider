@@ -9,6 +9,7 @@
 #include "ofxOceanodeShared.h"
 #include "imgui_internal.h"
 #include "../../timing/scSchedulingCompat.h"
+#include "../../timing/scTransportSync.h"
 
 #include <chrono>
 #include <cmath>
@@ -1110,6 +1111,13 @@ void scBeatRepeatPro::updateAutoTrigger() {
     }
 
     const double bps = cur.bpm / 60.0;
+    // Along the transport's tempo curve when it has one (scTransportSync).
+    const auto secondsTo = [&](double beats) {
+        return useTransport ? scTransportSync::secondsFor(frame.current, beats, bps) : beats / bps;
+    };
+    const auto beatsIn = [&](double seconds) {
+        return useTransport ? scTransportSync::beatsIn(frame.current, seconds, bps) : seconds * bps;
+    };
     const double stepsPerBeat = brAutoGrids()[(size_t)ofClamp(autoGrid.get(), 0,
         (int)brAutoGrids().size() - 1)].stepsPerBeat;
     autoPlayheadStep = (int64_t)std::floor(std::max(0.0, cur.beatPosition) * stepsPerBeat + 1e-6);
@@ -1155,14 +1163,14 @@ void scBeatRepeatPro::updateAutoTrigger() {
         for(int64_t step = first; step <= last; ++step) {
             const double beat = (double)step / stepsPerBeat;
             if(beat >= limitBeat - 1e-9) break;
-            const double us = (double)cur.steadyTimeUs + (beat - cur.beatPosition + extraBeats) / bps * 1e6;
+            const double us = (double)cur.steadyTimeUs + secondsTo(beat - cur.beatPosition + extraBeats) * 1e6;
             if(us <= (double)autoFrontierUs || us > (double)endUs) continue;
             candidates.push_back({(uint64_t)std::llround(us), step, pass});
         }
     };
-    const double backBeats = ((double)cur.steadyTimeUs - (double)autoFrontierUs) / 1e6 * bps;
+    const double backBeats = -beatsIn(((double)autoFrontierUs - (double)cur.steadyTimeUs) / 1e6);
     double fromBeat = cur.beatPosition - backBeats;
-    const double toBeat = cur.beatPosition + lookSeconds * bps;
+    const double toBeat = cur.beatPosition + beatsIn(lookSeconds);
     const bool looping = cur.loopActive && cur.beatPosition < cur.loopEndBeat;
     if(looping && cur.beatPosition >= cur.loopStartBeat)
         fromBeat = std::max(fromBeat, cur.loopStartBeat);

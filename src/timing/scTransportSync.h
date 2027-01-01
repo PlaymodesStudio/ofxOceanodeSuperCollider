@@ -127,11 +127,32 @@ struct Anchor {
 	double beatsSince(double referenceBeat) const { return beat - referenceBeat; }
 };
 
+// Seconds <-> beats from a transport state on, along its tempo curve when it
+// has one (ofxOceanodeTransport::setTempoCurve); at its BPM as ever without.
+#ifdef OFX_OCEANODE_HAS_TEMPO_CURVE
+inline double secondsFor(const ofxOceanodeTransportState& s, double beats, double bps) {
+	return s.tempoCurve != nullptr ? s.secondsFor(beats) : beats / bps;
+}
+inline double beatsIn(const ofxOceanodeTransportState& s, double seconds, double bps) {
+	return s.tempoCurve != nullptr ? s.beatsIn(seconds) : seconds * bps;
+}
+inline float bpmAfter(const ofxOceanodeTransportState& s, double beats) { return s.bpmAfter(beats); }
+#else
+inline double secondsFor(const ofxOceanodeTransportState&, double beats, double bps) { return beats / bps; }
+inline double beatsIn(const ofxOceanodeTransportState&, double seconds, double bps) { return seconds * bps; }
+inline float bpmAfter(const ofxOceanodeTransportState& s, double) { return s.bpm; }
+#endif
+
 // Beat travelled through loop iterations, evaluated at an anchor's instant.
 // Future realtime wraps and late NRT captures must give the same result.
 inline double unwrappedBeatAt(const ofxOceanodeTransportState& state,double offsetSeconds) {
     const double loop=state.loopActive()?state.loopEndBeat-state.loopStartBeat:0.0;
     return state.beatPosition+(loop*state.loopCount)+(state.isPlaying?offsetSeconds*state.bpm/60.0:0.0);
+}
+
+// The same along the transport's tempo curve (what an anchor ahead needs).
+inline double unwrappedBeatAlong(const ofxOceanodeTransportState& state,double offsetSeconds) {
+	return unwrappedBeatAt(state,0.0)+(state.isPlaying?beatsIn(state,offsetSeconds,state.bpm/60.0):0.0);
 }
 
 // Timetag scope for sending an anchor: every set() on any server inside it
@@ -225,9 +246,9 @@ public:
 			if(cur.isPlaying && bps > 0.0 && since > 0.0 && since <= 2.5 * frameSeconds * bps) {
 				Anchor a;
 				a.beat = start;
-				a.offsetSeconds = -since / bps;
-				a.steadyTimeUs = cur.steadyTimeUs - static_cast<uint64_t>(since / bps * 1e6);
-				a.bpm = cur.bpm;
+				a.offsetSeconds = secondsFor(cur, -since, bps);
+				a.steadyTimeUs = cur.steadyTimeUs - static_cast<uint64_t>(-a.offsetSeconds * 1e6);
+				a.bpm = bpmAfter(cur, -since);
 				a.playing = true;
 				a.discontinuity = true;
 				out.push_back(a);
@@ -243,8 +264,9 @@ public:
 			Anchor a;
 			const double moved = std::max(0.0, cur.beatPosition - frame.previous.beatPosition);
 			a.beat = frame.previous.beatPosition;
-			a.offsetSeconds = bps > 0.0 ? -std::min(1.0, moved / bps) : 0.0;
-			a.steadyTimeUs = cur.steadyTimeUs - static_cast<uint64_t>(bps > 0.0 ? std::min(1.0, moved / bps) * 1e6 : 0.0);
+			const double movedSeconds = bps > 0.0 ? std::min(1.0, -secondsFor(cur, -moved, bps)) : 0.0;
+			a.offsetSeconds = -movedSeconds;
+			a.steadyTimeUs = cur.steadyTimeUs - static_cast<uint64_t>(movedSeconds * 1e6);
 			a.bpm = cur.bpm;
 			a.playing = true;
 			a.discontinuity = true;
@@ -259,7 +281,7 @@ public:
 			// leaving speculative anchors across future tempo/seek edits.
 			Anchor a;
 			a.beat = cur.loopStartBeat;
-			a.offsetSeconds = -(cur.beatPosition - cur.loopStartBeat) / bps;
+			a.offsetSeconds = secondsFor(cur, -(cur.beatPosition - cur.loopStartBeat), bps);
 			a.steadyTimeUs = static_cast<uint64_t>(std::max<int64_t>(1,
 				static_cast<int64_t>(cur.steadyTimeUs) + static_cast<int64_t>(std::llround(a.offsetSeconds * 1e6))));
 			a.bpm = cur.bpm;
@@ -285,19 +307,20 @@ public:
 				replacement.steadyTimeUs = queued.steadyTimeUs;
 				replacement.oscTimetag = queued.oscTimetag;
 				replacement.offsetSeconds = static_cast<double>(queued.steadyTimeUs - cur.steadyTimeUs) / 1e6;
-				replacement.beat = cur.beatPosition + (cur.isPlaying ? replacement.offsetSeconds * bps : 0.0);
+				const double ahead = cur.isPlaying ? beatsIn(cur, replacement.offsetSeconds, bps) : 0.0;
+				replacement.beat = cur.beatPosition + ahead;
 				if(cur.isPlaying && cur.loopActive() && replacement.beat >= cur.loopEndBeat)
 					replacement.beat = cur.loopStartBeat + positiveMod(replacement.beat - cur.loopEndBeat,
 						cur.loopEndBeat - cur.loopStartBeat);
 				// An unchanged upcoming wrap still needs its hard reset and first
 				// step. A tempo/seek/loop edit moves that reset to the new wrap.
 				if(queued.loopWrap && cur.isPlaying && cur.loopActive() && bps > 0.0 &&
-				   std::abs(replacement.offsetSeconds - (cur.loopEndBeat - cur.beatPosition) / bps) < 1.5e-6) {
+				   std::abs(replacement.offsetSeconds - secondsFor(cur, cur.loopEndBeat - cur.beatPosition, bps)) < 1.5e-6) {
 					replacement.beat = cur.loopStartBeat;
 					replacement.loopWrap = true;
 					replacement.discontinuity = true;
 				}
-				replacement.bpm = cur.bpm;
+				replacement.bpm = bpmAfter(cur, ahead);
 				replacement.playing = cur.isPlaying;
 				out.push_back(replacement);
 			}
@@ -309,17 +332,18 @@ public:
 		const bool awaitingWrap = wrapScheduledFor > cur.loopCount;
 		if(out.empty() && cur.isPlaying && bps > 0.0 && !awaitingWrap) {
 			const double beatsUntil = periodicBeats > 0.0 ?
-				(lastAnchorBeat + periodicBeats - cur.beatPosition) / bps : INFINITY;
+				secondsFor(cur, lastAnchorBeat + periodicBeats - cur.beatPosition, bps) : INFINITY;
 			const double secondsUntil = periodicSeconds > 0.0 ?
 				static_cast<double>(lastAnchorUs) / 1e6 + periodicSeconds - static_cast<double>(cur.steadyTimeUs) / 1e6 : INFINITY;
 			const double until = std::min(beatsUntil, secondsUntil);
 			if(realtime && until <= lookaheadSeconds) {
 				Anchor a;
 				a.offsetSeconds = until;
-				a.beat = cur.beatPosition + until * bps;
+				const double ahead = beatsIn(cur, until, bps);
+				a.beat = cur.beatPosition + ahead;
 				a.steadyTimeUs = static_cast<uint64_t>(std::max<int64_t>(1,
 					static_cast<int64_t>(cur.steadyTimeUs) + static_cast<int64_t>(std::llround(until * 1e6))));
-				a.bpm = cur.bpm;
+				a.bpm = bpmAfter(cur, ahead);
 				a.playing = true;
 				// The exact loop anchor replaces a correction at/beyond the wrap.
 				if(!cur.loopActive() || a.beat < cur.loopEndBeat - 1e-9) {
@@ -340,14 +364,14 @@ public:
 			const double remaining = cur.loopEndBeat - cur.beatPosition;
 			// Keep the window short: an anchor already sent cannot be taken
 			// back if the user seeks before it plays.
-			const double lookahead = lookaheadSeconds * bps;
+			const double lookahead = beatsIn(cur, lookaheadSeconds, bps);
 			const uint64_t nextLoop = cur.loopCount + 1;
 			if(remaining > 0.0 && remaining <= lookahead && wrapScheduledFor != nextLoop) {
 				Anchor a;
 				a.beat = cur.loopStartBeat;
-				a.steadyTimeUs = cur.steadyTimeUs + static_cast<uint64_t>(remaining / bps * 1e6);
-				a.offsetSeconds = remaining / bps;
-				a.bpm = cur.bpm;
+				a.offsetSeconds = secondsFor(cur, remaining, bps);
+				a.steadyTimeUs = cur.steadyTimeUs + static_cast<uint64_t>(a.offsetSeconds * 1e6);
+				a.bpm = bpmAfter(cur, remaining);
 				a.playing = true;
 				a.loopWrap = true;
 				a.discontinuity = true;
@@ -365,7 +389,7 @@ public:
 		initialized = true;
 		lastGeneration = cur.generation;
 		lastPlaying = cur.isPlaying;
-		if(!out.empty()) lastBpm = cur.bpm;   // every anchor of this poll carries cur.bpm
+		if(!out.empty()) lastBpm = cur.bpm;   // what this poll's anchors were made at (one ahead on a tempo curve carries its own instant's)
 		lastLoopCount = cur.loopCount;
 		lastLoopEnabled = cur.loopEnabled;
 		lastLoopStart = cur.loopStartBeat;

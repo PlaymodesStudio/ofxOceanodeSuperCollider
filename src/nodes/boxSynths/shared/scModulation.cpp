@@ -1252,7 +1252,7 @@ void scModulation::updateTransport() {
         ++transportAnchorId;if(anchor.hard)++transportAnchorHard;
         forStates([&](ofxSCServer* sv,ServerState& st){if(st.clock && st.clock->isCreated()) {
             scSynthControlBatch c(st.clock,sv);c.set("bpm",a.bpm);c.set("run",a.playing?1.0f:0.0f);
-            c.set("anchorRandomPos",float(scTransportSync::positiveMod(scTransportSync::unwrappedBeatAt(frame.current,a.offsetSeconds),8192)));
+            c.set("anchorRandomPos",float(scTransportSync::positiveMod(scTransportSync::unwrappedBeatAlong(frame.current,a.offsetSeconds),8192)));
             c.set("anchorPos",float(anchor.pos));c.set("anchorHard",float(transportAnchorHard));c.set("anchorId",float(transportAnchorId));c.send();
         }});
     }

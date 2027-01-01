@@ -144,6 +144,47 @@ int main(){
         auto out=follower.poll(frame(10.0,121));
         assert(!out.empty() && out[0].bpm==121.f);
     }
+    // Along a tempo curve (ofxOceanodeTransport::setTempoCurve): a clock that
+    // runs at each anchor's tempo until the next stays with the transport,
+    // and the wrap ahead is sent for the instant the curve reaches it.
+    {
+        struct Swell : ofxOceanodeTempoCurve {
+            double bpmAt(double beat,uint64_t) const override {return 110+50*std::sin(beat*1.3);}
+        };
+        auto curve=std::make_shared<Swell>();
+        const double loop=6;
+        auto at=[&](double seconds){
+            ofxOceanodeTransportState s;s.isPlaying=true;s.tempoCurve=curve;s.loopEnabled=true;s.loopEndBeat=loop;
+            s.runningBeat=curve->beatsAfter(0,seconds,0);s.bpm=float(curve->tempoAt(s.runningBeat,0));
+            s.loopCount=uint64_t(s.runningBeat/loop);s.beatPosition=s.runningBeat-s.loopCount*loop;
+            s.steadyTimeUs=epoch+std::llround(seconds*1e6);
+            return s;
+        };
+        Follower follower;
+        std::vector<Anchor> queue;
+        Anchor now;double worst=0;int wraps=0;
+        for(int i=0;i<1800;++i){
+            ofxOceanodeFrameTransportState f;f.current=at(i/60.);f.previous=i>0?at((i-1)/60.):f.current;
+            for(const auto& a:follower.poll(f)){
+                if(a.loopWrap && a.steadyTimeUs>f.current.steadyTimeUs){
+                    ++wraps;const auto there=at((a.steadyTimeUs-epoch)/1e6);
+                    const double off=std::min(there.beatPosition,loop-there.beatPosition);
+                    assert(off*60/110<0.0001);
+                }
+                queue.push_back(a);
+            }
+            std::stable_sort(queue.begin(),queue.end(),[](const Anchor& a,const Anchor& b){return a.steadyTimeUs<b.steadyTimeUs;});
+            for(int part=0;part<8;++part){
+                const double seconds=(i+part/8.)/60;const uint64_t us=epoch+std::llround(seconds*1e6);
+                while(!queue.empty() && queue.front().steadyTimeUs<=us){now=queue.front();queue.erase(queue.begin());}
+                const double beat=now.beat+(double(us)-double(now.steadyTimeUs))/1e6*now.bpm/60;
+                double off=std::abs(positiveMod(beat,loop)-at(seconds).beatPosition);
+                worst=std::max(worst,std::min(off,loop-off)*60000/110);
+            }
+        }
+        std::cout<<"Tempo curve of 60..160 BPM: a followed clock is at most "<<worst<<" ms from the transport, "<<wraps<<" wraps sent ahead.\n";
+        assert(wraps>=5 && worst<1.0);
+    }
     assert(ofxSCServer::tag==0 && ofxSCServer::offset==0);
     std::cout<<"PASS: periodic deadlines at 30/135/240 BPM, exact loop wraps, short loops, pending-anchor replacement for six edits, loop removal/refresh, genuine late deadlines, NRT cadence and no re-anchoring on clock jitter.\n";
 }

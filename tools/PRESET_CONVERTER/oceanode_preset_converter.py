@@ -58,7 +58,7 @@ NEW_SUFFIX = "*"
 # suffix removal and normalized exact-name matching.
 MODEL_OVERRIDES = {
     "filter": "MultimodeFilter",
-    "reverb": "RichReverb",
+    "reverb": "LongReverb",   # the legacy algorithm (RichReverb, used until 2027-01-01, has a far shorter tail)
     "eq": "EQ5",
     "bandpass": "BandpassFilter",
     "sampler": "BasicSampler",
@@ -1684,6 +1684,10 @@ class GraphConverter:
             if target_display:
                 if self._requires_q_inversion(legacy_name) and target_norm == "q":
                     value = broadcast_transform(value, lambda item: 1.0 - item)
+                if normalize(spec.name) == "longreverb" and target_norm == "mix":
+                    # Linear mix before, equal power now: keep the dry/wet ratio.
+                    value = broadcast_transform(value, lambda item: 1.0 if item >= 1 else
+                                                2 / math.pi * math.atan(max(0.0, item) / (1 - item)))
                 migrated[target_display.replace(" ", "_")] = value
             elif key_norm in defaults and value_matches_default(value, defaults[key_norm]):
                 continue
@@ -1763,8 +1767,6 @@ class GraphConverter:
             "wet": "mix", "drywet": "mix", "feedback": "feed", "feed": "feedback",
         }
         old_base = normalize(strip_legacy_channel_suffix(legacy_name)[-1])
-        if old_base == "reverb" and normalize(new_name) == "richreverb":
-            mapping.update({"inputlevel": "send"})
         if old_base == "eq" and normalize(new_name) == "eq5":
             mapping.update({
                 "lowf": "lowshelf", "lowdb": "lowshelfdb",
