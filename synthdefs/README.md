@@ -175,7 +175,9 @@ it.
   **Panner PanX** (off: PanAz, a ring where 1 is the first speaker again; on:
   PanX, a line where 1 is the last speaker), **No Panner** (each note,
   unpanned, on the output channel of its lane, for a panner patched after the
-  node), **Voices** (the most notes at once) and **Voice End dB** (how far
+  node), **Voices** (the most notes at once), **Tails Follow** (on: a note that was let go
+  still follows its lane's controls while it rings out, except its pitch, which it
+  always keeps; off: it keeps every value it had) and **Voice End dB** (how far
   under its loudest moment a note counts as over). Speaker k of n is Pan
   (k-1)/n with PanAz and (k-1)/(n-1) with PanX.
 

@@ -28,6 +28,9 @@
 //     whatever panner is patched after the node.
 //   - Voices (inspector) is the most notes sounding at once; past it the
 //     oldest goes, one that was already let go first.
+//   - A note that was let go keeps its pitch, whatever its lane's Pitch does
+//     next. "Tails Follow" (inspector, on by default): its other controls
+//     still follow the lane while it rings out; off, it keeps them all.
 //   - "Voice End dB" (inspector): a note is over once it has stayed that far
 //     under its own loudest moment for half a second.
 //
@@ -108,6 +111,7 @@ public:
         panX.set("Panner PanX", true);
         maxVoices.set("Voices", 16, 1, kMaxVoices);
         noPanner.set("No Panner", false);
+        tailsFollow.set("Tails Follow", true);
 
         // What the SynthDef says about itself (OceanodeVoice.mark): each answer
         // is the default of a control of "voice" units
@@ -661,6 +665,7 @@ private:
             addParameter(width);
             addInspectorParameter(panX);
             addInspectorParameter(noPanner);
+            addInspectorParameter(tailsFollow);
             addInspectorParameter(maxVoices);
             addInspectorParameter(endDb);
             // before the outputs, where the other parameters are
@@ -680,6 +685,7 @@ private:
             removeParameter(width.getName());
             removeInspectorParameter(panX.getName());
             removeInspectorParameter(noPanner.getName());
+            removeInspectorParameter(tailsFollow.getName());
             removeInspectorParameter(maxVoices.getName());
             removeInspectorParameter(endDb.getName());
         }
@@ -917,10 +923,15 @@ private:
         }
     }
 
-    // A parameter changed: the voices that are sounding take their lane's value
+    // A parameter changed: the voices that are sounding take their lane's value.
+    // A note that was let go keeps its pitch: the lane's next note sets the pitch
+    // before it starts, and the tail still ringing would slide to it. With
+    // "Tails Follow" off (inspector) it keeps every value it had, as it keeps its
+    // Pan: for a sound whose other controls tune it too (a membrane's tension).
     void forward(const Control& c){
         for(const auto& v : engine.voices()){
             if(v.stolen) continue;
+            if(v.released && (c.isPitch || !tailsFollow.get())) continue;
             auto sent = sentValues.find(v.id);
             if(sent == sentValues.end()) continue;
             const float value = valueFor(c, v.lane);
@@ -1033,6 +1044,7 @@ private:
     ofParameter<std::vector<float>> width;
     ofParameter<bool> panX;
     ofParameter<bool> noPanner;
+    ofParameter<bool> tailsFollow;
     ofParameter<int> maxVoices;
     ofParameter<float> endDb;
     // From the SynthDef (OceanodeVoice.mark)
