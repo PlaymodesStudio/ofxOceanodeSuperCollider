@@ -135,6 +135,8 @@ public:
 	}
 	
 	void setup();
+	void setupTransportListeners();        // (parts of setup)
+	void setupPluginAndNoteListeners();
 #ifdef OFXOCEANODE_HAS_TIMELINE_INSTRUMENT
     bool getTimelineInstrument(ofxOceanodeTimelineInstrument& out) override {
         auto& parameters = getParameterGroup();

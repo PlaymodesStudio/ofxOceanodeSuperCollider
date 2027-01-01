@@ -75,20 +75,8 @@ extra=r'''
         assert(writes(from,ids,"gate")==0); // allocator pitch preparation cannot open/close gates
         event(box.gateIn.handle,"1",due);assert(writes(from,ids,"gate")==1);
     }
-    {
-        scGrainBoxPoly box(servers);box.setup();auto&ph=box.ph0();ph.modOn=true;
-        box.ensureModResources(ph,&capture);box.writeGate(ph,&capture);
-        const auto&st=ph.modSC.at(&capture);assert(st.vox && st.gateInitialized);
-        const int gateBus=st.vox->index+(scGrainBoxPoly::MOD_EXTS+scGrainBoxPoly::MOD_LFOS)*st.voxCap;
-        const auto from=capture.nrtEvents.size();box.writeMod(ph,&capture);
-        for(size_t i=from;i<capture.nrtEvents.size();++i){const auto&b=capture.nrtEvents[i].bundle;
-            for(int j=0;j<b.getMessageCount();++j){const auto&m=b.getMessageAt(j);if(m.getAddress()!="/c_setn")continue;
-                for(int a=0;a<m.getNumArgs();){const int bus=m.getArgAsInt(a++),count=m.getArgAsInt(a++);
-                    assert(gateBus<bus || gateBus>=bus+count);a+=count;}
-            }
-        }
-        box.freeModResources(ph,&capture);
-    }
+    // (GrainBox's own gate writer is gone since its LFOs and envelopes became the shared modulation's synths,
+    // 2026-10-26: what this case held is covered by the modulation tests.)
 
     {
         scSampleBox box(servers);box.setup();capture.nrtSyncOutstanding=0;

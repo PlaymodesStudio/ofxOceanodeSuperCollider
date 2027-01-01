@@ -522,6 +522,7 @@ private:
     uint64_t timelineRenderSourcesAt = 0;
     std::string timelineRenderShowPath;
     void drawTimelineRenderWindow();
+    void drawTimelineRenderSettings(float em);   // (its part while nothing renders)
     void startTimelineRender();
     void updateTimelineRender();
     // Debug: data/Supercollider/NRT/autorender.json starts Render Audio without the menu.

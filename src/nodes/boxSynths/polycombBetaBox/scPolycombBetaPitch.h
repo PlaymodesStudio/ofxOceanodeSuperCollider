@@ -664,11 +664,6 @@ inline std::vector<float> indexOf(const Arrays& a, float voices, int s, float u 
     return out;
 }
 
-// the lowest note a set's voices play (the resonators following the oscillators: theirs)
-inline float lowestOf(const Arrays& a, int s) {
-    return (s == 1 && a.set[SET_STRIDE + S_FOLLOW_OSC] > 0.5f) ? a.set[S_LOWEST] : a.set[SET_STRIDE * s + S_LOWEST];
-}
-
 // ── fold-aways: settings that play the same as a simpler one ───────────────────────────────────────────
 // The resonators' random key never drawn (no Harmony steps for them, not on their clock) stays at its start value for
 // good: the SynthDef adds it to Shift (key + Shift: the same float sum either way round, and 0 + that sum is that sum),
@@ -848,11 +843,6 @@ inline Map migrate(const pcbPitchV1::Map& old, float voices, const Library& lib,
         for(int v = 0; v < (int)n; ++v) if(got[v] != target[v] && report) report->unmatched++;
     }
     return m;
-}
-// The controls before the map (Tonal Mode, Mapping, Sequence ...: an old sound) -> the single law
-inline Map migrateControls(const std::function<float(const char*)>& old, int incoming, int userA, int userB, float voices, const Library& lib,
-                           MigrationReport* report = nullptr, bool interval = false) {
-    return migrate(pcbPitchV1::migrate(old, incoming, userA, userB), voices, lib, report, interval);
 }
 
 } // namespace pcbPitch

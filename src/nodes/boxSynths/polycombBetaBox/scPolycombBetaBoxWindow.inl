@@ -253,7 +253,6 @@ inline void scPolycombBetaBox::drawLayout(int tab, float w) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     struct Card { ImVec2 a, b; ImU32 color; };
     std::vector<Card> cards;
-    static const char* const pitchCaptions[] = {"GLOBAL", "OSCILLATORS", "", "RESONATORS", ""};
     dl->ChannelsSplit(2);
     dl->ChannelsSetCurrent(1);
     for(size_t first = 0; first < columns.size(); first += perRow) {
@@ -262,12 +261,6 @@ inline void scPolycombBetaBox::drawLayout(int tab, float w) {
             if(k > first) ImGui::SameLine(0, scBoxLayout::gapW());
             const ImU32 family = columns[k].empty() ? scBoxPal::accent : columns[k][0].color;
             ImGui::BeginGroup();
-            if(tab == 1) {   // which pitch this column is about
-                const char* caption = k < 5 ? pitchCaptions[k] : "";
-                ImGui::PushStyleColor(ImGuiCol_Text, family);
-                ImGui::TextUnformatted(caption[0] ? caption : " ");
-                ImGui::PopStyleColor();
-            }
             bool firstSection = true;
             for(const auto& section : columns[k]) {
                 if(!firstSection) ImGui::Spacing();
@@ -275,7 +268,7 @@ inline void scPolycombBetaBox::drawLayout(int tab, float w) {
                 ui.sectionHeader(section.title, cw, nullptr, section.color);
                 ImGui::PushID(section.title);
                 drawGraphic(section.graphic, cw, section.color);
-                for(const char* key : section.keys) if(pitchKeyUsed(key) && engineKeyShown(key)) if(auto* c = soundControl(key)) drawControl(*c, cw);
+                for(const char* key : section.keys) if(engineKeyShown(key)) if(auto* c = soundControl(key)) drawControl(*c, cw);
                 if(section.graphic == GOsc) drawSource2(cw);
                 ImGui::PopID();
             }
@@ -309,9 +302,6 @@ inline void scPolycombBetaBox::drawLayout(int tab, float w) {
     ImGui::PopTextWrapPos();
     ui.labelW = 70;
 }
-
-// (the Pitch tab is drawn by drawPitchTab: every key of the layouts is drawn)
-inline bool scPolycombBetaBox::pitchKeyUsed(const std::string&) { return true; }
 
 // PolycombBox's stages in the Sound tab: their switch when the Engine is PolycombBox or the switch is not at the
 // ensemble's choice; their amounts only while their stage plays. An ordinary preset shows none of them.
@@ -435,7 +425,7 @@ inline bool scPolycombBetaBox::voiceNotes(bool comb, std::vector<std::pair<float
 inline void scPolycombBetaBox::drawGraphic(int graphic, float w, ImU32 color) {
     if(graphic == GNone) return;
     const float z = scBoxLayout::zoom();
-    const float h = (graphic == GVoices ? 34.0f : graphic == GOscNotes || graphic == GCombNotes ? 150.0f : graphic == GOscSeq || graphic == GCombSeq ? 46.0f : 84.0f) * z;
+    const float h = (graphic == GVoices ? 34.0f : 84.0f) * z;
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImVec2 a = ImGui::GetCursorScreenPos(), b(a.x + w, a.y + h);
     const float pad = 5.0f * z;
@@ -495,183 +485,12 @@ inline void scPolycombBetaBox::drawGraphic(int graphic, float w, ImU32 color) {
         label(text);
         place();
     };
-    // one cycle of an LFO wave, 0..1 (Random and Brown: eight draws of a fixed sequence)
-    auto lfoWave = [&](int wave, float p, float width){
-        p = frac(p);
-        switch(wave) {
-            case 0: return p;
-            case 1: return 1.0f - p;
-            case 2: return p < (1.0f + width) * 0.5f ? 1.0f : 0.0f;
-            case 3: return 1.0f - std::abs(2.0f * p - 1.0f);
-            case 4: return 0.5f - 0.5f * std::cos(TWO_PI * p);
-            case 5: return hash(int(p * 8.0f));
-            default: {
-                const float t = p * 8.0f, k = std::floor(t), u = 0.5f - 0.5f * std::cos(PI * (t - k));
-                return hash(int(k)) * (1.0f - u) + hash((int(k) + 1) % 8) * u;
-            }
-        }
-    };
-    auto polyLfo = [&](const std::string& n){
-        box();
-        const int wave = int(soundValue(n + "_Wave", 4));
-        const float width = soundValue(n + "_Pulse_Width", 0), power = std::max(0.01f, soundValue(n + "_Exp", 1));
-        const float steps = soundValue(n + "_Steps", 0), scale = soundValue(n + "_Scale", 1), offset = soundValue(n + "_Offset", 0);
-        auto value = [&](float p){
-            float v = std::pow(ofClamp(lfoWave(wave, p, width), 0.0f, 1.0f), power);
-            if(steps >= 1.0f) v = std::round(v * steps) / steps;
-            return ofClamp(v * scale + offset, 0.0f, 1.0f);
-        };
-        dl->AddLine(ImVec2(a.x + pad, b.y - pad), ImVec2(b.x - pad, b.y - pad), scBoxPal::grid);
-        plot(value, 160, color);
-        // where each sounding voice is on the cycle right after a restart (Phase and Spread; the random share is not drawn)
-        const int voices = std::clamp(int(soundValue("Voices", 24)), 1, 24);
-        const float phase = soundValue(n + "_Phase", 0), spread = soundValue(n + "_Spread", 0);
-        for(int v = 0; v < voices; ++v) {
-            const float p = frac(phase + spread * v / voices);
-            dl->AddCircleFilled(ImVec2(a.x + pad + p * (w - 2 * pad), b.y - pad - value(p) * (h - 2 * pad)), 2.4f * z, IM_COL32(255, 255, 255, 200));
-        }
-        place();
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("One cycle. The dots: the voices' places on it (Phase, Spread)");
-    };
-    auto monoLfo = [&](const std::string& n){
-        box();
-        const int wave = int(soundValue(n + "_Wave", 4));
-        const float width = soundValue(n + "_Width", 0), steps = soundValue(n + "_Steps", 0), amount = soundValue(n + "_Amount", 0);
-        const float power = std::max(0.01f, width < 0 ? 1.0f + width : 1.0f + 7.0f * width);
-        auto value = [&](float p){
-            float v = std::pow(ofClamp(lfoWave(wave, p, width), 0.0f, 1.0f), power);
-            if(steps >= 1.0f) v = std::round(v * steps) / steps;
-            return v;
-        };
-        dl->AddLine(ImVec2(a.x + pad, b.y - pad), ImVec2(b.x - pad, b.y - pad), scBoxPal::grid);
-        plot(value, 160, soft, 1.4f);                                         // the wave
-        plot([&](float p){ return value(p) * amount; }, 160, color);           // what reaches the destination
-        place();
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("One cycle: the wave (dim) and the wave times Amount");
-    };
-    // the index each voice plays in its scale or harmonic series, and how far Random can raise it
-    auto mapping = [&](const std::string& n){
-        box();
-        const int voices = std::clamp(int(soundValue("Voices", 24)), 1, 24);
-        const int wave = int(soundValue(n + "_Map_Wave", 0));
-        const float step = soundValue(n + "_Map_Step", 0), length = soundValue(n + "_Map_Length", 1), random = soundValue(n + "_Map_Random", 0);
-        const float q = soundValue(n + "_Map_Q", 0);
-        const bool invert = soundValue(n + "_Map_Invert", 0) > 0.5f;
-        std::vector<float> index(voices);
-        float lo = 0.0f, hi = 1.0f;
-        for(int v = 0; v < voices; ++v) {
-            const float t = length * v / voices;
-            const float u = wave == 0 ? (t < 1.0f ? t : frac(t)) : wave == 1 ? 1.0f - std::abs(2.0f * frac(t) - 1.0f) : 0.5f - 0.5f * std::cos(TWO_PI * t);
-            float i = step * voices * u;
-            if(invert) i = step * voices - i;
-            if(q >= 1.0f) i = std::round(i / q) * q;
-            index[v] = i;
-            lo = std::min(lo, i); hi = std::max(hi, i + random);
-        }
-        const float bw = (w - 2 * pad) / voices, span = std::max(1.0f, hi - lo);
-        auto y = [&](float i){ return b.y - pad - (i - lo) / span * (h - 2 * pad); };
-        dl->AddLine(ImVec2(a.x + pad, y(0)), ImVec2(b.x - pad, y(0)), scBoxPal::gridStrong);
-        for(int v = 0; v < voices; ++v) {
-            const float x0 = a.x + pad + v * bw + 1, x1 = a.x + pad + (v + 1) * bw - 1;
-            if(random > 0.0f) dl->AddRectFilled(ImVec2(x0, y(index[v] + random)), ImVec2(x1, y(index[v])), soft);
-            dl->AddRectFilled(ImVec2(x0, std::min(y(index[v]), y(0))), ImVec2(x1, std::max(y(index[v]), y(0)) + 1), color);
-        }
-        place();
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Each voice's index (Wave, Step, Length, Invert, Q).\nThe lighter part: how far Random can raise it");
-    };
 
     switch(graphic) {
         case GAmpEnv:  envelope("##ampEnv", "Attack", "Decay", "Sustain", "Release"); break;
         case GPostEnv: envelope("##postEnv", "Post_Env_Attack", "Post_Env_Decay", "Post_Env_Sustain", "Post_Env_Release"); break;
         case GPre:     response(int(soundValue("Pre_Type", 2)), soundValue("Pre_Cut", 107), soundValue("Pre_Resonance", 0)); break;
         case GPost:    response(int(soundValue("Post_Type", 2)), 20.0f + 100.0f * soundValue("Cut", 0.17f), soundValue("Post_Resonance", 0)); break;
-        case GLfo1:    polyLfo("LFO_1"); break;
-        case GLfo2:    polyLfo("LFO_2"); break;
-        case GMono1:   monoLfo("Mono_LFO_1"); break;
-        case GMono2:   monoLfo("Mono_LFO_2"); break;
-        case GOscNotes: case GCombNotes: {
-            // every sounding voice's note (this set bright, the other one dim), octave lines at each C
-            box();
-            const bool comb = graphic == GCombNotes;
-            std::vector<std::pair<float, float>> own, other;
-            const bool drawn = voiceNotes(comb, own);
-            const bool otherDrawn = voiceNotes(!comb, other);
-            if(!drawn) {
-                const char* text = "Older pitch law (Tonal Mode): notes not drawn";
-                dl->AddText(ImVec2(a.x + 6 * z, a.y + h * 0.5f - ImGui::GetTextLineHeight() * 0.5f), scBoxPal::textDim, text);
-                place();
-                break;
-            }
-            float lo = 1e9f, hi = -1e9f;
-            for(const auto& p : own) { lo = std::min(lo, p.first); hi = std::max(hi, p.second); }
-            if(otherDrawn) for(const auto& p : other) { lo = std::min(lo, p.first); hi = std::max(hi, p.second); }
-            lo = std::floor((lo - 2.0f) / 12.0f) * 12.0f; hi = std::ceil((hi + 2.0f) / 12.0f) * 12.0f;
-            if(hi - lo < 24.0f) hi = lo + 24.0f;
-            const float left = a.x + 26.0f * z, right = b.x - pad;
-            auto y = [&](float note){ return b.y - pad - (note - lo) / (hi - lo) * (h - 2 * pad); };
-            const int every = hi - lo > 72.0f ? 24 : 12;
-            for(int c = int(lo); c <= int(hi); c += every) {
-                dl->AddLine(ImVec2(left, y(c)), ImVec2(right, y(c)), scBoxPal::gridStrong);
-                char name[16];
-                std::snprintf(name, sizeof(name), "C%d", c / 12 - 2);            // 60 = C3
-                dl->AddText(ImVec2(a.x + 3 * z, y(c) - ImGui::GetTextLineHeight() * 0.5f), scBoxPal::textDim, name);
-            }
-            const ImU32 dim = IM_COL32(255, 255, 255, 60);
-            auto marks = [&](const std::vector<std::pair<float, float>>& notes, ImU32 col, ImU32 range, float thick){
-                const float bw = (right - left) / std::max<size_t>(1, notes.size());
-                for(size_t v = 0; v < notes.size(); ++v) {
-                    const float x0 = left + v * bw + 1, x1 = left + (v + 1) * bw - 1;
-                    if(notes[v].second > notes[v].first)
-                        dl->AddRectFilled(ImVec2((x0 + x1) * 0.5f - z, y(notes[v].second)), ImVec2((x0 + x1) * 0.5f + z, y(notes[v].first)), range);
-                    dl->AddRectFilled(ImVec2(x0, y(notes[v].first) - thick * z), ImVec2(x1, y(notes[v].first) + thick * z), col, 1.5f * z);
-                }
-            };
-            if(otherDrawn) marks(other, dim, 0, 1.0f);
-            marks(own, color, soft, 2.0f);
-            place();
-            if(ImGui::IsItemHovered()) {
-                const float mouseNote = lo + (b.y - pad - ImGui::GetMousePos().y) / (h - 2 * pad) * (hi - lo);
-                static const char* names[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-                const int nearest = int(std::round(mouseNote));
-                ImGui::SetTooltip("%s%d\nOne mark per voice, left to right, for a played C3.\nThe thin line above a mark: how far Random can move it.\nDim marks: the %s.",
-                                  names[((nearest % 12) + 12) % 12], int(std::floor(nearest / 12.0f)) - 2, comb ? "oscillators" : "resonators");
-            }
-            break;
-        }
-        case GOscSeq: case GCombSeq: {
-            // the set's sequencer: four slots, the ones in use lit, each with the scale it plays
-            box();
-            const bool comb = graphic == GCombSeq;
-            const int slots = std::clamp(int(soundValue(comb ? "Comb_Seq_Slots" : "Osc_Slots", 1)), 1, 4);
-            const char* scaleKeys[4] = {comb ? "Comb_Scale" : "Osc_Scale", "Comb_Scale_2", "Seq_Scale_3", "Seq_Scale_4"};
-            const float sw = (w - 2 * pad) / 4.0f;
-            for(int k = 0; k < 4; ++k) {
-                const ImVec2 s0(a.x + pad + k * sw + 1, a.y + pad), s1(a.x + pad + (k + 1) * sw - 1, b.y - pad);
-                const bool used = k < slots;
-                dl->AddRectFilled(s0, s1, used ? soft : scBoxPal::header, 3.0f * z);
-                if(used) dl->AddRect(s0, s1, color, 3.0f * z);
-                char number[8];
-                std::snprintf(number, sizeof(number), "%d", k + 1);
-                dl->AddText(ImVec2(s0.x + 4 * z, s0.y + 1 * z), used ? IM_COL32(255, 255, 255, 230) : scBoxPal::textDim, number);
-                if(used) {
-                    const auto names = dropdowns.names(scaleKeys[k]);
-                    const int index = int(soundValue(scaleKeys[k], 0));
-                    if(index >= 0 && index < (int)names.size()) {
-                        dl->PushClipRect(s0, s1, true);
-                        dl->AddText(ImVec2(s0.x + 4 * z, s1.y - ImGui::GetTextLineHeight() - 1 * z), IM_COL32(255, 255, 255, 200), names[index]);
-                        dl->PopClipRect();
-                    }
-                }
-            }
-            place();
-            if(ImGui::IsItemHovered())
-                ImGui::SetTooltip("The %s' step sequencer: every Tick it moves to the next slot in use (Slots) and plays that slot's scale.\n"
-                                  "Slot 1 is the set's own Scale; slots 2 to 4 are Scale 2, 3 and 4, shared by both sets.\n"
-                                  "With one slot it stays on its Scale and only the random draws below happen on each step.", comb ? "resonators" : "oscillators");
-            break;
-        }
-        case GOscMap:  mapping("Osc"); break;
-        case GCombMap: mapping("Comb"); break;
         case GOsc: {
             // two cycles of the source (FM, noise colour and the random sources: a drawing of the kind of wave)
             box();

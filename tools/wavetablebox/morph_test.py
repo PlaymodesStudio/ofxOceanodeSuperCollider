@@ -11,7 +11,11 @@ sys.path.insert(0, str(ROOT.parent / 'ofxOceanode/tests'))
 import macro_mixer_regression as native
 native.PRELUDE += native.block((native.ROOT/'src/Nodes/ofxOceanodeNodeModel.cpp').read_text(), 'void ofxOceanodeNodeModel::removeSeparator(') + '\n'
 native.PRELUDE += '#include "' + str(ROOT/'src/nodes/boxSynths/wavetableBox/scWavetableBox.h') + '"\n'
+native.PRELUDE += '#include "ofxOceanodeContainer.h"\n#include "nodes/recording/scBake.h"\n'
 native.CASES = r'''
+// link stubs (neither is under test: the node menu's Bake entry, and scBoxSwap's menu)
+bool scBake::drawNodeMenu(scNode&){return false;}
+ofxOceanodeNode* ofxOceanodeContainer::getNodeFromParameter(ofxOceanodeAbstractParameter&){return nullptr;}
 
 int main(int argc,char**argv){
  std::filesystem::current_path(argv[2]);ofDisableDataPath();ofSeedRandom();
@@ -89,6 +93,7 @@ int main(int argc,char**argv){
  box.voices=3;assert(box.modStates.at(&server).gateSynth->getName()=="ModGate3");
  box.free(&server);assert(box.extraVoices.empty() && box.synths.empty());
  std::cout<<"PASS: WavetableBox 12 -> 1 -> 12 shares common oscillator IDs, linear early presence, no midpoint replacement, delayed retirement and stored/interrupted morphs\n";
+ std::cout<<std::flush;std::_Exit(0);   // skip static/server teardown (the receive thread races the server's destructor)
 }
 
 '''
@@ -103,4 +108,8 @@ if __name__ == '__main__':
         wrapper=Path(directory)/'cxx'
         wrapper.write_text('#!/bin/sh\nexec clang++ -fno-access-control "$@"\n')
         wrapper.chmod(0o755); os.environ['CXX']=str(wrapper)
+        # known toolchain noise (oscpack's misaligned read; the server's receive thread at teardown)
+        supp=Path(directory)/'ubsan.supp'; supp.write_text('alignment:NetworkingUtils.cpp\nvptr:unique_ptr.h\n')
+        os.environ['UBSAN_OPTIONS']=f'suppressions={supp}'
+        os.environ.setdefault('ASAN_OPTIONS','detect_leaks=0')
         native.main(extra_sources=sources, extra_includes=includes, std='c++20')

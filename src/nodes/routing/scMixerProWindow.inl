@@ -577,7 +577,23 @@ void scMixerPro::drawTrackStrip(Track& tr, float w, float h) {
         ImGui::EndPopup();
     }
 
-    float y = start.y + 24.0f * zoom;
+    // The rest in three parts, each on the same strip (StripDraw: what they share)
+    StripDraw v{w, h, zoom, pad, innerW, dl, start, end, silenced, edge, start.y + 24.0f * zoom};
+    drawStripRouting(tr, v);
+    drawStripInserts(tr, v);
+    drawStripFader(tr, v);
+    ImGui::PopClipRect();
+}
+
+// drawTrackStrip, continued: the server and output choosers and the channel adapter
+void scMixerPro::drawStripRouting(Track& tr, StripDraw& v) {
+    const float w = v.w, h = v.h, zoom = v.zoom, pad = v.pad, innerW = v.innerW;
+    ImDrawList* dl = v.dl;
+    const ImVec2 start = v.start, end = v.end;
+    const bool silenced = v.silenced;
+    const ImU32 edge = v.edge;
+    float& y = v.y;   // where the next row goes: each part moves it down
+
 
     // Server (+ Out, for tracks)
     ImGui::SetCursorScreenPos(ImVec2(start.x + pad, y));
@@ -686,6 +702,16 @@ void scMixerPro::drawTrackStrip(Track& tr, float w, float h) {
         }
     }
     y += 18.0f * zoom + 4.0f * zoom;
+}
+
+// drawTrackStrip, continued: the EQ curve, the inserts, the sends, the sidechain, balance, width, mute and solo
+void scMixerPro::drawStripInserts(Track& tr, StripDraw& v) {
+    const float w = v.w, h = v.h, zoom = v.zoom, pad = v.pad, innerW = v.innerW;
+    ImDrawList* dl = v.dl;
+    const ImVec2 start = v.start, end = v.end;
+    const bool silenced = v.silenced;
+    const ImU32 edge = v.edge;
+    float& y = v.y;   // where the next row goes: each part moves it down
 
     // EQ curve (click: open the editor) + EQ / DC switches. Left out when the
     // strips are short (stripCompact): the FX button opens the same editor
@@ -975,6 +1001,16 @@ void scMixerPro::drawTrackStrip(Track& tr, float w, float h) {
         toggle("S", tr.solo, ImVec4(0.82f, 0.72f, 0.18f, 1.0f));
     }
     y += btnH + 6.0f * zoom;
+}
+
+// drawTrackStrip, continued: the fader and meters, and the strip as a drop target
+void scMixerPro::drawStripFader(Track& tr, StripDraw& v) {
+    const float w = v.w, h = v.h, zoom = v.zoom, pad = v.pad, innerW = v.innerW;
+    ImDrawList* dl = v.dl;
+    const ImVec2 start = v.start, end = v.end;
+    const bool silenced = v.silenced;
+    const ImU32 edge = v.edge;
+    float& y = v.y;   // where the next row goes: each part moves it down
 
     // Fader + meters
     const float bottom = end.y - 20.0f * zoom;
@@ -1010,7 +1046,6 @@ void scMixerPro::drawTrackStrip(Track& tr, float w, float h) {
         }
         ImGui::EndDragDropTarget();
     }
-    ImGui::PopClipRect();
 }
 
 void scMixerPro::drawEqPanel(float w, float h) {

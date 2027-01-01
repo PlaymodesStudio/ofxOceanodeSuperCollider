@@ -722,251 +722,7 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
     else ImGui::Text("Timeline: %s", shown.timelineName.empty() ? "(main)" : shown.timelineName.c_str());
 
     if(idle){
-        const double bpb = std::max(0.25, s.beatsPerBar);
-        float inBar = (float)(s.inBeat / bpb + 1.0);
-        float outBar = (float)(s.outBeat / bpb + 1.0);
-        ImGui::PushItemWidth(em * 8.0f);
-        if(s.freeRun){
-            // How long, in seconds: the transport starts at the top and runs that long at the project's tempo.
-            const double secondsPerBeat = 60.0 / std::max(1.0f, s.bpm);
-            float seconds = (float)((s.outBeat - s.inBeat) * secondsPerBeat);
-            if(ImGui::InputFloat("Length (s)", &seconds, 10.0f, 60.0f, "%.1f")){
-                s.inBeat = 0.0;
-                s.outBeat = std::max(1.0f, std::min(seconds, 4.0f * 3600.0f)) / secondsPerBeat;
-            }
-            if(ImGui::IsItemHovered())
-                ImGui::SetTooltip("How much of the free-running patch is rendered, from the moment the transport starts\n"
-                                  "at its top. Clocks and random generators run as they do live, so each render is a new take.");
-            ImGui::SameLine();
-            ImGui::TextDisabled("%.1f bars at %.0f BPM", (s.outBeat - s.inBeat) / bpb, s.bpm);
-        }else{
-        if(ImGui::InputFloat("In (bar)", &inBar, 1.0f, 4.0f, "%.2f"))
-            s.inBeat = std::max(0.0, ((double)inBar - 1.0) * bpb);
-        ImGui::SameLine();
-        if(ImGui::InputFloat("Out (bar)", &outBar, 1.0f, 4.0f, "%.2f"))
-            s.outBeat = std::max(0.0, ((double)outBar - 1.0) * bpb);
-        if(ImGui::IsItemHovered())
-            ImGui::SetTooltip("Filled from the timeline's loop range. The tail runs past Out\n"
-                              "for releases and reverbs (see Stop at Out, and Loopable).");
-        }
-        ImGui::InputFloat("Tail (s)", &s.tailSeconds, 0.5f, 2.0f, "%.1f");
-        s.tailSeconds = std::max(0.0f, std::min(120.0f, s.tailSeconds));
-        ImGui::SameLine();
-        {
-            // As wide as the patch plays unless another width is asked for
-            const int patchChannels = patchOutputChannels();
-            const int maxChannels = maxNRTChannels();
-            if(s.channelsFollowProject) s.channels = patchChannels;
-            if(ImGui::InputInt("Channels", &s.channels)) s.channelsFollowProject = s.channels == patchChannels;
-            s.channels = std::max(1, std::min(s.channels, maxChannels));
-            if(ImGui::IsItemHovered())
-                ImGui::SetTooltip("How many output channels are rendered, from the first. By default\n"
-                                  "as many as the patch's Outputs write to (%d); the servers have %d.",
-                                  patchChannels, maxChannels);
-            // What the patch plays, beside the field: the default to go back to
-            ImGui::SameLine();
-            ImGui::TextDisabled("Project: %d ch", patchChannels);
-            if(ImGui::IsItemHovered())
-                ImGui::SetTooltip("The patch's Outputs write to %d channels (their Chan plus the width\n"
-                                  "of what is wired into them); the servers have %d.%s",
-                                  patchChannels, maxChannels,
-                                  patchChannels == maxChannels ? "\nA node wired into an Output that does not say how wide it is\n"
-                                                                 "counts as all of them." : "");
-            if(!s.channelsFollowProject){
-                ImGui::SameLine();
-                if(ImGui::SmallButton("Use")) s.channelsFollowProject = true;
-            }
-        }
-        ImGui::PopItemWidth();
-        if(s.channels > 2){
-            ImGui::Checkbox("Stereo downmix", &s.stereoDownmix);
-            if(ImGui::IsItemHovered())
-                ImGui::SetTooltip("The master and every stem as a stereo file: the %d channels spread from\n"
-                                  "left to right, as the controller's StereoMix does over that many.\n"
-                                  "Off: the channels as they are. Either way the render does not follow\n"
-                                  "the controller's own StereoMix, which is for listening.", s.channels);
-        }
-        const double secondsPerBeat = 60.0 / std::max(1.0f, s.bpm);
-        ImGui::TextDisabled("%s to %s at %.1f BPM (a tempo curve is followed as it plays)",
-                            clockText(s.inBeat * secondsPerBeat).c_str(),
-                            clockText(s.outBeat * secondsPerBeat).c_str(), s.bpm);
-
-        std::array<char, 1024> pathBuffer{};
-        std::strncpy(pathBuffer.data(), s.path.c_str(), pathBuffer.size() - 1);
-        ImGui::SetNextItemWidth(em * 22.0f);
-        if(ImGui::InputText("##renderPath", pathBuffer.data(), pathBuffer.size())) s.path = pathBuffer.data();
-        ImGui::SameLine();
-        if(ImGui::Button("Choose...")){
-            ofFileDialogResult result = ofSystemSaveDialog(ofFilePath::getFileName(s.path), "Render audio as");
-            if(result.bSuccess){
-                s.path = result.getPath();
-                if(ofToLower(ofFilePath::getFileExt(s.path)) != "wav") s.path += ".wav";
-            }
-        }
-        ImGui::Checkbox("Loopable", &s.loopable);
-        if(ImGui::IsItemHovered())
-            ImGui::SetTooltip("A file that loops seamlessly: exactly In to Out long, with the tail\n"
-                              "(what rings on past Out) added back onto its start, as it would\n"
-                              "ring into the next time round. Stops at Out%s.",
-#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
-                              ", and the capture starts at In\n(no pre-roll), so nothing from before In rings into the loop"
-#else
-                              ""
-#endif
-                              );
-        ImGui::SameLine();
-        ImGui::BeginDisabled(s.loopable);
-        bool stopAtOut = s.stopAtOut || s.loopable;
-        if(ImGui::Checkbox("Stop at Out", &stopAtOut)) s.stopAtOut = stopAtOut;
-        ImGui::EndDisabled();
-        if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-            ImGui::SetTooltip("On: the transport stops at Out and the tail is only releases and\n"
-                              "reverbs ringing out. Off: the project plays on through the tail.%s",
-                              s.loopable ? "\nAlways on for a loopable file." : "");
-        ImGui::SameLine();
-        ImGui::Checkbox("Remove DC", &s.removeDC);
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("A 3.5 Hz DC blocker over the render (LeakDC-style)");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 5.0f);
-        if(ImGui::InputInt("Cycles", &s.cycles)) s.cycles = std::clamp(s.cycles, 1, 64);
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Plays In..Out this many times with the timeline's loop on:\n"
-                                                     "chances and mutations roll again each time");
-        ImGui::SameLine();
-        ImGui::Checkbox("Keep Score", &s.keepScore);
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Leave the SuperCollider score (<name>_fullrender.wav.osc) and its\n"
-                                                     "log beside the file, to find out why something did not render");
-
-#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
-        ImGui::BeginDisabled(s.loopable);
-        bool fromStart = s.fromStart && !s.loopable;
-        if(ImGui::Checkbox("From the start of the project", &fromStart)) s.fromStart = fromStart;
-        ImGui::EndDisabled();
-        if(ImGui::IsItemHovered())
-            ImGui::SetTooltip("On: the project plays from bar 1, so everything reaches In as it would\n"
-                              "playing; a late In takes as long to get to. Off: it plays from a pre-roll\n"
-                              "before In, much quicker, but what was set or started before the pre-roll\n"
-                              "(a held note, a free LFO's phase, a long reverb) is not in the render.");
-        if(s.loopable){
-            ImGui::SameLine();
-            ImGui::TextDisabled("(Loopable: from In)");
-        }else if(!s.fromStart){
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(em * 7.0f);
-            ImGui::InputFloat("Pre-roll (bars)", &s.prerollBars, 1.0f, 4.0f, "%.1f");
-            s.prerollBars = std::max(0.0f, std::min(999.0f, s.prerollBars));
-        }
-#endif
-        // Stems: one Source per server that has any (every connected input
-        // of a mixer or an Output), the lists as in SC NRT Recorder.
-        {
-            const uint64_t nowMs = ofGetElapsedTimeMillis();
-            if(timelineRenderSourceNames.size() != outputServers.size() || nowMs - timelineRenderSourcesAt > 250){
-                timelineRenderSourcesAt = nowMs;
-                timelineRenderSourceNames.resize(outputServers.size());
-                for(std::size_t i = 0; i < outputServers.size(); i++)
-                    timelineRenderSourceNames[i] = getNRTSourceNames((int)i);
-                timelineLiveNames.clear();
-                for(auto manager : outputServers){
-                    if(manager == nullptr) continue;
-                    for(scNode* node : manager->getGraphNodes())
-                        if(node != nullptr && node->getLiveSourceChannels() > 0) timelineLiveNames.push_back(timelineLiveNodeName(node));
-                }
-            }
-            s.stemSources.resize(outputServers.size());
-        }
-        bool anyStems = false, missingStems = false;
-        for(std::size_t i = 0; i < outputServers.size(); i++){
-            const auto& names = timelineRenderSourceNames[i];
-            std::string& chosen = s.stemSources[i];
-            if(chosen.empty()) chosen = "None";
-            const bool known = std::find(names.begin(), names.end(), chosen) != names.end();
-            if(names.size() <= 1 && chosen == "None") continue;   // nothing to pick on this server
-            const std::string label = outputServers.size() > 1 ? "Stems (server " + ofToString((int)i) + ")" : std::string("Stems");
-            ImGui::SetNextItemWidth(em * 16.0f);
-            if(ImGui::BeginCombo(label.c_str(), known ? chosen.c_str() : (chosen + " (missing)").c_str())){
-                for(const auto& name : names){
-                    if(ImGui::Selectable(name.c_str(), name == chosen)) chosen = name;
-                }
-                ImGui::EndCombo();
-            }
-            if(ImGui::IsItemHovered())
-                ImGui::SetTooltip("Also render the inputs of a mixer or an Output each to a file of its own,\n"
-                                  "cut to In..Out like the master and written beside it as <name>_<stem>.wav.\n"
-                                  "Stems are taken before the mixer's faders, so they do not add up to the master.");
-            if(chosen != "None"){
-                anyStems = true;
-                if(!known) missingStems = true;
-            }
-        }
-        if(anyStems){
-            ImGui::SameLine();
-            ImGui::Checkbox("With Master", &s.withMaster);
-            if(ImGui::IsItemHovered()) ImGui::SetTooltip("Off: only the stems are written");
-            if(missingStems)
-                ImGui::TextColored(warn, "A chosen stem source is not in the patch any more: pick another.");
-        }
-        if(!timelineLiveNames.empty()){
-            std::string names;
-            for(const auto& name : timelineLiveNames) names += (names.empty() ? "" : ", ") + name;
-            ImGui::Checkbox("Record live sources first", &s.recordLive);
-            if(ImGui::IsItemHovered())
-                ImGui::SetTooltip("%s only exist%s live (a radio stream): the offline render cannot\n"
-                                  "play %s. On: the span is first played in real time (you hear it) with its\n"
-                                  "automation, %s recorded, then the offline render plays the recording in\n"
-                                  "%s place. Off: %s silent in the render.",
-                                  names.c_str(), timelineLiveNames.size() == 1 ? "s" : "",
-                                  timelineLiveNames.size() == 1 ? "it" : "them",
-                                  timelineLiveNames.size() == 1 ? "its bus" : "their buses",
-                                  timelineLiveNames.size() == 1 ? "its" : "their",
-                                  timelineLiveNames.size() == 1 ? "it is" : "they are");
-            if(s.recordLive){
-                const double secondsPerBeat = 60.0 / std::max(1.0f, s.bpm);
-                double start = 0.0;
-#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
-                if(!s.fromStart || s.loopable) start = s.loopable ? s.inBeat
-                    : std::max(0.0, s.inBeat - std::max(0.0f, s.prerollBars) * std::max(0.25, s.beatsPerBar));
-#endif
-                const double beats = s.inBeat + (s.outBeat - s.inBeat) * std::max(1, s.cycles) - start;
-                ImGui::SameLine();
-                ImGui::TextDisabled("(%s, about %s in real time)", names.c_str(),
-                                    clockText(beats * secondsPerBeat + s.tailSeconds).c_str());
-            }
-        }
-        ImGui::Checkbox("Capture as fast as possible", &s.fastCapture);
-        if(ImGui::IsItemHovered())
-            ImGui::SetTooltip("On: frames are not held to the display or the frame rate while capturing\n"
-                              "(each still steps the clock by one frame), so the capture runs as fast as\n"
-                              "the app can update and draw. Off: at the app's frame rate, as it plays.\n"
-                              "Turn it off if a node that times things by the wall clock renders differently.");
-        const bool writesMaster = !anyStems || s.withMaster;
-        if(writesMaster && !s.path.empty() && ofFile::doesFileExist(s.path, false))
-            ImGui::TextColored(warn, "The file exists and will be replaced.");
-        if(anyStems)
-            ImGui::TextColored(warn, "Stem files of the same names beside it are replaced.");
-        ImGui::TextDisabled("Offline, frame by frame, then rendered by scsynth. Every track is\n"
-                            "rendered, heard or not. 32-bit float WAV, the master after the\n"
-                            "master volume%s", anyStems ? ", the stems before their mixer's faders." : ".");
-        bool blocked = missingStems;
-        if(!s.onGlobalClock){
-            ImGui::TextColored(warn, "This timeline runs on a clock of its own (Free, or placed on\n"
-                                     "another timeline). Render from a timeline on the global transport.");
-            blocked = true;
-        }
-        if(mute){
-            ImGui::TextColored(warn, "Master Mute is on: the render would be silent.");
-            blocked = true;
-        }else if(volume < 0.999f){
-            ImGui::TextColored(warn, "Master volume is at %d%%: the render follows it.", (int)std::lround(volume * 100.0f));
-        }
-        if(s.outBeat <= s.inBeat + 1e-6){
-            ImGui::TextColored(warn, "Out must come after In.");
-            blocked = true;
-        }
-        const bool busy = isNRTBusy();
-        if(busy) ImGui::TextColored(warn, "Another offline capture, render or bake is running.");
-        ImGui::BeginDisabled(blocked || busy || s.path.empty());
-        if(ImGui::Button("Render")) startTimelineRender();
-        ImGui::EndDisabled();
+        drawTimelineRenderSettings(em);
     }else{
         const double total = std::max(1e-6, timelineRenderRun.outBeat - timelineRenderStartBeat);
         float fraction = 0.0f;
@@ -1027,4 +783,256 @@ void ofxOceanodeSuperColliderController::drawTimelineRenderWindow(){
     }
     ImGui::End();
 #endif
+}
+
+// The window while nothing renders: what to render (range, tail, stems, format, the live sources) and the
+// Render button. (drawTimelineRenderWindow, its idle part.)
+void ofxOceanodeSuperColliderController::drawTimelineRenderSettings(float em){
+    const ImVec4 warn(1.0f, 0.75f, 0.3f, 1.0f);
+    auto& s = timelineRender;
+    const double bpb = std::max(0.25, s.beatsPerBar);
+    float inBar = (float)(s.inBeat / bpb + 1.0);
+    float outBar = (float)(s.outBeat / bpb + 1.0);
+    ImGui::PushItemWidth(em * 8.0f);
+    if(s.freeRun){
+        // How long, in seconds: the transport starts at the top and runs that long at the project's tempo.
+        const double secondsPerBeat = 60.0 / std::max(1.0f, s.bpm);
+        float seconds = (float)((s.outBeat - s.inBeat) * secondsPerBeat);
+        if(ImGui::InputFloat("Length (s)", &seconds, 10.0f, 60.0f, "%.1f")){
+            s.inBeat = 0.0;
+            s.outBeat = std::max(1.0f, std::min(seconds, 4.0f * 3600.0f)) / secondsPerBeat;
+        }
+        if(ImGui::IsItemHovered())
+            ImGui::SetTooltip("How much of the free-running patch is rendered, from the moment the transport starts\n"
+                              "at its top. Clocks and random generators run as they do live, so each render is a new take.");
+        ImGui::SameLine();
+        ImGui::TextDisabled("%.1f bars at %.0f BPM", (s.outBeat - s.inBeat) / bpb, s.bpm);
+    }else{
+    if(ImGui::InputFloat("In (bar)", &inBar, 1.0f, 4.0f, "%.2f"))
+        s.inBeat = std::max(0.0, ((double)inBar - 1.0) * bpb);
+    ImGui::SameLine();
+    if(ImGui::InputFloat("Out (bar)", &outBar, 1.0f, 4.0f, "%.2f"))
+        s.outBeat = std::max(0.0, ((double)outBar - 1.0) * bpb);
+    if(ImGui::IsItemHovered())
+        ImGui::SetTooltip("Filled from the timeline's loop range. The tail runs past Out\n"
+                          "for releases and reverbs (see Stop at Out, and Loopable).");
+    }
+    ImGui::InputFloat("Tail (s)", &s.tailSeconds, 0.5f, 2.0f, "%.1f");
+    s.tailSeconds = std::max(0.0f, std::min(120.0f, s.tailSeconds));
+    ImGui::SameLine();
+    {
+        // As wide as the patch plays unless another width is asked for
+        const int patchChannels = patchOutputChannels();
+        const int maxChannels = maxNRTChannels();
+        if(s.channelsFollowProject) s.channels = patchChannels;
+        if(ImGui::InputInt("Channels", &s.channels)) s.channelsFollowProject = s.channels == patchChannels;
+        s.channels = std::max(1, std::min(s.channels, maxChannels));
+        if(ImGui::IsItemHovered())
+            ImGui::SetTooltip("How many output channels are rendered, from the first. By default\n"
+                              "as many as the patch's Outputs write to (%d); the servers have %d.",
+                              patchChannels, maxChannels);
+        // What the patch plays, beside the field: the default to go back to
+        ImGui::SameLine();
+        ImGui::TextDisabled("Project: %d ch", patchChannels);
+        if(ImGui::IsItemHovered())
+            ImGui::SetTooltip("The patch's Outputs write to %d channels (their Chan plus the width\n"
+                              "of what is wired into them); the servers have %d.%s",
+                              patchChannels, maxChannels,
+                              patchChannels == maxChannels ? "\nA node wired into an Output that does not say how wide it is\n"
+                                                             "counts as all of them." : "");
+        if(!s.channelsFollowProject){
+            ImGui::SameLine();
+            if(ImGui::SmallButton("Use")) s.channelsFollowProject = true;
+        }
+    }
+    ImGui::PopItemWidth();
+    if(s.channels > 2){
+        ImGui::Checkbox("Stereo downmix", &s.stereoDownmix);
+        if(ImGui::IsItemHovered())
+            ImGui::SetTooltip("The master and every stem as a stereo file: the %d channels spread from\n"
+                              "left to right, as the controller's StereoMix does over that many.\n"
+                              "Off: the channels as they are. Either way the render does not follow\n"
+                              "the controller's own StereoMix, which is for listening.", s.channels);
+    }
+    const double secondsPerBeat = 60.0 / std::max(1.0f, s.bpm);
+    ImGui::TextDisabled("%s to %s at %.1f BPM (a tempo curve is followed as it plays)",
+                        clockText(s.inBeat * secondsPerBeat).c_str(),
+                        clockText(s.outBeat * secondsPerBeat).c_str(), s.bpm);
+
+    std::array<char, 1024> pathBuffer{};
+    std::strncpy(pathBuffer.data(), s.path.c_str(), pathBuffer.size() - 1);
+    ImGui::SetNextItemWidth(em * 22.0f);
+    if(ImGui::InputText("##renderPath", pathBuffer.data(), pathBuffer.size())) s.path = pathBuffer.data();
+    ImGui::SameLine();
+    if(ImGui::Button("Choose...")){
+        ofFileDialogResult result = ofSystemSaveDialog(ofFilePath::getFileName(s.path), "Render audio as");
+        if(result.bSuccess){
+            s.path = result.getPath();
+            if(ofToLower(ofFilePath::getFileExt(s.path)) != "wav") s.path += ".wav";
+        }
+    }
+    ImGui::Checkbox("Loopable", &s.loopable);
+    if(ImGui::IsItemHovered())
+        ImGui::SetTooltip("A file that loops seamlessly: exactly In to Out long, with the tail\n"
+                          "(what rings on past Out) added back onto its start, as it would\n"
+                          "ring into the next time round. Stops at Out%s.",
+#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
+                          ", and the capture starts at In\n(no pre-roll), so nothing from before In rings into the loop"
+#else
+                          ""
+#endif
+                          );
+    ImGui::SameLine();
+    ImGui::BeginDisabled(s.loopable);
+    bool stopAtOut = s.stopAtOut || s.loopable;
+    if(ImGui::Checkbox("Stop at Out", &stopAtOut)) s.stopAtOut = stopAtOut;
+    ImGui::EndDisabled();
+    if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        ImGui::SetTooltip("On: the transport stops at Out and the tail is only releases and\n"
+                          "reverbs ringing out. Off: the project plays on through the tail.%s",
+                          s.loopable ? "\nAlways on for a loopable file." : "");
+    ImGui::SameLine();
+    ImGui::Checkbox("Remove DC", &s.removeDC);
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("A 3.5 Hz DC blocker over the render (LeakDC-style)");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 5.0f);
+    if(ImGui::InputInt("Cycles", &s.cycles)) s.cycles = std::clamp(s.cycles, 1, 64);
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Plays In..Out this many times with the timeline's loop on:\n"
+                                                 "chances and mutations roll again each time");
+    ImGui::SameLine();
+    ImGui::Checkbox("Keep Score", &s.keepScore);
+    if(ImGui::IsItemHovered()) ImGui::SetTooltip("Leave the SuperCollider score (<name>_fullrender.wav.osc) and its\n"
+                                                 "log beside the file, to find out why something did not render");
+
+#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
+    ImGui::BeginDisabled(s.loopable);
+    bool fromStart = s.fromStart && !s.loopable;
+    if(ImGui::Checkbox("From the start of the project", &fromStart)) s.fromStart = fromStart;
+    ImGui::EndDisabled();
+    if(ImGui::IsItemHovered())
+        ImGui::SetTooltip("On: the project plays from bar 1, so everything reaches In as it would\n"
+                          "playing; a late In takes as long to get to. Off: it plays from a pre-roll\n"
+                          "before In, much quicker, but what was set or started before the pre-roll\n"
+                          "(a held note, a free LFO's phase, a long reverb) is not in the render.");
+    if(s.loopable){
+        ImGui::SameLine();
+        ImGui::TextDisabled("(Loopable: from In)");
+    }else if(!s.fromStart){
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(em * 7.0f);
+        ImGui::InputFloat("Pre-roll (bars)", &s.prerollBars, 1.0f, 4.0f, "%.1f");
+        s.prerollBars = std::max(0.0f, std::min(999.0f, s.prerollBars));
+    }
+#endif
+    // Stems: one Source per server that has any (every connected input
+    // of a mixer or an Output), the lists as in SC NRT Recorder.
+    {
+        const uint64_t nowMs = ofGetElapsedTimeMillis();
+        if(timelineRenderSourceNames.size() != outputServers.size() || nowMs - timelineRenderSourcesAt > 250){
+            timelineRenderSourcesAt = nowMs;
+            timelineRenderSourceNames.resize(outputServers.size());
+            for(std::size_t i = 0; i < outputServers.size(); i++)
+                timelineRenderSourceNames[i] = getNRTSourceNames((int)i);
+            timelineLiveNames.clear();
+            for(auto manager : outputServers){
+                if(manager == nullptr) continue;
+                for(scNode* node : manager->getGraphNodes())
+                    if(node != nullptr && node->getLiveSourceChannels() > 0) timelineLiveNames.push_back(timelineLiveNodeName(node));
+            }
+        }
+        s.stemSources.resize(outputServers.size());
+    }
+    bool anyStems = false, missingStems = false;
+    for(std::size_t i = 0; i < outputServers.size(); i++){
+        const auto& names = timelineRenderSourceNames[i];
+        std::string& chosen = s.stemSources[i];
+        if(chosen.empty()) chosen = "None";
+        const bool known = std::find(names.begin(), names.end(), chosen) != names.end();
+        if(names.size() <= 1 && chosen == "None") continue;   // nothing to pick on this server
+        const std::string label = outputServers.size() > 1 ? "Stems (server " + ofToString((int)i) + ")" : std::string("Stems");
+        ImGui::SetNextItemWidth(em * 16.0f);
+        if(ImGui::BeginCombo(label.c_str(), known ? chosen.c_str() : (chosen + " (missing)").c_str())){
+            for(const auto& name : names){
+                if(ImGui::Selectable(name.c_str(), name == chosen)) chosen = name;
+            }
+            ImGui::EndCombo();
+        }
+        if(ImGui::IsItemHovered())
+            ImGui::SetTooltip("Also render the inputs of a mixer or an Output each to a file of its own,\n"
+                              "cut to In..Out like the master and written beside it as <name>_<stem>.wav.\n"
+                              "Stems are taken before the mixer's faders, so they do not add up to the master.");
+        if(chosen != "None"){
+            anyStems = true;
+            if(!known) missingStems = true;
+        }
+    }
+    if(anyStems){
+        ImGui::SameLine();
+        ImGui::Checkbox("With Master", &s.withMaster);
+        if(ImGui::IsItemHovered()) ImGui::SetTooltip("Off: only the stems are written");
+        if(missingStems)
+            ImGui::TextColored(warn, "A chosen stem source is not in the patch any more: pick another.");
+    }
+    if(!timelineLiveNames.empty()){
+        std::string names;
+        for(const auto& name : timelineLiveNames) names += (names.empty() ? "" : ", ") + name;
+        ImGui::Checkbox("Record live sources first", &s.recordLive);
+        if(ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s only exist%s live (a radio stream): the offline render cannot\n"
+                              "play %s. On: the span is first played in real time (you hear it) with its\n"
+                              "automation, %s recorded, then the offline render plays the recording in\n"
+                              "%s place. Off: %s silent in the render.",
+                              names.c_str(), timelineLiveNames.size() == 1 ? "s" : "",
+                              timelineLiveNames.size() == 1 ? "it" : "them",
+                              timelineLiveNames.size() == 1 ? "its bus" : "their buses",
+                              timelineLiveNames.size() == 1 ? "its" : "their",
+                              timelineLiveNames.size() == 1 ? "it is" : "they are");
+        if(s.recordLive){
+            const double secondsPerBeat = 60.0 / std::max(1.0f, s.bpm);
+            double start = 0.0;
+#ifdef OFXOCEANODE_HAS_TIMELINE_RENDER_SEEK
+            if(!s.fromStart || s.loopable) start = s.loopable ? s.inBeat
+                : std::max(0.0, s.inBeat - std::max(0.0f, s.prerollBars) * std::max(0.25, s.beatsPerBar));
+#endif
+            const double beats = s.inBeat + (s.outBeat - s.inBeat) * std::max(1, s.cycles) - start;
+            ImGui::SameLine();
+            ImGui::TextDisabled("(%s, about %s in real time)", names.c_str(),
+                                clockText(beats * secondsPerBeat + s.tailSeconds).c_str());
+        }
+    }
+    ImGui::Checkbox("Capture as fast as possible", &s.fastCapture);
+    if(ImGui::IsItemHovered())
+        ImGui::SetTooltip("On: frames are not held to the display or the frame rate while capturing\n"
+                          "(each still steps the clock by one frame), so the capture runs as fast as\n"
+                          "the app can update and draw. Off: at the app's frame rate, as it plays.\n"
+                          "Turn it off if a node that times things by the wall clock renders differently.");
+    const bool writesMaster = !anyStems || s.withMaster;
+    if(writesMaster && !s.path.empty() && ofFile::doesFileExist(s.path, false))
+        ImGui::TextColored(warn, "The file exists and will be replaced.");
+    if(anyStems)
+        ImGui::TextColored(warn, "Stem files of the same names beside it are replaced.");
+    ImGui::TextDisabled("Offline, frame by frame, then rendered by scsynth. Every track is\n"
+                        "rendered, heard or not. 32-bit float WAV, the master after the\n"
+                        "master volume%s", anyStems ? ", the stems before their mixer's faders." : ".");
+    bool blocked = missingStems;
+    if(!s.onGlobalClock){
+        ImGui::TextColored(warn, "This timeline runs on a clock of its own (Free, or placed on\n"
+                                 "another timeline). Render from a timeline on the global transport.");
+        blocked = true;
+    }
+    if(mute){
+        ImGui::TextColored(warn, "Master Mute is on: the render would be silent.");
+        blocked = true;
+    }else if(volume < 0.999f){
+        ImGui::TextColored(warn, "Master volume is at %d%%: the render follows it.", (int)std::lround(volume * 100.0f));
+    }
+    if(s.outBeat <= s.inBeat + 1e-6){
+        ImGui::TextColored(warn, "Out must come after In.");
+        blocked = true;
+    }
+    const bool busy = isNRTBusy();
+    if(busy) ImGui::TextColored(warn, "Another offline capture, render or bake is running.");
+    ImGui::BeginDisabled(blocked || busy || s.path.empty());
+    if(ImGui::Button("Render")) startTimelineRender();
+    ImGui::EndDisabled();
 }

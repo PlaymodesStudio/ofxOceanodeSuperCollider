@@ -404,7 +404,7 @@ private:
     void drawEngineChip();
     void drawBankChooser(float w);
     // the designed tabs (scPolycombBetaBoxWindow.inl): columns of sections, each with an optional display
-    enum Graphic { GNone, GOsc, GPre, GPost, GComb, GAmpEnv, GPostEnv, GVoices, GLfo1, GLfo2, GMono1, GMono2, GOscMap, GCombMap, GOscNotes, GCombNotes, GOscSeq, GCombSeq };
+    enum Graphic { GNone, GOsc, GPre, GPost, GComb, GAmpEnv, GPostEnv, GVoices };
     struct LayoutSection { const char* title; int graphic; ImU32 color; std::vector<const char*> keys; };
     using LayoutColumn = std::vector<LayoutSection>;
     static const std::vector<LayoutColumn>& layoutOf(int tab);
@@ -416,7 +416,6 @@ private:
     void drawGraphic(int graphic, float w, ImU32 color);
     void drawLegacyTab(float w);
     void drawCharacter(float w);           // the Sound tab's character chips: the older ensembles' stages a sound uses
-    bool pitchKeyUsed(const std::string& key);
     // the Pitch tab (scPolycombBetaBoxWindow.inl): PolycombBox's map columns over the pitch map
     void drawPitchTab(float w);
     void drawMapCard(int set, float w);

@@ -485,9 +485,13 @@ void scVST::setup(){
 		for(const auto& entry : synthInstances) if(entry.first) servers.push_back(entry.first);
 		for(auto* server : servers) rebuildVSTInstances(server);
 	}));
-	
-	
-	
+
+	setupTransportListeners();
+	setupPluginAndNoteListeners();
+}
+
+// setup(), continued: what follows the transport (play, stop, position, tempo)
+void scVST::setupTransportListeners() {
 	// Transport parameter listeners
 	listeners.push(transportPlay.newListener([this](bool &playing){
 		if(!transportFeedbackSuppressed && !isPresetLoading) {
@@ -641,7 +645,10 @@ void scVST::setup(){
 	listeners.push(removeAllParams.newListener([this]{
 		removeAllDynamicParameters();
 	}));
-	
+}
+
+// setup(), continued: the plugin selector, the notes (gate, velocity, pitch) and the rest
+void scVST::setupPluginAndNoteListeners() {
 	// FIXED: Plugin selector listener with preset loading check
 	listeners.push(pluginSelector.newListener([this](int &selection){
 		ofLogNotice("scVST") << "🔍 Plugin selector changed to " << selection

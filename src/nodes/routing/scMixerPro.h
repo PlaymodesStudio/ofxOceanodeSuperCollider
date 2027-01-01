@@ -738,6 +738,18 @@ private:
     void drawToolbar();
     void drawMasterStrip(float w, float h);
     void drawTrackStrip(Track& tr, float w, float h);
+    // (its parts, and what they share: the strip's rectangle, its paddings and where the next row goes)
+    struct StripDraw {
+        float w, h, zoom, pad, innerW;
+        ImDrawList* dl;
+        ImVec2 start, end;
+        bool silenced;
+        ImU32 edge;
+        float y;
+    };
+    void drawStripRouting(Track& tr, StripDraw& v);
+    void drawStripInserts(Track& tr, StripDraw& v);
+    void drawStripFader(Track& tr, StripDraw& v);
     // The least height a strip needs without overlapping (a fader of 40 px);
     // compact: without the EQ curve preview, the first thing dropped when the
     // window (or an open editor) leaves too little room

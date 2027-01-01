@@ -18,7 +18,11 @@ if os.environ.get('OCEANODE_TEST_BOX'):
 native.PRELUDE += native.block((native.ROOT/'src/Nodes/ofxOceanodeNodeModel.cpp').read_text(), 'void ofxOceanodeNodeModel::removeSeparator(') + '\n'
 native.PRELUDE += f'#include "{ROOT}/src/nodes/boxSynths/shared/scDroneMode.h"\n'
 native.PRELUDE += ''.join(f'#include "{ROOT}/src/nodes/boxSynths/{folder}/{cls}.h"\n' for folder, cls in hosts.items())
+native.PRELUDE += '#include "ofxOceanodeContainer.h"\n#include "nodes/recording/scBake.h"\n'
 cases = r'''
+// link stubs (neither is under test: the node menu's Bake entry, and scBoxSwap's menu)
+bool scBake::drawNodeMenu(scNode&){return false;}
+ofxOceanodeNode* ofxOceanodeContainer::getNodeFromParameter(ofxOceanodeAbstractParameter&){return nullptr;}
 int main(int argc, char** argv) {
  assert(argc == 3); std::filesystem::current_path(argv[2]); ofDisableDataPath(); ofSeedRandom();
  auto window = std::make_shared<ofAppNoWindow>(); ofGetMainLoop()->setCurrentWindow(window);
@@ -34,6 +38,8 @@ int main(int argc, char** argv) {
  }
  ofJson modern={{"Drone",false},{"Env_Mode",2}};scDroneMode::migrate(modern);assert(modern["Drone"]==false);
 '''
+def header_text(folder):
+    return (ROOT/f'src/nodes/boxSynths/{folder}/{hosts[folder]}.h').read_text()
 for folder, cls in hosts.items():
     if folder == 'grainBoxPoly':
         cases += r'''
@@ -62,6 +68,8 @@ for folder, cls in hosts.items():
     # Check the real parameter can be published as bool.
     if folder in ('wavetableBox','pulsarBox','additiveBox'):
         cases += 'box.publishByKey("Drone");\n'
+    elif 'scBoxControls controls;' in header_text(folder):
+        cases += 'box.controls.publish("Drone");\n'   # the shared registry (shared/scBoxControls.h)
     else:
         cases += 'box.publish("Drone");\n'
     cases += 'assert(box.getParameterGroup().get("Drone").type()==typeid(ofParameter<bool>).name());\n'
@@ -143,11 +151,11 @@ for folder, cls in hosts.items():
       return (destinationCap==render.builtCap?state.voices:state.partialBanks.at(destinationCap))[0];
      };
      const int core=destination().cores[0][0]->nodeID,source=destination().src->nodeID;
-     const int envelope=render.mod.states.at(&server).env[0]->nodeID;
+     const int envelope=render.mod.states.at(&server).env[0].front()->nodeID;
      const auto before=server.getNRTEventCount();
      server.setNRTTime(25.4);render.snaps.applyExternalMorph(a,b,1,true);ack();render.flushDirty();
      assert(destination().cores[0][0]->nodeID==core && destination().src->nodeID==source);
-     assert(render.mod.states.at(&server).env[0]->nodeID==envelope);
+     assert(render.mod.states.at(&server).env[0].front()->nodeID==envelope);
      std::cout<<"ENDPOINT: retained oscillator/source/envelope; messages="<<server.getNRTEventCount()-before<<std::endl;
      server.setNRTTime(26);render.finishVoiceMorph();render.finishPartialMorph();render.flushDirty();ack();
      assert(state.voices[0].cores[0][0]->nodeID==core && state.voices[0].src->nodeID==source);
@@ -219,7 +227,7 @@ cases += 'std::cout << "PASS: Box synths default gated, publish boolean Drone, r
 native.CASES=cases
 SC=ROOT.parent/'ofxSuperCollider'; OSC=ROOT.parent/'ofxOsc'
 sources=[str(native.ROOT/'src/Managers/ofxOceanodeScheduling.cpp')]
-sources += [str(ROOT/'src'/p) for p in ('scNode.cpp','serverManager.cpp','ui/scTimelineMenu.cpp','nodes/boxSynths/shared/scModulation.cpp')]
+sources += [str(ROOT/'src'/p) for p in ('scNode.cpp','serverManager.cpp','ui/scTimelineMenu.cpp','nodes/boxSynths/shared/scModulation.cpp','synthdefs/scSynthdefCompiler.cpp')]
 sources += [str(ROOT/f'src/nodes/boxSynths/{folder}/{cls}.cpp') for folder,cls in hosts.items()]
 sources += [str(p) for p in sorted((SC/'src').glob('*.cpp'))]+[str(p) for p in sorted((OSC/'src').glob('*.cpp'))]
 sources += [str(p) for p in sorted((OSC/'libs/oscpack/src').rglob('*.cpp')) if 'win32' not in str(p)]

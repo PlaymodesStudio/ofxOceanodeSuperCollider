@@ -12,9 +12,12 @@ sys.path.insert(0,str(ROOT.parent/'ofxOceanode/tests'))
 import macro_mixer_regression as native
 native.PRELUDE+=native.block((native.ROOT/'src/Nodes/ofxOceanodeNodeModel.cpp').read_text(),'void ofxOceanodeNodeModel::removeSeparator(')+'\n'
 native.PRELUDE+='#include "'+str(ROOT/'src/nodes/recording/scBake.h')+'"\n#include "'+str(ROOT/'src/nodes/boxSynths/abyssBox/scAbyssBox.h')+'"\n#include "'+str(ROOT/'src/nodes/boxSynths/abyssBox/scAbyssBoxData.h')+'"\n'
+native.PRELUDE+='#include "ofxOceanodeContainer.h"\n'
 native.CASES=r'''
 // (the node menu's Bake entry is not under test: its source needs the whole bake node)
 bool scBake::drawNodeMenu(scNode&){return false;}
+// (nor scBoxSwap's menu, the only use of the container's getNodeFromParameter)
+ofxOceanodeNode* ofxOceanodeContainer::getNodeFromParameter(ofxOceanodeAbstractParameter&){return nullptr;}
 int main(int argc,char**argv){
  std::filesystem::current_path(argv[2]);ofDisableDataPath();ofSeedRandom();auto window=std::make_shared<ofAppNoWindow>();ofGetMainLoop()->setCurrentWindow(window);std::vector<serverManager*> servers;
  auto near=[](float a,float b){if(std::abs(a-b)>1e-4)std::cerr<<a<<" != "<<b<<"\n";assert(std::abs(a-b)<1e-4);};

@@ -36,9 +36,11 @@
 #include "imgui.h"
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <functional>
+#include <future>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -226,9 +228,12 @@ inline bool matches(const Sound& s, const std::vector<std::string>& words, int t
 // The sound's copy in <samplesDir>/Splice (made if missing), so patches and
 // presets never point into the Splice folder; the original's path when the
 // copy cannot be made.
-inline std::string keepCopy(const std::string& path, const std::string& samplesDir) {
+// Where that copy is or will be, and whether it still has to be made
+// (`needsCopy`). No file is written here: quick enough for the UI thread.
+inline std::string keepTarget(const std::string& path, const std::string& samplesDir, bool& needsCopy) {
     namespace fs = std::filesystem;
     std::error_code ec;
+    needsCopy = false;
     const fs::path dir = fs::path(samplesDir) / "Splice";
     fs::path dest = dir / fs::path(path).filename();
     if(fs::exists(dest, ec)) {
@@ -240,13 +245,22 @@ inline std::string keepCopy(const std::string& path, const std::string& samplesD
         dest = dir / (dest.stem().string() + tag + dest.extension().string());
         if(fs::exists(dest, ec) && fs::file_size(dest, ec) == fs::file_size(path, ec)) return dest.string();
     }
-    fs::create_directories(dir, ec);
-    fs::copy_file(path, dest, fs::copy_options::overwrite_existing, ec);
-    if(ec) {
-        ofLogWarning("scSplice") << "could not copy " << path << " into " << dir << ": " << ec.message();
-        return path;
-    }
+    needsCopy = true;
     return dest.string();
+}
+// The copy itself (keepTarget's `dest`); false when it could not be made.
+inline bool copyKept(const std::string& path, const std::string& dest) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    fs::create_directories(fs::path(dest).parent_path(), ec);
+    fs::copy_file(path, dest, fs::copy_options::overwrite_existing, ec);
+    if(ec) ofLogWarning("scSplice") << "could not copy " << path << " to " << dest << ": " << ec.message();
+    return !ec;
+}
+inline std::string keepCopy(const std::string& path, const std::string& samplesDir) {
+    bool needsCopy = false;
+    const std::string dest = keepTarget(path, samplesDir, needsCopy);
+    return !needsCopy || copyKept(path, dest) ? dest : path;
 }
 
 // The library as read from Splice's database, refreshed on a worker.
@@ -398,7 +412,7 @@ public:
                 }
                 if(ImGui::IsKeyPressed(ImGuiKey_Enter) && selected >= 0 && selected < n && host.activate) {
                     const auto& s = sounds[shown[selected]];
-                    if(!s.path.empty()) activatePath = keep(s, samplesDir);
+                    if(!s.path.empty()) activatePath = keepToUse(s, samplesDir);
                 }
             }
             ImGuiListClipper clipper;
@@ -417,7 +431,7 @@ public:
                                          ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick)) {
                         selected = row;
                         if(available && host.preview) host.preview(s.path);
-                        if(available && host.activate && ImGui::IsMouseDoubleClicked(0)) activatePath = keep(s, samplesDir);
+                        if(available && host.activate && ImGui::IsMouseDoubleClicked(0)) activatePath = keepToUse(s, samplesDir);
                     }
                     if(scrollToSelected && row == selected) { ImGui::SetScrollHereY(0.5f); scrollToSelected = false; }
                     if(available && ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
@@ -446,13 +460,38 @@ public:
             }
             ImGui::EndTable();
         }
+        if(activatePath.empty()) activatePath = usePending();
         if(!activatePath.empty() && host.activate) host.activate(activatePath);
     }
 
 private:
     // The sound's copy in <samplesDir>/Splice (made if missing); the
     // original's path when the copy cannot be made.
-    std::string keep(const Sound& s, const std::string& samplesDir) { return keepCopy(s.path, samplesDir); }
+    // (The copy is made on a worker: a large loop on a slow disk must not stop the window.)
+    // For a drag: the copy's path at once; the file is there before the drop.
+    std::string keep(const Sound& s, const std::string& samplesDir) {
+        bool needsCopy = false;
+        const std::string dest = keepTarget(s.path, samplesDir, needsCopy);
+        if(needsCopy) dragCopies.push_back(std::async(std::launch::async, copyKept, s.path, dest));
+        dragCopies.erase(std::remove_if(dragCopies.begin(), dragCopies.end(), [](std::future<bool>& f) {
+            return f.wait_for(std::chrono::seconds(0)) == std::future_status::ready; }), dragCopies.end());
+        return dest;
+    }
+    // For Enter / a double click: "" while it is being copied (usePending gives it then).
+    std::string keepToUse(const Sound& s, const std::string& samplesDir) {
+        bool needsCopy = false;
+        const std::string dest = keepTarget(s.path, samplesDir, needsCopy);
+        if(!needsCopy) return dest;
+        if(pendingUse.waiting) return "";   // one at a time
+        pendingUse = PendingUse{s.path, dest, std::async(std::launch::async, copyKept, s.path, dest), true};
+        return "";
+    }
+    // The sound whose copy has just ended (its original's path when the copy could not be made), else "".
+    std::string usePending() {
+        if(!pendingUse.waiting || pendingUse.copied.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return "";
+        pendingUse.waiting = false;
+        return pendingUse.copied.get() ? pendingUse.dest : pendingUse.original;
+    }
 
     void filter(const std::vector<std::string>& extensions) {
         shownGeneration = library.getGeneration();
@@ -505,7 +544,12 @@ private:
         ofSavePrettyJson(detail::prefsPath(), j);
     }
 
-    Library library;
+    // One library for every browser: the database is read once, not once per window.
+    static Library& sharedLibrary() { static Library one; return one; }
+    Library& library = sharedLibrary();
+    // A sound being copied into Samples/Splice for Enter / a double click: used once the copy is there
+    struct PendingUse { std::string original, dest; std::future<bool> copied; bool waiting = false; } pendingUse;
+    std::vector<std::future<bool>> dragCopies;   // copies started by a drag (kept until they end)
     std::vector<std::string> extraFolders;
     bool prefsLoaded = false;
     char query[128] = {};
