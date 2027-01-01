@@ -16,6 +16,7 @@
 #include "../shared/scAmpMorph.h"
 
 #include "../../../ui/scEQEditor.h"
+#include "../shared/scBoxFxStandard.h"
 #include "../../../ui/scDropdowns.h"
 #include "../shared/scPulseGate.h"
 #include "../../../audio/scSynthControlBatch.h"
@@ -29,7 +30,7 @@
 // SteamPipe: one independent sample-level physical feedback loop per voice.
 // One synth per voice; sample-level feedback. Around it the
 // shared modular parts: ModGate / Mod sources / routes, spreader, effects.
-class scSteamPipeBox : public scRootedBox<scSteamPipeBox> {
+class scSteamPipeBox : public scRootedBox<scSteamPipeBox>, public scBoxFxStandard {
     friend class scRootedBox<scSteamPipeBox>;   // its states, release, routeChain
     scKeyboardPiano keyboardPiano;
 public:
@@ -97,15 +98,8 @@ private:
         float pauser = -1;                   // \pauser sent to the voices (-1: not yet)
         std::array<float,16> wokeAt{};       // per voice: the last \wake (s)
     };
-    ofParameter<bool> eqOn;
-    ofParameter<float> eqGain[5], eqFreq[5], eqShape[5];
+    // (EQ, Echo and Reverb: scBoxFxStandard's)
     scEQEditor eqEditor;
-    ofParameter<bool> echoOn, echoBeats;
-    ofParameter<int> echoFilter;
-    ofParameter<float> echoDelay, echoBeatVal, echoFeed, echoCutoff, echoResonance, echoPingPong, echoMix;
-    ofParameter<bool> rvbOn;
-    ofParameter<float> rvbMix, rvbDecay, rvbSize, rvbPredelay, rvbLate, rvbSpread, rvbLowpass,
-                       rvbHiDamp, rvbLoDamp, rvbModRate, rvbSpin, rvbWander;
 
     ofParameter<bool> satOn;
     ofParameter<float> satDrive,satBias,satTone,satOutput,satMix;

@@ -43,6 +43,33 @@ public:
     virtual std::vector<std::string> assistantRouteTargets() { return {}; }
 };
 
+// AnalogBox's modulation matrix targets, in the matrix's order: for the node
+// (assistantRouteTargets) and for a saved AnalogBox described without one
+// (scTimelineAssistant.h).
+namespace scAssistantRouteTargets {
+inline std::vector<std::string> analogBox() {
+    return {"Pitch", "Slave Pitch", "Width", "Skew", "Round", "FM", "Noise", "Cutoff", "Reso", "Drive", "Filter Fb", "Amp", "Pan",
+            "Cutoff 2", "Reso 2", "Cutoff 3", "Reso 3", "Cutoff 4", "Reso 4"};
+}
+}
+
+// assistantControl and assistantControlKeys for a Box whose window controls
+// are a list of { key, param } (scBoxControls' registry, or its own): pad 0
+// only, by the saved key.
+namespace scAssistantControlList {
+template<class Controls>
+ofAbstractParameter* find(Controls& controls, const std::string& key, int pad) {
+    if(pad == 0) for(auto& c : controls) if(c.key == key) return c.param;
+    return nullptr;
+}
+template<class Controls>
+std::vector<std::string> keys(const Controls& controls) {
+    std::vector<std::string> out;
+    for(const auto& c : controls) out.push_back(c.key);
+    return out;
+}
+}
+
 // A node that says in words what the assistant's get_node should know of it
 // beyond its parameters (a ChordBox: its progression as chord symbols).
 class scAssistantDescribed {

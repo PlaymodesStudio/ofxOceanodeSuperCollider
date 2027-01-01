@@ -3,6 +3,7 @@
 //  ofxOceanodeSuperCollider
 //
 
+#include "../../../audio/scFloatWav.h"
 #include "scDataBox.h"
 #include "scBoxWindow.h"
 #include "../../../samples/scSampleEmbedding.h"
@@ -26,25 +27,9 @@ constexpr float loadTimeout = 5.0f;
 
 const char* formatNames[] = {"int8", "uint8", "int16 LE", "int16 BE", "int32 LE", "float32 LE"};
 
-void putU32(std::ofstream& out, uint32_t v){ out.write(reinterpret_cast<const char*>(&v), 4); }
-void putU16(std::ofstream& out, uint16_t v){ out.write(reinterpret_cast<const char*>(&v), 2); }
-
 // Mono 32-bit float WAV, which scsynth's /b_allocRead reads with its rate.
 bool writeFloatWav(const std::string& path, const std::vector<float>& data, int sampleRate){
-    std::ofstream out(path, std::ios::binary);
-    if(!out) return false;
-    const uint32_t dataBytes = static_cast<uint32_t>(data.size() * sizeof(float));
-    out.write("RIFF", 4); putU32(out, 36 + dataBytes); out.write("WAVE", 4);
-    out.write("fmt ", 4); putU32(out, 16);
-    putU16(out, 3);                                 // IEEE float
-    putU16(out, 1);                                 // mono
-    putU32(out, sampleRate);
-    putU32(out, sampleRate * sizeof(float));        // byte rate
-    putU16(out, sizeof(float));                     // block align
-    putU16(out, 32);                                // bits per sample
-    out.write("data", 4); putU32(out, dataBytes);
-    out.write(reinterpret_cast<const char*>(data.data()), dataBytes);
-    return static_cast<bool>(out);
+    return scFloatWav::write(path, data, 1, sampleRate);
 }
 
 ImU32 headColor(int head, float alpha = 1.0f){

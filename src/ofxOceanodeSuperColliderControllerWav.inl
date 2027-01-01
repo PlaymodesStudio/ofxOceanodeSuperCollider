@@ -42,9 +42,7 @@ bool ofxOceanodeSuperColliderController::sumFloatWavs(const std::vector<std::str
 
     // RIFF with an 18-byte fmt chunk and a fact chunk, which is what the
     // format asks of anything that is not integer PCM.
-    const std::uint64_t dataBytes = frames * (std::uint64_t)channels * 4ull;
-    const std::uint64_t riffSize = 4 + (8 + 18) + (8 + 4) + (8 + dataBytes);
-    if(riffSize > 0xFFFFFFFFull){
+    if(scFloatWav::riffSize(frames, channels) > 0xFFFFFFFFull){
         ofLogWarning("ofxOceanodeSuperColliderController")
             << "WAV mix: " << output << " would pass the 4 GB limit of a WAV file";
         return false;
@@ -55,23 +53,7 @@ bool ofxOceanodeSuperColliderController::sumFloatWavs(const std::vector<std::str
         ofLogWarning("ofxOceanodeSuperColliderController") << "WAV mix: cannot write " << output;
         return false;
     }
-    out.write("RIFF", 4);
-    writeLE32(out, (std::uint32_t)riffSize);
-    out.write("WAVE", 4);
-    out.write("fmt ", 4);
-    writeLE32(out, 18);
-    writeLE16(out, 3);                                  // WAVE_FORMAT_IEEE_FLOAT
-    writeLE16(out, channels);
-    writeLE32(out, sampleRate);
-    writeLE32(out, sampleRate * (std::uint32_t)channels * 4u);
-    writeLE16(out, (std::uint16_t)(channels * 4u));     // block align
-    writeLE16(out, 32);
-    writeLE16(out, 0);                                  // no extra format bytes
-    out.write("fact", 4);
-    writeLE32(out, 4);
-    writeLE32(out, (std::uint32_t)frames);
-    out.write("data", 4);
-    writeLE32(out, (std::uint32_t)dataBytes);
+    scFloatWav::writeHeader(out, channels, sampleRate, frames);
 
     for(std::size_t i = 0; i < files.size(); i++){
         files[i].clear();
@@ -127,9 +109,7 @@ bool ofxOceanodeSuperColliderController::trimFloatWav(const std::string& input, 
     const std::uint64_t first = (std::uint64_t)std::llround(std::max(0.0, startSeconds) * (double)layout.sampleRate);
     const std::uint64_t frames = (std::uint64_t)std::llround(std::max(0.0, seconds) * (double)layout.sampleRate);
     if(frames == 0) return false;
-    const std::uint64_t dataBytes = frames * (std::uint64_t)channels * 4ull;
-    const std::uint64_t riffSize = 4 + (8 + 18) + (8 + 4) + (8 + dataBytes);
-    if(riffSize > 0xFFFFFFFFull){
+    if(scFloatWav::riffSize(frames, channels) > 0xFFFFFFFFull){
         ofLogWarning("ofxOceanodeSuperColliderController")
             << "WAV trim: " << output << " would pass the 4 GB limit of a WAV file";
         return false;
@@ -139,24 +119,7 @@ bool ofxOceanodeSuperColliderController::trimFloatWav(const std::string& input, 
         ofLogWarning("ofxOceanodeSuperColliderController") << "WAV trim: cannot write " << output;
         return false;
     }
-    // Same header as sumFloatWavs: float data wants the 18-byte fmt and a fact chunk.
-    out.write("RIFF", 4);
-    writeLE32(out, (std::uint32_t)riffSize);
-    out.write("WAVE", 4);
-    out.write("fmt ", 4);
-    writeLE32(out, 18);
-    writeLE16(out, 3);                                  // WAVE_FORMAT_IEEE_FLOAT
-    writeLE16(out, channels);
-    writeLE32(out, layout.sampleRate);
-    writeLE32(out, layout.sampleRate * (std::uint32_t)channels * 4u);
-    writeLE16(out, (std::uint16_t)(channels * 4u));
-    writeLE16(out, 32);
-    writeLE16(out, 0);
-    out.write("fact", 4);
-    writeLE32(out, 4);
-    writeLE32(out, (std::uint32_t)frames);
-    out.write("data", 4);
-    writeLE32(out, (std::uint32_t)dataBytes);
+    scFloatWav::writeHeader(out, channels, layout.sampleRate, frames);
 
     in.clear();
     in.seekg(layout.dataStart + (std::streamoff)(std::min(first, layout.frames) * channels * 4ull), std::ios::beg);

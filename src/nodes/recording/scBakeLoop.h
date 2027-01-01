@@ -24,6 +24,7 @@
 
 #pragma once
 
+#include "../../audio/scFloatWav.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -103,19 +104,7 @@ inline bool readFloatWav(const std::string& path, Audio& audio, std::string& err
 }
 
 inline bool writeFloatWav(const std::string& path, const Audio& audio){
-    std::ofstream out(path, std::ios::binary | std::ios::trunc);
-    if(!out) return false;
-    auto le16 = [&](uint16_t v){ const unsigned char r[2] = {(unsigned char)(v & 0xFF), (unsigned char)(v >> 8)}; out.write((const char*)r, 2); };
-    auto le32 = [&](uint32_t v){ const unsigned char r[4] = {(unsigned char)(v & 0xFF), (unsigned char)((v >> 8) & 0xFF),
-                                                             (unsigned char)((v >> 16) & 0xFF), (unsigned char)(v >> 24)}; out.write((const char*)r, 4); };
-    const uint32_t dataBytes = (uint32_t)(audio.samples.size() * 4);
-    out.write("RIFF", 4); le32(36 + dataBytes); out.write("WAVE", 4);
-    out.write("fmt ", 4); le32(16); le16(3); le16((uint16_t)audio.channels);
-    le32((uint32_t)audio.sampleRate); le32((uint32_t)(audio.sampleRate * audio.channels * 4));
-    le16((uint16_t)(audio.channels * 4)); le16(32);
-    out.write("data", 4); le32(dataBytes);
-    out.write(reinterpret_cast<const char*>(audio.samples.data()), (std::streamsize)dataBytes);
-    return (bool)out;
+    return scFloatWav::write(path, audio.samples, audio.channels, (int)audio.sampleRate);
 }
 
 // A render that came back as several files of `filesChannels` channels (the

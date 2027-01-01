@@ -10,6 +10,7 @@
 #include "../../../ui/scTimelineMenu.h"
 #include "../../../ui/scDropdowns.h"
 #include "../../../ui/scEQEditor.h"
+#include "../shared/scBoxFxStandard.h"
 #include "../../../audio/scSynthControlBatch.h"
 #include "../../../audio/scSynthStartup.h"
 #include "../../../audio/scFxRouting.h"
@@ -33,18 +34,11 @@
 // (\modbus, waspBox.scd); its output goes to the first running effect stage
 // (the node's out bus stays what the graph gave it: getOutputBusIndex).
 #include "../../../integration/scAssistantControls.h"
-class scWaspBox final : public scSynthdef, public scAssistantControls {
+class scWaspBox final : public scSynthdef, public scAssistantControls, public scBoxFxStandard {
 public:
     // The composition assistant sets the window's controls (scAssistantControls.h)
-    ofAbstractParameter* assistantControl(const std::string& key, int pad) override {
-        auto* control = pad == 0 ? controls.find(key) : nullptr;
-        return control != nullptr ? control->param : nullptr;
-    }
-    std::vector<std::string> assistantControlKeys(int) override {
-        std::vector<std::string> keys;
-        for(const auto& c : controls) keys.push_back(c.key);
-        return keys;
-    }
+    ofAbstractParameter* assistantControl(const std::string& key, int pad) override { return scAssistantControlList::find(controls, key, pad); }
+    std::vector<std::string> assistantControlKeys(int) override { return scAssistantControlList::keys(controls); }
 private:
     ofParameter<bool> show, pins;
     ofEventListener visibility;
@@ -98,16 +92,9 @@ private:
     bool restoring = false, stagesDirty = false;
     float bpm = 120;
 
-    ofParameter<bool> eqOn;
-    ofParameter<float> eqGain[5], eqFreq[5], eqShape[5];
+    // (EQ, Echo and Reverb: scBoxFxStandard's)
     ofParameter<bool> satOn;
     ofParameter<float> satDrive, satBias, satTone, satOutput, satMix;
-    ofParameter<bool> echoOn, echoBeats;
-    ofParameter<int> echoFilter;
-    ofParameter<float> echoDelay, echoBeatVal, echoFeed, echoCutoff, echoResonance, echoPingPong, echoMix;
-    ofParameter<bool> rvbOn;
-    ofParameter<float> rvbMix, rvbDecay, rvbSize, rvbPredelay, rvbLate, rvbSpread, rvbLowpass, rvbHiDamp,
-        rvbLoDamp, rvbModRate, rvbSpin, rvbWander;
 
     template <class T> void reg(ofParameter<T> &p, std::function<void()> send) {
         controls.add(p);

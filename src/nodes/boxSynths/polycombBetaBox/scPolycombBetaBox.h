@@ -97,6 +97,7 @@
 #include "../../../ui/scTimelineMenu.h"
 #include "../../../ui/scDropdowns.h"
 #include "../../../ui/scEQEditor.h"
+#include "../shared/scBoxFxStandard.h"
 #include "../../../ui/scEnvelopeCurve.h"
 #include "../../../audio/scSynthControlBatch.h"
 #include "../../../audio/scSynthStartup.h"
@@ -120,7 +121,7 @@
 #include <string>
 #include <vector>
 
-class scPolycombBetaBox : public scRootedBox<scPolycombBetaBox>, public scAssistantControls {
+class scPolycombBetaBox : public scRootedBox<scPolycombBetaBox>, public scAssistantControls, public scBoxFxStandard {
     friend class scRootedBox<scPolycombBetaBox>;   // its states, release, routeChain
     scKeyboardPiano keyboardPiano;
 public:
@@ -158,15 +159,8 @@ public:
     bool getTimelineInstrument(ofxOceanodeTimelineInstrument&) override;
 #endif
     // The composition assistant sets the window's controls (scAssistantControls.h)
-    ofAbstractParameter* assistantControl(const std::string& key, int pad) override {
-        auto* control = pad == 0 ? controls.find(key) : nullptr;
-        return control != nullptr ? control->param : nullptr;
-    }
-    std::vector<std::string> assistantControlKeys(int) override {
-        std::vector<std::string> keys;
-        for(const auto& c : controls) keys.push_back(c.key);
-        return keys;
-    }
+    ofAbstractParameter* assistantControl(const std::string& key, int pad) override { return scAssistantControlList::find(controls, key, pad); }
+    std::vector<std::string> assistantControlKeys(int) override { return scAssistantControlList::keys(controls); }
 
 private:
     // The matrix columns: one control bus each, read by the synth. Append new
@@ -322,16 +316,10 @@ private:
     ofParameter<bool> compOn, compAuto;
     ofParameter<float> compThreshold, compRatio, compKnee, compAttack, compRelease,
                        compMakeup, compRms, compHpf, compMix;
-    ofParameter<bool> eqOn;
-    ofParameter<float> eqGain[5], eqFreq[5], eqShape[5];
+    // (EQ, Echo and Reverb: scBoxFxStandard's)
     scEQEditor eqEditor;
-    ofParameter<bool> echoOn, echoBeats;
-    ofParameter<int> echoFilter, echoModel;
-    ofParameter<float> echoDelay, echoBeatVal, echoFeed, echoCutoff, echoResonance, echoPingPong, echoMix;
+    ofParameter<int> echoModel;
     ofParameter<float> echoHi, echoLo, echoRes, echoSpread;   // Echo Model 1 (PCEchoR)
-    ofParameter<bool> rvbOn;
-    ofParameter<float> rvbMix, rvbDecay, rvbSize, rvbPredelay, rvbLate, rvbSpread, rvbLowpass,
-                       rvbHiDamp, rvbLoDamp, rvbModRate, rvbSpin, rvbWander;
     float reduction = 0.0f, nextMeterRead = 0.0f;   // the compressor's meter
     ofJson initial;                        // the defaults: what a snapshot leaves out
     // the window's bank chooser (scPolycombBetaBoxWindow.inl)

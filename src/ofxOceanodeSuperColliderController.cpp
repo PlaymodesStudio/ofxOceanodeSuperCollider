@@ -6,6 +6,7 @@
 
 #include "ofxOceanodeSuperColliderController.h"
 #include "scStart.h"
+#include "audio/scFloatWav.h"
 #include "ofxSCServer.h"
 #include "imgui.h"
 #include "serverManager.h"
@@ -365,16 +366,6 @@ bool readFloatWavLayout(std::istream& file, floatWavLayout& layout){
     return true;
 }
 
-void writeLE16(std::ostream& out, std::uint16_t value){
-    const unsigned char raw[2] = {(unsigned char)(value & 0xFF), (unsigned char)(value >> 8)};
-    out.write(reinterpret_cast<const char*>(raw), 2);
-}
-
-void writeLE32(std::ostream& out, std::uint32_t value){
-    const unsigned char raw[4] = {(unsigned char)(value & 0xFF), (unsigned char)((value >> 8) & 0xFF),
-                                  (unsigned char)((value >> 16) & 0xFF), (unsigned char)(value >> 24)};
-    out.write(reinterpret_cast<const char*>(raw), 4);
-}
 } // namespace
 
 

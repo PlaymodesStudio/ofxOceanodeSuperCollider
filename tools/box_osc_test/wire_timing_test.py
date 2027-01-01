@@ -334,7 +334,9 @@ sys.exit(subprocess.run(cmd).returncode)
             old.write_text(f'#line 1 "{server}"\n' + server.read_text().replace('osc.sendTimedBundle(', 'osc.sendBundle('))
             sources[sources.index(str(server))] = str(old)
         stub = folder/'scBake_stub.cpp'   # scNode's context menu is the only reference
-        stub.write_text('#include "nodes/recording/scBake.h"\nbool scBake::drawNodeMenu(scNode&){ return false; }\n')
+        # (and scBoxSwap's menu, the only use of the container's getNodeFromParameter)
+        stub.write_text('#include "nodes/recording/scBake.h"\n#include "ofxOceanodeContainer.h"\nbool scBake::drawNodeMenu(scNode&){ return false; }\n'
+                        'ofxOceanodeNode* ofxOceanodeContainer::getNodeFromParameter(ofxOceanodeAbstractParameter&){ return nullptr; }\n')
         sources.append(str(stub))
         mixer.main(extra_sources=sources, extra_includes=includes, std='c++20')
 

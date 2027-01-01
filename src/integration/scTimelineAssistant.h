@@ -141,8 +141,7 @@ public:
         std::string name = node.nodeName();
         for(auto& c : name) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
         if(name.find("analogbox") != std::string::npos)
-            targets = {"Pitch", "Slave Pitch", "Width", "Skew", "Round", "FM", "Noise", "Cutoff", "Reso", "Drive", "Filter Fb",
-                       "Amp", "Pan", "Cutoff 2", "Reso 2", "Cutoff 3", "Reso 3", "Cutoff 4", "Reso 4"};
+            targets = scAssistantRouteTargets::analogBox();
         return scAssistantNode::describe(saved, "", targets);
     }
 

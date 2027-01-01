@@ -7,6 +7,48 @@
 //  anonymous helpers and statics there are visible here). Not compiled on its own.
 //
 
+const std::vector<scMixerPro::StripField>& scMixerPro::stripFields() {
+    using F = StripField;
+    auto num = [](const char* block, const char* key, ofParameter<float> Track::*p, float fallback, float onReturn) {
+        return F{block, key, F::Float, p, nullptr, nullptr, fallback, onReturn, false};
+    };
+    auto val = [&](const char* block, const char* key, ofParameter<float> Track::*p, float fallback) { return num(block, key, p, fallback, fallback); };
+    auto flag = [](const char* block, const char* key, ofParameter<bool> Track::*p, bool fallback, bool isSwitch = false) {
+        return F{block, key, F::Bool, nullptr, p, nullptr, fallback ? 1.0f : 0.0f, fallback ? 1.0f : 0.0f, isSwitch};
+    };
+    auto choice = [](const char* block, const char* key, ofParameter<int> Track::*p, int fallback) {
+        return F{block, key, F::Int, nullptr, nullptr, p, (float)fallback, (float)fallback, false};
+    };
+    static const std::vector<StripField> fields = {
+        val("comp", "threshold", &Track::compThreshold, -18.0f), val("comp", "ratio", &Track::compRatio, 3.0f),
+        val("comp", "knee", &Track::compKnee, 6.0f),             val("comp", "attack", &Track::compAttack, 10.0f),
+        val("comp", "release", &Track::compRelease, 150.0f),     val("comp", "makeup", &Track::compMakeup, 0.0f),
+        val("comp", "rms", &Track::compRms, 0.0f),               val("comp", "hpf", &Track::compHpf, 20.0f),
+        val("comp", "mix", &Track::compMix, 1.0f),               flag("comp", "auto", &Track::compAuto, false),
+        val("rvb", "mix", &Track::rvbMix, 0.25f),                val("rvb", "decay", &Track::rvbDecay, 2.5f),
+        val("rvb", "size", &Track::rvbSize, 30.0f),              val("rvb", "predelay", &Track::rvbPredelay, 20.0f),
+        val("rvb", "late", &Track::rvbPosition, 0.8f),           val("rvb", "spread", &Track::rvbSpread, 0.15f),
+        val("rvb", "lowpass", &Track::rvbLowpass, 10000.0f),     val("rvb", "hidamp", &Track::rvbHighDamp, 6.0f),
+        val("rvb", "lodamp", &Track::rvbLowDamp, 0.0f),          val("rvb", "modrate", &Track::rvbModFreq, 0.2f),
+        val("rvb", "spin", &Track::rvbSpin, 1.0f),               val("rvb", "wander", &Track::rvbWander, 0.25f),
+        val("hp", "freq", &Track::hpFreq, 80.0f),                flag("hp", "24dB", &Track::hp24, false),
+        val("sat", "drive", &Track::satDrive, 6.0f),             val("sat", "warmth", &Track::satBias, 0.0f),
+        val("sat", "tone", &Track::satTone, 20000.0f),           val("sat", "output", &Track::satOutput, 0.0f),
+        val("sat", "mix", &Track::satMix, 1.0f),                 flag("sat", "auto", &Track::satAuto, true),
+        val("echo", "delay", &Track::echoTime, 0.375f),          val("echo", "delayBeats", &Track::echoBeatVal, 0.75f),
+        val("echo", "feed", &Track::echoFeed, 0.45f),            val("echo", "cutoff", &Track::echoCutoff, 96.0f),
+        val("echo", "resonance", &Track::echoResonance, 0.1f),   val("echo", "pingpong", &Track::echoPingPong, 0.0f),
+        num("echo", "mix", &Track::echoMix, 0.35f, 1.0f),        flag("echo", "beats", &Track::echoBeats, true),
+        choice("echo", "filter", &Track::echoFilter, 0),         choice("echo", "pingpongMode", &Track::echoPingPongMode, 0),
+        val("wide", "width", &Track::wideWidth, 1.0f),           val("wide", "diffuse", &Track::wideDiffuse, 0.0f),
+        val("wide", "bassFreq", &Track::wideBassFreq, 150.0f),   flag("wide", "bassMono", &Track::wideBassMono, false),
+        flag("hp", "on", &Track::hp, false, true),   flag("comp", "on", &Track::comp, false, true),
+        flag("sat", "on", &Track::sat, false, true), flag("echo", "on", &Track::echo, false, true),
+        flag("rvb", "on", &Track::rvb, false, true), flag("wide", "on", &Track::wide, false, true),
+    };
+    return fields;
+}
+
 ofJson scMixerPro::saveStrip(Track& tr) {
     ofJson t;
     t["name"] = tr.name;
@@ -26,33 +68,12 @@ ofJson scMixerPro::saveStrip(Track& tr) {
         t["bands"].push_back({tr.eqFreq[b].get(), tr.eqGain[b].get(), tr.eqShape[b].get()});
     if(!tr.isBus) t["output"] = tr.output.get();
     if(tr.fxRole != 0) t["fxRole"] = tr.fxRole;   // an FX track's strip (setFxRole)
-    t["comp"] = {
-        {"on", tr.comp.get()}, {"threshold", tr.compThreshold.get()}, {"ratio", tr.compRatio.get()},
-        {"knee", tr.compKnee.get()}, {"attack", tr.compAttack.get()}, {"release", tr.compRelease.get()},
-        {"makeup", tr.compMakeup.get()}, {"auto", tr.compAuto.get()}, {"rms", tr.compRms.get()},
-        {"hpf", tr.compHpf.get()}, {"mix", tr.compMix.get()}
-    };
-    t["rvb"] = {
-        {"on", tr.rvb.get()}, {"mix", tr.rvbMix.get()}, {"decay", tr.rvbDecay.get()}, {"size", tr.rvbSize.get()},
-        {"predelay", tr.rvbPredelay.get()}, {"late", tr.rvbPosition.get()}, {"spread", tr.rvbSpread.get()},
-        {"lowpass", tr.rvbLowpass.get()}, {"hidamp", tr.rvbHighDamp.get()}, {"lodamp", tr.rvbLowDamp.get()},
-        {"modrate", tr.rvbModFreq.get()}, {"spin", tr.rvbSpin.get()}, {"wander", tr.rvbWander.get()}
-    };
-    t["hp"] = {{"on", tr.hp.get()}, {"freq", tr.hpFreq.get()}, {"24dB", tr.hp24.get()}};
-    t["sat"] = {
-        {"on", tr.sat.get()}, {"drive", tr.satDrive.get()}, {"warmth", tr.satBias.get()}, {"tone", tr.satTone.get()},
-        {"output", tr.satOutput.get()}, {"auto", tr.satAuto.get()}, {"mix", tr.satMix.get()}
-    };
-    t["echo"] = {
-        {"on", tr.echo.get()}, {"delay", tr.echoTime.get()}, {"beats", tr.echoBeats.get()}, {"delayBeats", tr.echoBeatVal.get()},
-        {"feed", tr.echoFeed.get()}, {"cutoff", tr.echoCutoff.get()}, {"resonance", tr.echoResonance.get()},
-        {"filter", tr.echoFilter.get()}, {"pingpong", tr.echoPingPong.get()},
-        {"pingpongMode", tr.echoPingPongMode.get()}, {"mix", tr.echoMix.get()}
-    };
-    t["wide"] = {
-        {"on", tr.wide.get()}, {"width", tr.wideWidth.get()}, {"diffuse", tr.wideDiffuse.get()},
-        {"bassMono", tr.wideBassMono.get()}, {"bassFreq", tr.wideBassFreq.get()}
-    };
+    // the inserts: comp, rvb, hp, sat, echo, wide (stripFields)
+    for(const auto& f : stripFields()) {
+        if(f.kind == StripField::Float) t[f.block][f.key] = (tr.*f.f).get();
+        else if(f.kind == StripField::Bool) t[f.block][f.key] = (tr.*f.b).get();
+        else t[f.block][f.key] = (tr.*f.i).get();
+    }
     if(!tr.isReturn) {
         t["sends"] = ofJson::array();
         for(int k = 0; k < MAX_RETURNS; k++) t["sends"].push_back({tr.sendLevel[k].get(), tr.sendPre[k].get()});
@@ -141,44 +162,22 @@ void scMixerPro::loadStrip(Track& tr, const ofJson& j) {
     // Comp / Rvb: values first, then the switches (a missing block: off,
     // defaults -- a preset from before the inserts existed)
     const ofJson none = ofJson::object();
-    const ofJson& c = (j.contains("comp") && j["comp"].is_object()) ? j["comp"] : none;
-    const ofJson& r = (j.contains("rvb") && j["rvb"].is_object()) ? j["rvb"] : none;
-    auto num = [](const ofJson& o, const char* k, ofParameter<float>& p, float def) {
-        p.set(ofClamp(stripVal<float>(o, k, def), p.getMin(), p.getMax()));
+    auto block = [&](const char* k) -> const ofJson& { return (j.contains(k) && j[k].is_object()) ? j[k] : none; };
+    auto loadField = [&](const StripField& f) {
+        const ofJson& o = block(f.block);
+        const float fallback = tr.isReturn ? f.returnFallback : f.fallback;
+        if(f.kind == StripField::Float) {
+            auto& p = tr.*f.f;
+            p.set(ofClamp(stripVal<float>(o, f.key, fallback), p.getMin(), p.getMax()));
+        } else if(f.kind == StripField::Bool) (tr.*f.b).set(stripVal<bool>(o, f.key, fallback != 0.0f));
+        else {
+            auto& p = tr.*f.i;
+            p.set(ofClamp(stripVal<int>(o, f.key, (int)fallback), p.getMin(), p.getMax()));
+        }
     };
-    num(c, "threshold", tr.compThreshold, -18.0f); num(c, "ratio", tr.compRatio, 3.0f);
-    num(c, "knee", tr.compKnee, 6.0f);            num(c, "attack", tr.compAttack, 10.0f);
-    num(c, "release", tr.compRelease, 150.0f);    num(c, "makeup", tr.compMakeup, 0.0f);
-    num(c, "rms", tr.compRms, 0.0f);              num(c, "hpf", tr.compHpf, 20.0f);
-    num(c, "mix", tr.compMix, 1.0f);
-    tr.compAuto.set(stripVal<bool>(c, "auto", false));
-    num(r, "mix", tr.rvbMix, 0.25f);         num(r, "decay", tr.rvbDecay, 2.5f);
-    num(r, "size", tr.rvbSize, 30.0f);       num(r, "predelay", tr.rvbPredelay, 20.0f);
-    num(r, "late", tr.rvbPosition, 0.8f);    num(r, "spread", tr.rvbSpread, 0.15f);
-    num(r, "lowpass", tr.rvbLowpass, 10000.0f); num(r, "hidamp", tr.rvbHighDamp, 6.0f);
-    num(r, "lodamp", tr.rvbLowDamp, 0.0f);   num(r, "modrate", tr.rvbModFreq, 0.2f);
-    num(r, "spin", tr.rvbSpin, 1.0f);        num(r, "wander", tr.rvbWander, 0.25f);
+    for(const auto& f : stripFields()) if(!f.isSwitch) loadField(f);
+    // (a state from before the reverb insert: a return's is all wet)
     if(!(j.contains("rvb") && j["rvb"].is_object())) tr.rvbMix.set(tr.isReturn ? 1.0f : 0.25f);
-    const ofJson& hj = (j.contains("hp") && j["hp"].is_object()) ? j["hp"] : none;
-    const ofJson& sj = (j.contains("sat") && j["sat"].is_object()) ? j["sat"] : none;
-    const ofJson& ej = (j.contains("echo") && j["echo"].is_object()) ? j["echo"] : none;
-    const ofJson& wj = (j.contains("wide") && j["wide"].is_object()) ? j["wide"] : none;
-    num(hj, "freq", tr.hpFreq, 80.0f);
-    tr.hp24.set(stripVal<bool>(hj, "24dB", false));
-    num(sj, "drive", tr.satDrive, 6.0f);   num(sj, "warmth", tr.satBias, 0.0f);
-    num(sj, "tone", tr.satTone, 20000.0f); num(sj, "output", tr.satOutput, 0.0f);
-    num(sj, "mix", tr.satMix, 1.0f);
-    tr.satAuto.set(stripVal<bool>(sj, "auto", true));
-    num(ej, "delay", tr.echoTime, 0.375f); num(ej, "delayBeats", tr.echoBeatVal, 0.75f);
-    num(ej, "feed", tr.echoFeed, 0.45f);   num(ej, "cutoff", tr.echoCutoff, 96.0f);
-    num(ej, "resonance", tr.echoResonance, 0.1f); num(ej, "pingpong", tr.echoPingPong, 0.0f);
-    num(ej, "mix", tr.echoMix, tr.isReturn ? 1.0f : 0.35f);
-    tr.echoBeats.set(stripVal<bool>(ej, "beats", true));
-    tr.echoFilter.set(ofClamp(stripVal<int>(ej, "filter", 0), 0, 3));
-    tr.echoPingPongMode.set(ofClamp(stripVal<int>(ej, "pingpongMode", 0), 0, 5));
-    num(wj, "width", tr.wideWidth, 1.0f);  num(wj, "diffuse", tr.wideDiffuse, 0.0f);
-    num(wj, "bassFreq", tr.wideBassFreq, 150.0f);
-    tr.wideBassMono.set(stripVal<bool>(wj, "bassMono", false));
     for(int k = 0; k < MAX_RETURNS; k++) {
         float level = 0.0f; bool pre = false;
         if(j.contains("sends") && j["sends"].is_array() && k < (int)j["sends"].size()) {
@@ -188,12 +187,7 @@ void scMixerPro::loadStrip(Track& tr, const ofJson& j) {
         tr.sendLevel[k].set(ofClamp(level, 0.0f, 1.0f));
         tr.sendPre[k].set(pre);
     }
-    tr.hp.set(stripVal<bool>(hj, "on", false));
-    tr.comp.set(stripVal<bool>(c, "on", false));
-    tr.sat.set(stripVal<bool>(sj, "on", false));
-    tr.echo.set(stripVal<bool>(ej, "on", false));
-    tr.rvb.set(stripVal<bool>(r, "on", false));
-    tr.wide.set(stripVal<bool>(wj, "on", false));
+    for(const auto& f : stripFields()) if(f.isSwitch) loadField(f);
     tr.eqCurveDirty = true;
     if(!tr.isBus) tr.output.set(ofClamp(stripVal<int>(j, "output", 0), 0, MAX_BUSES));
 }
@@ -411,21 +405,13 @@ void scMixerPro::applyStripMorph(Track& tr, const ofJson& j) {
         // (a state from before the extra sources: one source)
         setSidechainMore(tr, j.contains("sidechainMore") ? j["sidechainMore"] : ofJson());
     }
-    const ofJson& c = block("comp"); const ofJson& r = block("rvb"); const ofJson& hj = block("hp");
-    const ofJson& sj = block("sat"); const ofJson& ej = block("echo"); const ofJson& wj = block("wide");
-    num(c, "threshold", tr.compThreshold); num(c, "ratio", tr.compRatio); num(c, "knee", tr.compKnee);
-    num(c, "attack", tr.compAttack); num(c, "release", tr.compRelease); num(c, "makeup", tr.compMakeup);
-    num(c, "rms", tr.compRms); num(c, "hpf", tr.compHpf); num(c, "mix", tr.compMix); flag(c, "auto", tr.compAuto);
-    num(r, "mix", tr.rvbMix); num(r, "decay", tr.rvbDecay); num(r, "size", tr.rvbSize); num(r, "predelay", tr.rvbPredelay);
-    num(r, "late", tr.rvbPosition); num(r, "spread", tr.rvbSpread); num(r, "lowpass", tr.rvbLowpass); num(r, "hidamp", tr.rvbHighDamp);
-    num(r, "lodamp", tr.rvbLowDamp); num(r, "modrate", tr.rvbModFreq); num(r, "spin", tr.rvbSpin); num(r, "wander", tr.rvbWander);
-    num(hj, "freq", tr.hpFreq); flag(hj, "24dB", tr.hp24);
-    num(sj, "drive", tr.satDrive); num(sj, "warmth", tr.satBias); num(sj, "tone", tr.satTone); num(sj, "output", tr.satOutput);
-    num(sj, "mix", tr.satMix); flag(sj, "auto", tr.satAuto);
-    num(ej, "delay", tr.echoTime); num(ej, "delayBeats", tr.echoBeatVal); num(ej, "feed", tr.echoFeed); num(ej, "cutoff", tr.echoCutoff);
-    num(ej, "resonance", tr.echoResonance); num(ej, "pingpong", tr.echoPingPong); num(ej, "mix", tr.echoMix); flag(ej, "beats", tr.echoBeats);
-    ival(ej, "filter", tr.echoFilter); ival(ej, "pingpongMode", tr.echoPingPongMode);
-    num(wj, "width", tr.wideWidth); num(wj, "diffuse", tr.wideDiffuse); num(wj, "bassFreq", tr.wideBassFreq); flag(wj, "bassMono", tr.wideBassMono);
+    auto morphField = [&](const StripField& f) {
+        const ofJson& o = block(f.block);
+        if(f.kind == StripField::Float) num(o, f.key, tr.*f.f);
+        else if(f.kind == StripField::Bool) flag(o, f.key, tr.*f.b);
+        else ival(o, f.key, tr.*f.i);
+    };
+    for(const auto& f : stripFields()) if(!f.isSwitch) morphField(f);
     if(!tr.isReturn && j.contains("sends") && j["sends"].is_array())
         for(int k = 0; k < MAX_RETURNS && k < (int)j["sends"].size(); k++) {
             const ofJson& sk = j["sends"][k];
@@ -434,8 +420,7 @@ void scMixerPro::applyStripMorph(Track& tr, const ofJson& j) {
             setIfChanged(tr.sendPre[k], stripBool(sk[1], tr.sendPre[k].get()));
         }
     // The switches last, as loadStrip does: an insert switched on takes its blended settings
-    flag(hj, "on", tr.hp); flag(c, "on", tr.comp); flag(sj, "on", tr.sat);
-    flag(ej, "on", tr.echo); flag(r, "on", tr.rvb); flag(wj, "on", tr.wide);
+    for(const auto& f : stripFields()) if(f.isSwitch) morphField(f);
 }
 
 void scMixerPro::applyMasterMorph(const ofJson& ms) {

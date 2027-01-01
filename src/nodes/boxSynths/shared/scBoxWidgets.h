@@ -47,6 +47,17 @@ inline float colW(float w, int n) { return std::max(1.0f, (w - gapW() * (n - 1))
 inline void nextCol() { ImGui::EndGroup(); ImGui::SameLine(0, gapW()); ImGui::BeginGroup(); }
 }
 
+// The Extra Voices toggle's tooltip (shared/scVoicePool.h): the same words in
+// every Box that pools its voices. offWhen: what switches the pool off there
+// ("Off while Drone or Pulse. "), now: the voices running.
+namespace scBoxTips {
+inline void extraVoices(int now, const char* offWhen = "") {
+    ImGui::SetTooltip("Extra Voices: gated, the synth runs up to twice as many voices (16 at most)\n"
+                      "and each new note takes a free one, so a note never cuts a release short.\n"
+                      "%sVoices stays the number of Gate / Pitch inputs. Now: %d voices.", offWhen, now);
+}
+}
+
 struct scBoxWidgets {
     // The Box's hooks: the published / timeline marks on the last item, its
     // right-click menu, and (sliders) the modulation overlay

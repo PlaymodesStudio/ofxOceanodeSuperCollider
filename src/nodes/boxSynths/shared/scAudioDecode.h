@@ -10,6 +10,7 @@
 //  scDecodedAudio.h.
 //
 
+#include "../../../audio/scFloatWav.h"
 #include "scDecodedAudio.h"
 #include "ofUtils.h"
 #include <algorithm>
@@ -35,17 +36,7 @@ inline std::string lower(std::string s){
 
 // 32-bit float WAV
 inline bool writeWav(const std::string& path, const std::vector<float>& interleaved, int channels, float sampleRate){
-    std::ofstream out(path, std::ios::binary);
-    if(!out) return false;
-    auto u32 = [&](uint32_t v){ out.write(reinterpret_cast<const char*>(&v), 4); };
-    auto u16 = [&](uint16_t v){ out.write(reinterpret_cast<const char*>(&v), 2); };
-    const uint32_t dataBytes = (uint32_t)(interleaved.size() * sizeof(float));
-    out.write("RIFF", 4); u32(36 + dataBytes); out.write("WAVE", 4);
-    out.write("fmt ", 4); u32(16); u16(3); u16((uint16_t)channels); u32((uint32_t)sampleRate);
-    u32((uint32_t)(sampleRate * channels * 4)); u16((uint16_t)(channels * 4)); u16(32);
-    out.write("data", 4); u32(dataBytes);
-    out.write(reinterpret_cast<const char*>(interleaved.data()), dataBytes);
-    return (bool)out;
+    return scFloatWav::write(path, interleaved, channels, (int)sampleRate);
 }
 
 // In-place radix-2 FFT

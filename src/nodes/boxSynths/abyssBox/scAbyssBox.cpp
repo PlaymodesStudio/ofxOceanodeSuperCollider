@@ -296,14 +296,7 @@ void scAbyssBox::sendSound(ofxSCServer* server, State& st) {
         set("vca", vcaW);
         set("vis",st.vis->index);
         for(int t=0;t<NUM_TARGETS-1;++t) set(names[t],mod.targetBus(server,t)+i);
-        // A control changed: a voice paused in silence runs until its lags
-        // settle (\wake holds it 0.2 s), as if it had never paused
-        bool resume=false;
-        if(changed && st.pauser > 0 && v->isCreated()) {
-            updates.set("wake",1.0f);
-            resume=st.wokeAt[i] <= 0 || clock-st.wokeAt[i] > 0.15f;
-            st.wokeAt[i]=clock;
-        }
+        const bool resume = scGateVoices::wake(updates, v, changed, st.pauser, st.wokeAt[i], clock);
         updates.send();
         if(resume) v->run(true);
     }
@@ -924,9 +917,7 @@ void scAbyssBox::drawHeader() {
     ImGui::SameLine(0,6*z);
     ui.toggle(extraVoices,allocating() ? ("+"+ofToString(n()-voices.get())+"##xv").c_str() : "Extra##xv");
     if(ImGui::IsItemHovered())
-        ImGui::SetTooltip("Extra Voices: gated, the synth runs up to twice as many voices (16 at most)\n"
-                          "and each new note takes a free one, so a note never cuts a release short.\n"
-                          "Off while Drone or Pulse, or with no envelope on Amp. Voices stays the number of Gate / Pitch inputs. Now: %d voices.",n());
+        scBoxTips::extraVoices(n(), "Off while Drone or Pulse, or with no envelope on Amp. ");
     next(170*z);
     ImGui::BeginGroup();ui.sliderInt(channels,"Channels",170*z);ImGui::EndGroup();
     next(170*z);

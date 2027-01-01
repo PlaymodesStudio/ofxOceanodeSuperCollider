@@ -42,33 +42,10 @@ inline void scPolycombBetaBox::setupEffects() {
                    &compMakeup, &compRms, &compHpf, &compMix}) reg(*p, toStages);
     reg(compAuto, toStages);
 
-    eqOn.set("EQ On", false); reg(eqOn, toStages);
-    {
-        const char* names[5] = {"Low", "Lo Mid", "Mid", "Hi Mid", "High"};
-        const float freqs[5] = {80, 250, 1000, 4000, 12000};
-        for(int b = 0; b < 5; b++) {
-            const bool shelf = scEQEditor::isShelf(b);
-            eqGain[b].set(std::string("EQ ") + names[b], 0.0f, -24.0f, 24.0f);
-            eqFreq[b].set(std::string("EQ ") + names[b] + " Freq", freqs[b], 20.0f, 20000.0f);
-            eqShape[b].set(std::string("EQ ") + names[b] + (shelf ? " Slope" : " Q"), 1.0f, 0.1f, shelf ? 4.0f : 20.0f);
-            for(auto* p : {&eqGain[b], &eqFreq[b], &eqShape[b]}) reg(*p, toStages);
-        }
-    }
-
-    echoOn.set("Echo On", false); reg(echoOn, toStages);
-    echoDelay.set("Echo Delay", 0.375f, 0.005f, 4.0f);
-    echoBeats.set("Echo Sync", true);
-    echoBeatVal.set("Echo Beats", 0.75f, 0.0625f, 4.0f);
-    echoFeed.set("Echo Feed", 0.45f, 0.0f, 0.98f);
-    echoCutoff.set("Echo Cutoff", 84.0f, 12.0f, 130.0f);
-    echoResonance.set("Echo Resonance", 0.2f, 0.0f, 0.9f);
-    echoFilter.set("Echo Filter", 0, 0, 3);
-    echoPingPong.set("Echo Ping-pong", 0.5f, 0.0f, 1.0f);
-    echoMix.set("Echo Mix", 0.3f, 0.0f, 1.0f);
-    for(auto* p : {&echoDelay, &echoBeatVal, &echoFeed, &echoCutoff, &echoResonance, &echoPingPong, &echoMix})
-        reg(*p, toStages);
-    reg(echoBeats, toStages);
-    reg(echoFilter, toStages);
+    // EQ, Echo and Reverb: the Boxes' standard ones (shared/scBoxFxStandard.h)
+    auto stageControl = [&](auto& p) { reg(p, toStages); };
+    setupEq(stageControl);
+    setupEcho(stageControl, false);
     // the PolyComb 1.7 ensemble's own delay as a second model (PCEchoR): its
     // lowpass (Hz) and resonance, its highpass (Hz), the L / R time offset
     echoModel.set("Echo Model", 0, 0, 1);
@@ -79,23 +56,9 @@ inline void scPolycombBetaBox::setupEffects() {
     echoSpread.set("Echo Spread", 0.0f, -0.33f, 0.33f);
     for(auto* p : {&echoHi, &echoLo, &echoRes, &echoSpread}) reg(*p, toStages);
     dropdowns.set(echoModel.getEscapedName(), {"MixerPro", "PolyComb 1.7"});
-    dropdowns.set(echoFilter.getEscapedName(), {"LowPass", "HighPass", "BandPass", "PeakEQ"});
+    dropdowns.set(echoFilter.getEscapedName(), echoFilterNames());
 
-    rvbOn.set("Reverb On", false); reg(rvbOn, toStages);
-    rvbMix.set("Reverb Mix", 0.3f, 0.0f, 1.0f);
-    rvbDecay.set("Reverb Decay", 3.0f, 0.05f, 30.0f);
-    rvbSize.set("Reverb Size", 30.0f, 0.0f, 60.0f);
-    rvbPredelay.set("Reverb Predelay", 20.0f, 0.0f, 500.0f);
-    rvbLate.set("Reverb Late", 0.8f, 0.0f, 1.0f);
-    rvbSpread.set("Reverb Spread", 0.15f, -1.0f, 1.0f);
-    rvbLowpass.set("Reverb Lowpass", 10000.0f, 20.0f, 20000.0f);
-    rvbHiDamp.set("Reverb Hi Damp", 6.0f, 0.0f, 60.0f);
-    rvbLoDamp.set("Reverb Lo Damp", 0.0f, 0.0f, 60.0f);
-    rvbModRate.set("Reverb Mod Rate", 0.2f, 0.001f, 20.0f);
-    rvbSpin.set("Reverb Spin", 1.0f, 0.0f, 20.0f);
-    rvbWander.set("Reverb Wander", 0.25f, 0.0f, 20.0f);
-    for(auto* p : {&rvbMix, &rvbDecay, &rvbSize, &rvbPredelay, &rvbLate, &rvbSpread, &rvbLowpass,
-                   &rvbHiDamp, &rvbLoDamp, &rvbModRate, &rvbSpin, &rvbWander}) reg(*p, toStages);
+    setupReverb(stageControl);
 
     // On switches whose DSP crossfades a fractional \on: in a snapshot morph
     // they fade instead of switching at the midpoint
@@ -114,21 +77,14 @@ inline std::string scPolycombBetaBox::stageDef(int s, int channelCount) const {
     return names[s] + ofToString(channelCount);
 }
 
-inline float scPolycombBetaBox::echoDelaySec() const {
-    if(!echoBeats.get()) return ofClamp(echoDelay.get(), 0.005f, 4.0f);
-    return ofClamp(echoBeatVal.get() * 60.0f / std::max(1.0f, bpm), 0.005f, 4.0f);
-}
+inline float scPolycombBetaBox::echoDelaySec() const { return fxEchoDelaySec(bpm); }
 
 // seconds a stage rings after it is turned off
 inline float scPolycombBetaBox::stageTail(int s) const {
     if(s == StEq) return 0.0f;
     if(s == StComp) return 0.04f;
-    if(s == StEcho) {
-        const float feed = ofClamp(echoFeed.get(), 0.0f, 0.98f);
-        const float repeats = feed > 0.001f ? std::log(0.001f) / std::log(feed) : 0.0f;
-        return std::min(30.0f, echoDelaySec() * (repeats + 1.0f) + 0.2f);
-    }
-    return std::min(30.0f, rvbDecay.get() + rvbPredelay.get() * 0.001f + 0.3f);
+    if(s == StEcho) return fxEchoTail(bpm);
+    return fxReverbTail();
 }
 
 // A stage's controls, as PolyCombBox sends them (only what changed since this synth's last send)
@@ -145,15 +101,8 @@ inline void scPolycombBetaBox::sendStage(int s, ofxSCSynth* x, ofxSCServer* serv
         // its gain reduction, for the window's meter (-1: written nowhere)
         c.set("grBus", scLive::bus(server, st.meter) ? (float)st.meter->index : -1.0f);
     } else if(s == StEq) {
-        // mixerProEQ: gains dB, freqs Hz, shelves bNslope (= 1/S), peaks bNrq (= 1/Q)
-        for(int b = 0; b < 5; b++) {
-            // the bands' gains fade with EQ On (0 dB: the exact dry signal)
-            const std::string k = "b" + ofToString(b + 1);
-            c.set(k + "gain", eqGain[b].get() * on);
-            c.set(k + "freq", eqFreq[b].get());
-            if(scEQEditor::isShelf(b)) c.set(k + "slope", 1.0f / scEQEditor::safeShelfSlope(eqShape[b].get(), eqGain[b].get() * on));
-            else c.set(k + "rq", 1.0f / std::max(0.01f, eqShape[b].get()));
-        }
+        // the bands' gains fade with EQ On (0 dB: the exact dry signal)
+        sendEqBands(c, on);
     } else if(s == StEcho && echoModel.get() == 1) {
         c.set("delay", echoDelaySec());
         c.set("spread", echoSpread.get());
@@ -163,30 +112,8 @@ inline void scPolycombBetaBox::sendStage(int s, ofxSCSynth* x, ofxSCServer* serv
         c.set("res", echoRes.get());
         c.set("mix", ofClamp(echoMix.get(), 0.0f, 1.0f));
         c.set("on", on);
-    } else if(s == StEcho) {
-        c.set("delay", echoDelaySec());
-        c.set("feed", ofClamp(echoFeed.get(), 0.0f, 0.98f));
-        c.set("cutoff", ofClamp(echoCutoff.get(), 12.0f, 130.0f));
-        c.set("resonance", ofClamp(echoResonance.get(), 0.0f, 0.9f));
-        c.set("filtertype", (float)ofClamp(echoFilter.get(), 0, 3));
-        c.set("pingpong", ofClamp(echoPingPong.get(), 0.0f, 1.0f));
-        c.set("mix", ofClamp(echoMix.get(), 0.0f, 1.0f));
-        c.set("on", on);
-    } else {
-        c.set("mix", ofClamp(rvbMix.get(), 0.0f, 1.0f));
-        c.set("decay", std::max(0.05f, rvbDecay.get()));
-        c.set("size", ofClamp(rvbSize.get(), 0.0f, 60.0f));
-        c.set("predelay", ofClamp(rvbPredelay.get(), 0.0f, 500.0f));
-        c.set("position", ofClamp(rvbLate.get(), 0.0f, 1.0f));
-        c.set("spread", ofClamp(rvbSpread.get(), -1.0f, 1.0f));
-        c.set("lowpass", ofClamp(rvbLowpass.get(), 20.0f, 20000.0f));
-        c.set("highdamp", ofClamp(rvbHiDamp.get(), 0.0f, 60.0f));
-        c.set("lowdamp", ofClamp(rvbLoDamp.get(), 0.0f, 60.0f));
-        c.set("modfreq", ofClamp(rvbModRate.get(), 0.001f, 20.0f));
-        c.set("spin", ofClamp(rvbSpin.get(), 0.0f, 20.0f));
-        c.set("wander", ofClamp(rvbWander.get(), 0.0f, 20.0f));
-        c.set("on", on);
-    }
+    } else if(s == StEcho) sendEcho(c, on, bpm);
+    else sendReverb(c, on);
     c.send();
 }
 
@@ -393,26 +320,7 @@ inline void scPolycombBetaBox::drawEffectsTab(float w) {
     if(!echoOn.get()) ImGui::EndDisabled();
     scBoxLayout::nextCol();
 
-    ui.sectionHeader("Reverb", cw, &rvbOn);
-    if(!rvbOn.get()) ImGui::BeginDisabled();
-    ui.slider(rvbMix, "Mix", cw, "%.2f");
-    ui.slider(rvbDecay, "Decay", cw, "%.2f s", true);
-    ui.slider(rvbSize, "Size", cw, "%.1f");
-    ui.slider(rvbPredelay, "Predelay", cw, "%.0f ms");
-    ui.slider(rvbLate, "Late", cw, "%.2f");
-    ui.slider(rvbSpread, "Spread", cw, "%+.2f");
-    if(!rvbOn.get()) ImGui::EndDisabled();
-    scBoxLayout::nextCol();
-
-    ui.sectionHeader("Reverb Tone", cw);
-    if(!rvbOn.get()) ImGui::BeginDisabled();
-    ui.slider(rvbLowpass, "Lowpass", cw, "%.0f Hz", true);
-    ui.slider(rvbHiDamp, "Hi Damp", cw, "%.1f dB");
-    ui.slider(rvbLoDamp, "Lo Damp", cw, "%.1f dB");
-    ui.slider(rvbModRate, "Mod Rate", cw, "%.3f Hz", true);
-    ui.slider(rvbSpin, "Spin", cw, "%.2f");
-    ui.slider(rvbWander, "Wander", cw, "%.2f");
-    if(!rvbOn.get()) ImGui::EndDisabled();
+    drawReverbColumns(ui, cw, []{ scBoxLayout::nextCol(); });
     ImGui::EndGroup();
     ImGui::Spacing();
     ImGui::TextColored(ImColor(scBoxPal::textDim),

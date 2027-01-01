@@ -83,20 +83,10 @@ public:
             std::vector<std::string> args = {scPath,
                 "-u", ofToString(launchPrefs.udpPort),
                 "-B", launchPrefs.bindAddress,
-                "-c", ofToString(launchPrefs.numControlBusChannels),
-                "-a", ofToString(launchPrefs.numAudioBusChannels),
-                "-i", ofToString(launchPrefs.numInputBusChannels),
                 "-o", ofToString(launchPrefs.numOutputBusChannels),
-                "-z", ofToString(launchPrefs.blockSize),
                 "-Z", ofToString(launchPrefs.hardwareBufferSize),
-                "-b", ofToString(launchPrefs.numBuffers),
-                "-n", ofToString(launchPrefs.maxNodes),
-                "-d", ofToString(launchPrefs.maxSynthDefs),
-                "-m", ofToString(launchPrefs.memSize),
-                "-w", ofToString(launchPrefs.numWireBufs),
-                "-r", ofToString(launchPrefs.numRGens),
-                "-l", ofToString(launchPrefs.maxLogins),
                 "-s", ofToString(launchPrefs.safetyClipThreshold)};
+            for(auto& arg : scServerSizeArgs(launchPrefs)) args.push_back(arg);   // (shared with the render's server)
             const bool hasOutputDevice = launchPrefs.deviceName != "nil" && !launchPrefs.deviceName.empty();
             const bool hasInputDevice = launchPrefs.inputDeviceName != "nil" && !launchPrefs.inputDeviceName.empty();
             args.push_back("-H");

@@ -572,6 +572,25 @@ private:
     int  eqId(const Track& tr) const { return tr.isReturn ? 1500 + tr.index : (tr.isBus ? 1000 + tr.index : tr.index); }
     static constexpr int MASTER_PANEL = 2000;
     Track* eqTarget();
+    // A strip's insert settings as one list: the block and key each is saved
+    // under ("comp" / "ratio"), its parameter, and what it is when a saved
+    // state lacks it. saveStrip, loadStrip and applyStripMorph all read it, so
+    // a control added here is saved, loaded and morphed. In loadStrip's order
+    // of setting: every value first, the six On switches last (an insert
+    // switched on takes its settings as they then stand).
+    struct StripField {
+        enum Kind { Float, Bool, Int };
+        const char* block;
+        const char* key;
+        Kind kind;
+        ofParameter<float> Track::*f;
+        ofParameter<bool> Track::*b;
+        ofParameter<int> Track::*i;
+        float fallback;          // a state without it
+        float returnFallback;    // the same on a return strip
+        bool isSwitch;           // the insert's On
+    };
+    static const std::vector<StripField>& stripFields();
     ofJson saveStrip(Track& tr);
     void loadStrip(Track& tr, const ofJson& j);
     // The mixerPro block presetSave writes

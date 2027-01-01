@@ -1,3 +1,4 @@
+#include "../../../audio/scFloatWav.h"
 #include "../../../audio/scSynthControlBatch.h"
 #include "scBoxWindow.h"
 #include "../shared/scDroneMode.h"
@@ -40,25 +41,9 @@ const std::vector<std::string> sourceNames = {"File", "Live"};
 // Floats per /b_setn: 8 KB messages, well under the UDP limit
 constexpr int floatsPerMessage = 2048;
 
-void putU32(std::ofstream& out, uint32_t v){ out.write(reinterpret_cast<const char*>(&v), 4); }
-void putU16(std::ofstream& out, uint16_t v){ out.write(reinterpret_cast<const char*>(&v), 2); }
-
 // Mono 32-bit float WAV, which scsynth's /b_allocRead reads as is.
 bool writeFloatWav(const std::string& path, const std::vector<float>& data, int sampleRate = 48000){
-    std::ofstream out(path, std::ios::binary);
-    if(!out) return false;
-    const uint32_t dataBytes = static_cast<uint32_t>(data.size() * sizeof(float));
-    out.write("RIFF", 4); putU32(out, 36 + dataBytes); out.write("WAVE", 4);
-    out.write("fmt ", 4); putU32(out, 16);
-    putU16(out, 3);                                 // IEEE float
-    putU16(out, 1);                                 // mono
-    putU32(out, sampleRate);
-    putU32(out, sampleRate * sizeof(float));        // byte rate
-    putU16(out, sizeof(float));                     // block align
-    putU16(out, 32);                                // bits per sample
-    out.write("data", 4); putU32(out, dataBytes);
-    out.write(reinterpret_cast<const char*>(data.data()), dataBytes);
-    return static_cast<bool>(out);
+    return scFloatWav::write(path, data, 1, sampleRate);
 }
 
 uint16_t rd16(const unsigned char* p){ return uint16_t(p[0] | (p[1] << 8)); }

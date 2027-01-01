@@ -541,19 +541,9 @@ int serverManager::renderNRTOnce(const std::string& scorePath, const std::string
         scPath, "-N", scorePath, "_", outputPath,
         ofToString(p.hardwareSampleRate), "WAVE", "float",
         "-o", ofToString(outputChannels),
-        "-i", ofToString(p.numInputBusChannels),
-        "-a", ofToString(p.numAudioBusChannels),
-        "-c", ofToString(p.numControlBusChannels),
-        "-b", ofToString(p.numBuffers),
-        "-n", ofToString(p.maxNodes),
-        "-d", ofToString(p.maxSynthDefs),
-        "-m", ofToString(p.memSize),
-        "-w", ofToString(p.numWireBufs),
-        "-r", ofToString(p.numRGens),
-        "-l", ofToString(p.maxLogins),
-        "-z", ofToString(p.blockSize),
         "-D", "0"
     };
+    for(auto& arg : scServerSizeArgs(p)) args.push_back(arg);   // (as the live server's)
     const std::string ugenPaths = scUgenPluginPaths(p.ugensPlugins, scPath, p.excludedExtensions);
     if(!ugenPaths.empty()){
         args.push_back("-U");

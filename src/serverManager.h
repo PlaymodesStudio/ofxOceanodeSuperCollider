@@ -8,6 +8,7 @@
 #ifndef serverManager_h
 #define serverManager_h
 
+#include "ofUtils.h"
 #include <deque>
 #include <vector>
 #include <algorithm>
@@ -79,6 +80,24 @@ struct scPreferences{
 // macOS uses a temporary symlink view that excludes Supernova plugin variants;
 // installed packages remain unchanged, including across Sync updates.
 std::string scUgenPluginPaths(const std::string& ugensPlugins, const std::string& scsynthPath, const std::string& excludedExtensions = "");
+
+// scsynth's size options, the same for the live server (scStart) and for the
+// one a render starts (renderNRTOnce): a score captured on the first must fit
+// the second. Buses, buffers, nodes, SynthDefs, memory, wires, random
+// generators, logins and the block size; the output channels are each one's own.
+inline std::vector<std::string> scServerSizeArgs(const scPreferences& p){
+    return {"-c", ofToString(p.numControlBusChannels),
+            "-a", ofToString(p.numAudioBusChannels),
+            "-i", ofToString(p.numInputBusChannels),
+            "-z", ofToString(p.blockSize),
+            "-b", ofToString(p.numBuffers),
+            "-n", ofToString(p.maxNodes),
+            "-d", ofToString(p.maxSynthDefs),
+            "-m", ofToString(p.memSize),
+            "-w", ofToString(p.numWireBufs),
+            "-r", ofToString(p.numRGens),
+            "-l", ofToString(p.maxLogins)};
+}
 
 #ifdef TARGET_OSX
 // Puts the audio devices scsynth is about to open at `wanted` Hz, so that it

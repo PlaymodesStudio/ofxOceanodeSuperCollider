@@ -977,6 +977,20 @@ void serverManager::teardownGraphForPresetLoad(bool freeGroup){
     }
 }
 
+// ofxSCServer's coalescing for a stretch of code: begun here, ended by end()
+// or, when that is never reached (a return, an exception), on leaving scope.
+namespace {
+struct CoalescingScope {
+    explicit CoalescingScope(ofxSCServer* s) : server(s) { server->beginCoalescing(); }
+    ~CoalescingScope() { end(); }
+    void end() { if(server != nullptr) { server->endCoalescing(); server = nullptr; } }
+    CoalescingScope(const CoalescingScope&) = delete;
+    CoalescingScope& operator=(const CoalescingScope&) = delete;
+private:
+    ofxSCServer* server;
+};
+}
+
 void serverManager::recomputeGraph(){
     // Output destructors still unregister themselves, but remaining input
     // ports can reference nodes already deleted by this (or a parent) canvas.
@@ -1184,7 +1198,7 @@ void serverManager::recomputeGraph(){
         // bundles pending and drops the rest without a word, and a big patch
         // sends thousands here (moves, bus wiring). A lost /n_before left a
         // macro's synths ahead of their inputs: silent until a reload.
-        server->beginCoalescing();
+        CoalescingScope coalescing(server);   // (ended below; on any other way out too)
         releaseLeavingBusses(true); // (Nothing left to release when they were reused above.)
         for(auto node : nodesList){
             if(node == nullptr) continue;
@@ -1346,7 +1360,7 @@ void serverManager::recomputeGraph(){
             // rebuild before the runtime can send gains or retire graph leases.
             mixerGraphSyncID=server->requestSync();
         } else for(auto* node:nodesList) node->graphDidRebuild(server,true);
-        server->endCoalescing();
+        coalescing.end();
         server->setBLatency(false);
         // The new synths' /n_go come back first; the bank preload waits
         deferPreload();

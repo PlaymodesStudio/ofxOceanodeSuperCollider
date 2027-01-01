@@ -16,6 +16,7 @@
 #include "../shared/scBoxPinMorph.h"
 #include "../shared/scAmpMorph.h"
 #include "../../../ui/scEQEditor.h"
+#include "../shared/scBoxFxStandard.h"
 #include "../../../ui/scDropdowns.h"
 #include "scDX7Afx.h"
 #include <array>
@@ -26,7 +27,7 @@
 #include "../shared/scGateVoices.h"
 
 // DX7-Supercollider-based instrument with the shared Box editor, modulation and effects.
-class scFMBox : public scRootedBox<scFMBox> {
+class scFMBox : public scRootedBox<scFMBox>, public scBoxFxStandard {
     friend class scRootedBox<scFMBox>;   // its states, release, routeChain
     scKeyboardPiano keyboardPiano;
 public:
@@ -103,15 +104,8 @@ private:
         float pauser = -1;                   // \pauser sent to the voices (-1: not yet)
         std::array<float,16> wokeAt{};       // per voice: the last \wake (s)
     };
-    ofParameter<bool> eqOn;
-    ofParameter<float> eqGain[5], eqFreq[5], eqShape[5];
+    // (EQ, Echo and Reverb: scBoxFxStandard's)
     scEQEditor eqEditor;
-    ofParameter<bool> echoOn, echoBeats;
-    ofParameter<int> echoFilter;
-    ofParameter<float> echoDelay, echoBeatVal, echoFeed, echoCutoff, echoResonance, echoPingPong, echoMix;
-    ofParameter<bool> rvbOn;
-    ofParameter<float> rvbMix, rvbDecay, rvbSize, rvbPredelay, rvbLate, rvbSpread, rvbLowpass,
-                       rvbHiDamp, rvbLoDamp, rvbModRate, rvbSpin, rvbWander;
 
     ofParameter<bool> satOn;
     ofParameter<float> satDrive,satBias,satTone,satOutput,satMix;

@@ -16,6 +16,7 @@
 #include "../shared/scBoxPinMorph.h"
 #include "../shared/scAmpMorph.h"
 #include "../../../ui/scEQEditor.h"
+#include "../shared/scBoxFxStandard.h"
 #include "../../../ui/scDropdowns.h"
 #include "../shared/scPulseGate.h"
 #include "../../../ui/scSectionHelp.h"
@@ -34,7 +35,7 @@
 // coupled, with rattle / tension / cascade and two pickups. Around the voices
 // the shared modular parts: ModGate / Mod sources / routes (per voice), the
 // stereo-pickup spreader, the effects (MixerPro inserts + MicroSpace's Space).
-class scPhysicalBox : public scRootedBox<scPhysicalBox> {
+class scPhysicalBox : public scRootedBox<scPhysicalBox>, public scBoxFxStandard {
     friend class scRootedBox<scPhysicalBox>;   // its states, release, routeChain
     scKeyboardPiano keyboardPiano;
 public:
@@ -117,15 +118,8 @@ private:
     static constexpr int VIS_SIZE = VIS_PULSE + scPulseGate::VIS_SIZE;
 
     // effects
-    ofParameter<bool> eqOn;
-    ofParameter<float> eqGain[5], eqFreq[5], eqShape[5];
+    // (EQ, Echo and Reverb: scBoxFxStandard's)
     scEQEditor eqEditor;
-    ofParameter<bool> echoOn, echoBeats;
-    ofParameter<int> echoFilter;
-    ofParameter<float> echoDelay, echoBeatVal, echoFeed, echoCutoff, echoResonance, echoPingPong, echoMix;
-    ofParameter<bool> rvbOn;
-    ofParameter<float> rvbMix, rvbDecay, rvbSize, rvbPredelay, rvbLate, rvbSpread, rvbLowpass,
-                       rvbHiDamp, rvbLoDamp, rvbModRate, rvbSpin, rvbWander;
     ofParameter<bool> satOn;
     ofParameter<float> satDrive, satBias, satTone, satOutput, satMix;
     ofParameter<bool> spaceOn, spaceFreeze;

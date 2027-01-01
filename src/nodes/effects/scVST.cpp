@@ -1505,13 +1505,7 @@ void scVST::loadSelectedPlugin() {
 				totalInstances++;
 				
 				// Close current plugin if any - NO DELAYS
-				ofxOscMessage closeMsg;
-				closeMsg.setAddress("/u_cmd");
-				closeMsg.addIntArg(synth->nodeID);
-				closeMsg.addIntArg(vstUGenIndex());
-				closeMsg.addStringArg("/close");
-				invalidateSentValues();  // /close changes the plugin state
-				serverInstances.first->sendMsg(closeMsg);
+				sendPluginClose(serverInstances.first, synth->nodeID);
 			}
 		}
 	}
@@ -1531,17 +1525,8 @@ void scVST::loadSelectedPlugin() {
 		for(auto synth : serverInstances.second) {
 			if(synth != nullptr) {
 				// Open new plugin - NO DELAYS
-				ofxOscMessage openMsg;
-				openMsg.setAddress("/u_cmd");
-				openMsg.addIntArg(synth->nodeID);
-				openMsg.addIntArg(vstUGenIndex());
-				openMsg.addStringArg("/open");
-				openMsg.addStringArg(pluginOpenTarget());
-				openMsg.addIntArg(1); // Request GUI editor
-				openMsg.addIntArg(enableMultithreading.get() ? 1 : 0);
-				openMsg.addIntArg(openMode()); // own process when Sandbox is on
-				invalidateSentValues();  // /open changes the plugin state
-				serverInstances.first->sendMsg(openMsg);
+				// (with its editor; its own process when Sandbox is on)
+				sendPluginOpen(serverInstances.first, synth->nodeID, pluginOpenTarget(), true, enableMultithreading.get(), openMode());
 			}
 		}
 	}
@@ -2034,17 +2019,7 @@ void scVST::handleVSTOpen(ofxOscMessage& msg) {
 				for(auto& serverInstances : synthInstances) {
 					for(auto synth : serverInstances.second) {
 						if(synth == nullptr) continue;
-						ofxOscMessage openMsg;
-						openMsg.setAddress("/u_cmd");
-						openMsg.addIntArg(synth->nodeID);
-						openMsg.addIntArg(vstUGenIndex());
-						openMsg.addStringArg("/open");
-						openMsg.addStringArg(currentPluginPath);
-						openMsg.addIntArg(1);
-						openMsg.addIntArg(enableMultithreading.get() ? 1 : 0);
-						openMsg.addIntArg(openMode());
-						invalidateSentValues();
-						serverInstances.first->sendMsg(openMsg);
+						sendPluginOpen(serverInstances.first, synth->nodeID, currentPluginPath, true, enableMultithreading.get(), openMode());
 					}
 				}
 			}
@@ -2375,13 +2350,7 @@ void scVST::freeVSTInstances(ofxSCServer* server) {
 				fxpAppliedInstances.erase(synth->nodeID);
 				// First try to send a close message to the VST plugin
 				try {
-					ofxOscMessage closeMsg;
-					closeMsg.setAddress("/u_cmd");
-					closeMsg.addIntArg(synth->nodeID);
-					closeMsg.addIntArg(vstUGenIndex());
-					closeMsg.addStringArg("/close");
-					invalidateSentValues();  // /close changes the plugin state
-					server->sendMsg(closeMsg);
+					sendPluginClose(server, synth->nodeID);
 				} catch(const std::exception& e) {
 					ofLogWarning("scVST") << "Error sending close message to VST: " << e.what();
 				} catch(...) {
@@ -2663,20 +2632,11 @@ void scVST::createSynth(ofxSCServer* server){
 			if(synthInstances[server][i] != nullptr) {
 				const int nodeID = synthInstances[server][i]->nodeID;
 				// Open the VST plugin - NO DELAY between instances
-				ofxOscMessage openMsg;
-				openMsg.setAddress("/u_cmd");
-				openMsg.addIntArg(nodeID);
-				openMsg.addIntArg(vstUGenIndex()); // Keep synthIndex as 2 per Oceanode requirements
-				openMsg.addStringArg("/open");
-				openMsg.addStringArg(pluginOpenTarget());
-				openMsg.addIntArg(capturing ? 0 : 1); // Request GUI editor
-				// Offline there is no realtime deadline to meet, and VSTPlugin's
-				// worker thread only adds a second clock to a render whose whole
-				// point is determinism.
-				openMsg.addIntArg((capturing || !enableMultithreading.get()) ? 0 : 1);
-				openMsg.addIntArg(capturing ? 0 : openMode()); // own process when Sandbox is on (live only)
-				invalidateSentValues();  // /open changes the plugin state
-				server->sendMsg(openMsg);
+				// Offline: no editor; and there is no realtime deadline to meet,
+				// so no worker thread (it only adds a second clock to a render
+				// whose whole point is determinism) and no sandbox.
+				sendPluginOpen(server, nodeID, pluginOpenTarget(), !capturing, !capturing && enableMultithreading.get(),
+							   capturing ? 0 : openMode());
 
 				if(capturing) sendNRTStateRestore(server, nodeID);
 
@@ -3049,21 +3009,33 @@ void scVST::reviveInstance(int nodeID) {
 	// plugin's state (handleVSTOpen) and the sent values go out again.
 	readyInstances.erase(nodeID); readyGeneration++;
 	fxpAppliedInstances.erase(nodeID);
-	ofxOscMessage closeMsg;
-	closeMsg.setAddress("/u_cmd");
-	closeMsg.addIntArg(nodeID);
-	closeMsg.addIntArg(vstUGenIndex());
-	closeMsg.addStringArg("/close");
-	w.server->sendMsg(closeMsg);
+	sendPluginClose(w.server, nodeID);
+	// a sandbox: a process of its own, opened afresh
+	sendPluginOpen(w.server, nodeID, pluginOpenTarget(), true, enableMultithreading.get(), 1);
+}
+
+// VSTPlugin's /open and /close for one instance (a /u_cmd to its UGen). Both
+// change the plugin's state, so what was sent to it counts as not sent.
+void scVST::sendPluginOpen(ofxSCServer* server, int nodeID, const std::string& target, bool editor, bool threaded, int mode) {
 	ofxOscMessage openMsg;
 	openMsg.setAddress("/u_cmd");
 	openMsg.addIntArg(nodeID);
 	openMsg.addIntArg(vstUGenIndex());
 	openMsg.addStringArg("/open");
-	openMsg.addStringArg(pluginOpenTarget());
-	openMsg.addIntArg(1);
-	openMsg.addIntArg(enableMultithreading.get() ? 1 : 0);
-	openMsg.addIntArg(1);   // a sandbox: a process of its own, opened afresh
+	openMsg.addStringArg(target);
+	openMsg.addIntArg(editor ? 1 : 0);
+	openMsg.addIntArg(threaded ? 1 : 0);
+	openMsg.addIntArg(mode);   // 0 in process, 1 sandbox, 2 bridge
 	invalidateSentValues();
-	w.server->sendMsg(openMsg);
+	server->sendMsg(openMsg);
+}
+
+void scVST::sendPluginClose(ofxSCServer* server, int nodeID) {
+	ofxOscMessage closeMsg;
+	closeMsg.setAddress("/u_cmd");
+	closeMsg.addIntArg(nodeID);
+	closeMsg.addIntArg(vstUGenIndex());
+	closeMsg.addStringArg("/close");
+	invalidateSentValues();
+	server->sendMsg(closeMsg);
 }

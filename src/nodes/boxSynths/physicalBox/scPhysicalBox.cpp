@@ -341,49 +341,12 @@ void scPhysicalBox::setup() {
     satTone.set("Saturation Tone", 20000.0f, 500.0f, 20000.0f); reg(satTone, [this](){ sendStageAll(StSat); });
     satOutput.set("Saturation Output", 0.0f, -24.0f, 12.0f); reg(satOutput, [this](){ sendStageAll(StSat); });
     satMix.set("Saturation Mix", 1.0f, 0.0f, 1.0f);         reg(satMix, [this](){ sendStageAll(StSat); });
-    eqOn.set("EQ On", false);                                reg(eqOn, toStages);
-    {
-        const char* names[5] = {"Low", "Lo Mid", "Mid", "Hi Mid", "High"};
-        const float freqs[5] = {80, 250, 1000, 4000, 12000};
-        for(int b = 0; b < 5; b++){
-            const bool shelf = scEQEditor::isShelf(b);
-            eqGain[b].set(std::string("EQ ") + names[b], 0.0f, -24.0f, 24.0f);
-            eqFreq[b].set(std::string("EQ ") + names[b] + " Freq", freqs[b], 20.0f, 20000.0f);
-            eqShape[b].set(std::string("EQ ") + names[b] + (shelf ? " Slope" : " Q"), 1.0f, 0.1f, shelf ? 4.0f : 20.0f);
-            for(auto* p : {&eqGain[b], &eqFreq[b], &eqShape[b]}) reg(*p, [this]() { sendStageAll(StEq); });
-        }
-    }
-    echoOn.set("Echo On", false);             reg(echoOn, toStages);
-    echoDelay.set("Echo Delay", 0.375f, 0.005f, 4.0f);
-    echoBeats.set("Echo Sync", true);
-    echoBeatVal.set("Echo Beats", 0.75f, 0.0625f, 4.0f);
-    echoFeed.set("Echo Feed", 0.45f, 0.0f, 0.98f);
-    echoCutoff.set("Echo Cutoff", 84.0f, 12.0f, 130.0f);
-    echoResonance.set("Echo Resonance", 0.2f, 0.0f, 0.9f);
-    echoFilter.set("Echo Filter", 0, 0, 3);
-    echoPingPong.set("Echo Ping-pong", 0.5f, 0.0f, 1.0f);
-    echoMix.set("Echo Mix", 0.3f, 0.0f, 1.0f);
-    for(auto* p : {&echoDelay, &echoBeatVal, &echoFeed, &echoCutoff, &echoResonance, &echoPingPong, &echoMix})
-        reg(*p, [this]() { sendStageAll(StEcho); });
-    reg(echoBeats, [this]() { sendStageAll(StEcho); });
-    reg(echoFilter, [this]() { sendStageAll(StEcho); });
-    dropdowns.set(echoFilter.getEscapedName(), {"LowPass", "HighPass", "BandPass", "PeakEQ"});
-    rvbOn.set("Reverb On", false);            reg(rvbOn, toStages);
-    rvbMix.set("Reverb Mix", 0.3f, 0.0f, 1.0f);
-    rvbDecay.set("Reverb Decay", 3.0f, 0.05f, 30.0f);
-    rvbSize.set("Reverb Size", 30.0f, 0.0f, 60.0f);
-    rvbPredelay.set("Reverb Predelay", 20.0f, 0.0f, 500.0f);
-    rvbLate.set("Reverb Late", 0.8f, 0.0f, 1.0f);
-    rvbSpread.set("Reverb Spread", 0.15f, -1.0f, 1.0f);
-    rvbLowpass.set("Reverb Lowpass", 10000.0f, 20.0f, 20000.0f);
-    rvbHiDamp.set("Reverb Hi Damp", 6.0f, 0.0f, 60.0f);
-    rvbLoDamp.set("Reverb Lo Damp", 0.0f, 0.0f, 60.0f);
-    rvbModRate.set("Reverb Mod Rate", 0.2f, 0.001f, 20.0f);
-    rvbSpin.set("Reverb Spin", 1.0f, 0.0f, 20.0f);
-    rvbWander.set("Reverb Wander", 0.25f, 0.0f, 20.0f);
-    for(auto* p : {&rvbMix, &rvbDecay, &rvbSize, &rvbPredelay, &rvbLate, &rvbSpread, &rvbLowpass,
-                   &rvbHiDamp, &rvbLoDamp, &rvbModRate, &rvbSpin, &rvbWander})
-        reg(*p, [this]() { sendStageAll(StRvb); });
+    // EQ, Echo and Reverb: the Boxes' standard ones (shared/scBoxFxStandard.h)
+    auto stageControl = [&](auto& p) { reg(p, toStages); };
+    setupEq(stageControl);
+    setupEcho(stageControl, false);
+    dropdowns.set(echoFilter.getEscapedName(), echoFilterNames());
+    setupReverb(stageControl);
     // Space: MicroSpace, on by default (the prototype's room)
     spaceOn.set("Space On", true);                   reg(spaceOn, toStages);
     spaceMix.set("Space Mix", 0.25f, 0.0f, 1.0f);    reg(spaceMix, [this](){ sendStageAll(StSpace); });
@@ -526,14 +489,7 @@ void scPhysicalBox::sendSound(ofxSCServer* server, State& st) {
         set("vca", vcaW);
         set("vis", st.vis->index);
         for(int t = 0; t < NUM_TARGETS - 1; ++t) set(names[t], mod.targetBus(server, t) + i);
-        // A control changed: a voice paused in silence runs until its lags
-        // settle (\wake holds it 0.2 s), as if it had never paused
-        bool resume = false;
-        if(changed && st.pauser > 0 && v->isCreated()) {
-            updates.set("wake", 1.0f);
-            resume = st.wokeAt[i] <= 0 || clock - st.wokeAt[i] > 0.15f;
-            st.wokeAt[i] = clock;
-        }
+        const bool resume = scGateVoices::wake(updates, v, changed, st.pauser, st.wokeAt[i], clock);
         updates.send();
         if(resume) v->run(true);
     }
@@ -708,19 +664,12 @@ std::string scPhysicalBox::stageDef(int s) const {
     static const char* names[NumStages] = {"mixerProSat", "mixerProEQ", "mixerProEcho", "mixerProRvb", "PhysicalBoxSpace"};
     return names[s] + ofToString(channels.get());
 }
-float scPhysicalBox::echoDelaySec() const {
-    if(!echoBeats.get()) return ofClamp(echoDelay.get(), 0.005f, 4.0f);
-    return ofClamp(echoBeatVal.get() * 60.0f / std::max(1.0f, bpm), 0.005f, 4.0f);
-}
+float scPhysicalBox::echoDelaySec() const { return fxEchoDelaySec(bpm); }
 float scPhysicalBox::stageTail(int s) const {
     if(s == StEq || s == StSat) return 0.02f;
-    if(s == StEcho){
-        const float feed = ofClamp(echoFeed.get(), 0.0f, 0.98f);
-        const float repeats = feed > 0.001f ? std::log(0.001f) / std::log(feed) : 0.0f;
-        return std::min(30.0f, echoDelaySec() * (repeats + 1.0f) + 0.2f);
-    }
+    if(s == StEcho) return fxEchoTail(bpm);
     if(s == StSpace) return spaceFreeze.get() ? 0.1f : 12.0f;
-    return std::min(30.0f, rvbDecay.get() + rvbPredelay.get() * 0.001f + 0.3f);
+    return fxReverbTail();
 }
 void scPhysicalBox::sendStage(int s, ofxSCSynth* x, ofxSCServer* server) {
     if(!x) return;
@@ -735,39 +684,10 @@ void scPhysicalBox::sendStage(int s, ofxSCSynth* x, ofxSCServer* server) {
         c.set("autogain", 1.0f); c.set("output", satOutput.get()); c.set("mix", satMix.get()); c.set("on", on);
     }else if(s == StEq){
         c.set("on", on);
-        // mixerProEQ: gains dB, freqs Hz, shelves bNslope (= 1/S), peaks bNrq (= 1/Q)
-        for(int b = 0; b < 5; b++){
-            const std::string k = "b" + ofToString(b + 1);
-            c.set(k + "gain", eqGain[b].get());
-            c.set(k + "freq", eqFreq[b].get());
-            if(scEQEditor::isShelf(b)) c.set(k + "slope", 1.0f / scEQEditor::safeShelfSlope(eqShape[b].get(), eqGain[b].get()));
-            else c.set(k + "rq", 1.0f / std::max(0.01f, eqShape[b].get()));
-        }
-    }else if(s == StEcho){
-        c.set("delay", echoDelaySec());
-        c.set("feed", ofClamp(echoFeed.get(), 0.0f, 0.98f));
-        c.set("cutoff", ofClamp(echoCutoff.get(), 12.0f, 130.0f));
-        c.set("resonance", ofClamp(echoResonance.get(), 0.0f, 0.9f));
-            c.set("filterweights", snaps.morph.weights(echoFilter));
-        c.set("filtertype", (float)ofClamp(echoFilter.get(), 0, 3));
-        c.set("pingpong", ofClamp(echoPingPong.get(), 0.0f, 1.0f));
-        c.set("mix", ofClamp(echoMix.get(), 0.0f, 1.0f));
-        c.set("on", on);
-    }else if(s == StRvb){
-        c.set("mix", ofClamp(rvbMix.get(), 0.0f, 1.0f));
-        c.set("decay", std::max(0.05f, rvbDecay.get()));
-        c.set("size", ofClamp(rvbSize.get(), 0.0f, 60.0f));
-        c.set("predelay", ofClamp(rvbPredelay.get(), 0.0f, 500.0f));
-        c.set("position", ofClamp(rvbLate.get(), 0.0f, 1.0f));
-        c.set("spread", ofClamp(rvbSpread.get(), -1.0f, 1.0f));
-        c.set("lowpass", ofClamp(rvbLowpass.get(), 20.0f, 20000.0f));
-        c.set("highdamp", ofClamp(rvbHiDamp.get(), 0.0f, 60.0f));
-        c.set("lowdamp", ofClamp(rvbLoDamp.get(), 0.0f, 60.0f));
-        c.set("modfreq", ofClamp(rvbModRate.get(), 0.001f, 20.0f));
-        c.set("spin", ofClamp(rvbSpin.get(), 0.0f, 20.0f));
-        c.set("wander", ofClamp(rvbWander.get(), 0.0f, 20.0f));
-        c.set("on", on);
-    }else{
+        sendEqBands(c, 1.0f);
+    }else if(s == StEcho) sendEcho(c, on, bpm, [&]{ c.set("filterweights", snaps.morph.weights(echoFilter)); });   // (its filter morphs)
+    else if(s == StRvb) sendReverb(c, on);
+    else{
         c.set("mix", spaceMix.get()); c.set("time", spaceTime.get()); c.set("damp", spaceDamp.get());
         c.set("diff", spaceDiff.get()); c.set("hp", spaceLowCut.get()); c.set("freeze", spaceFreeze.get() ? 1.0f : 0.0f);
         c.set("on", on);
@@ -997,9 +917,7 @@ void scPhysicalBox::drawHeader() {
     ImGui::SameLine(0, 6 * z);
     ui.toggle(extraVoices, allocating() ? ("+" + ofToString(n() - voices.get()) + "##xv").c_str() : "Extra##xv");
     if(ImGui::IsItemHovered())
-        ImGui::SetTooltip("Extra Voices: gated, the synth runs up to twice as many voices (16 at most)\n"
-                          "and each new note takes a free one, so a note never cuts a release short.\n"
-                          "Off while Drone or Pulse. Voices stays the number of Gate / Pitch inputs. Now: %d voices.", n());
+        scBoxTips::extraVoices(n(), "Off while Drone or Pulse. ");
     next(170 * z);
     ImGui::BeginGroup(); ui.sliderInt(channels, "Channels", 170 * z); ImGui::EndGroup();
     next(170 * z);

@@ -59,15 +59,8 @@
 class scPolyComb : public scNode, public scAssistantControls {
 public:
     // The composition assistant sets the window's controls (scAssistantControls.h)
-    ofAbstractParameter* assistantControl(const std::string& key, int pad) override {
-        if(pad == 0) for(auto& c : controls) if(c.key == key) return c.param;
-        return nullptr;
-    }
-    std::vector<std::string> assistantControlKeys(int) override {
-        std::vector<std::string> keys;
-        for(const auto& c : controls) keys.push_back(c.key);
-        return keys;
-    }
+    ofAbstractParameter* assistantControl(const std::string& key, int pad) override { return scAssistantControlList::find(controls, key, pad); }
+    std::vector<std::string> assistantControlKeys(int) override { return scAssistantControlList::keys(controls); }
 private:
     scKeyboardPiano keyboardPiano;
 public:

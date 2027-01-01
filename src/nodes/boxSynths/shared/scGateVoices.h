@@ -78,6 +78,20 @@ struct scGateVoices {
         }
     }
 
+    // A voice's controls changed (`changed`) while silent voices sleep: \wake
+    // goes with them in `batch` (it holds the voice awake 0.2 s, until its
+    // lags settle, as if it had never paused). True when the voice must also
+    // be resumed (run(true), after the batch is sent): not for every change
+    // of a moving control, once per 0.15 s.
+    template<class Batch>
+    static bool wake(Batch& batch, ofxSCSynth* v, bool changed, float pauser, float& wokeAt, float clock) {
+        if(!(changed && pauser > 0 && v->isCreated())) return false;
+        batch.set("wake", 1.0f);
+        const bool resume = wokeAt <= 0 || clock - wokeAt > 0.15f;
+        wokeAt = clock;
+        return resume;
+    }
+
     // A live pitch or gate event: one bundle with one timetag. A pitch event
     // never resends Gate, nor a gate event Pitch; a note's /n_run 1 wakes its
     // paused voice in the gate's own packet. False (nothing sent) when routing

@@ -341,6 +341,8 @@ private:
 	void placeWatches(ofxSCServer* server);
 	void handleWatchReport(int nodeID, float peak);
 	void reviveInstance(int nodeID);
+	void sendPluginOpen(ofxSCServer* server, int nodeID, const std::string& target, bool editor, bool threaded, int mode);
+	void sendPluginClose(ofxSCServer* server, int nodeID);
 	int instanceOutputBus(ofxSCServer* server, int index, int bus, int& channels);
 	bool areAllInstancesReady();
 	

@@ -2017,9 +2017,7 @@ void scAnalogBox::drawWindow() {
         ImGui::SameLine(0, 6 * z);
         ui.toggle(extraVoices, allocating() ? ("+" + ofToString(n() - nIn()) + "##xv").c_str() : "Extra##xv");
         if(ImGui::IsItemHovered())
-            ImGui::SetTooltip("Extra Voices: gated, the synth runs up to twice as many voices (16 at most)\n"
-                              "and each new note takes a free one, so a note never cuts a release short (no clicks).\n"
-                              "Voices stays the number of Gate / Pitch inputs. Now: %d voices.", n());
+            scBoxTips::extraVoices(n());
         ImGui::SameLine(0, 12 * z);
         ImGui::BeginGroup(); ui.sliderInt(outChannels, "Channels", 170 * z); ImGui::EndGroup();
         ImGui::SameLine(0, 6 * z);
