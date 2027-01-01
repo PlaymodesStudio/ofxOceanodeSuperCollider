@@ -378,6 +378,7 @@ void scSynthdef::setup(){
             setValuesToSynths = [this, toSendName, vi, sentCache, perChannel](bool force){
                 // No NaN check: these are integers, and std::isnan(int)
                 // is always false, so the loop that stood here never fired.
+                const auto stateLock = ofxSCServer::lockState();
                 for(auto synthServer : synths){
                     // (a change of N Chan recreates the synth and resends with force, so the list is fitted again)
                     if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, vi.get(), force)) continue;
@@ -391,6 +392,7 @@ void scSynthdef::setup(){
                 std::vector<int> values;
                 for(const auto& token : ofSplitString(text, ",", true, true)) values.push_back(ofToInt(token));
                 if(values.empty()) return;
+                const auto stateLock = ofxSCServer::lockState();
                 for(auto synthServer : synths){
                     if(values.size() == 1) synthServer.second->setMultiple(toSendName, values[0], numChannels.get());
                     else synthServer.second->set(toSendName, perChannel(values));
@@ -426,6 +428,7 @@ void scSynthdef::setup(){
                     for(size_t i = 0; i < transposedValues.size(); i++) transposedValues[i] = scGlobalPitch::applyInRange(this, transposedValues[i], (int)i, pitchLo, pitchHi);
                 }
                 const std::vector<float>& values = transposed ? transposedValues : vf.get();
+                const auto stateLock = ofxSCServer::lockState();
                 for(auto synthServer : synths){
                     if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, values, force)) continue;
                     if(values.size() == 1) synthServer.second->setMultiple(toSendName, values[0], numChannels);
@@ -443,6 +446,7 @@ void scSynthdef::setup(){
                     if(values.size() == 1 && scGlobalPitch::spread(this)) values.assign(std::max(1, numChannels.get()), values[0]);
                     for(size_t i = 0; i < values.size(); i++) values[i] = scGlobalPitch::applyInRange(this, values[i], (int)i, pitchLo, pitchHi);
                 }
+                const auto stateLock = ofxSCServer::lockState();
                 for(auto synthServer : synths){
                     if(values.size() == 1) synthServer.second->setMultiple(toSendName, values[0], numChannels.get());
                     else synthServer.second->set(toSendName, values);
@@ -463,6 +467,7 @@ void scSynthdef::setup(){
                                 ofToInt(specMap["maxval"])));
             
             setValuesToSynths = [this, toSendName, i, sentCache](bool force){
+                const auto stateLock = ofxSCServer::lockState();
                 for(auto synthServer : synths){
                     if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, (double)i.get(), force)) continue;
                     synthServer.second->set(toSendName, i);
@@ -472,6 +477,7 @@ void scSynthdef::setup(){
             setScheduledValueToSynths = [this, toSendName, sentCache](const std::string& text){
                 sentCache->forget();
                 const int value = ofToInt(text);
+                const auto stateLock = ofxSCServer::lockState();
                 for(auto synthServer : synths) synthServer.second->set(toSendName, value);
             };
 
@@ -494,6 +500,7 @@ void scSynthdef::setup(){
                     return;
                 }
                 const float value = transposed ? scGlobalPitch::applyInRange(this, f.get(), 0, pitchLo, pitchHi) : f.get();
+                const auto stateLock = ofxSCServer::lockState();
                 for(auto synthServer : synths){
                     if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, (double)value, force)) continue;
                     synthServer.second->set(toSendName, value);
@@ -504,6 +511,7 @@ void scSynthdef::setup(){
                 sentCache->forget();
                 const double value = transposed ? scGlobalPitch::applyInRange(this, ofToFloat(text), 0, pitchLo, pitchHi) : ofToFloat(text);
                 if(std::isnan(value)) return;
+                const auto stateLock = ofxSCServer::lockState();
                 for(auto synthServer : synths) synthServer.second->set(toSendName, value);
             };
 
@@ -520,6 +528,7 @@ void scSynthdef::setup(){
                                 ofToBool(specMap["maxval"])));
             
             setValuesToSynths = [this, toSendName, b, sentCache](bool force){
+                const auto stateLock = ofxSCServer::lockState();
                 for(auto synthServer : synths){
                     if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, (b.get() ? 1.0 : 0.0), force)) continue;
                     synthServer.second->set(toSendName, b);
@@ -529,6 +538,7 @@ void scSynthdef::setup(){
             setScheduledValueToSynths = [this, toSendName, sentCache](const std::string& text){
                 sentCache->forget();
                 const int value = ofToBool(text) ? 1 : 0;
+                const auto stateLock = ofxSCServer::lockState();
                 for(auto synthServer : synths) synthServer.second->set(toSendName, value);
             };
 
@@ -543,9 +553,11 @@ void scSynthdef::setup(){
             addParameter(v.set(paramName));
             listeners.push(v.newListener([this, toSendName](){
                 if(ofxOceanodeShared::isPresetLoading() || scScheduling::isBackendSendSuppressed()) return;
+                const auto stateLock = ofxSCServer::lockState();
                 for(auto synthServer : synths) synthServer.second->set(toSendName, 1);
                 // A trigger control drops back by itself; a plain one would not.
                 pendingTriggerRestores.push_back({ofGetFrameNum(), [this, toSendName](bool){
+                    const auto stateLock = ofxSCServer::lockState();
                     for(auto synthServer : synths) synthServer.second->set(toSendName, 0);
                 }});
             }));
@@ -557,6 +569,7 @@ void scSynthdef::setup(){
             setValuesToSynths = [this, toSendName, vi, sentCache](bool force){
                 // No NaN check: these are integers, and std::isnan(int)
                 // is always false, so the loop that stood here never fired.
+                const auto stateLock = ofxSCServer::lockState();
                 for(auto synthServer : synths){
                     if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, vi.get(), force)) continue;
                     if(vi->size() == 1) synthServer.second->setMultiple(toSendName, vi->at(0), numChannels);
@@ -583,6 +596,7 @@ void scSynthdef::setup(){
             setValuesToSynths = [this, toSendName, vi, sentCache](bool force){
                 // No NaN check: these are integers, and std::isnan(int)
                 // is always false, so the loop that stood here never fired.
+                const auto stateLock = ofxSCServer::lockState();
                 for(auto synthServer : synths){
                     if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, vi.get(), force)) continue;
                     if(vi->size() == 1) synthServer.second->setMultiple(toSendName, vi->at(0), numChannels);
@@ -609,6 +623,7 @@ void scSynthdef::setup(){
                         return;
                     }
                 }
+                const auto stateLock = ofxSCServer::lockState();
                 for(auto synthServer : synths){
                     if(!sentCache->shouldSend(sendCacheEpoch, synthServer.second, vf.get(), force)) continue;
                     if(vf->size() == 1) synthServer.second->setMultiple(toSendName, vf->at(0), numChannels);
@@ -634,6 +649,7 @@ void scSynthdef::setup(){
                 auto& source = parameter->getInConnection()->getSourceParameter();
                 if(dynamic_cast<ofxOceanodeParameter<void>*>(&source) == nullptr) return false;
                 sentCache->forget();
+                const auto stateLock = ofxSCServer::lockState();
                 for(auto synthServer : synths){
                     if(isVector) synthServer.second->setMultiple(toSendName, 1, numChannels);
                     else synthServer.second->set(toSendName, 1);
@@ -707,6 +723,7 @@ void scSynthdef::setup(){
         // a pitch cable gets Global Pitch in the synth (OceanodeGlobalPitch in
         // oceanodeParameter.sc): it reads the block of buses this node follows
         auto sendBus = [this](){
+            const auto stateLock = ofxSCServer::lockState();
             for(auto synthServer : synths) synthServer.second->set("gtrbus", scGlobalPitch::bus(this, synthServer.first));
         };
         scGlobalPitch::follow(this, transposeByDefault,
@@ -716,6 +733,7 @@ void scSynthdef::setup(){
     }
     
     listeners.push(resendParams.newListener([this](){
+        const auto stateLock = ofxSCServer::lockState();
         for(auto synthServer : synths){
             resendBusesToSynth(synthServer.first);
         }
@@ -740,6 +758,7 @@ void scSynthdef::setup(){
         }));
         // A new synth knows nothing yet: tell it the mode, then where the transport is.
         listeners.push(resendParams.newListener([this](){
+            const auto stateLock = ofxSCServer::lockState();
             for(auto synthServer : synths) synthServer.second->set("tsync", syncToTransport.get() ? 1.0f : 0.0f);
             requestTransportAnchor();
         }));
@@ -846,6 +865,7 @@ void scSynthdef::sendTransportAnchors(){
         if(hard) transportHardId = transportHardId % (1 << 20) + 1;
         bool pending = false;
         scTransportSync::AnchorScope scope(a);
+        const auto stateLock = ofxSCServer::lockState();
         for(auto synthServer : synths){
             ofxSCSynth* synth = synthServer.second;
             if(synth == nullptr) continue;
@@ -874,6 +894,7 @@ void scSynthdef::sendTempo(bool force){
     const float bpm = std::max(1.0f, getFrameTransportState().current.bpm);
     if(!force && bpm == sentTempo) return;
     sentTempo = bpm;
+    const auto stateLock = ofxSCServer::lockState();
     for(auto synthServer : synths) synthServer.second->set("tbpm", bpm);
 }
 
@@ -919,6 +940,7 @@ void scSynthdef::resizeAudioInputs(){
 }
 
 void scSynthdef::replaceSynths(){
+    const auto stateLock = ofxSCServer::lockState();
     std::vector<std::pair<ofxSCServer*, ofxSCSynth*>> replaced;
     for(auto &synth : synths){
         replaced.emplace_back(synth.first, synth.second);
@@ -1059,6 +1081,7 @@ void scSynthdef::applyAudioEnabled(ofxSCServer* server){
 }
 
 void scSynthdef::buildSynth(ofxSCServer* server){
+    const auto stateLock = ofxSCServer::lockState();
     if(!waitingForSynthdef && !isSynthdefCompiled(getSynthdefFilename()))
         waitForSynthdef(getSynthdefFilename());
     // While a definition is being compiled, keep building what exists.
@@ -1068,12 +1091,14 @@ void scSynthdef::buildSynth(ofxSCServer* server){
 }
 
 void scSynthdef::createSynth(ofxSCServer* server){
+    const auto stateLock = ofxSCServer::lockState();
     if(synths.count(server) == 0 || !isSynthdefCompiled(builtSynthdef)) return;
     resendParams.notify();
     synths[server]->createAndRun(0, 1, shouldRun(server));
 }
 
 void scSynthdef::moveSynthBefore(ofxSCServer* server, int nodeID){
+    const auto stateLock = ofxSCServer::lockState();
     if(synths.count(server) == 0) return;
     // The synth already exists and holds every parameter it was sent: only
     // the bus wiring can have changed with the graph. A full resendParams here
@@ -1084,6 +1109,7 @@ void scSynthdef::moveSynthBefore(ofxSCServer* server, int nodeID){
 }
 
 void scSynthdef::resendBusesToSynth(ofxSCServer* server){
+    const auto stateLock = ofxSCServer::lockState();
     auto synthIt = synths.find(server);
     if(synthIt == synths.end() || synthIt->second == nullptr) return;
     ofxSCSynth* synth = synthIt->second;
@@ -1105,6 +1131,7 @@ void scSynthdef::resendBusesToSynth(ofxSCServer* server){
 }
 
 void scSynthdef::free(ofxSCServer* server){
+    const auto stateLock = ofxSCServer::lockState();
     bypassedOutputBuses.erase(server);
     if(synths.count(server) == 1){
         synths[server]->free();
@@ -1115,6 +1142,7 @@ void scSynthdef::free(ofxSCServer* server){
 }
 
 void scSynthdef::freeAll(){
+    const auto stateLock = ofxSCServer::lockState();
     while(!synths.empty()) free(synths.begin()->first);
     sendCacheEpoch++;
 }

@@ -7,7 +7,10 @@
 	level = OceanodeParameter.ar(\level, 1, n, 0.01, 1, "vf");
 	send  = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
 
-	source = LeakDC.ar(In.ar(OceanodeInput.kr(\in), n) * send, 0.9995);   // ~4 Hz (default 0.995 = 38 Hz HPF)
+	// What is taken for DC: under ~4 Hz, or under ~38 Hz as the Limiter of
+	// 2022-24, which turned the lows and so made it work harder on loud basses
+	source = LeakDC.ar(In.ar(OceanodeInput.kr(\in), n) * send,
+		Select.kr(OceanodeParameterDropdown.kr(\dcfilter, 0, n, "4 Hz:38 Hz"), [0.9995, 0.995]));
 	sig = Limiter.ar(source, level, dur) * level.reciprocal;
 	dry = DelayN.ar(source, 2 * dur, 2 * dur);
 

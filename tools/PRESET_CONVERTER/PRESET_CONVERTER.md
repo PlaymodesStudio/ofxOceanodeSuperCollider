@@ -60,14 +60,19 @@ SuperCollider. Run `--help` for path overrides and all options.
 
 Level controls became linear at every channel count on 2027-01-01, and the
 converter learned the legacy effects' mix laws (`legacy_sound_rules.py`).
-Presets converted or saved before that keep their sound with these two, run
+Presets converted or saved before that keep their sound with these, run in this order
 once per data folder with OceanAudio closed, together with the new SynthDef
 builds (`--dry-run` only lists the changes; backups go to `DATA/_backups`):
 
 ```sh
 python3 repair_legacy_sound.py DATA_DIR
 python3 repair_legacy_panners.py DATA_DIR
+python3 repair_woodblock.py DATA_DIR
+python3 repair_legacy_modes.py DATA_DIR
 ```
 
 The second one turns Campaneitor into Panner and XPanAzLegacy into XPanAz, and
-gives PanAzDoppler its `NumSpeakers`. The converter does this by itself now.
+gives PanAzDoppler its `NumSpeakers`. The third follows the WoodBlock fix: nodes
+converted from Woodblock13 use its Strike mode. The fourth corrects SatFMFilter's
+resonance and Noise's Crackle and Dust, and sets the older TB303 envelope and
+Distort mix. The converter does all this by itself now.

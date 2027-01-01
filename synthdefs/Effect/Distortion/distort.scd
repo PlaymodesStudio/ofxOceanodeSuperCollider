@@ -26,8 +26,10 @@
 	// Every branch runs and one is selected; a single-type build holds that one alone (OceanodeTypeBuild: 0.65 % of a core at 13 channels, 0.45 to 0.53 % with one curve)
 	distort = OceanodeTypeBuild.ar(tp, distortions);
 
-	// Mix dry and wet signals using XFade2
-	sig = XFade2.ar(dry, distort, wet * 2 - 1);
+	// Mix dry and wet: equal power, or the straight cross-fade of 2022-24
+	sig = Select.ar(OceanodeParameterDropdown.kr(\mixlaw, 0, n, "Equal power:Linear"), [
+		XFade2.ar(dry, distort, wet * 2 - 1), (dry * (1 - wet)) + (distort * wet)
+	]);
 
 	// Output
 	Out.ar(OceanodeOutput.kr(\out), sig);

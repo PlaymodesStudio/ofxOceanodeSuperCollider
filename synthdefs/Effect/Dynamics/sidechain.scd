@@ -29,7 +29,9 @@
 
 	// Compatibility path for SideChain13
 	legacySig = {
-	legacyEnv = Lag.ar(Amplitude.ar(control, attack, release), smooth);
+	// At control rate, as it was: there Amplitude counts its attack and release
+	// in control blocks, which makes them 64 times shorter than they say
+	legacyEnv = Lag.kr(Amplitude.kr(control, A2K.kr(attack), A2K.kr(release)), A2K.kr(smooth));
 	source * (1 - (legacyEnv * strength).clip(0, 1)) };
 	// Every branch runs and one is selected; a single-type build holds that one alone (OceanodeTypeBuild: 0.87 % of a core at 13 channels, 0.63 % with the compressor only, 0.38 % with Legacy only)
 	sig = OceanodeTypeBuild.ar(mode, [compressorSig, legacySig]);

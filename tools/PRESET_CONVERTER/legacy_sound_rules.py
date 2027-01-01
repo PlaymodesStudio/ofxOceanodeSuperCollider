@@ -28,7 +28,11 @@ R=[
  (r'delay(13|2)$',dict(Mix='1')),
  (r'membrane13$|membranestereo$',dict(Loss='0.9+3.1*$loss')),
  (r'membranefx13$',dict(Exciter='1',Exciterlevel='1',Loss='0.9+3.1*$loss')),
- (r'tb303(13|mono)$',dict(Resonance='1-$resonance')),
+ (r'tb303(13|mono)$',dict(Resonance='1-$resonance',Envmode='1')),
+ (r'satfmfilter13$',dict(Lpres='1-$lpres',Hpres='1-$hpres')),
+ (r'noise(13|78)$',dict(Type='$type+6*clamp($type-1,0,1)')),   # Crackle and Dust are types 8 and 9
+ (r'distort13$',dict(Mixlaw='1')),
+ (r'limiter13$',dict(Dcfilter='1')),
  (r'envelope13$',dict(Type='2')),
  (r'lfo(13|6)$',dict(LFO)),
  (r'tremolo13$',dict(Mix='acos(1-clamp($amp,0,1))*0.636619772',Amp='clamp($amp,0,1)/sqrt(max(1-(1-clamp($amp,0,1))*(1-clamp($amp,0,1)),0.000000001))',Invert='1',Shape='0')),
@@ -43,18 +47,18 @@ R=[
  (r'mdapiano13$',dict(Levels='$levels*0.6')),
  (r'metal13$',dict(Levels='$amp*1.15')),
  (r'handpan13$',dict(Levels='$amp')),
- (r'kick_808$',dict(Release='$decay',Decay='1.5',Levels='$levels*0.707107')),
+ (r'kick_808$',dict(Envmode='1',Attack='$attack/100',Levels='$levels*0.707107')),   # fell by itself: a gate that only dips between hits left a drone
  (r'kalimba13$',dict(Levels='$level*1.66')),
  (r'steeldrum$',dict(Levels='$amp*0.75')),
  (r'sitar13$',dict(Levels='$amp*2.5')),
  (r'analogmono$',dict(Levels='$levels*0.35')),
  (r'brushedcymbal13$',dict(Levels='$amp*12.6*sqrt(clamp($resonum,15,100)/15)')),
- (r'woodblock13$',dict(Amp='$amp*8')),
- (r'woodenbar13$',dict(Amp='$amp*2.5')),
+ (r'woodblock13$',dict(Ampmode='1',Lpf='clamp(163.516*exp($pitch*0.057762265)*(1-0.3*$hollow),20,20000)')),
+ (r'woodenbar13$',dict(Ampmode='1',Amp='$amp*1.3',Pitch='$pitch+20.7',Decay='0.5',Hollow='0',Bright='0.95',Lpf='5000')),   # the nearest WoodBlock
  (r'panazdoppler6$',dict(Law='1',Falloff='0.158113883',Angle='2')),   # unlike panazdoppler13
  (r'snare_808$',dict(Tone='0.283',Decay='0.062',Hp='3680',Amp='$levels*4.87')),
 ]
-F=dict(acos=math.acos,atan2=math.atan2,sqrt=math.sqrt,max=max,min=min,clamp=lambda x,a,b:min(b,max(a,x)))
+F=dict(acos=math.acos,exp=math.exp,atan2=math.atan2,sqrt=math.sqrt,max=max,min=min,clamp=lambda x,a,b:min(b,max(a,x)))
 def names(e): return list(dict.fromkeys(re.findall(r'\$([a-z]\w*)',e)))
 def ev(e,v):
     """value (scalar or list) of a formula"""

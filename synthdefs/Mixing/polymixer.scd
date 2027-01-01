@@ -54,8 +54,9 @@
     // Apply master level with a proper curve for natural level control
     finalSig = soloedInput * OceanodeParameterLag.ar(\masterlevel, 1, n, 0, 1, "vf", 1/30, true);
 
-    // Safety limiter to prevent extreme peaks
-    finalSig = Limiter.ar(finalSig);
+    // Safety limiter to prevent extreme peaks (Off: the plain sum, without the
+    // limiter's 20 ms of delay)
+    finalSig = Select.ar(OceanodeParameterDropdown.kr(\limiter, 0, n, "On:Off"), [Limiter.ar(finalSig), finalSig]);
 
     // Output the final signal
     Out.ar(OceanodeOutput.kr(\out), finalSig);

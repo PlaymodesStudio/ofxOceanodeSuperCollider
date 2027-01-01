@@ -239,6 +239,7 @@ public:
     // A server either has this node's one synth (scSynthdef's `synths`) or
     // its group of voices (`states`), never both.
     void buildSynth(ofxSCServer* server) override {
+        const auto stateLock = ofxSCServer::lockState();
         if(!server) return;
         if(!wantsVoices()){
             dropVoiceState(server, true);
@@ -253,6 +254,7 @@ public:
     }
 
     void createSynth(ofxSCServer* server) override {
+        const auto stateLock = ofxSCServer::lockState();
         auto it = states.find(server);
         if(it == states.end() || !it->second.group){
             scSynthdef::createSynth(server);
@@ -375,6 +377,7 @@ protected:
     }
 
     void replaceSynths() override {
+        const auto stateLock = ofxSCServer::lockState();
         if(!wantsVoices()){
             if(states.empty()){
                 scSynthdef::replaceSynths();   // one synth before and after

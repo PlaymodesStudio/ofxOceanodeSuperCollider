@@ -4,7 +4,7 @@
 ~synthCreator.value("WoodBlock", {|n, variables|
 	var freq, amp, strikePos, hardness, thickness, hollow, decay, bright, gate, sig;
 	var nModes, modeRatios;
-	var mode, excite, lpf, input;
+	var mode, excite, lpf, input, ampMode, drive;
 
 	// Mode selector as a dropdown parameter
 	mode = OceanodeParameterDropdown.kr(\mode, 0, n, "Trigger:Drone:Input");
@@ -16,6 +16,10 @@
 	hardness = OceanodeParameterLag.ar(\hardness, 0.027, n, 0.001, 0.1, "vf",  1/30, true);
 	thickness = OceanodeParameterLag.ar(\thickness, 0.95, n, 0, 1, "vf",  1/30, true);
 	hollow = OceanodeParameterLag.ar(\hollow, 0.97, n, 0, 1, "vf",  1/30, true);
+	// Output: Amp is the level, held under 0.9 by a limiter. Strike: Amp is how
+	// hard the block is hit (or driven) and nothing limits it, as the WoodBlock
+	// of 2022-24 did.
+	ampMode = OceanodeParameterDropdown.kr(\ampmode, 0, n, "Output:Strike");
 	decay = OceanodeParameterLag.ar(\decay, 1, n, 0.1, 5, "vf", 1/30, true);
 	bright = OceanodeParameterLag.ar(\bright, 0.95, n, 0, 1, "vf", 1/30, true);
 	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
@@ -23,6 +27,9 @@
 	// Additional parameters for drone and input modes
 	excite = OceanodeParameterLag.ar(\excite, 0.2, n, 0, 1, "vf",  1/30, true);
 	lpf = OceanodeParameterLag.ar(\lpf, 5000, n, 20, 20000, "vf", 1/30, true);
+
+	drive = Select.ar(ampMode, [DC.ar(1) ! n, amp]);
+	amp = Select.ar(ampMode, [amp, DC.ar(1) ! n]);
 
 	// Input signal for input-driven mode
 	input = In.ar(OceanodeInput.kr(\in), n);
@@ -55,25 +62,26 @@
 			posAmp * (brightAmp ** (-1 * i/4))
 		});
 
-		// Different exciter based on mode
+		// Different exciter based on mode. Envelope levels and times at control
+		// rate: EnvGen can write over audio-rate ones before it reads them.
 		exciter = Select.ar(mode[chan], [
 			// Mode 0: Triggered woodblock hit
 			Mix([
 				EnvGen.ar(
 					Env.perc(0.0001, 0.001, curve: -8),
-					levelScale: hardness[chan],
+					levelScale: A2K.kr(hardness[chan]),
 					gate: gate[chan]
 				) * WhiteNoise.ar,
 
 				EnvGen.ar(
 					Env.perc(0.0005, 0.01, curve: -4),
-					levelScale: (1 - hardness[chan]),
+					levelScale: A2K.kr(1 - hardness[chan]),
 					gate: gate[chan]
 				) * BPF.ar(WhiteNoise.ar, chanFreq * 2, 0.5),
 
 				EnvGen.ar(
 					Env.perc(0.0003, 0.003, curve: -6),
-					levelScale: hardness[chan] * 0.3,
+					levelScale: A2K.kr(hardness[chan] * 0.3),
 					gate: gate[chan]
 				) * HPF.ar(BrownNoise.ar, 5000)
 			]),
@@ -87,7 +95,7 @@
 
 			// Mode 2: Input-driven
 			input[chan] * 0.2
-		]);
+		]) * drive[chan];
 
 		// Exciter shaping for triggered and drone modes
 		exciter = Select.ar(mode[chan] < 2, [
@@ -120,7 +128,7 @@
 		modes = Select.ar(mode[chan], [
 			// Mode 0: Apply envelope
 			modes * EnvGen.ar(
-				Env.perc(0.001, 0.2 * decay[chan], 1, -4),
+				Env.perc(0.001, A2K.kr(0.2 * decay[chan]), 1, -4),
 				gate: gate[chan]
 			),
 
@@ -135,6 +143,6 @@
 
 	// Output with limiter for safety
 	OceanodeVoice.mark;
-	Out.ar(OceanodeOutput.kr(\out), Limiter.ar(sig, 0.9));
+	Out.ar(OceanodeOutput.kr(\out), Select.ar(ampMode, [Limiter.ar(sig, 0.9), sig]));
 }, description: "Physical model of a woodblock with adjustable material properties", category: "Source/PhysicalModelling", variables: ["Modes"], variableDimensions: [12], variableDefaults: [12]);
 )

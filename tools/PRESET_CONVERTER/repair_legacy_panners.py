@@ -15,7 +15,7 @@ Usage: repair_legacy_panners.py DATA_DIR [--dry-run]
 Backups: DATA_DIR/_backups/legacy_panners_2027-01-01/. A second run finds nothing."""
 import json, os, shutil, sys
 
-SKIP = ("Presets_backup", "_backups", "_OLD", "UPGRADED_PRESETS", "Supercollider", "ZZ_CLAUDE_TMP")
+SKIP = ("Presets_backup", "CONVERTED", "_backups", "_OLD", "UPGRADED_PRESETS", "Supercollider", "ZZ_CLAUDE_TMP")
 BACKUP = "_backups/legacy_panners_2027-01-01"
 
 
