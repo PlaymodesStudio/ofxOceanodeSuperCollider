@@ -42,6 +42,7 @@
 #include "ofxSCBus.h"
 #include "ofxSCBuffer.h"
 #include "../../../ui/scEQEditor.h"
+#include "../shared/scBoxFxStandard.h"
 #include "../../../samples/scSampleBrowser.h"
 #include "imgui.h"
 #include <array>
@@ -54,7 +55,7 @@
 
 class serverManager;
 
-class scSlicerBox : public scNode {
+class scSlicerBox : public scNode, public scBoxFxStandard {
 public:
     // its window (SC Mixer Pro's "Go to origin synth window" opens and focuses it)
     std::string getWindowTitle() override { return (canvasID == "Canvas" ? "" : canvasID + "/") + "SlicerBox " + ofToString(getNumIdentifier()); }
@@ -230,8 +231,8 @@ private:
     ofParameter<float> sensitivity, minLength, regionStart, regionEnd;
     ofParameter<int> playMode;                       // GateOneShot / GateGated, every slice
     ofParameter<std::vector<float>> sliceReverse;    // per slice (one value: all)
-    ofParameter<bool> eqOn;
-    ofParameter<float> eqGain[5], eqFreq[5], eqShape[5], eqMix;
+    // (EQ, Echo and Reverb: scBoxFxStandard's)
+    ofParameter<float> eqMix;
     // Amplitude envelope (every slice)
     ofParameter<float> ampAttack, ampDecay, ampSustain, ampRelease;
     ofParameter<float> ampCurveA, ampCurveD, ampCurveR;   // segment tension (SC curve values)
@@ -244,12 +245,6 @@ private:
     ofParameter<float> compThreshold, compRatio, compKnee, compAttack, compRelease, compMakeup, compRms, compHpf, compMix;
     ofParameter<bool> satOn, satAuto;
     ofParameter<float> satDrive, satWarmth, satTone, satOutput, satMix;
-    ofParameter<bool> echoOn, echoBeats;
-    ofParameter<int> echoFilter;
-    ofParameter<float> echoDelay, echoBeatVal, echoFeed, echoCutoff, echoResonance, echoPingPong, echoMix;
-    ofParameter<bool> rvbOn;
-    ofParameter<float> rvbMix, rvbDecay, rvbSize, rvbPredelay, rvbLate, rvbSpread, rvbLowpass,
-                       rvbHiDamp, rvbLoDamp, rvbModRate, rvbSpin, rvbWander;
     float currentBpm = 120.0f;
     // Step sequencer: step j plays slice seqSlice[j] (-1: nothing) for
     // seqLen[j] steps

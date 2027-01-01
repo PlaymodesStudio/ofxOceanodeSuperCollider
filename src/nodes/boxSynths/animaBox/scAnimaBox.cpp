@@ -213,32 +213,15 @@ void scAnimaBox::setup() {
     verbOn.set("MetaVerb On", true); reg(verbOn, toStages);
     add("MetaVerb Size", 0.865f, 0, 1, "MetaVerb", toStages); add("MetaVerb Lo Cut", 0.005f, 0, 1, "MetaVerb", toStages);
     add("MetaVerb Hi Cut", 0.595f, 0, 1, "MetaVerb", toStages); add("MetaVerb Mix", 0.25f, 0, 1, "MetaVerb", toStages);
-    eqOn.set("EQ On", false); reg(eqOn, toStages);
-    {
-        const char* names[5] = {"Low", "Lo Mid", "Mid", "Hi Mid", "High"};
-        const float freqs[5] = {80, 250, 1000, 4000, 12000};
-        for(int b = 0; b < 5; b++){
-            const bool shelf = scEQEditor::isShelf(b);
-            eqGain[b].set(std::string("EQ ") + names[b], 0.0f, -24.0f, 24.0f);
-            eqFreq[b].set(std::string("EQ ") + names[b] + " Freq", freqs[b], 20.0f, 20000.0f);
-            eqShape[b].set(std::string("EQ ") + names[b] + (shelf ? " Slope" : " Q"), 1.0f, 0.1f, shelf ? 4.0f : 20.0f);
-            for(auto* p : {&eqGain[b], &eqFreq[b], &eqShape[b]}) reg(*p, toStages);
-        }
-    }
+    // EQ and Reverb: the Boxes' standard ones (shared/scBoxFxStandard.h); its echo is the ensemble's own Delay
+    auto stageControl = [&](auto& p) { reg(p, toStages); };
+    setupEq(stageControl);
     satOn.set("Saturation On", false); reg(satOn, toStages);
     satDrive.set("Saturation Drive", 6.0f, 0.0f, 36.0f); satBias.set("Saturation Bias", 0.0f, 0.0f, 1.0f);
     satTone.set("Saturation Tone", 20000.0f, 500.0f, 20000.0f); satOutput.set("Saturation Output", 0.0f, -24.0f, 12.0f);
     satMix.set("Saturation Mix", 1.0f, 0.0f, 1.0f);
     for(auto* p : {&satDrive, &satBias, &satTone, &satOutput, &satMix}) reg(*p, toStages);
-    rvbOn.set("Reverb On", false); reg(rvbOn, toStages);
-    rvbMix.set("Reverb Mix", 0.3f, 0.0f, 1.0f); rvbDecay.set("Reverb Decay", 3.0f, 0.05f, 30.0f);
-    rvbSize.set("Reverb Size", 30.0f, 0.0f, 60.0f); rvbPredelay.set("Reverb Predelay", 20.0f, 0.0f, 500.0f);
-    rvbLate.set("Reverb Late", 0.8f, 0.0f, 1.0f); rvbSpread.set("Reverb Spread", 0.15f, -1.0f, 1.0f);
-    rvbLowpass.set("Reverb Lowpass", 10000.0f, 20.0f, 20000.0f); rvbHiDamp.set("Reverb Hi Damp", 6.0f, 0.0f, 60.0f);
-    rvbLoDamp.set("Reverb Lo Damp", 0.0f, 0.0f, 60.0f); rvbModRate.set("Reverb Mod Rate", 0.2f, 0.001f, 20.0f);
-    rvbSpin.set("Reverb Spin", 1.0f, 0.0f, 20.0f); rvbWander.set("Reverb Wander", 0.25f, 0.0f, 20.0f);
-    for(auto* p : {&rvbMix, &rvbDecay, &rvbSize, &rvbPredelay, &rvbLate, &rvbSpread, &rvbLowpass, &rvbHiDamp, &rvbLoDamp, &rvbModRate, &rvbSpin, &rvbWander})
-        reg(*p, toStages);
+    setupReverb(stageControl);
 
     snaps.setupParameters();
     for(auto* p : {&snaps.snapshotP, &snaps.morphAP, &snaps.morphBP, &snaps.morphCurveP, &snaps.morphSwitchP}) reg(*p, [](){});
@@ -619,7 +602,7 @@ float scAnimaBox::stageTail(int s) const {
         return std::min(30.0f, sec * (std::log(0.001f) / std::log(std::max(fb, 0.01f)) + 1) + 0.2f);
     }
     if(s == StVerb) { const float sz = v("MetaVerb Size"); return std::min(30.0f, 0.3f * std::pow(256.0f, sz) + 0.5f); }
-    return std::min(30.0f, rvbDecay.get() + rvbPredelay.get() * 0.001f + 0.3f);
+    return fxReverbTail();
 }
 void scAnimaBox::sendStage(int s, ofxSCSynth* x, ofxSCServer* server) {
     if(!x) return;
@@ -634,12 +617,7 @@ void scAnimaBox::sendStage(int s, ofxSCSynth* x, ofxSCServer* server) {
         c.set("autogain", 1.0f); c.set("output", satOutput.get()); c.set("mix", satMix.get()); c.set("on", on);
     } else if(s == StEq) {
         c.set("on", on);
-        for(int b = 0; b < 5; b++) {
-            const std::string k = "b" + ofToString(b + 1);
-            c.set(k + "gain", eqGain[b].get()); c.set(k + "freq", eqFreq[b].get());
-            if(scEQEditor::isShelf(b)) c.set(k + "slope", 1.0f / scEQEditor::safeShelfSlope(eqShape[b].get(), eqGain[b].get()));
-            else c.set(k + "rq", 1.0f / std::max(0.01f, eqShape[b].get()));
-        }
+        sendEqBands(c, 1.0f);
     } else if(s == StDelay) {
         c.set("feedback", v("Delay Feedback")); c.set("wet", v("Delay Wet")); c.set("mode", rnd(v("Delay Mode")));
         c.set("cutoff", v("Delay Cutoff")); c.set("res", v("Delay Resonance"));
@@ -647,13 +625,7 @@ void scAnimaBox::sendStage(int s, ofxSCSynth* x, ofxSCServer* server) {
     } else if(s == StVerb) {
         c.set("size", v("MetaVerb Size")); c.set("locut", v("MetaVerb Lo Cut")); c.set("hicut", v("MetaVerb Hi Cut"));
         c.set("mix", v("MetaVerb Mix")); c.set("on", on);
-    } else {
-        c.set("mix", ofClamp(rvbMix.get(), 0.0f, 1.0f)); c.set("decay", std::max(0.05f, rvbDecay.get()));
-        c.set("size", rvbSize.get()); c.set("predelay", rvbPredelay.get()); c.set("position", rvbLate.get());
-        c.set("spread", rvbSpread.get()); c.set("lowpass", rvbLowpass.get()); c.set("highdamp", rvbHiDamp.get());
-        c.set("lowdamp", rvbLoDamp.get()); c.set("modfreq", rvbModRate.get()); c.set("spin", rvbSpin.get());
-        c.set("wander", rvbWander.get()); c.set("on", on);
-    }
+    } else sendReverb(c, on, false);
     c.send();
 }
 

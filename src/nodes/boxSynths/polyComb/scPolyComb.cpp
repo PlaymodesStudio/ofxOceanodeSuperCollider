@@ -373,32 +373,11 @@ void scPolyComb::setup() {
                    &compMakeup, &compRms, &compHpf, &compMix}) reg(*p, toStage(StComp));
     reg(compAuto, toStage(StComp));
     for(const auto& c : controls) if(c.key.rfind("Comp_", 0)==0) compDefaults[c.key]=c.save();
-    eqOn.set("EQ On", false);                 reg(eqOn, toStages);
-    {
-        const char* names[5] = {"Low", "Lo Mid", "Mid", "Hi Mid", "High"};
-        const float freqs[5] = {80, 250, 1000, 4000, 12000};
-        for(int b = 0; b < 5; b++){
-            const bool shelf = scEQEditor::isShelf(b);
-            eqGain[b].set(std::string("EQ ") + names[b], 0.0f, -24.0f, 24.0f);
-            eqFreq[b].set(std::string("EQ ") + names[b] + " Freq", freqs[b], 20.0f, 20000.0f);
-            eqShape[b].set(std::string("EQ ") + names[b] + (shelf ? " Slope" : " Q"), 1.0f, 0.1f, shelf ? 4.0f : 20.0f);
-            for(auto* p : {&eqGain[b], &eqFreq[b], &eqShape[b]}) reg(*p, toStage(StEq));
-        }
-    }
-    echoOn.set("Echo On", false);             reg(echoOn, toStages);
-    echoDelay.set("Echo Delay", 0.375f, 0.005f, 4.0f);
-    echoBeats.set("Echo Sync", true);
-    echoBeatVal.set("Echo Beats", 0.75f, 0.0625f, 4.0f);
-    echoFeed.set("Echo Feed", 0.45f, 0.0f, 0.98f);
-    echoCutoff.set("Echo Cutoff", 84.0f, 12.0f, 130.0f);
-    echoResonance.set("Echo Resonance", 0.2f, 0.0f, 0.9f);
-    echoFilter.set("Echo Filter", 0, 0, 3);
-    echoPingPong.set("Echo Ping-pong", 0.5f, 0.0f, 1.0f);
-    echoMix.set("Echo Mix", 0.3f, 0.0f, 1.0f);
-    for(auto* p : {&echoDelay, &echoBeatVal, &echoFeed, &echoCutoff, &echoResonance, &echoPingPong, &echoMix})
-        reg(*p, toStage(StEcho));
-    reg(echoBeats, toStage(StEcho));
-    reg(echoFilter, toStage(StEcho));
+    // EQ, Echo and Reverb: the Boxes' standard ones (shared/scBoxFxStandard.h). A stage's On rebuilds the chain,
+    // a value re-sends its own stage.
+    auto stageOnControl = [&](auto& p) { reg(p, toStages); };
+    setupEq(stageOnControl, [&](auto& p) { reg(p, toStage(StEq)); });
+    setupEcho(stageOnControl, [&](auto& p) { reg(p, toStage(StEcho)); }, false);
     // the original PolyComb's delay as a second model (older snapshots: MixerPro's)
     echoModel.set("Echo Model", 0, 0, 1);
     reg(echoModel, [this]() {
@@ -425,7 +404,7 @@ void scPolyComb::setup() {
     dropdowns.set(fType.getEscapedName(), kFilterTypes);
     dropdowns.set(postType.getEscapedName(), kFilterTypes);
     dropdowns.set(combMode.getEscapedName(), {"Follows the note", "Fixed note"});
-    dropdowns.set(echoFilter.getEscapedName(), {"LowPass", "HighPass", "BandPass", "PeakEQ"});
+    dropdowns.set(echoFilter.getEscapedName(), echoFilterNames());
     // Blur (Effect/Time/Delay/Blur.scd): an eight-stage allpass diffuser, no feedback
     blurOn.set("Blur On", false);             reg(blurOn, toStages);
     blurTime.set("Blur Time", 8.0f, 0.1f, 100.0f);
@@ -438,22 +417,7 @@ void scPolyComb::setup() {
     for(auto* p : {&blurTime, &blurAmount, &blurDensity, &blurSpread, &blurLowCut, &blurHighCut, &blurMix})
         reg(*p, toStage(StBlur));
     for(const auto& c : controls) if(c.key.rfind("Blur_", 0)==0) blurDefaults[c.key]=c.save();
-    rvbOn.set("Reverb On", false);            reg(rvbOn, toStages);
-    rvbMix.set("Reverb Mix", 0.3f, 0.0f, 1.0f);
-    rvbDecay.set("Reverb Decay", 3.0f, 0.05f, 30.0f);
-    rvbSize.set("Reverb Size", 30.0f, 0.0f, 60.0f);
-    rvbPredelay.set("Reverb Predelay", 20.0f, 0.0f, 500.0f);
-    rvbLate.set("Reverb Late", 0.8f, 0.0f, 1.0f);
-    rvbSpread.set("Reverb Spread", 0.15f, -1.0f, 1.0f);
-    rvbLowpass.set("Reverb Lowpass", 10000.0f, 20.0f, 20000.0f);
-    rvbHiDamp.set("Reverb Hi Damp", 6.0f, 0.0f, 60.0f);
-    rvbLoDamp.set("Reverb Lo Damp", 0.0f, 0.0f, 60.0f);
-    rvbModRate.set("Reverb Mod Rate", 0.2f, 0.001f, 20.0f);
-    rvbSpin.set("Reverb Spin", 1.0f, 0.0f, 20.0f);
-    rvbWander.set("Reverb Wander", 0.25f, 0.0f, 20.0f);
-    for(auto* p : {&rvbMix, &rvbDecay, &rvbSize, &rvbPredelay, &rvbLate, &rvbSpread, &rvbLowpass,
-                   &rvbHiDamp, &rvbLoDamp, &rvbModRate, &rvbSpin, &rvbWander})
-        reg(*p, toStage(StRvb));
+    setupReverb(stageOnControl, [&](auto& p) { reg(p, toStage(StRvb)); });
 
     // ── Snapshots (publishable: Snapshot recalls, Morph blends A into B) ────
     // (scSnapshots: the parameters act through their own listeners)
@@ -1457,10 +1421,7 @@ std::string scPolyComb::stageDef(int s) const {
     return names[s] + ofToString(outChannels.get());
 }
 
-float scPolyComb::echoDelaySec() const {
-    if(!echoBeats.get()) return ofClamp(echoDelay.get(), 0.005f, 4.0f);
-    return ofClamp(echoBeatVal.get() * 60.0f / std::max(1.0f, currentBpm), 0.005f, 4.0f);
-}
+float scPolyComb::echoDelaySec() const { return fxEchoDelaySec(currentBpm); }
 
 float scPolyComb::stageTail(int s) const {
     if(s == StEq) return 0.0f;
@@ -1470,12 +1431,8 @@ float scPolyComb::stageTail(int s) const {
         const float g = ofLerp(0.25f, 0.72f, ofClamp(blurDensity.get(), 0.0f, 1.0f));
         return std::min(30.0f, blurTime.get() * 0.001f * 13.43f * std::log(0.001f) / std::log(g) + 0.1f);
     }
-    if(s == StEcho){
-        const float feed = ofClamp(echoFeed.get(), 0.0f, 0.98f);
-        const float repeats = feed > 0.001f ? std::log(0.001f) / std::log(feed) : 0.0f;
-        return std::min(30.0f, echoDelaySec() * (repeats + 1.0f) + 0.2f);
-    }
-    return std::min(30.0f, rvbDecay.get() + rvbPredelay.get() * 0.001f + 0.3f);
+    if(s == StEcho) return fxEchoTail(currentBpm);
+    return fxReverbTail();
 }
 
 void scPolyComb::sendStage(int s, ofxSCSynth* x, ofxSCServer* server) {
@@ -1491,15 +1448,8 @@ void scPolyComb::sendStage(int s, ofxSCSynth* x, ofxSCServer* server) {
         auto it=states.find(server);
         controls.set("grBus", it!=states.end() && it->second.visBlock ? (float)(it->second.visBlock->index+VIS_GR) : -1.0f);
     }else if(s == StEq){
-        // mixerProEQ: gains dB, freqs Hz, shelves bNslope (= 1/S), peaks bNrq (= 1/Q)
-        for(int b = 0; b < 5; b++){
-            // the bands' gains fade with EQ On (0 dB: the exact dry signal)
-            const std::string k = "b" + ofToString(b + 1);
-            controls.set(k + "gain", eqGain[b].get() * on);
-            controls.set(k + "freq", eqFreq[b].get());
-            if(scEQEditor::isShelf(b)) controls.set(k + "slope", 1.0f / scEQEditor::safeShelfSlope(eqShape[b].get(), eqGain[b].get() * on));
-            else controls.set(k + "rq", 1.0f / std::max(0.01f, eqShape[b].get()));
-        }
+        // the bands' gains fade with EQ On (0 dB: the exact dry signal)
+        sendEqBands(controls, on);
     }else if(s == StBlur){
         controls.set("time", blurTime.get()); controls.set("blur", blurAmount.get());
         controls.set("density", blurDensity.get()); controls.set("spread", blurSpread.get());
@@ -1514,30 +1464,8 @@ void scPolyComb::sendStage(int s, ofxSCSynth* x, ofxSCServer* server) {
         controls.set("res", echoRes.get());
         controls.set("mix", ofClamp(snaps.morph.value(echoMix), 0.0f, 1.0f));
         controls.set("on", on);
-    }else if(s == StEcho){
-        controls.set("delay", echoDelaySec());
-        controls.set("feed", ofClamp(echoFeed.get(), 0.0f, 0.98f));
-        controls.set("cutoff", ofClamp(echoCutoff.get(), 12.0f, 130.0f));
-        controls.set("resonance", ofClamp(echoResonance.get(), 0.0f, 0.9f));
-        controls.set("filtertype", (float)ofClamp(echoFilter.get(), 0, 3));
-        controls.set("pingpong", ofClamp(echoPingPong.get(), 0.0f, 1.0f));
-        controls.set("mix", ofClamp(snaps.morph.value(echoMix), 0.0f, 1.0f));
-        controls.set("on", on);
-    }else{
-        controls.set("mix", ofClamp(rvbMix.get(), 0.0f, 1.0f));
-        controls.set("decay", std::max(0.05f, rvbDecay.get()));
-        controls.set("size", ofClamp(rvbSize.get(), 0.0f, 60.0f));
-        controls.set("predelay", ofClamp(rvbPredelay.get(), 0.0f, 500.0f));
-        controls.set("position", ofClamp(rvbLate.get(), 0.0f, 1.0f));
-        controls.set("spread", ofClamp(rvbSpread.get(), -1.0f, 1.0f));
-        controls.set("lowpass", ofClamp(rvbLowpass.get(), 20.0f, 20000.0f));
-        controls.set("highdamp", ofClamp(rvbHiDamp.get(), 0.0f, 60.0f));
-        controls.set("lowdamp", ofClamp(rvbLoDamp.get(), 0.0f, 60.0f));
-        controls.set("modfreq", ofClamp(rvbModRate.get(), 0.001f, 20.0f));
-        controls.set("spin", ofClamp(rvbSpin.get(), 0.0f, 20.0f));
-        controls.set("wander", ofClamp(rvbWander.get(), 0.0f, 20.0f));
-        controls.set("on", on);
-    }
+    }else if(s == StEcho) sendEchoMixed(controls, on, currentBpm, snaps.morph.value(echoMix), []{});   // (its Mix morphs)
+    else sendReverb(controls, on);
     controls.send();
 }
 

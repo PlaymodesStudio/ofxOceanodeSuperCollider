@@ -316,54 +316,20 @@ void scAnalogBox::setup() {
     chorusDelay.set("Chorus Delay", 8.0f, 1.0f, 40.0f);     reg(chorusDelay, toStage(StChorus));
     chorusSpread.set("Chorus Spread", 0.5f, 0.0f, 1.0f);    reg(chorusSpread, toStage(StChorus));
     chorusMix.set("Chorus Mix", 0.5f, 0.0f, 1.0f);          reg(chorusMix, toStage(StChorus));
-    eqOn.set("EQ On", false);                               reg(eqOn, toStages);
-    {
-        const char* names[5] = {"Low", "Lo Mid", "Mid", "Hi Mid", "High"};
-        const float freqs[5] = {80, 250, 1000, 4000, 12000};
-        for(int b = 0; b < 5; b++){
-            const bool shelf = scEQEditor::isShelf(b);
-            eqGain[b].set(std::string("EQ ") + names[b], 0.0f, -24.0f, 24.0f);
-            eqFreq[b].set(std::string("EQ ") + names[b] + " Freq", freqs[b], 20.0f, 20000.0f);
-            eqShape[b].set(std::string("EQ ") + names[b] + (shelf ? " Slope" : " Q"), 1.0f, 0.1f, shelf ? 4.0f : 20.0f);
-            for(auto* p : {&eqGain[b], &eqFreq[b], &eqShape[b]}) reg(*p, toStage(StEq));
-        }
-    }
-    echoOn.set("Echo On", false);             reg(echoOn, toStages);
-    echoDelay.set("Echo Delay", 0.375f, 0.005f, 4.0f);
-    echoBeats.set("Echo Sync", true);
-    echoBeatVal.set("Echo Beats", 0.75f, 0.0625f, 4.0f);
-    echoFeed.set("Echo Feed", 0.45f, 0.0f, 0.98f);
-    echoCutoff.set("Echo Cutoff", 84.0f, 12.0f, 130.0f);
-    echoResonance.set("Echo Resonance", 0.2f, 0.0f, 0.9f);
-    echoFilter.set("Echo Filter", 0, 0, 3);
-    echoPingPong.set("Echo Ping-pong", 0.5f, 0.0f, 1.0f);
-    echoMix.set("Echo Mix", 0.3f, 0.0f, 1.0f);
-    for(auto* p : {&echoDelay, &echoBeatVal, &echoFeed, &echoCutoff, &echoResonance, &echoPingPong, &echoMix}) reg(*p, toStage(StEcho));
-    reg(echoBeats, toStage(StEcho));
-    reg(echoFilter, toStage(StEcho));
+    // EQ, Echo and Reverb: the Boxes' standard ones (shared/scBoxFxStandard.h). A stage's On rebuilds the chain,
+    // a value re-sends its own stage.
+    auto stageOnControl = [&](auto& p) { reg(p, toStages); };
+    setupEq(stageOnControl, [&](auto& p) { reg(p, toStage(StEq)); });
+    setupEcho(stageOnControl, [&](auto& p) { reg(p, toStage(StEcho)); }, false);
     // the combos' names (published: dropdowns); FM From and the filter types follow the sound (syncDropdowns)
     dropdowns.set(spreadMode.getEscapedName(), {"Spread", "Channels", "Manual"});
     dropdowns.set(spreadLayout.getEscapedName(), {"Ring", "Line"});
 
     dropdowns.set(filterRouting.getEscapedName(), {"Series", "Parallel"});
-    dropdowns.set(echoFilter.getEscapedName(), {"LowPass", "HighPass", "BandPass", "PeakEQ"});
+    dropdowns.set(echoFilter.getEscapedName(), echoFilterNames());
     for(int k = 0; k < MAX_FILTERS; k++) dropdowns.set(filterRef(k).mode->getEscapedName(), kFilterModes);
     syncDropdowns();
-    rvbOn.set("Reverb On", false);            reg(rvbOn, toStages);
-    rvbMix.set("Reverb Mix", 0.3f, 0.0f, 1.0f);
-    rvbDecay.set("Reverb Decay", 3.0f, 0.05f, 30.0f);
-    rvbSize.set("Reverb Size", 30.0f, 0.0f, 60.0f);
-    rvbPredelay.set("Reverb Predelay", 20.0f, 0.0f, 500.0f);
-    rvbLate.set("Reverb Late", 0.8f, 0.0f, 1.0f);
-    rvbSpread.set("Reverb Spread", 0.15f, -1.0f, 1.0f);
-    rvbLowpass.set("Reverb Lowpass", 10000.0f, 20.0f, 20000.0f);
-    rvbHiDamp.set("Reverb Hi Damp", 6.0f, 0.0f, 60.0f);
-    rvbLoDamp.set("Reverb Lo Damp", 0.0f, 0.0f, 60.0f);
-    rvbModRate.set("Reverb Mod Rate", 0.2f, 0.001f, 20.0f);
-    rvbSpin.set("Reverb Spin", 1.0f, 0.0f, 20.0f);
-    rvbWander.set("Reverb Wander", 0.25f, 0.0f, 20.0f);
-    for(auto* p : {&rvbMix, &rvbDecay, &rvbSize, &rvbPredelay, &rvbLate, &rvbSpread, &rvbLowpass,
-                   &rvbHiDamp, &rvbLoDamp, &rvbModRate, &rvbSpin, &rvbWander}) reg(*p, toStage(StRvb));
+    setupReverb(stageOnControl, [&](auto& p) { reg(p, toStage(StRvb)); });
 
     // ── Snapshots ────────────────────────────────────────────────────────────
     // (scSnapshots: the parameters act through their own listeners)
@@ -1328,19 +1294,12 @@ std::string scAnalogBox::stageDef(int s) const {
     return names[s] + ofToString(outChannels.get());
 }
 
-float scAnalogBox::echoDelaySec() const {
-    if(!echoBeats.get()) return ofClamp(echoDelay.get(), 0.005f, 4.0f);
-    return ofClamp(echoBeatVal.get() * 60.0f / std::max(1.0f, currentBpm), 0.005f, 4.0f);
-}
+float scAnalogBox::echoDelaySec() const { return fxEchoDelaySec(currentBpm); }
 
 float scAnalogBox::stageTail(int s) const {
     if(s == StEq) return 0.0f;
-    if(s == StEcho){
-        const float feed = ofClamp(echoFeed.get(), 0.0f, 0.98f);
-        const float repeats = feed > 0.001f ? std::log(0.001f) / std::log(feed) : 0.0f;
-        return std::min(30.0f, echoDelaySec() * (repeats + 1.0f) + 0.2f);
-    }
-    if(s == StRvb) return std::min(30.0f, rvbDecay.get() + rvbPredelay.get() * 0.001f + 0.3f);
+    if(s == StEcho) return fxEchoTail(currentBpm);
+    if(s == StRvb) return fxReverbTail();
     if(s == StChorus) return 0.1f;
     if(s == StComb) return std::min(30.0f, combDecay.get() + 0.1f);
     if(s == StShift){
@@ -1410,39 +1369,13 @@ void scAnalogBox::sendStage(int s, ServerState& st) {
             break;
         case StEq:
             c.set("on", on);
-            for(int b = 0; b < 5; b++){
-                const std::string k = "b" + ofToString(b + 1);
-                c.set(k + "gain", eqGain[b].get());
-                c.set(k + "freq", eqFreq[b].get());
-                if(scEQEditor::isShelf(b)) c.set(k + "slope", 1.0f / scEQEditor::safeShelfSlope(eqShape[b].get(), eqGain[b].get()));
-                else c.set(k + "rq", 1.0f / std::max(0.01f, eqShape[b].get()));
-            }
+            sendEqBands(c, 1.0f);
             break;
         case StEcho:
-            c.set("delay", echoDelaySec());
-            c.set("feed", ofClamp(echoFeed.get(), 0.0f, 0.98f));
-            c.set("cutoff", ofClamp(echoCutoff.get(), 12.0f, 130.0f));
-            c.set("resonance", ofClamp(echoResonance.get(), 0.0f, 0.9f));
-            c.set("filterweights", snaps.morph.weights(echoFilter));
-            c.set("filtertype", (float)ofClamp(echoFilter.get(), 0, 3));
-            c.set("pingpong", ofClamp(echoPingPong.get(), 0.0f, 1.0f));
-            c.set("mix", ofClamp(echoMix.get(), 0.0f, 1.0f));
-            c.set("on", on);
+            sendEcho(c, on, currentBpm, [&]{ c.set("filterweights", snaps.morph.weights(echoFilter)); });   // (its filter morphs)
             break;
         default:
-            c.set("mix", ofClamp(rvbMix.get(), 0.0f, 1.0f));
-            c.set("decay", std::max(0.05f, rvbDecay.get()));
-            c.set("size", ofClamp(rvbSize.get(), 0.0f, 60.0f));
-            c.set("predelay", ofClamp(rvbPredelay.get(), 0.0f, 500.0f));
-            c.set("position", ofClamp(rvbLate.get(), 0.0f, 1.0f));
-            c.set("spread", ofClamp(rvbSpread.get(), -1.0f, 1.0f));
-            c.set("lowpass", ofClamp(rvbLowpass.get(), 20.0f, 20000.0f));
-            c.set("highdamp", ofClamp(rvbHiDamp.get(), 0.0f, 60.0f));
-            c.set("lowdamp", ofClamp(rvbLoDamp.get(), 0.0f, 60.0f));
-            c.set("modfreq", ofClamp(rvbModRate.get(), 0.001f, 20.0f));
-            c.set("spin", ofClamp(rvbSpin.get(), 0.0f, 20.0f));
-            c.set("wander", ofClamp(rvbWander.get(), 0.0f, 20.0f));
-            c.set("on", on);
+            sendReverb(c, on);
             break;
     }
     c.send();

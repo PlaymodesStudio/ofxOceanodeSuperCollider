@@ -14,6 +14,7 @@
 #include "../shared/scSnapshots.h"
 #include "../shared/scBoxMacroMorph.h"
 #include "../../../ui/scEQEditor.h"
+#include "../shared/scBoxFxStandard.h"
 #include "../../../ui/scDropdowns.h"
 #include "../../../audio/scSynthControlBatch.h"
 #include <array>
@@ -31,7 +32,7 @@
 // in the Routing matrix. Then Reaktor's Post Filter, and the effects (Delay and
 // MetaVerb from the ensemble, plus the Box ones), each switchable.
 // Specs of the decoded ensemble: tools/animabox/reaktor/spec_*.md.
-class scAnimaBox : public scRootedBox<scAnimaBox> {
+class scAnimaBox : public scRootedBox<scAnimaBox>, public scBoxFxStandard {
     friend class scRootedBox<scAnimaBox>;   // its states, release, routeChain
     scKeyboardPiano keyboardPiano;
 public:
@@ -115,11 +116,10 @@ private:
     std::map<std::string, SoundControl*> soundByName;
     scBoxControls controls;   // the editor's controls and which are published (shared/scBoxControls.h)
     // effects (the Box ones: Saturation, EQ, Reverb; the ensemble's: Delay, MetaVerb)
-    ofParameter<bool> satOn, eqOn, delayOn, verbOn, rvbOn;
-    ofParameter<float> eqGain[5], eqFreq[5], eqShape[5];
+    // (EQ and Reverb: scBoxFxStandard's; its Echo is not used here)
+    ofParameter<bool> satOn, delayOn, verbOn;
     scEQEditor eqEditor;
     ofParameter<float> satDrive, satBias, satTone, satOutput, satMix;
-    ofParameter<float> rvbMix, rvbDecay, rvbSize, rvbPredelay, rvbLate, rvbSpread, rvbLowpass, rvbHiDamp, rvbLoDamp, rvbModRate, rvbSpin, rvbWander;
 
     // the bands' pitches and everything static per band (computed here, sent on change)
     struct BandState {

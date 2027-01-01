@@ -34,6 +34,7 @@
 #include "ofxSCBus.h"
 #include "ofxSCGroup.h"
 #include "../../../ui/scEQEditor.h"
+#include "../shared/scBoxFxStandard.h"
 #include "../shared/scModulation.h"
 #include "../../../ui/scTimelineMenu.h"
 #include "../shared/scSnapshots.h"
@@ -56,7 +57,7 @@
 #include "../shared/scBoxWidgets.h"
 
 #include "../../../integration/scAssistantControls.h"
-class scPolyComb : public scNode, public scAssistantControls {
+class scPolyComb : public scNode, public scAssistantControls, public scBoxFxStandard {
 public:
     // The composition assistant sets the window's controls (scAssistantControls.h)
     ofAbstractParameter* assistantControl(const std::string& key, int pad) override { return scAssistantControlList::find(controls, key, pad); }
@@ -401,21 +402,14 @@ private:
     ofJson subDefaults = ofJson::object();
     ofParameter<bool> subOn;
     ofParameter<float> subLevel, subTranspose, subFineTune, subVibRate, subVibAmt, subVibRand, subA, subD, subS, subR, subCA, subCD, subCR;
-    ofParameter<bool> eqOn;
-    ofParameter<float> eqGain[5], eqFreq[5], eqShape[5];
+    // (EQ, Echo and Reverb: scBoxFxStandard's)
     scEQEditor eqEditor;
-    ofParameter<bool> echoOn, echoBeats;
-    ofParameter<int> echoFilter;
-    ofParameter<float> echoDelay, echoBeatVal, echoFeed, echoCutoff, echoResonance, echoPingPong, echoMix;
     // Echo Model 1: the original PolyComb's delay (PCEchoR): its lowpass (Hz), resonance,
     // highpass (Hz) in the loop, the lines' L / R time spread
     ofParameter<int> echoModel;
     ofParameter<float> echoHi, echoLo, echoRes, echoSpread;
     ofParameter<bool> blurOn;
     ofParameter<float> blurTime, blurAmount, blurDensity, blurSpread, blurLowCut, blurHighCut, blurMix;
-    ofParameter<bool> rvbOn;
-    ofParameter<float> rvbMix, rvbDecay, rvbSize, rvbPredelay, rvbLate, rvbSpread, rvbLowpass,
-                       rvbHiDamp, rvbLoDamp, rvbModRate, rvbSpin, rvbWander;
 
     // ── State ────────────────────────────────────────────────────────────────
     float currentBpm = 120.0f;

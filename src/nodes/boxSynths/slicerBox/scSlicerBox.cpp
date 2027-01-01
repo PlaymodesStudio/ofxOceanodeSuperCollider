@@ -220,16 +220,10 @@ void scSlicerBox::setup(){
     regionEnd.set("End", 1.0f, 0.0f, 1.0f);
     sliceReverse.set("Slice Reverse", {0.0f}, {0.0f}, {1.0f});
     playMode.set("Play Mode", GateOneShot, 0, NumGateModes - 1);
-    eqOn.set("EQ On", false);
-    {
-        const float freqs[5] = {80.0f, 250.0f, 1000.0f, 4000.0f, 12000.0f};
-        for(int b = 0; b < 5; b++){
-            const bool shelf = scEQEditor::isShelf(b);
-            eqGain[b].set(std::string("EQ ") + eqBandNames[b], 0.0f, -24.0f, 24.0f);
-            eqFreq[b].set(std::string("EQ ") + eqBandNames[b] + " Freq", freqs[b], 20.0f, 20000.0f);
-            eqShape[b].set(std::string("EQ ") + eqBandNames[b] + (shelf ? " Slope" : " Q"), 1.0f, 0.1f, shelf ? 4.0f : 20.0f);
-        }
-    }
+    // EQ, Echo and Reverb: the Boxes' standard ones (shared/scBoxFxStandard.h), with this Box's own starting
+    // values. Its listeners are added below.
+    auto noRegistry = [](auto&) {};
+    setupEq(noRegistry, noRegistry, eqBandNames);   // ("Low Mid", "High Mid": this Box's names, in its preset keys)
     eqMix.set("EQ Mix", 1.0f, 0.0f, 1.0f);
     ampAttack.set("Amp Attack", 0.002f, 0.001f, 5.0f);
     ampDecay.set("Amp Decay", 0.1f, 0.001f, 5.0f);
@@ -262,29 +256,8 @@ void scSlicerBox::setup(){
     satOutput.set("Sat Output", 0.0f, -24.0f, 24.0f);
     satAuto.set("Sat Auto Gain", true);
     satMix.set("Sat Mix", 1.0f, 0.0f, 1.0f);
-    echoOn.set("Echo On", false);
-    echoDelay.set("Echo Delay", 0.375f, 0.005f, 4.0f);
-    echoBeats.set("Echo Sync", false);
-    echoBeatVal.set("Echo Beats", 0.75f, 0.0625f, 4.0f);
-    echoFeed.set("Echo Feed", 0.5f, 0.0f, 0.98f);
-    echoCutoff.set("Echo Cutoff", 84.0f, 12.0f, 130.0f);
-    echoResonance.set("Echo Resonance", 0.2f, 0.0f, 0.9f);
-    echoFilter.set("Echo Filter", 0, 0, 3);
-    echoPingPong.set("Echo Ping-pong", 0.0f, 0.0f, 1.0f);
-    echoMix.set("Echo Mix", 0.35f, 0.0f, 1.0f);
-    rvbOn.set("Reverb On", false);
-    rvbMix.set("Reverb Mix", 0.25f, 0.0f, 1.0f);
-    rvbDecay.set("Reverb Decay", 2.5f, 0.05f, 30.0f);
-    rvbSize.set("Reverb Size", 30.0f, 0.0f, 60.0f);
-    rvbPredelay.set("Reverb Predelay", 20.0f, 0.0f, 500.0f);
-    rvbLate.set("Reverb Late", 0.8f, 0.0f, 1.0f);
-    rvbSpread.set("Reverb Spread", 0.15f, -1.0f, 1.0f);
-    rvbLowpass.set("Reverb Lowpass", 10000.0f, 20.0f, 20000.0f);
-    rvbHiDamp.set("Reverb Hi Damp", 6.0f, 0.0f, 60.0f);
-    rvbLoDamp.set("Reverb Lo Damp", 0.0f, 0.0f, 60.0f);
-    rvbModRate.set("Reverb Mod Rate", 0.2f, 0.001f, 20.0f);
-    rvbSpin.set("Reverb Spin", 1.0f, 0.0f, 20.0f);
-    rvbWander.set("Reverb Wander", 0.25f, 0.0f, 20.0f);
+    setupEcho(noRegistry, noRegistry, false, scBoxFxEchoDefaults{false, 0.5f, 0.0f, 0.35f});
+    setupReverb(noRegistry, noRegistry, scBoxFxReverbDefaults{0.25f, 2.5f});
     seqOn.set("Sequence", false);
     seqSteps.set("Seq Steps", 16, 1, SEQ_STEPS);
     seqDivision.set("Seq Division", 3, 0, (int)seqDivisionNames.size() - 1);
@@ -679,19 +652,12 @@ const char* scSlicerBox::stageDef(int stage){
 // How long a switched-off stage keeps running (MixerPro's tails)
 float scSlicerBox::stageTail(int stage) const {
     if(stage == StEq) return 0.0f;    // no fade: paused at once
-    if(stage == StEcho){
-        const float feed = ofClamp(echoFeed.get(), 0.0f, 0.98f);
-        const float repeats = feed > 0.001f ? std::log(0.001f) / std::log(feed) : 0.0f;
-        return std::min(30.0f, echoDelaySec() * (repeats + 1.0f) + 0.2f);
-    }
-    if(stage == StRvb) return std::min(30.0f, rvbDecay.get() + rvbPredelay.get() * 0.001f + 0.3f);
+    if(stage == StEcho) return fxEchoTail(currentBpm);
+    if(stage == StRvb) return fxReverbTail();
     return 0.15f;
 }
 
-float scSlicerBox::echoDelaySec() const {
-    if(!echoBeats.get()) return ofClamp(echoDelay.get(), 0.005f, 4.0f);
-    return ofClamp(echoBeatVal.get() * 60.0f / std::max(1.0f, currentBpm), 0.005f, 4.0f);
-}
+float scSlicerBox::echoDelaySec() const { return fxEchoDelaySec(currentBpm); }
 
 void scSlicerBox::setBpm(float bpm){
     currentBpm = bpm;
@@ -787,30 +753,10 @@ void scSlicerBox::sendStage(int stage, ofxSCSynth* s){
             updates.set("on", on);
             break;
         case StEcho:
-            updates.set("delay", echoDelaySec());
-            updates.set("feed", ofClamp(echoFeed.get(), 0.0f, 0.98f));
-            updates.set("cutoff", ofClamp(echoCutoff.get(), 12.0f, 130.0f));
-            updates.set("resonance", ofClamp(echoResonance.get(), 0.0f, 0.9f));
-            updates.set("filterweights", snaps.morph.weights(echoFilter));
-            updates.set("filtertype", (float)ofClamp(echoFilter.get(), 0, 3));
-            updates.set("pingpong", ofClamp(echoPingPong.get(), 0.0f, 1.0f));
-            updates.set("mix", ofClamp(echoMix.get(), 0.0f, 1.0f));
-            updates.set("on", on);
+            sendEcho(updates, on, currentBpm, [&]{ updates.set("filterweights", snaps.morph.weights(echoFilter)); });   // (its filter morphs)
             break;
         case StRvb:
-            updates.set("mix", ofClamp(rvbMix.get(), 0.0f, 1.0f));
-            updates.set("decay", std::max(0.05f, rvbDecay.get()));
-            updates.set("size", ofClamp(rvbSize.get(), 0.0f, 60.0f));
-            updates.set("predelay", ofClamp(rvbPredelay.get(), 0.0f, 500.0f));
-            updates.set("position", ofClamp(rvbLate.get(), 0.0f, 1.0f));
-            updates.set("spread", ofClamp(rvbSpread.get(), -1.0f, 1.0f));
-            updates.set("lowpass", ofClamp(rvbLowpass.get(), 20.0f, 20000.0f));
-            updates.set("highdamp", ofClamp(rvbHiDamp.get(), 0.0f, 60.0f));
-            updates.set("lowdamp", ofClamp(rvbLoDamp.get(), 0.0f, 60.0f));
-            updates.set("modfreq", ofClamp(rvbModRate.get(), 0.001f, 20.0f));
-            updates.set("spin", ofClamp(rvbSpin.get(), 0.0f, 20.0f));
-            updates.set("wander", ofClamp(rvbWander.get(), 0.0f, 20.0f));
-            updates.set("on", on);
+            sendReverb(updates, on);
             break;
     }
     updates.send();
@@ -933,13 +879,7 @@ void scSlicerBox::sendEq(ofxSCSynth* s){
     scSynthControlBatch updates(s,serverForSynth(s));
     // mixerProEQ2 (the Box family's EQ): bNgain dB, bNfreq Hz, shelves bNslope
     // (= 1/S), peaks bNrq = 1/Q; \on crossfades dry / EQ (= EQ Mix)
-    for(int b = 0; b < 5; b++){
-        const std::string k = "b" + ofToString(b + 1);
-        updates.set(k + "gain", eqGain[b].get());
-        updates.set(k + "freq", eqFreq[b].get());
-        if(scEQEditor::isShelf(b)) updates.set(k + "slope", 1.0f / scEQEditor::safeShelfSlope(eqShape[b].get(), eqGain[b].get()));
-        else updates.set(k + "rq", 1.0f / std::max(0.01f, eqShape[b].get()));
-    }
+    sendEqBands(updates, 1.0f);
     updates.set("on", eqMix.get() * snaps.morph.activation(eqOn));
     updates.send();
 }

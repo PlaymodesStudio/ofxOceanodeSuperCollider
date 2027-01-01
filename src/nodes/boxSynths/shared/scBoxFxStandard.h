@@ -20,7 +20,9 @@
 //      sendEcho(batch, on, bpm);                              // in sendStage
 //
 //  The order parameters are registered in is each Box's own, as before
-//  (setupEcho's switchesFirst).
+//  (setupEcho's switchesFirst). A Box that treats a stage's On apart from its
+//  values (On rebuilds the chain, a value only re-sends its stage) gives two
+//  registrations: setupEq(regOn, regValue).
 //
 
 #pragma once
@@ -34,6 +36,11 @@
 #include <string>
 #include <vector>
 
+// The starting values a Box may have of its own (they are what a preset
+// without that key loads: never change one a Box has shipped with).
+struct scBoxFxEchoDefaults { bool sync = true; float feed = 0.45f, pingPong = 0.5f, mix = 0.3f; };
+struct scBoxFxReverbDefaults { float mix = 0.3f, decay = 3.0f, predelay = 20.0f, lowpass = 10000.0f; };
+
 struct scBoxFxStandard {
     ofParameter<bool> eqOn;
     ofParameter<float> eqGain[5], eqFreq[5], eqShape[5];
@@ -45,9 +52,12 @@ struct scBoxFxStandard {
                        rvbHiDamp, rvbLoDamp, rvbModRate, rvbSpin, rvbWander;
 
     // ── Parameters: named, ranged, and handed to the Box's registry ─────────
-    template<class Reg> void setupEq(Reg&& reg) {
-        eqOn.set("EQ On", false); reg(eqOn);
-        const char* names[5] = {"Low", "Lo Mid", "Mid", "Hi Mid", "High"};
+    // bandNames: a Box's own five band names where it shipped with others (they are in its preset keys)
+    template<class Reg> void setupEq(Reg&& reg, const char* const* bandNames = nullptr) { setupEq(reg, reg, bandNames); }
+    template<class RegOn, class Reg> void setupEq(RegOn&& regOn, Reg&& reg, const char* const* bandNames = nullptr) {
+        eqOn.set("EQ On", false); regOn(eqOn);
+        static const char* const standard[5] = {"Low", "Lo Mid", "Mid", "Hi Mid", "High"};
+        const char* const* names = bandNames != nullptr ? bandNames : standard;
         const float freqs[5] = {80, 250, 1000, 4000, 12000};
         for(int b = 0; b < 5; b++) {
             const bool shelf = scEQEditor::isShelf(b);
@@ -58,38 +68,40 @@ struct scBoxFxStandard {
         }
     }
     // switchesFirst: Sync and Filter registered before the sliders (else after)
-    template<class Reg> void setupEcho(Reg&& reg, bool switchesFirst) {
+    template<class Reg> void setupEcho(Reg&& reg, bool switchesFirst, const scBoxFxEchoDefaults& d = {}) { setupEcho(reg, reg, switchesFirst, d); }
+    template<class RegOn, class Reg> void setupEcho(RegOn&& regOn, Reg&& reg, bool switchesFirst, const scBoxFxEchoDefaults& d = {}) {
         echoOn.set("Echo On", false);
         echoDelay.set("Echo Delay", 0.375f, 0.005f, 4.0f);
-        echoBeats.set("Echo Sync", true);
+        echoBeats.set("Echo Sync", d.sync);
         echoBeatVal.set("Echo Beats", 0.75f, 0.0625f, 4.0f);
-        echoFeed.set("Echo Feed", 0.45f, 0.0f, 0.98f);
+        echoFeed.set("Echo Feed", d.feed, 0.0f, 0.98f);
         echoCutoff.set("Echo Cutoff", 84.0f, 12.0f, 130.0f);
         echoResonance.set("Echo Resonance", 0.2f, 0.0f, 0.9f);
         echoFilter.set("Echo Filter", 0, 0, 3);
-        echoPingPong.set("Echo Ping-pong", 0.5f, 0.0f, 1.0f);
-        echoMix.set("Echo Mix", 0.3f, 0.0f, 1.0f);
-        reg(echoOn);
+        echoPingPong.set("Echo Ping-pong", d.pingPong, 0.0f, 1.0f);
+        echoMix.set("Echo Mix", d.mix, 0.0f, 1.0f);
+        regOn(echoOn);
         if(switchesFirst) { reg(echoBeats); reg(echoFilter); }
         for(auto* p : {&echoDelay, &echoBeatVal, &echoFeed, &echoCutoff, &echoResonance, &echoPingPong, &echoMix}) reg(*p);
         if(!switchesFirst) { reg(echoBeats); reg(echoFilter); }
     }
     static std::vector<std::string> echoFilterNames() { return {"LowPass", "HighPass", "BandPass", "PeakEQ"}; }
-    template<class Reg> void setupReverb(Reg&& reg) {
+    template<class Reg> void setupReverb(Reg&& reg, const scBoxFxReverbDefaults& d = {}) { setupReverb(reg, reg, d); }
+    template<class RegOn, class Reg> void setupReverb(RegOn&& regOn, Reg&& reg, const scBoxFxReverbDefaults& d = {}) {
         rvbOn.set("Reverb On", false);
-        rvbMix.set("Reverb Mix", 0.3f, 0.0f, 1.0f);
-        rvbDecay.set("Reverb Decay", 3.0f, 0.05f, 30.0f);
+        rvbMix.set("Reverb Mix", d.mix, 0.0f, 1.0f);
+        rvbDecay.set("Reverb Decay", d.decay, 0.05f, 30.0f);
         rvbSize.set("Reverb Size", 30.0f, 0.0f, 60.0f);
-        rvbPredelay.set("Reverb Predelay", 20.0f, 0.0f, 500.0f);
+        rvbPredelay.set("Reverb Predelay", d.predelay, 0.0f, 500.0f);
         rvbLate.set("Reverb Late", 0.8f, 0.0f, 1.0f);
         rvbSpread.set("Reverb Spread", 0.15f, -1.0f, 1.0f);
-        rvbLowpass.set("Reverb Lowpass", 10000.0f, 20.0f, 20000.0f);
+        rvbLowpass.set("Reverb Lowpass", d.lowpass, 20.0f, 20000.0f);
         rvbHiDamp.set("Reverb Hi Damp", 6.0f, 0.0f, 60.0f);
         rvbLoDamp.set("Reverb Lo Damp", 0.0f, 0.0f, 60.0f);
         rvbModRate.set("Reverb Mod Rate", 0.2f, 0.001f, 20.0f);
         rvbSpin.set("Reverb Spin", 1.0f, 0.0f, 20.0f);
         rvbWander.set("Reverb Wander", 0.25f, 0.0f, 20.0f);
-        reg(rvbOn);
+        regOn(rvbOn);
         for(auto* p : {&rvbMix, &rvbDecay, &rvbSize, &rvbPredelay, &rvbLate, &rvbSpread, &rvbLowpass,
                        &rvbHiDamp, &rvbLoDamp, &rvbModRate, &rvbSpin, &rvbWander}) reg(*p);
     }
@@ -123,6 +135,10 @@ struct scBoxFxStandard {
     // beforeFilter: what a Box adds in front of \filtertype (the filter's morph weights)
     template<class Batch> void sendEcho(Batch& c, float on, float bpm) const { sendEcho(c, on, bpm, []{}); }
     template<class Batch, class Extra> void sendEcho(Batch& c, float on, float bpm, Extra&& beforeFilter) const {
+        sendEchoMixed(c, on, bpm, echoMix.get(), beforeFilter);
+    }
+    // mix: the Mix to send where it is not the parameter's own value (one blended by a morph)
+    template<class Batch, class Extra> void sendEchoMixed(Batch& c, float on, float bpm, float mix, Extra&& beforeFilter) const {
         c.set("delay", fxEchoDelaySec(bpm));
         c.set("feed", ofClamp(echoFeed.get(), 0.0f, 0.98f));
         c.set("cutoff", ofClamp(echoCutoff.get(), 12.0f, 130.0f));
@@ -130,22 +146,24 @@ struct scBoxFxStandard {
         beforeFilter();
         c.set("filtertype", (float)ofClamp(echoFilter.get(), 0, 3));
         c.set("pingpong", ofClamp(echoPingPong.get(), 0.0f, 1.0f));
-        c.set("mix", ofClamp(echoMix.get(), 0.0f, 1.0f));
+        c.set("mix", ofClamp(mix, 0.0f, 1.0f));
         c.set("on", on);
     }
-    template<class Batch> void sendReverb(Batch& c, float on) const {
+    // held: each value kept inside its range (false: only Mix and Decay are, as AnimaBox has always sent them)
+    template<class Batch> void sendReverb(Batch& c, float on, bool held = true) const {
+        auto in = [held](float v, float lo, float hi) { return held ? ofClamp(v, lo, hi) : v; };
         c.set("mix", ofClamp(rvbMix.get(), 0.0f, 1.0f));
         c.set("decay", std::max(0.05f, rvbDecay.get()));
-        c.set("size", ofClamp(rvbSize.get(), 0.0f, 60.0f));
-        c.set("predelay", ofClamp(rvbPredelay.get(), 0.0f, 500.0f));
-        c.set("position", ofClamp(rvbLate.get(), 0.0f, 1.0f));
-        c.set("spread", ofClamp(rvbSpread.get(), -1.0f, 1.0f));
-        c.set("lowpass", ofClamp(rvbLowpass.get(), 20.0f, 20000.0f));
-        c.set("highdamp", ofClamp(rvbHiDamp.get(), 0.0f, 60.0f));
-        c.set("lowdamp", ofClamp(rvbLoDamp.get(), 0.0f, 60.0f));
-        c.set("modfreq", ofClamp(rvbModRate.get(), 0.001f, 20.0f));
-        c.set("spin", ofClamp(rvbSpin.get(), 0.0f, 20.0f));
-        c.set("wander", ofClamp(rvbWander.get(), 0.0f, 20.0f));
+        c.set("size", in(rvbSize.get(), 0.0f, 60.0f));
+        c.set("predelay", in(rvbPredelay.get(), 0.0f, 500.0f));
+        c.set("position", in(rvbLate.get(), 0.0f, 1.0f));
+        c.set("spread", in(rvbSpread.get(), -1.0f, 1.0f));
+        c.set("lowpass", in(rvbLowpass.get(), 20.0f, 20000.0f));
+        c.set("highdamp", in(rvbHiDamp.get(), 0.0f, 60.0f));
+        c.set("lowdamp", in(rvbLoDamp.get(), 0.0f, 60.0f));
+        c.set("modfreq", in(rvbModRate.get(), 0.001f, 20.0f));
+        c.set("spin", in(rvbSpin.get(), 0.0f, 20.0f));
+        c.set("wander", in(rvbWander.get(), 0.0f, 20.0f));
         c.set("on", on);
     }
 

@@ -32,6 +32,7 @@
 #include "ofxSCBus.h"
 #include "ofxSCGroup.h"
 #include "../shared/scModulation.h"
+#include "../shared/scBoxFxStandard.h"
 #include "../../../ui/scTimelineMenu.h"
 #include "../../../ui/scDropdowns.h"
 #include "../shared/scSnapshots.h"
@@ -47,7 +48,7 @@
 #include <vector>
 #include "../shared/scBoxWidgets.h"
 
-class scEchoBox : public scNode {
+class scEchoBox : public scNode, public scBoxFxStandard {
 public:
     // its window (SC Mixer Pro's "Go to origin synth window" opens and focuses it)
     std::string getWindowTitle() override { return "EchoBox " + ofToString(getNumIdentifier()); }
@@ -175,9 +176,7 @@ private:
     ofParameter<float> mix, gain, duck, duckRel;
     std::array<Tap, MAX_TAPS> taps;
     int tapCount = 1;
-    ofParameter<bool> rvbOn;
-    ofParameter<float> rvbMix, rvbDecay, rvbSize, rvbPredelay, rvbLate, rvbSpread, rvbLowpass,
-                       rvbHiDamp, rvbLoDamp, rvbModRate, rvbSpin, rvbWander;
+    // (its reverb: scBoxFxStandard's; that block's EQ and Echo are not used here)
     float currentBpm = 120.0f;
     scModulation modulation;
     scSnapshots snaps;                    // the shared snapshots: library, morph, presets

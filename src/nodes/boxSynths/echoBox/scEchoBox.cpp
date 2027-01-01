@@ -153,22 +153,9 @@ void scEchoBox::setup() {
     }
 
     auto rvbChanged = [this]() { for(auto& [s, st] : states) sendRvb(st.rvb); };
-    rvbOn.set("Reverb On", false);
-    reg(rvbOn, [this]() { for(auto& [s, st] : states) if(st.mix) updateReverb(s, st); });
-    rvbMix.set("Reverb Mix", 0.35f, 0.0f, 1.0f);
-    rvbDecay.set("Reverb Decay", 3.0f, 0.05f, 30.0f);
-    rvbSize.set("Reverb Size", 30.0f, 0.0f, 60.0f);
-    rvbPredelay.set("Reverb Predelay", 10.0f, 0.0f, 500.0f);
-    rvbLate.set("Reverb Late", 0.8f, 0.0f, 1.0f);
-    rvbSpread.set("Reverb Spread", 0.15f, -1.0f, 1.0f);
-    rvbLowpass.set("Reverb Lowpass", 9000.0f, 20.0f, 20000.0f);
-    rvbHiDamp.set("Reverb Hi Damp", 6.0f, 0.0f, 60.0f);
-    rvbLoDamp.set("Reverb Lo Damp", 0.0f, 0.0f, 60.0f);
-    rvbModRate.set("Reverb Mod Rate", 0.2f, 0.001f, 20.0f);
-    rvbSpin.set("Reverb Spin", 1.0f, 0.0f, 20.0f);
-    rvbWander.set("Reverb Wander", 0.25f, 0.0f, 20.0f);
-    for(auto* p : {&rvbMix, &rvbDecay, &rvbSize, &rvbPredelay, &rvbLate, &rvbSpread, &rvbLowpass,
-                   &rvbHiDamp, &rvbLoDamp, &rvbModRate, &rvbSpin, &rvbWander}) reg(*p, rvbChanged);
+    // the Boxes' standard reverb (shared/scBoxFxStandard.h), with this Box's own starting values
+    setupReverb([&](auto& p) { reg(p, [this]() { for(auto& [s, st] : states) if(st.mix) updateReverb(s, st); }); },
+                [&](auto& p) { reg(p, rvbChanged); }, scBoxFxReverbDefaults{0.35f, 3.0f, 10.0f, 9000.0f});
 
     listeners.push(mix.newListener([this](float&) { for(auto& [s, st] : states) sendMix(st.mix); }));
     listeners.push(channels.newListener([this](int&) {
@@ -362,19 +349,7 @@ void scEchoBox::sendRvb(ofxSCSynth* x) {
     scSynthControlBatch::Cache* sent=nullptr;
     for(auto& [srv,st]:states)if(st.rvb==x){server=srv;sent=&st.rvbSent;break;}
     scSynthControlBatch controls(x,server,sent);
-    controls.set("mix", ofClamp(rvbMix.get(), 0.0f, 1.0f));
-    controls.set("decay", std::max(0.05f, rvbDecay.get()));
-    controls.set("size", ofClamp(rvbSize.get(), 0.0f, 60.0f));
-    controls.set("predelay", ofClamp(rvbPredelay.get(), 0.0f, 500.0f));
-    controls.set("position", ofClamp(rvbLate.get(), 0.0f, 1.0f));
-    controls.set("spread", ofClamp(rvbSpread.get(), -1.0f, 1.0f));
-    controls.set("lowpass", ofClamp(rvbLowpass.get(), 20.0f, 20000.0f));
-    controls.set("highdamp", ofClamp(rvbHiDamp.get(), 0.0f, 60.0f));
-    controls.set("lowdamp", ofClamp(rvbLoDamp.get(), 0.0f, 60.0f));
-    controls.set("modfreq", ofClamp(rvbModRate.get(), 0.001f, 20.0f));
-    controls.set("spin", ofClamp(rvbSpin.get(), 0.0f, 20.0f));
-    controls.set("wander", ofClamp(rvbWander.get(), 0.0f, 20.0f));
-    controls.set("on", snaps.morph.activation(rvbOn));
+    sendReverb(controls, snaps.morph.activation(rvbOn));
     controls.send();
 }
 

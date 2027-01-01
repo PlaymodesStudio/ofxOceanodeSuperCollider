@@ -1211,7 +1211,10 @@ class GraphConverter:
             if display:
                 node_data[display.replace(" ", "_")] = value
 
-        if model == "analog" and legacy.startswith("analog"):
+        if model == "click" and legacy.startswith("click"):
+            # The old Click had no level; the new one's Levels defaults to 0.
+            set_param("levels", 1.0)
+        elif model == "analog" and legacy.startswith("analog"):
             set_param("fmmode", "1")
             if legacy.endswith("ar"):
                 set_param("inputmode", "1")
@@ -1648,6 +1651,10 @@ class GraphConverter:
     @staticmethod
     def _requires_q_inversion(legacy_name: str) -> bool:
         normalized = normalize(legacy_name)
+        # Filter4Pole13 -> Filter4Pole keeps q as it is (reciprocal Q in both);
+        # inverting it turned q = 1 into a filter whistling at its cutoff.
+        if normalized.startswith("filter4pole"):
+            return False
         return normalized.startswith("filter") or normalized.startswith("bandpass")
 
     @staticmethod

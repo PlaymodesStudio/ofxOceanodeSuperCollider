@@ -36,6 +36,7 @@
 #include "ofxSCBus.h"
 #include "ofxSCGroup.h"
 #include "../../../ui/scEQEditor.h"
+#include "../shared/scBoxFxStandard.h"
 #include "../shared/scModulation.h"
 #include "../../../ui/scTimelineMenu.h"
 #include "../shared/scSnapshots.h"
@@ -57,7 +58,7 @@
 #include "../shared/scBoxWidgets.h"
 
 #include "../../../integration/scAssistantControls.h"
-class scAnalogBox : public scNode, public scAssistantControls {
+class scAnalogBox : public scNode, public scAssistantControls, public scBoxFxStandard {
     scKeyboardPiano keyboardPiano;
 public:
     // The composition assistant sets the window's controls and matrix routes (scAssistantControls.h)
@@ -361,15 +362,8 @@ private:
     ofParameter<float> satDrive, satBias, satTone, satOutput, satMix;
     ofParameter<float> ringFreq, ringSpread, ringMix;
     ofParameter<float> chorusRate, chorusDepth, chorusDelay, chorusSpread, chorusMix;
-    ofParameter<bool> eqOn;
-    ofParameter<float> eqGain[5], eqFreq[5], eqShape[5];
+    // (EQ, Echo and Reverb: scBoxFxStandard's)
     scEQEditor eqEditor;
-    ofParameter<bool> echoOn, echoBeats;
-    ofParameter<int> echoFilter;
-    ofParameter<float> echoDelay, echoBeatVal, echoFeed, echoCutoff, echoResonance, echoPingPong, echoMix;
-    ofParameter<bool> rvbOn;
-    ofParameter<float> rvbMix, rvbDecay, rvbSize, rvbPredelay, rvbLate, rvbSpread, rvbLowpass,
-                       rvbHiDamp, rvbLoDamp, rvbModRate, rvbSpin, rvbWander;
 
     // ── State ────────────────────────────────────────────────────────────────
     float currentBpm = 120.0f;
