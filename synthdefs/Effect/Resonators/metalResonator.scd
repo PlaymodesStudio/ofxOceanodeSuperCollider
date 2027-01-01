@@ -13,7 +13,7 @@
 	var amp = OceanodeParameter.ar(\amp, 0.05, n, 0, 1, "vf");
 	var maxFreq = OceanodeParameter.ar(\maxfreq, 12000, n, 100, 20000, "vf");
 	var mix = OceanodeParameter.ar(\mix, 0.5, n, 0, 1, "vf");
-	var send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	var send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
 
 	// Input for excitation
 	input = In.ar(OceanodeInput.kr(\in), n);
@@ -54,7 +54,7 @@
 		], chanInput);
 
 		// Mix dry and wet signals
-		XFade2.ar(input[chan], chanModes * amp[chan].lincurve(0, 1, 0, 1, 4), mix[chan] * 2 - 1);
+		XFade2.ar(input[chan], chanModes * amp[chan], mix[chan] * 2 - 1);
 	});
 
 	// Output the signal

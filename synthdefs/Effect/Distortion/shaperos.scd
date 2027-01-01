@@ -2,7 +2,7 @@
 ~synthCreator.value("ShaperOS", {|n|
 	var sig, distorted, buf, amp, mix;
 	// Parameters
-	amp = OceanodeParameterLag.ar(\level, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	amp = OceanodeParameterLag.ar(\level, 1, n, 0, 1, "vf", 1/30, true);
 	mix = OceanodeParameter.ar(\mix, 1, n, 0, 1, "vf");
 	buf = OceanodeBuffer.kr(\bufnum);
 

@@ -11,7 +11,7 @@
 	attack   = OceanodeParameter.ar(\attack, 0.005, n, 0, 1, "vf");
 	release  = OceanodeParameter.ar(\release, 0.1, n, 0, 3, "vf");
 	knee     = OceanodeParameter.ar(\knee, 0, n, 0, 24, "vf").max(0.01);
-	send     = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	send     = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
 	mix      = OceanodeParameter.ar(\mix, 1, n, 0, 1, "vf");                // was 0 = compressor bypassed
 	mode     = OceanodeParameterDropdown.kr(\mode, 0, n, "Compressor:Legacy");
 	strength = OceanodeParameterLag.ar(\strength, 1, n, 0, 10, "vf", 1/30, true);

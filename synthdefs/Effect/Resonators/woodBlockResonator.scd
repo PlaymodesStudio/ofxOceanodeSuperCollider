@@ -18,7 +18,7 @@
 	
 	// Mix and send parameters
 	mix = OceanodeParameter.ar(\mix, 0.5, n, 0, 1, "vf");
-	send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
 
 	// Fixed parameters
 	nModes = 12;
@@ -76,7 +76,7 @@
 		modes = modes * (1 + (modes * 0.1 * hollow[chan])).clip2(1);
 
 		// Low-pass filter and apply amplitude
-		modes = LPF.ar(modes * amp[chan].lincurve(0, 1, 0, 1, 4), lpf[chan]);
+		modes = LPF.ar(modes * amp[chan], lpf[chan]);
 		
 		// Mix dry and wet signals
 		XFade2.ar(input[chan], modes, mix[chan] * 2 - 1);

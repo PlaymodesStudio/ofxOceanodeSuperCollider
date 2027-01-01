@@ -25,7 +25,7 @@
 	nasalRes = OceanodeParameter.ar(\nasalres, 0.987, n, 0.5, 0.999, "vf");
 
 	// Level control
-	levels = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	levels = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true);
 
 	// Add vibrato
 	vibrato = SinOsc.kr(vibRate, 0, vibDepth);

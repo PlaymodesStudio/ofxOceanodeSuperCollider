@@ -7,7 +7,7 @@
 
     // Parameters with lag for smooth transitions
     pitch = OceanodeParameter.kr(\pitch, 60, n, 0, 130, "vf").midicps;
-    level = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+    level = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true);
     lo = OceanodeParameter.kr(\lo, 0.8, n, 0, 1, "vf");
     mid = OceanodeParameter.kr(\mid, 0.05, n, 0, 1, "vf");
     hi = OceanodeParameter.kr(\hi, 0.07, n, 0, 1, "vf");
@@ -15,7 +15,7 @@
     
     // Mix and send parameters
     mix = OceanodeParameter.ar(\mix, 0.5, n, 0, 1, "vf");
-    send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+    send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
 
     // Input signal
     input = In.ar(OceanodeInput.kr(\in), n);

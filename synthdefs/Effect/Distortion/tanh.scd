@@ -5,7 +5,7 @@
 	// Parameters
 	drive = OceanodeParameter.ar(\drive, 10, n, 1, 100, "vf");
 	clip = OceanodeParameter.ar(\clip, 0.8, n, 0.01, 1, "vf");
-	level = OceanodeParameter.ar(\level, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	level = OceanodeParameter.ar(\level, 1, n, 0, 1, "vf");
 	mix = OceanodeParameter.ar(\mix, 1, n, 0, 1, "vf");
 
 	// Get input signal

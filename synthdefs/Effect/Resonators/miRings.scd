@@ -45,7 +45,7 @@
 
 	amp = OceanodeParameterLag.ar(\amp, 0.5, n, 0, 1, "vf", 1/30, true);
 	mix = OceanodeParameter.ar(\mix, 0.5, n, 0, 1, "vf");
-	send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
 
 	// Audio input (external exciter)
 	input = In.ar(OceanodeInput.kr(\in), n);
@@ -77,7 +77,7 @@
 		wet = (ringsOut[0] + ringsOut[1]) * 0.5;
 
 		// Apply amplitude with curve
-		wet = wet * amp[chan].lincurve(0, 1, 0, 1, 4);
+		wet = wet * amp[chan];
 
 		// Crossfade dry/wet
 		XFade2.ar(input[chan], wet, mix[chan] * 2 - 1);

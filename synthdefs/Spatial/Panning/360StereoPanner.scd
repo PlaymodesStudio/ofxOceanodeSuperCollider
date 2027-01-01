@@ -14,7 +14,7 @@
 	absorbLowCut = OceanodeParameterLag.kr(\abslowcut, 76, n, 20, 135, "vf", 1/30, true).midicps;
 	reverbAmt = OceanodeParameterLag.kr(\reverb, 0, n, 0, 1, "vf", 1/30, true);
 	revDecay = OceanodeParameterLag.kr(\revdecay, 0.55, n, 0, 1, "vf", 1/30, true);
-	levels = OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	levels = OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true);
 
 	output = Mix.fill(n, {|i|
 		var src, radians, x, y, side, rear;

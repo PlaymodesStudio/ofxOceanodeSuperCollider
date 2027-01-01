@@ -11,7 +11,7 @@
 	// Parameters with proper ranges
 	freq = OceanodeParameter.kr(\pitch, 60, n, 0, 130, "vf").midicps
 		.min(SampleRate.ir * 0.45 / 13.5);   // keep the highest mode (x13.21) below Nyquist: above it the bank blew up
-	amp = OceanodeParameterLag.ar(\amp, 0.5, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	amp = OceanodeParameterLag.ar(\amp, 0.5, n, 0, 1, "vf", 1/30, true);
 	strikePos = OceanodeParameter.kr(\strikepos, 0.3, n, 0, 1, "vf");
 	strikeCurve = OceanodeParameter.kr(\strikecurve, 0.7, n, 0, 1, "vf");
 	coupling = OceanodeParameter.kr(\coupling, 0.3, n, 0, 1, "vf");
@@ -22,7 +22,7 @@
 	
 	// Mix and send parameters
 	mix = OceanodeParameter.ar(\mix, 0.5, n, 0, 1, "vf");
-	send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
 
 	// Input signal
 	input = In.ar(OceanodeInput.kr(\in), n);

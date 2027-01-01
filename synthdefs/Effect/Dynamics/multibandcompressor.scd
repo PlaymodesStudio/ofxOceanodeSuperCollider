@@ -87,7 +87,7 @@
 	];
 	dryAP = bands.sum;
 
-	sigIn = LinXFade2.ar(dryAP, comp.sum, (mix * 2) - 1) * masterGain.lincurve(0, 1, 0, 1, 4);
+	sigIn = LinXFade2.ar(dryAP, comp.sum, (mix * 2) - 1) * masterGain;
 	Out.ar(OceanodeOutput.kr(\out), sigIn);
 
 }, description: "Five band compressor with independent controls for each frequency range", category: "Effect/Dynamics");

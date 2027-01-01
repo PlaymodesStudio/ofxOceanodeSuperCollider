@@ -29,6 +29,10 @@ from io import StringIO
 from pathlib import Path
 from typing import Any, Callable, Iterable, Optional
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import legacy_sound_rules
+import repair_legacy_panners
+
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 
@@ -558,6 +562,8 @@ class ExactSynthCompiler:
         self.seen: dict[tuple[str, int, tuple[int, ...]], bool] = {}
 
     def ensure(self, spec: ModelSpec, num_channels: int, variable_values: list[int]) -> bool:
+        if normalize(spec.name) in ("campaneitor", "xpanazlegacy"):
+            return True   # repair_legacy_panners replaces the node: no build is needed
         key = (normalize(spec.name), int(num_channels), tuple(variable_values))
         if key in self.seen:
             return self.seen[key]
@@ -1089,6 +1095,8 @@ class GraphConverter:
                 }))
                 destination_params["levels"] = (scale_id, "Input.1")
                 internal_edges.append((scale_id, "Output", new_id, "Levels", None))
+        self._apply_sound_rules(graph, legacy_name, old_id, new_id, node_data, definition, edges, reserved,
+                                position, spec, new_data, destination_params, new_modules, internal_edges)
         if self._requires_q_inversion(legacy_name):
             connected_q = any(
                 destination_id == old_id and normalize(destination_param) == "q"
@@ -1119,6 +1127,55 @@ class GraphConverter:
             internal_edges=internal_edges,
             primary_id=new_id,
         ), None
+
+    def _apply_sound_rules(self, graph, legacy_name, old_id, new_id, node_data, definition, edges, reserved,
+                           position, spec, new_data, destination_params, new_modules, internal_edges) -> None:
+        """Values and live cables through legacy_sound_rules: a cable gets a Formula node in front of the control."""
+        rules = legacy_sound_rules.rule(legacy_name, node_data)
+        if not rules:
+            return
+        values: dict[str, Any] = {"inputlevel": 1.0, "inputgain": 1.0, "levels": 1.0}
+        number = lambda v: [float(x) for x in v] if isinstance(v, list) else float(v)
+        for source in (parse_legacy_defaults(str(definition.get("Params", ""))), node_data):
+            for key, value in source.items():
+                try:
+                    values[normalize(key)] = number(value)
+                except (TypeError, ValueError):
+                    pass
+        cabled = {normalize(param) for _, _, dest, param, _ in edges if dest == old_id}
+        routes: dict[str, list[Any]] = {}
+        replaced = set()
+        x, y = position[:2]
+        for target, formula in rules.items():
+            display = spec.params.get(normalize(target), target).replace(" ", "_")
+            names = legacy_sound_rules.names(formula)
+            live = [name for name in names if name in cabled]
+            replaced.add(normalize(target))
+            if not live:
+                new_data[display] = legacy_sound_rules.ev(formula, values) if names else float(formula)
+                continue
+            if formula == "$" + live[0]:
+                routes.setdefault(live[0], []).append(display)
+                continue
+            expression = formula
+            for name in names:
+                value = values.get(name, 0.0)
+                text = "$%d" % (live.index(name) + 1) if name in live else (
+                    "[" + ",".join("%.9g" % v for v in value) + "]" if isinstance(value, list) else "%.9g" % value)
+                expression = re.sub(r"\$%s\b" % name, lambda _match, text=text: text, expression)
+            instance = self._allocate(reserved, "Formula")
+            formula_id = endpoint_id("Formula", instance)
+            data = {"Editor_Font_Size": "28", "Editor_Lines": "3", "Formula": expression, "Output": 0.0, "expanded": False}
+            for index, name in enumerate(live):
+                data["$%d" % (index + 1)] = 0.0
+                routes.setdefault(name, []).append((formula_id, "$%d" % (index + 1)))
+            new_modules.append(("Formula", instance, [x - 230.0, y - 60.0 - 110.0 * sum(m[0] == "Formula" for m in new_modules)], data))
+            internal_edges.append((formula_id, "Output", new_id, display, None))
+        for name, targets in routes.items():
+            own = destination_params.get(name)
+            if isinstance(own, str) and normalize(own) not in replaced:
+                targets.append(own)
+            destination_params[name] = targets
 
     def _plan_stereo_bubble(
         self,
@@ -1653,6 +1710,8 @@ class GraphConverter:
         if "in" not in destination_params and int(definition.get("In", 0)) > 0:
             if "in1" in destination_params:
                 destination_params["in"] = destination_params["in1"]
+            elif normalize(legacy_name) == "noise13ar" and "levels" in destination_params:
+                destination_params["in"] = destination_params["levels"]   # its input was its level
         migrated: dict[str, Any] = {}
         unmapped_values: list[str] = []
 
@@ -1684,10 +1743,6 @@ class GraphConverter:
             if target_display:
                 if self._requires_q_inversion(legacy_name) and target_norm == "q":
                     value = broadcast_transform(value, lambda item: 1.0 - item)
-                if normalize(spec.name) == "longreverb" and target_norm == "mix":
-                    # Linear mix before, equal power now: keep the dry/wet ratio.
-                    value = broadcast_transform(value, lambda item: 1.0 if item >= 1 else
-                                                2 / math.pi * math.atan(max(0.0, item) / (1 - item)))
                 migrated[target_display.replace(" ", "_")] = value
             elif key_norm in defaults and value_matches_default(value, defaults[key_norm]):
                 continue
@@ -1952,6 +2007,8 @@ class PresetConverter:
         for graph in graph_dirs:
             converter.convert(graph)
         if not self.args.dry_run:
+            # Campaneitor and XPanAzLegacy are only steps on the way to Panner and XPanAz
+            repair_legacy_panners.repair(str(preset), backups=False)
             validate_preset(preset, allowed_invalid or set())
 
 

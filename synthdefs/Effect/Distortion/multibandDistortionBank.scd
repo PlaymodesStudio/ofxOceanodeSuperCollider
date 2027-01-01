@@ -21,7 +21,7 @@
 	clips = OceanodeParameter.ar(\clip, 0.8, numBands, 0.01, 1, "vf").asArray;
 	gains = OceanodeParameter.ar(\gain, 1, numBands, 0, 2, "vf").asArray;
 	dryWet = OceanodeParameter.ar(\mix, 0.5, n, 0, 1, "vf");
-	masterLevel = OceanodeParameter.ar(\level, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	masterLevel = OceanodeParameter.ar(\level, 1, n, 0, 1, "vf");
 
 	signals = In.ar(OceanodeInput.kr(\in), n);
 	signals = LeakDC.ar(signals);

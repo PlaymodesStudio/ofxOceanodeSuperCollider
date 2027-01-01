@@ -4,7 +4,7 @@
 
 	// Parameters
 	amount = OceanodeParameterLag.ar(\amount, 0, n, 0, 1, "vf", 1/30, true);
-	level = OceanodeParameter.ar(\level, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	level = OceanodeParameter.ar(\level, 1, n, 0, 1, "vf");
 	mix = OceanodeParameter.ar(\mix, 1, n, 0, 1, "vf");
 
 	// Calculate k parameter for the shaping function

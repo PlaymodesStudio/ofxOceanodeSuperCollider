@@ -6,7 +6,7 @@
 	// Control parameters
 	gateA = OceanodeParameter.kr(\gate, 0, n, 0, 1, "vf");
 	freqA = OceanodeParameter.kr(\pitch, 60, n, 12, 130, "vf").midicps;
-	levelsA = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	levelsA = OceanodeParameterLag.ar(\levels, 0.5, n, 0, 1, "vf", 1/30, true);
 	strikebowA = OceanodeParameter.kr(\strikebow, 0, n, 0, 1, "vf");
 	hardnessA = OceanodeParameter.kr(\hardness, 0.7, n, 0, 1, "vf");
 	complexityA = OceanodeParameter.kr(\complexity, 0.5, n, 0, 1, "vf");

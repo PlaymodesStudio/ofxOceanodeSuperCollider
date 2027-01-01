@@ -6,7 +6,7 @@
 	trig = OceanodeParameter.ar(\trig, 0, n, 0, 1, "vi");
 	dur = OceanodeParameter.ar(\dur, 0.1, n, 0.01, 1, "vf");
 	k = OceanodeParameter.ar(\k, 0.2, n, 0, 1, "vf");
-	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf");
 
 	// Short impulse envelope
 	senv = EnvGen.ar(Env([1, 1, 0, 0], [3/SampleRate.ir, 0.0, 1.0]), trig);

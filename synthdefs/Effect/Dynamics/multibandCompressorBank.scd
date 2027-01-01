@@ -55,7 +55,7 @@
 		compressor.(band, attacks[b], releases[b], thresholds[b], ratios[b]) * gains[b]
 	};
 	dryAP = bands.sum;
-	sigIn = LinXFade2.ar(dryAP, comp.sum, (mix * 2) - 1) * masterGain.lincurve(0, 1, 0, 1, 4);
+	sigIn = LinXFade2.ar(dryAP, comp.sum, (mix * 2) - 1) * masterGain;
 	Out.ar(OceanodeOutput.kr(\out), sigIn);
 }, description: "Multiband compressor with any number of bands and independent controls per band", category: "Effect/Dynamics", variables: ["Bands"], variableDimensions: [32], variableDefaults: [5]);
 )

@@ -130,7 +130,7 @@
 		]);
 
 		// Low-pass filter and apply amplitude
-		LPF.ar(modes * amp[chan].lincurve(0, 1, 0, 1, 4), lpf[chan])
+		LPF.ar(modes * amp[chan], lpf[chan])
 	});
 
 	// Output with limiter for safety

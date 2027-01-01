@@ -6,14 +6,14 @@
 
 	// Parameters
 	freq = OceanodeParameter.ar(\pitch, 60, n, 24, 96, "vf").midicps;
-	amp = OceanodeParameter.ar(\amp, 0.1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	amp = OceanodeParameter.ar(\amp, 0.1, n, 0, 1, "vf");
 	dec = OceanodeParameter.ar(\dec, 1.5, n, 0.1, 5, "vf");
 	curve = OceanodeParameter.ar(\curve, -6, n, -10, 0, "vf");
 	filterHarmonic = OceanodeParameter.ar(\harmonic, 6, n, 1, 20, "vf");
 	
 	// Mix and send parameters
 	mix = OceanodeParameter.ar(\mix, 0.5, n, 0, 1, "vf");
-	send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
 
 	// Arrays for the bank of resonators, mostly harmonics near 5ths and 9ths, and random amplitudes
 	resFreqArray = [2, 2.98, 4.75, 6.21, 9, 9.15, 11.87];

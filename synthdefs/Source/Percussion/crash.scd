@@ -22,7 +22,7 @@
 	curve = OceanodeParameterLag.ar(\curve, -4, 1, -8, 8, "vf", 1/30, true)[0]; // Using scalar curve for consistency
 
 	// Output level with proper curve scaling
-	levels = OceanodeParameterLag.ar(\amp, 0.1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	levels = OceanodeParameterLag.ar(\amp, 0.1, n, 0, 1, "vf", 1/30, true);
 
 	// Detect gate onset - ensure same trigger for all channels
 	gate = Trig.kr(gate[0], 0.001); // Use first channel's gate to trigger all channels

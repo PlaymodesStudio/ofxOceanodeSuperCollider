@@ -26,7 +26,7 @@
 	finaldec = OceanodeParameter.ar(\finaldec, 0.7, n, 0, 10, "vf");
 	finaleq = OceanodeParameter.ar(\finaleq, 2.5, n, -20, 20, "vf");
 	finalhp = OceanodeParameter.kr(\finalhp, 150, n, 20, 1000, "vf");
-	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf");
 	
 	// Process each channel independently
 	sig = Array.fill(n, {|i|

@@ -11,7 +11,7 @@
     var limiterLevel = 0.95;                            // Fixed limiter ceiling
 
     // Parameters definition
-    amp = OceanodeParameter.ar(\amp, 0.5, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+    amp = OceanodeParameter.ar(\amp, 0.5, n, 0, 1, "vf");
     noiselo = OceanodeParameter.ar(\noiselo, 0.1, n, 0.01, 5, "vf");
     noisehi = OceanodeParameter.ar(\noisehi, 2, n, 0.01, 10, "vf");
     lag = OceanodeParameter.ar(\lag, 0.1, n, 0.01, 1, "vf");

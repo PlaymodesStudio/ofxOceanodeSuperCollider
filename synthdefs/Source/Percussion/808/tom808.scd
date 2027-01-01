@@ -8,7 +8,7 @@
 	baseFreq = OceanodeParameterLag.ar(\freq, 120, n, 40, 200, "vf", 1/30, true);
 	tone = OceanodeParameter.ar(\tone, 0.5, n, 0, 1, "vf");
 	decayTime = OceanodeParameter.ar(\decay, 0.5, n, 0.1, 2, "vf");
-	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf");
 	
 	// Map tone parameter (0-1) to frequency range (80-165) - using multichannel expansion
 	freqRange = tone.linlin(0, 1, 80, 165) * (baseFreq / 120); // freq param was unused: 120 (default) = original tuning

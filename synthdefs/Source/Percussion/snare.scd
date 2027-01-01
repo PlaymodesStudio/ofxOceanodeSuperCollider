@@ -25,7 +25,7 @@
 	popFreq = EnvGen.ar(Env([pophi, 410, poppitch, poppitch], [0.005, 0.01, poprel], [\exp, \exp, \lin]), gate);
 	pop = SinOsc.ar(popFreq) * popAmp;
 
-	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf");
 
 	noise = BPF.ar(WhiteNoise.ar * 0.5, hif, 1.6) * noiseAmp;
 	noise = noise * noiselevel;

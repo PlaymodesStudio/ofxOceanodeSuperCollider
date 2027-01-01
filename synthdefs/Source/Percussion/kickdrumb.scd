@@ -11,7 +11,7 @@
 	adec = OceanodeParameter.ar(\ampdecay, 4, n, 0.1, 8, "vf");
 	tune = OceanodeParameter.kr(\hitune, 300, n, 100, 5000, "vf");
 	harm = OceanodeParameter.ar(\harmonics, 40, n, 1, 100, "vf");
-	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf");
 	
 	// Frequency and amplitude envelopes - using multichannel expansion
 	bodyfreq = (EnvGen.ar(Env.perc(0.01, pdec, 1, curvp), gate) * tune) + pitch;

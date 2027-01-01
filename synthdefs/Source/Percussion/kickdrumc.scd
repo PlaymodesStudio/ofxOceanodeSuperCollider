@@ -11,7 +11,7 @@
 	env2 = A2K.kr(OceanodeParameter.ar(\env2, 0.003, n, 0.0001, 0.5, "vf"));
 	env3 = A2K.kr(OceanodeParameter.ar(\env3, 0.3, n, 0.01, 1, "vf"));
 	clickf = OceanodeParameter.kr(\clickf, 8300, n, 1000, 15000, "vf");
-	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf");
 	
 	// Fixed duration and velocity calculation - same for all channels
 	duration = 1;

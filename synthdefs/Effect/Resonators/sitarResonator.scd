@@ -29,7 +29,7 @@
 	
 	// Mix and send parameters
 	mix = OceanodeParameter.ar(\mix, 0.5, n, 0, 1, "vf");
-	send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
 
 	// Input signal
 	input = In.ar(OceanodeInput.kr(\in), n);
@@ -72,7 +72,7 @@
 		snd = (snd * dry[chan]) + (gourd * wet[chan]);
 
 		// Apply amplitude with curve
-		snd = snd * amp[chan].lincurve(0, 1, 0, 1, 4);
+		snd = snd * amp[chan];
 		
 		// Mix dry and wet signals for the overall effect
 		XFade2.ar(input[chan], snd, mix[chan] * 2 - 1);

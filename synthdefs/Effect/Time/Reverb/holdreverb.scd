@@ -2,7 +2,7 @@
 ~synthCreator.value("HoldReverb", {|n|
 	var sig, local, wet, dry, clearGate, decayTime;
 	// Input gain parameter with proper lag for smooth transitions
-	var inputGain = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	var inputGain = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
 	// Feedback parameter with lag
 	var feedback = OceanodeParameterLag.ar(\feedback, 0.5, n, 0, 1, "vf", 1/30, true);
 	// Mix parameter with lag

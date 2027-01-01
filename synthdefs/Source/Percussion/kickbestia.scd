@@ -13,7 +13,7 @@
 	adec = OceanodeParameter.ar(\ampdecay, 4, n, 0.1, 8, "vf");
 	tune = OceanodeParameter.kr(\hitune, 300, n, 100, 5000, "vf");
 	harm = OceanodeParameter.ar(\harmonics, 40, n, 1, 100, "vf");
-	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf");
 
 	// Model. Classic: the kick below, as it always was. Ensemble: the Reaktor
 	// ensemble this synth was drawn from (kick_bestia_espills.ens, macro

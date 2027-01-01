@@ -7,7 +7,7 @@
 	decay = OceanodeParameter.ar(\decay, 0.08, n, 0.01, 1, "vf");
 	pitchcurvelen = OceanodeParameter.ar(\curve, 0.1, n, 0.01, 1, "vf");
 	freq = OceanodeParameter.ar(\freq, 200, n, 50, 2000, "vf");
-	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf");
 	declick = OceanodeParameter.ar(\declick, 0.001, n, 0, 0.01, "vf");
 
 	// Amplitude envelope

@@ -8,7 +8,7 @@
 	release = OceanodeParameter.ar(\release, 0.1, n, 0, 2, "vf");               // was max 50 ms
 	knee    = OceanodeParameter.ar(\knee, 0, n, 0, 24, "vf").max(0.01);         // dB, 0 = hard knee
 	makeup  = OceanodeParameter.ar(\makeup, 1, n, 1, 8, "vf");
-	send    = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	send    = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
 
 	source = In.ar(OceanodeInput.kr(\in), n) * send;
 

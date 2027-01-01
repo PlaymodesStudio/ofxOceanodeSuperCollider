@@ -950,8 +950,8 @@ Spatial/
 │   ├── DBAP — Distance-based amplitude panning
 │   ├── MultibandPanaz — Multiband spectral panner with bands equal to channels
 │   ├── PanAz
-│   ├── PanAzDoppler — Spatial panner with doppler effect
-│   ├── PanAzDopplerComplex — Advanced spatial panner with doppler and reflections
+│   ├── PanAzDoppler — Spatial panner with doppler effect, for any number of speakers
+│   ├── PanAzDopplerComplex — Advanced spatial panner with doppler and reflections, for any number of speakers
 │   ├── Panner
 │   ├── spectralPanner32 — 32-band per-input-channel spectral panner with shared per-band pan controls
 │   ├── StereoPan2 — Signed stereo panner for a mono source

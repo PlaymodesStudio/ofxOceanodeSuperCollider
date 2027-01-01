@@ -38,7 +38,7 @@
 	var bright = OceanodeParameterLag.ar(\bright, 0, n, 0, 1, "vf", 0.05, true).asArray;
 	var drive = OceanodeParameterLag.ar(\drive, 0, n, 0, 1, "vf", 0.05, true).asArray;
 	var mix = OceanodeParameterLag.ar(\mix, 1, n, 0, 1, "vf", 1/30, true).asArray;
-	var level = OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true).asArray.lincurve(0, 1, 0, 1, 4);
+	var level = OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true).asArray;
 
 	var sig = n.collect { |ch|
 		// BPF reads its coefficients once per block, so the table maths runs

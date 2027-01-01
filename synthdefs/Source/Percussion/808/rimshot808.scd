@@ -5,7 +5,7 @@
 	// Parameters with appropriate ranges
 	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	decayTime = OceanodeParameter.ar(\decay, 0.07, n, 0.01, 0.5, "vf");
-	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf");
 	
 	// Envelope - using multichannel expansion
 	// Changed to start at 0 instead of 1 to prevent auto-triggering

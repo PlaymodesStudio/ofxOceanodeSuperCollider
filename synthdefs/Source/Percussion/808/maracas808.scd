@@ -3,7 +3,7 @@
 	var amp, gate, env, sig, decayTime;
 	
 	// Parameters with appropriate ranges
-	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf");
 	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	decayTime = OceanodeParameter.ar(\decay, 0.07, n, 0.01, 0.5, "vf");
 	

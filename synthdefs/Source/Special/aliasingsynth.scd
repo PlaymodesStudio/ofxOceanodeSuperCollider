@@ -6,7 +6,7 @@
 	var readlfofreq, writelfofreq, readlfoamp, writelfoamp;
 
 	// Parameters
-	levels = OceanodeParameter.ar(\levels, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	levels = OceanodeParameter.ar(\levels, 1, n, 0, 1, "vf");
 	
 	// Ratio parameters
 	readratio = OceanodeParameter.ar(\readratio, 1, n, 0, 5, "vf");

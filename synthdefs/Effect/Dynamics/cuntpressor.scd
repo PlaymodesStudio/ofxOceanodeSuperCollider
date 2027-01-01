@@ -8,7 +8,7 @@
 	var input, inputAbs, peakSignal, maxSignal, gain, processed, wetSignal;
 	var outputVol, preclip, targetAmp, targetFreq, peakFreq, mix, maxGain, peakCoef, smoothCoef, presence;
 
-	outputVol  = OceanodeParameterLag.ar(\outputvol, 0.5, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	outputVol  = OceanodeParameterLag.ar(\outputvol, 0.5, n, 0, 1, "vf", 1/30, true);
 	preclip    = OceanodeParameter.ar(\preclip, 0.5, n, 0, 1, "vf");
 	targetAmp  = OceanodeParameter.ar(\targetamp, 1, n, 0.1, 2, "vf");
 	targetFreq = OceanodeParameter.ar(\targetfreq, 25, n, 1, 300, "vf");

@@ -21,7 +21,7 @@
 	
 	// Mix and send parameters
 	mix = OceanodeParameter.ar(\mix, 0.5, n, 0, 1, "vf");
-	send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	send = OceanodeParameterLag.ar(\send, 1, n, 0, 1, "vf", 1/30, true);
 
 	// Fixed values
 	nModes = 15;
@@ -74,7 +74,7 @@
 		]);
 
 		// Apply limiting and final amplitude shaping
-		wet = Limiter.ar(wet, 0.95) * amp[chan].lincurve(0, 1, 0, 1, 4);
+		wet = Limiter.ar(wet, 0.95) * amp[chan];
 		
 		// Mix dry and wet signals
 		XFade2.ar(input[chan], wet, mix[chan] * 2 - 1);

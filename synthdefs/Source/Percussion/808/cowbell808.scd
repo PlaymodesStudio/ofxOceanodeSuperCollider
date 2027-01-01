@@ -6,7 +6,7 @@
 	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	atkDecay = OceanodeParameter.ar(\atkdecay, 1, n, 0.1, 5, "vf");
 	mainDecay = OceanodeParameter.ar(\decay, 9.5, n, 0.1, 20, "vf");
-	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf");
 	
 	// Envelopes - using multichannel expansion
 	atkenv = EnvGen.ar(Env.perc(0, atkDecay, 1, -215), gate);

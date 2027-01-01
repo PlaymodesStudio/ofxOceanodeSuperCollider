@@ -43,7 +43,7 @@
 
 	wet = OceanodeParameterLag.ar(\mix, 1, n, 0, 1, "vf", 1/30, true);
 	wet = LinXFade2.ar(LeakDC.ar(dry, 0.9995), in, (wet * 2) - 1);
-	wet = wet * OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	wet = wet * OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true);
 
 	Out.ar(OceanodeOutput.kr(\out), wet);
 

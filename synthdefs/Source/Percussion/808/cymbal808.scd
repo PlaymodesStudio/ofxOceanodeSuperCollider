@@ -4,7 +4,7 @@
 	
 	// Parameters with appropriate ranges
 	decay = OceanodeParameter.ar(\decay, 2, n, 0.1, 10, "vf");
-	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	amp = OceanodeParameter.ar(\amp, 1, n, 0, 1, "vf");
 	tone = OceanodeParameter.ar(\tone, 0.002, n, 0.0001, 0.01, "vf");
 	gate = OceanodeParameter.ar(\gate, 0, n, 0, 1, "vf");
 	

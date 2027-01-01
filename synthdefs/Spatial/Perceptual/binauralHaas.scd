@@ -14,7 +14,7 @@
 	position_z = OceanodeParameterLag.ar(\zpos, 0, n, -1, 1, "vf", 1/30, true);
 
 	// Level parameter
-	level = OceanodeParameterLag.ar(\level, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	level = OceanodeParameterLag.ar(\level, 1, n, 0, 1, "vf", 1/30, true);
 
 	// Calculate distance (for attenuation)
 	distance = sqrt((position_x * position_x) + (position_y * position_y) + (position_z * position_z));

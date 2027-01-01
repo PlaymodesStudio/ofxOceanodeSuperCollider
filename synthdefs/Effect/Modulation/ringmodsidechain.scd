@@ -36,7 +36,7 @@
 	wet = XFade2.ar(dry, final_out, (mix * 2) - 1);
 
 	// Apply final level control
-	wet = wet * OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true).lincurve(0, 1, 0, 1, 4);
+	wet = wet * OceanodeParameterLag.ar(\levels, 1, n, 0, 1, "vf", 1/30, true);
 
 	// Send to output bus
 	Out.ar(OceanodeOutput.kr(\out), wet);

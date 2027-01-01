@@ -32,7 +32,7 @@
 	polarity = OceanodeParameterDropdown.kr(\polarity, 1, n, "Positive:Negative");
 
 	// Level control
-	level = OceanodeParameter.kr(\levels, 0.5, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	level = OceanodeParameter.kr(\levels, 0.5, n, 0, 1, "vf");
 
 	// Quadratic factor for pitch envelope
 	quad = OceanodeParameter.kr(\quadratic, 0, n, -1, 1, "vf");

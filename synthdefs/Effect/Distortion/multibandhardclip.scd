@@ -25,7 +25,7 @@
 	
 	// Mix and level
 	dryWet = OceanodeParameter.ar(\mix, 0.5, n, 0, 1, "vf");
-	masterLevel = OceanodeParameter.ar(\level, 1, n, 0, 1, "vf").lincurve(0, 1, 0, 1, 4);
+	masterLevel = OceanodeParameter.ar(\level, 1, n, 0, 1, "vf");
 
 	// Input signal
 	signals = In.ar(OceanodeInput.kr(\in), n);
