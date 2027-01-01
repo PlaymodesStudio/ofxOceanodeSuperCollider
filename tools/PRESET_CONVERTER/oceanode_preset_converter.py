@@ -1064,6 +1064,31 @@ class GraphConverter:
             source_params[norm_name] = display
         new_modules = [(new_model, new_instance, position, new_data)]
         internal_edges: list[tuple[str, str, str, str, Any]] = []
+        if normalize(spec.name) == "analog" and normalize(legacy_name) in ("analog13", "analogmono"):
+            # The legacy analog13 and analogmono binaries end in "* 0.1" (the
+            # 78- and 48-channel "analog" / "analog48" do not: they render full
+            # scale, like the new Analog). So a converted preset played these two
+            # 20 dB louder (measured in scsynth -N, 2027-01-01). Levels is
+            # the last multiply in both, so a tenth of Levels is the old sound:
+            # the saved value is scaled, and a live Levels cable goes through a
+            # "x 0.1" Vector Item Operations node.
+            if "Levels" in new_data:
+                new_data["Levels"] = broadcast_transform(new_data["Levels"], lambda item: item * 0.1)
+            connected_levels = any(
+                destination_id == old_id and normalize(destination_param) == "levels"
+                for _, _, destination_id, destination_param, _ in edges
+            )
+            if connected_levels:
+                scale_model = "Vector Item Operations"
+                scale_instance = self._allocate(reserved, scale_model)
+                scale_id = endpoint_id(scale_model, scale_instance)
+                x, y = position[:2]
+                new_modules.append((scale_model, scale_instance, [x - 210.0, y - 60.0], {
+                    "Input_1": 0.0, "Input_2": 0.1, "Op_": "2", "Output": 0.0,
+                    "Trig_In": "0", "expanded": False,
+                }))
+                destination_params["levels"] = (scale_id, "Input.1")
+                internal_edges.append((scale_id, "Output", new_id, "Levels", None))
         if self._requires_q_inversion(legacy_name):
             connected_q = any(
                 destination_id == old_id and normalize(destination_param) == "q"
@@ -1269,6 +1294,12 @@ class GraphConverter:
         summed_hz = broadcast_zip(old_freq, pitch_hz, lambda left, right: left + right)
         pitch = broadcast_transform(summed_hz if "pitcharray" in connected_norm else old_freq, self._hz_to_pitch)
         expanded = node_data.get("expanded", True)
+        # FORMS ends in "/ 100", Additive1080_ (now AdditiveBank, Partials 1080)
+        # in "/ partials" = / 1080: 20.7 dB quieter for the same amplitudes
+        # (measured in scsynth -N, 2027-01-01). Levels carries the 10.8; nothing
+        # clamps it above its slider's 1. (A live StereoAmp cable on FORMS2
+        # still arrives unscaled.)
+        old_levels = broadcast_transform(old_levels, lambda item: item * 10.8)
         additive_data = {
             "Amparray": old_amp,
             "Levels": old_levels,
@@ -1472,13 +1503,43 @@ class GraphConverter:
         unsupported = [param for param in connected if normalize(param) not in destination_params]
         if unsupported:
             return None, f"unmapped connected PanAz parameters: {', '.join(sorted(unsupported))}"
+        new_modules = [(new_model, new_instance, position, new_data)]
+        internal_edges: list[tuple[str, str, str, str, Any]] = []
+        # Two legacy panners do not count positions the way PanAz does (both
+        # compared with their legacy binaries in scsynth -N, 2027-01-01):
+        #  - StereoPan13/78/6 is Pan2: -1 left, +1 right. PanAz with 2 speakers
+        #    has them at -0.5 and +0.5, and -1 / +1 are both the centre, so the
+        #    unscaled pan folded a mix to mono. Position = pan x 0.5.
+        #  - Panner13/6 is PanX: 0..1 runs once from the first to the last
+        #    speaker, no wrap. PanAz is a circle (2 = a full turn, orientation
+        #    0.5 = half a speaker off). Orientation 0, position x 2 (n - 1) / n.
+        position_scale = None
+        if STEREO_PAN_RE.match(legacy_name) and output_count == 2:
+            position_scale = 0.5
+        elif LEGACY_PANNER_RE.match(legacy_name) and output_count > 1:
+            position_scale = 2.0 * (output_count - 1) / output_count
+            new_data["Orientation"] = 0.0
+        if position_scale is not None:
+            new_data["Position"] = broadcast_transform(new_data.get("Position", 0.0), lambda item: item * position_scale)
+            if any(normalize(param) in {"pan", "position", "in2"} for param in connected):
+                scale_model = "Vector Item Operations"
+                scale_instance = self._allocate(reserved, scale_model)
+                scale_id = endpoint_id(scale_model, scale_instance)
+                x, y = position[:2]
+                new_modules.append((scale_model, scale_instance, [x - 210.0, y - 60.0], {
+                    "Input_1": 0.0, "Input_2": position_scale, "Op_": "2", "Output": 0.0,
+                    "Trig_In": "0", "expanded": False,
+                }))
+                for alias in ("pan", "position", "in2"):
+                    destination_params[alias] = (scale_id, "Input.1")
+                internal_edges.append((scale_id, "Output", new_id, "Position", None))
         return PlannedNode(
             old_model=old_model,
             old_instance=old_instance,
             old_id=old_id,
             route=EndpointRoute(new_id, {"out": "Out"}, new_id, destination_params),
-            new_modules=[(new_model, new_instance, position, new_data)],
-            internal_edges=[],
+            new_modules=new_modules,
+            internal_edges=internal_edges,
             primary_id=new_id,
         ), None
 
